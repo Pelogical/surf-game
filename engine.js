@@ -29,7 +29,7 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  s.rideTime+=dt;s.pocket=w.peel*s.rideTime;s.shore=w.shoreSpeed*s.rideTime;
  const rel=s.x-s.pocket, face=s.z/w.width,mode=s.cfg.controls||"analog", assisted=mode==="assist",responsive=mode==="direct",baseline=mode==="wave";
  const targetSteer=baseline?clamp(wrap(trimHeading(w)+sy*1.05-s.heading)*1.7,-1,1):-sx*w.dir;
- const targetWeight=baseline?clamp(Math.sin(s.heading)*.8,-1,1):-sy;
+ const targetWeight=baseline?clamp(Math.sin(s.heading)*.8,-1,1):sy;
  s.steer=blend(s.steer,targetSteer,1-Math.exp(-dt*(responsive?20:13)));
  s.weight=blend(s.weight,targetWeight,1-Math.exp(-dt*12));
  const rear=Math.max(0,s.weight),front=Math.max(0,-s.weight);
@@ -50,7 +50,7 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  // Arcade pump: intentional nose-up load followed by a forward press. No turn required.
  s.pumpCooldown=Math.max(0,s.pumpCooldown-dt);
  s.boost=Math.max(0,s.boost-dt*1.6);
- const pumpInput=baseline?-targetWeight:sy;
+ const pumpInput=baseline?-targetWeight:-sy;
  if(pumpInput<-.55&&s.pumpCooldown<=0){if(!s.pumpState)s.pumpState={t:s.rideTime,held:0};s.pumpState.held+=dt;}
  if(s.pumpState){const p=s.pumpState,age=s.rideTime-p.t;
  if(pumpInput>.55||age>1.65){s.pumpAttempts++;
