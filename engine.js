@@ -25,12 +25,12 @@ s.compression=clamp(s.compression+(pump?1.8:-3)*dt,0,1);
 if(s.lastPump&&!pump){s.pumpAttempts++;const quality=clamp(s.releaseLoad||0,0,1)*clamp(.6+Math.abs(s.heading),0,1)*pocketPower*facePower;if(quality>.20){s.v+=quality*2.6*b.glide;s.pumps++;say(s,"Good pump");}s.releaseLoad=0;}
 if(pump)s.releaseLoad=s.compression;s.lastPump=pump;
 const carve=Math.abs(s.heading)>.32;
-s.v=clamp(s.v+dt*(w.power*pocketPower*facePower*b.glide+vertical*.19-.15*s.v-(carve?.6:0)+sx*.65-(i.rail?.8:0)),0,17);
+s.v=clamp(s.v+dt*(w.power*pocketPower*facePower*b.glide+vertical*.19-.15*s.v-Math.max(0,rel-8)*.38-(carve?.6:0)+sx*.65-(i.rail?.8:0)),0,17);
 const along=s.v*Math.cos(s.heading)*(.94+sx*.06);
 s.x+=along*dt;s.z+=vertical*dt;
 const risk= Math.max(0,Math.abs(s.heading)*s.v/(8*b.hold)-.85)*w.risk;
 const high=face<.12, low=face>.91, barrel=w.risk>.8&&rel>0&&rel<6&&face>.17&&face<.58;
-if(barrel){s.barrel+=dt;s.bestBarrel=Math.max(s.bestBarrel,s.barrel);s.score+=dt*18;if(!i.rail)s.balance-=dt*10;else s.balance=Math.min(100,s.balance+dt*3);}else{s.barrel=0;}
+if(barrel){s.barrel+=dt;s.bestBarrel=Math.max(s.bestBarrel,s.barrel);s.score+=dt*18;if(!i.rail)s.balance-=dt*18*w.risk/b.hold;else s.balance=Math.min(100,s.balance+dt*3);}else{s.barrel=0;}
 if(high)s.balance-=dt*(15+w.risk*28)/(b.hold*(i.rail?1.35:1));if(low)s.v=Math.max(0,s.v-dt*3.2);
 s.balance=clamp(s.balance+dt*(5-risk*30-(rel<1?20*w.risk:0)),0,100);
 const flick=Math.abs(sy-s.lastSteer)>1.25; s.lastSteer=sy;
