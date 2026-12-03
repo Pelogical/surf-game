@@ -61,8 +61,8 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  if(available<.12&&nh>oldH){let frac=clamp((s.energy-9.8*oldH-.12)/(9.8*(nh-oldH)),0,1);nx=blend(s.x,nx,frac);nz=blend(s.z,nz,frac);nh=profile(s,nx,nz);}
  s.x=nx;s.z=nz;s.v=Math.sqrt(Math.max(0,2*(s.energy-9.8*nh)));if(s.v>13){s.v=13;s.energy=9.8*nh+.5*169;}
  s.slip=clamp((load-grip*.86)/Math.max(1,grip),0,1);
- if(Math.cos(s.heading)<-.1){s.backTime+=dt;if(!s.returning){s.returning=true;s.returnStart=oldRel;s.returnX=oldX;}}
- if(s.returning&&Math.cos(s.heading)>.25){if(s.returnX-s.x>.7&&s.returnStart-(s.x-s.pocket)>1.5){s.cutbacks++;s.moves++;s.score+=65;say(s,"Cutback — back to the pocket");}s.returning=false;}
+ if(Math.cos(s.heading)<-.1){s.backTime+=dt;if(!s.returning){s.returning=true;s.returnStart=oldRel;s.returnX=oldX;s.returnMinX=s.x;s.returnMinRel=s.x-s.pocket;s.returnTime=0;}s.returnTime+=dt;}
+ if(s.returning){s.returnMinX=Math.min(s.returnMinX,s.x);s.returnMinRel=Math.min(s.returnMinRel,s.x-s.pocket);if(Math.cos(s.heading)>.35){if(s.returnX-s.returnMinX>1.0&&s.returnStart-s.returnMinRel>2.5&&s.returnTime>.25&&s.rideTime-(s.lastCutback||-10)>2){s.cutbacks++;s.moves++;s.score+=65;s.lastCutback=s.rideTime;say(s,"Cutback — back to the pocket");}s.returning=false;}}
  s.arc+=Math.abs(wrap(s.heading-oldHeading));
  const high=s.z<.06*w.width,low=s.z>1.0*w.width,barrel=w.risk>.8&&rel>-.5&&rel<5.5&&face>.14&&face<.62;
  let risk=s.slip*35*w.risk+(high?18+26*w.risk:0)+(low?8+7*w.risk:0)+(barrel&&!i.rail?12/b.hold:0);
