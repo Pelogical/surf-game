@@ -32,7 +32,7 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  const rear=Math.max(0,s.weight),front=Math.max(0,-s.weight);
  s.compression=blend(s.compression,clamp(.30+rear*.48+Math.abs(s.steer)*.22-front*.18,0,1),1-Math.exp(-dt*9));
  const grip=(7+8*b.hold)*(1+.45*rear)*(i.rail?1.18:1);
- const maxOmega=Math.min((responsive?3.7:3.1)*b.turn*(1+.4*rear),grip/Math.max(s.v,2.4));
+ const maxOmega=Math.min((responsive?2.9:2.25)*b.turn*(1+.28*rear),grip/Math.max(s.v,2.8));
  let omegaTarget=s.steer*maxOmega;
  if(assisted&&Math.abs(s.steer)<.08&&Math.abs(s.heading)<1.2){omegaTarget=clamp(wrap((.46-face)*1.2-s.heading)*.8,-.65,.65);}
  s.omega=blend(s.omega,omegaTarget,1-Math.exp(-dt/(responsive?.075:assisted?.105:.15/b.turn)));
