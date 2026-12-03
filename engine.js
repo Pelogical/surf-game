@@ -24,7 +24,7 @@ return ride(s,i,dt,w,b,sx,sy,action,say,finish);
 }
 const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), blend=(a,b,t)=>a+(b-a)*t, smooth=(a,b,v)=>{let t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);}, wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
- if(s.energy==null){s.energy=.5*s.v*s.v+9.8*profile(s,s.x,s.z);s.omega=0;s.pitch=0;s.roll=0;s.steer=0;s.weight=0;s.pumpState=null;s.pumpCooldown=0;s.cutbacks=0;s.arc=0;s.backTime=0;s.returning=false;s.riskTime=0;s.slip=0;s.pumpEnergy=0;s.trace=[];s.traceClock=0;s.lastTravel=s.x;s.compression=.35;}
+ if(s.energy==null){s.energy=.5*s.v*s.v+9.8*profile(s,s.x,s.z);s.omega=0;s.pitch=0;s.roll=0;s.steer=0;s.weight=0;s.pumpState=null;s.pumpCooldown=0;s.cutbacks=0;s.arc=0;s.backTime=0;s.returning=false;s.riskTime=0;s.slip=0;s.pumpEnergy=0;s.boost=0;s.boostWork=0;s.boostLeft=0;s.pumpHeld=0;s.trace=[];s.traceClock=0;s.lastTravel=s.x;s.compression=.35;}
  const oldH=profile(s,s.x,s.z),oldX=s.x,oldZ=s.z,oldHeading=s.heading,oldRel=s.x-s.pocket;
  s.rideTime+=dt;s.pocket=w.peel*s.rideTime;s.shore=w.shoreSpeed*s.rideTime;
  const rel=s.x-s.pocket, face=s.z/w.width,mode=s.cfg.controls||"analog", assisted=mode==="assist",responsive=mode==="direct",baseline=mode==="wave";
@@ -41,22 +41,28 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  s.omega=blend(s.omega,omegaTarget,1-Math.exp(-dt/(responsive?.075:assisted?.105:.15/b.turn)));
  s.heading=wrap(s.heading+s.omega*dt);
  const load=Math.abs(s.v*s.omega),rail=clamp(load/Math.max(grip,1),0,1);
- s.roll=blend(s.roll,--s.omega*w.dir*.20,1-Math.exp(-dt*10));s.pitch=blend(s.pitch,s.weight*.21,1-Math.exp(-dt*10));
+ s.roll=blend(s.roll,s.omega*w.dir*.20,1-Math.exp(-dt*10));s.pitch=blend(s.pitch,s.weight*.21,1-Math.exp(-dt*10));
  const pocketWidth=w.risk<.4?13:w.risk<.8?9:6;
  const pocketPower=Math.exp(-Math.pow((rel-4)/pocketWidth,2)),facePower=clamp(1-Math.abs(face-.42)*.9,.15,1);
  const wavePower=(w.risk<.4?(b.length>2.4?1.05:1.35):w.risk<.8?8.5:15.5)*pocketPower*facePower*b.glide+.32;
  const drag=(.021/b.glide+.005*rail/b.hold)*s.v**3;
  s.energy+=(wavePower-drag-(i.rail?1.3:0)-rear*.65-front*Math.max(0,-face)*2)*dt;
- // Steering cannot create energy: only a loaded rear-to-front release with real travel can.
+ // Arcade pump: intentional nose-up load followed by a forward press. No turn required.
  s.pumpCooldown=Math.max(0,s.pumpCooldown-dt);
- if(s.weight>.48&&!s.pumpState&&!s.pumpCooldown)s.pumpState={t:s.rideTime,z:s.z,min:s.z,max:s.z,load:0,turn:0,distance:0};
- if(s.pumpState){let p=s.pumpState;p.min=Math.min(p.min,s.z);p.max=Math.max(p.max,s.z);p.load=Math.max(p.load,load);p.turn+=Math.abs(s.omega)*dt;p.distance+=s.v*dt;
- const age=s.rideTime-p.t;
- if(s.weight<-.4||age>2.4){s.pumpAttempts++;const amp=(p.max-p.min)/w.width;
- if(age>=.28&&age<=2.4&&amp>=.10&&p.load>2.0&&p.turn>.25&&p.distance>1.0&&pocketPower>.12&&s.v>1.8&&s.v<10){
- let gain=(b.turn>.8?1:0.55)*Math.min(6,2.2+p.load*.32)*smooth(.10,.28,amp)*pocketPower*(1-Math.min(.95,(s.v/11)**2));
- s.energy+=gain;s.pumpEnergy+=gain;s.pumps++;say(s,"Loaded pump +"+gain.toFixed(1));}
- s.pumpState=null;s.pumpCooldown=.24;}}
+ s.boost=Math.max(0,s.boost-dt*1.6);
+ const pumpInput=baseline?-targetWeight:sy;
+ if(pumpInput<-.55&&s.pumpCooldown<=0){if(!s.pumpState)s.pumpState={t:s.rideTime,held:0};s.pumpState.held+=dt;}
+ if(s.pumpState){const p=s.pumpState,age=s.rideTime-p.t;
+ if(pumpInput>.55||age>1.65){s.pumpAttempts++;
+ if(pumpInput>.55&&p.held>=.14&&age<=1.65&&s.v>1.4&&face>-.03&&face<1.08&&pocketPower>.10&&s.balance>15){
+ const factor=b.length>2.4?.70:b.turn>1.05?1.12:1;
+ const cap=w.risk<.4?7.0:w.risk<.8?10:12;
+ const delta=Math.min(Math.max(0,cap-s.v),1.55*factor*(.65+.35*pocketPower));
+ const work=.5*((s.v+delta)**2-s.v**2);
+ if(work>.05){s.boostWork=work;s.boostLeft=.22;s.boost=1;s.pumps++;say(s,"PUMP BOOST");}
+ s.pumpCooldown=.46;
+ }s.pumpState=null;}}
+ if(s.boostLeft>0){const slice=Math.min(dt,s.boostLeft),work=s.boostWork*slice/Math.max(s.boostLeft,.0001);s.energy+=work;s.pumpEnergy+=work;s.boostWork-=work;s.boostLeft-=slice;}
  // Resolve height and energy together. Position can travel in either down-line direction.
  let v0=Math.sqrt(Math.max(0,2*(s.energy-9.8*oldH)));v0=Math.min(v0,13);
  let nx=s.x+v0*Math.cos(s.heading)*dt,nz=s.z+(v0*Math.sin(s.heading)-w.shoreSpeed)*dt;
@@ -80,7 +86,7 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  if(s.stall>2.6){finish(s,"Stalled on the face");return;}
  if(action&&s.lipCooldown<=0){if(face<.36&&s.v>3.5&&rail>.25){s.moves++;s.score+=50+Math.round(s.v*4);s.lipCooldown=1.1;say(s,"Top turn");}else if(rail>.25&&s.v>2.8){s.moves++;s.score+=25;s.lipCooldown=1.1;say(s,"Rail carve");}}
  s.peakSpeed=Math.max(s.peakSpeed,s.v);s.score+=dt*(1+4*pocketPower+rail*1.8);
- s.traceClock+=dt;if(s.traceClock>=.099){s.traceClock=0;s.trace.push({t:+s.rideTime.toFixed(2),x:+s.x.toFixed(3),z:+s.z.toFixed(3),heading:+s.heading.toFixed(3),omega:+s.omega.toFixed(3),speed:+s.v.toFixed(3),energy:+s.energy.toFixed(3),pitch:+s.pitch.toFixed(3),roll:+s.roll.toFixed(3),weight:+s.weight.toFixed(3),steer:+s.steer.toFixed(3),pumpEnergy:+s.pumpEnergy.toFixed(3),balance:+s.balance.toFixed(2),pocket:+(s.x-s.pocket).toFixed(3),shore:+s.shore.toFixed(3),worldZ:+(s.z+s.shore).toFixed(3),wavePower:+wavePower.toFixed(3)});}
+ s.traceClock+=dt;if(s.traceClock>=.099){s.traceClock=0;s.trace.push({t:+s.rideTime.toFixed(2),x:+s.x.toFixed(3),z:+s.z.toFixed(3),heading:+s.heading.toFixed(3),omega:+s.omega.toFixed(3),speed:+s.v.toFixed(3),energy:+s.energy.toFixed(3),pitch:+s.pitch.toFixed(3),roll:+s.roll.toFixed(3),weight:+s.weight.toFixed(3),steer:+s.steer.toFixed(3),pumpEnergy:+s.pumpEnergy.toFixed(3),boost:+s.boost.toFixed(3),balance:+s.balance.toFixed(2),pocket:+(s.x-s.pocket).toFixed(3),shore:+s.shore.toFixed(3),worldZ:+(s.z+s.shore).toFixed(3),wavePower:+wavePower.toFixed(3)});}
  if(s.shore>(w.risk<.4?115:w.risk<.8?110:70)||s.pocket>w.length)finish(s,"Wave completed",true);
 };
 function snapshot(s){return {spot:s.w.name,board:s.b.name,mode:s.cfg.mode||"practice",controls:s.cfg.controls||"analog",duration:+s.rideTime.toFixed(2),score:Math.round(s.score),peakSpeed:+s.peakSpeed.toFixed(2),barrel:+s.bestBarrel.toFixed(2),moves:s.moves,shoreMeters:+(s.shoreDistance||0).toFixed(2),alongMeters:+(s.lineDistance||0).toFixed(2),cutbacks:s.cutbacks||0,backTime:+(s.backTime||0).toFixed(2),pumpEnergy:+(s.pumpEnergy||0).toFixed(2),pumps:s.pumps,pumpAttempts:s.pumpAttempts,outcome:s.reason||s.phase};}
