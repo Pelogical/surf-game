@@ -9,8 +9,11 @@ python3 -m http.server 8000
 ```
 Open http://localhost:8000. No dependencies. For static hosting import this repository with framework Other, root ./, no build command, output root.
 
-## Controls
-Regular stance: right joystick, left actions. Goofy: mirrored. Keyboard: arrows/WASD, Space pump/paddle, Shift rail/duck, E move/turn/pop, C camera, R reset. Practice starts on the wave; classic begins paddling out. Select presets and modifiers before reset. Full Play enlarges the stage on a landscape phone.
+## Controls (0.0.2)
+Regular stance: right joystick, left actions; goofy: mirrored. Left/right or A/D steer relative to the board with unrestricted angular heading. Up/W loads tail and raises nose; down/S loads front and raises tail. Coordinate steering and weight transfer to pump. Shift grabs rail; E attempts contextual move. Classic retains Space paddle, Shift duck, E turn/pop. C camera, R reset. Practice drills: Normal, Shoulder cutback, High-line drop. Wave-relative baseline retains alternative directional mapping. Full Play enlarges the stage on landscape phones. Export Ride Trace saves detailed 10 Hz telemetry for the current ride.
+
+## Regression checks
+Run `node engine.test.js`. Scripted tests cover 30 s neutral trim, a nearly 180-degree cutback with >5 m actual backward travel and successful redirect, valid pump energy during that sequence, zero pump energy from vertical spam, pitch direction, mirrored break parity and classic takeoff. These are automated simulation checks, not human playtesting.
 
 ## Research hypotheses (not validated physics)
 - Gravity-inspired acceleration down the face and climbing costs; pocket energy, drag and shoulder slowdown.
@@ -26,8 +29,8 @@ Five rides per configuration. Begin with Doho/log, then Jetties/thruster, then C
 Acceptance targets (proposed): a novice can sustain a mellow ride within three attempts; heavy-wave success requires deliberate input; pump release improves speed only in usable sections; board tradeoffs are observable; camera changes do not change simulation; regular/goofy inputs are equivalent.
 
 ## Current limitations
-Canvas projects 3D geometry in software; no GPU mesh pipeline or imported character rig yet. Wave shapes, barrel enclosure and maneuvers are approximations. The score is laboratory points, not competitive judging. No career unlocks, live multiplayer, replay editor or final customization yet. Browser rendering/touch input and revised tuning require hands-on testing. All presets are fictionalized interpretations. Source repository is private; hosting is not configured by this commit.
+Canvas projects 3D geometry in software; no GPU mesh pipeline or imported character rig yet. Wave shapes, barrel enclosure and maneuvers are approximations; the board follows the local tangent plane with pitch and roll offsets, and the chase camera rotates with heading. Stance presentation remains procedural, not a full character rig. The score is laboratory points, not competitive judging. No career unlocks, live multiplayer, replay editor or final customization yet. Browser rendering/touch input and revised tuning require hands-on testing. All presets are fictionalized interpretations. Source repository is private; hosting is not configured by this commit.
 
 ## Architecture
-engine.js: deterministic simulation and snapshots.
+engine.js: 120 Hz-ready deterministic simulation, shared wave profile, specific-energy budget, grip-limited angular motion, weight transfer, trajectory-gated pump work and telemetry.
 index.html: input, software 3D projection, HUD, presets, local telemetry.
