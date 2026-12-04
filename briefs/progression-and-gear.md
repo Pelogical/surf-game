@@ -77,3 +77,6 @@ Headline proposals: five stats x ten ranks (Technique, Stoke, Style, Air, Nerve;
 suggestions); unlocks every second rank; level cap 40 with 50 ranks on offer; stats never sold; breaks in five size
 tiers each demanding ~6-28% more than Newport; linked-turn flow bonus; XP curve 3 x level^1.3 waves per level.
 Conflict recorded: the kickoff removed longboarding; the owner's current direction includes a longboard class.
+- Owner addition (2026-12-04): Technique also gives **control back sooner after a manoeuvre**. Owner approved the
+  five-stat design in principle ("i love what you've come up with here"). In the rules this maps to the hand-back
+  delay after a trick (`slot.returnTicks` and the end of each animation).
