@@ -18,10 +18,10 @@ const types={
 };
 function wavePlan(w,seed=1,arcade=false,drill="trim"){
  let n=(Number(seed)>>>0)||1;const rnd=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};
- const mix=w.risk<.4?["open","flat","crumble","reform","open"]:w.risk<.8?["fast","bowl","crumble","shortclose","open","hollow"]:["fast","bowl","hollow","double","hollow"];
+ const mix=w.risk<.4?(arcade?["open","bowl","crumble","open","reform"]:["open","flat","crumble","reform","open"]):w.risk<.8?["fast","bowl","crumble","shortclose","open","hollow"]:["fast","bowl","hollow","double","hollow"];
  const plan=[];let x=0,t=0;const duration=w.shoreLimit/w.shoreSpeed;
  function add(type,len){const d=types[type],speed=w.peel*(type==="fast"&&w.risk>.8?1.43:d.peel),seconds=len/speed;plan.push({...d,tube:arcade&&d.mode==="plunge"?d.tube+1.3:d.tube,type,start:x,end:x+len,t0:t,t1:t+seconds,speed});x+=len;t+=seconds;}
- if(arcade&&drill==="barrel"&&w.risk>=.4){add("hollow",w.peel*7);add("open",w.peel*4);}else if(arcade&&w.risk>=.4){add(w.risk>.8?"hollow":"open",w.peel*6);add(w.risk>.8?"bowl":"hollow",w.peel*5);add("fast",w.peel*4);}else{add(w.risk>.8?"bowl":"open",w.peel*5);if(w.risk>=.4)add("fast",w.peel*(w.risk>.8?7:12));}
+ if(arcade&&w.risk<.4){add("open",w.peel*8);add("bowl",w.peel*7);}else if(arcade&&drill==="barrel"&&w.risk>=.4){add("hollow",w.peel*7);add("open",w.peel*4);}else if(arcade&&w.risk>=.4){add(w.risk>.8?"hollow":"open",w.peel*6);add(w.risk>.8?"bowl":"hollow",w.peel*5);add("fast",w.peel*4);}else{add(w.risk>.8?"bowl":"open",w.peel*5);if(w.risk>=.4)add("fast",w.peel*(w.risk>.8?7:12));}
  while(t<duration-5){let type=mix[Math.floor(rnd()*mix.length)];let len=type==="shortclose"?8+rnd()*4:w.peel*(4+rnd()*4);add(type,len);}
  add("end",Math.max(10,w.peel*(duration-t+4)));return plan;
 }
@@ -43,7 +43,7 @@ function replay(cfg,inputs){const s=create(cfg);for(const i of inputs)tick(s,i,1
 function stanceInfo(stance,dir,heading=0){const goofy=stance==='goofy',chest=goofy?-1:1,frontFoot=goofy?'right':'left';return {frontFoot,backFoot:goofy?'left':'right',chest,frontside:chest*dir*Math.cos(heading)>0,joystick:goofy?'left':'right'};}
 function trimHeading(w){return Math.atan2(w.shoreSpeed,w.peel+.25);}
 function entrySpeed(w){return Math.hypot(w.peel+.25,w.shoreSpeed);}
-function create(cfg={}){let w={...(spots[cfg.spot]||spots.doho)},b=boards[cfg.board]||boards.log;const scale=clamp(Number(cfg.scale)||1,.75,2);w.h*=scale;w.width*=scale;w.length*=scale;w.shoreLimit*=scale; b={...b,volume:b.volume*(cfg.volume||1),turn:b.turn*(cfg.turn||1),hold:b.hold*(cfg.hold||1),glide:b.glide*(cfg.volume||1)**.25};const practice=cfg.mode!=="classic",arcade=cfg.difficulty!=="technical",barrelStart=arcade&&practice&&cfg.drill==="barrel"&&w.risk>=.4,sections=wavePlan(w,cfg.seed,arcade,practice?cfg.drill:"trim"),startTime=barrelStart?1.15:0,startPocket=barrelStart?sections[0].speed*startTime:0;return {w,b,cfg,arcade,sections,inputs:[],phase:practice?"ride":"out",t:0,rideTime:startTime,x:barrelStart?startPocket-2:practice?(cfg.drill==="cutback"?14:cfg.drill==="drop"?3:3):0,z:barrelStart?w.width*.31:practice?w.width*(cfg.drill==="cutback"?.76:cfg.drill==="drop"?.15:.42):18,v:barrelStart?Math.hypot(sections[0].speed,w.shoreSpeed):practice?(cfg.drill==="cutback"?Math.max(5,entrySpeed(w)):entrySpeed(w)+(arcade&&w.risk>=.4?1.15:0)):0,heading:barrelStart?Math.atan2(w.shoreSpeed,sections[0].speed):practice?(cfg.drill==="cutback"?trimHeading(w)*.85:trimHeading(w)):0,shore:w.shoreSpeed*startTime,shoreDistance:0,lineDistance:0,stamina:100,balance:100,score:0,peakSpeed:0,pocket:startPocket,compression:0,lastPump:false,lastAction:false,lastTurn:false,lastDuck:false,lastPop:false,turnDelay:0,duck:0,barrel:0,bestBarrel:0,moves:0,pumps:0,pumpAttempts:0,reason:"",message:practice?"Find the pocket":"Paddle out past the whitewater",msgTime:2,stall:0,lastSteer:0,combo:0,paddleSpeed:0,passed:0,attempts:0,air:0,lipCooldown:0};}
+function create(cfg={}){let w={...(spots[cfg.spot]||spots.doho)},b=boards[cfg.board]||boards.log;const scale=clamp(Number(cfg.scale)||1,.75,2);w.h*=scale;w.width*=scale;w.length*=scale;w.shoreLimit*=scale; b={...b,volume:b.volume*(cfg.volume||1),turn:b.turn*(cfg.turn||1),hold:b.hold*(cfg.hold||1),glide:b.glide*(cfg.volume||1)**.25};const practice=cfg.mode!=="classic",arcade=cfg.difficulty!=="technical";if(arcade){if(w.risk<.4){w.power=3.8;w.reference=9;w.width*=1.18;w.pocketWidth=15;}else if(w.risk>.8){w.power=11.5;w.reference=10.8;w.width*=1.18;w.pocketWidth=11;w.grace=.65;}}const barrelStart=arcade&&practice&&cfg.drill==="barrel"&&w.risk>=.4,sections=wavePlan(w,cfg.seed,arcade,practice?cfg.drill:"trim"),startTime=barrelStart?1.15:0,startPocket=barrelStart?sections[0].speed*startTime:0;return {w,b,cfg,arcade,sections,inputs:[],phase:practice?"ride":"out",t:0,rideTime:startTime,x:barrelStart?startPocket-2:practice?(cfg.drill==="cutback"?14:cfg.drill==="drop"?3:3):0,z:barrelStart?w.width*.31:practice?w.width*(cfg.drill==="cutback"?.76:cfg.drill==="drop"?.15:.42):18,v:barrelStart?Math.hypot(sections[0].speed,w.shoreSpeed):practice?(cfg.drill==="cutback"?Math.max(5,entrySpeed(w)):entrySpeed(w)+(arcade&&w.risk>=.4?1.15:0)):0,heading:barrelStart?Math.atan2(w.shoreSpeed,sections[0].speed):practice?(cfg.drill==="cutback"?trimHeading(w)*.85:trimHeading(w)):0,shore:w.shoreSpeed*startTime,shoreDistance:0,lineDistance:0,stamina:100,balance:100,score:0,peakSpeed:0,pocket:startPocket,compression:0,lastPump:false,lastAction:false,lastTurn:false,lastDuck:false,lastPop:false,turnDelay:0,duck:0,barrel:0,bestBarrel:0,moves:0,pumps:0,pumpAttempts:0,reason:"",message:practice?"Find the pocket":"Paddle out past the whitewater",msgTime:2,stall:0,lastSteer:0,combo:0,paddleSpeed:0,passed:0,attempts:0,air:0,lipCooldown:0};}
 function say(s,m){s.message=m;s.msgTime=1.8;}
 function finish(s,reason,win=false){s.phase=win?"done":"wipeout";s.reason=reason;s.score=Math.round(s.score);}
 function tick(s,i,dt){dt=clamp(dt,0,.05);if(["done","wipeout"].includes(s.phase))return;if(s.cfg.record!==false)s.inputs.push({x:i.x||0,y:i.y||0,action:!!i.action,rail:!!i.rail,paddle:!!i.paddle,turn:!!i.turn,pop:!!i.pop,duck:!!i.duck});s.t+=dt;s.msgTime=Math.max(0,s.msgTime-dt);s.turnDelay=Math.max(0,s.turnDelay-dt);s.lipCooldown=Math.max(0,s.lipCooldown-dt);const w=s.w,b=s.b, sx=clamp(i.x||0,-1,1),sy=clamp(i.y||0,-1,1);
@@ -60,7 +60,7 @@ return ride(s,i,dt,w,b,sx,sy,action,say,finish);
 }
 const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), blend=(a,b,t)=>a+(b-a)*t, smooth=(a,b,v)=>{let t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);}, wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
- const arcade=s.arcade,g=arcade?5.4:9.8,maxSpeed=arcade?16:13;
+ const arcade=s.arcade,g=arcade?(w.risk>.8?4.2:5.4):9.8,maxSpeed=arcade?16:13;
  if(s.energy==null){s.energy=.5*s.v*s.v+g*profile(s,s.x,s.z);s.omega=0;s.pitch=0;s.roll=0;s.steer=0;s.weight=0;s.pumpState=null;s.pumpCooldown=0;s.cutbacks=0;s.arc=0;s.backTime=0;s.returning=false;s.riskTime=0;s.slip=0;s.pumpEnergy=0;s.boost=0;s.boostWork=0;s.boostLeft=0;s.pumpHeld=0;s.trace=[];s.traceClock=0;s.lastTravel=s.x;s.compression=.35;s.flow=0;s.lean=0;s.powerTurn=null;s.turnBoostLeft=0;s.turnBoostWork=0;s.powerTurns=0;s.turnEnergy=0;s.flowPeak=0;s.flowDebt=0;s.turnVisual=0;s.turnSide=0;s.walkPos=2;s.walkTarget=2;s.walkHold=0;s.walkDirection=0;s.walking=0;s.recalibrate=0;s.sequencePhase="";}
  const oldH=profile(s,s.x,s.z),oldX=s.x,oldZ=s.z,oldHeading=s.heading,oldRel=s.x-s.pocket;
  s.rideTime+=dt;advance(s);
@@ -75,7 +75,7 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  const rear=Math.max(0,s.weight),front=Math.max(0,-s.weight);
  const leanTarget=s.steer; const opposing=s.lean*leanTarget<0; s.lean=blend(s.lean,leanTarget,1-Math.exp(-dt*(opposing?13:Math.abs(leanTarget)<.05?13:8)));
  s.compression=blend(s.compression,clamp(.30+rear*.48+Math.abs(s.lean)*.22-front*.18,0,1),1-Math.exp(-dt*9));
- const grip=(7+8*b.hold)*(arcade?1.45:1)*(1+.45*rear)*(i.rail?1.18:1);
+ const grip=(7+8*b.hold)*(arcade?(w.risk>.8?1.75:1.45):1)*(1+.45*rear)*(i.rail?1.18:1);
  const walkTurn=longboard?mix(1.3,.4,clamp(s.walkPos/4,0,1)):1;const maxOmega=Math.min((responsive?2.9:2.25)*(arcade?1.16:1)*b.turn*(1+.28*rear)*walkTurn,grip/Math.max(s.v,2.8));
  let omegaTarget=Math.sign(s.lean)*Math.pow(Math.abs(s.lean),1.45)*maxOmega;
  const assist=clamp((s.cfg.assist??1)*(arcade?Math.max(w.assist,.72):w.assist)*(b.length>2.4?1.25:1)*(assisted?1.35:1),0,1);s.recalibrate=Math.max(0,s.recalibrate-dt);s.assistCorrection=0;if(Math.abs(sx)<.08&&Math.abs(s.steer)<.12&&Math.cos(s.heading)>0&&!s.powerTurn&&face>(arcade?-.32:-.1)&&face<1.65){const desired=Math.asin(clamp((w.shoreSpeed+((arcade&&sampleBreak(s,s.x,s.z).tube?.32:.45)-face)*(arcade?6:3.5))/Math.max(s.v,w.shoreSpeed+.02),arcade?-.6:.15,.999));s.assistCorrection=clamp(wrap(desired-s.heading)*(arcade?5:3),arcade?-2.2:-1.1,arcade?2.2:1.1)*assist;omegaTarget+=s.assistCorrection;}if(s.recalibrate>0&&Math.abs(sx)<.1&&Math.cos(s.heading)>0){const desired=Math.asin(clamp((w.shoreSpeed+(.45-face)*4)/Math.max(s.v,w.shoreSpeed+.02),.15,.999));omegaTarget=clamp(wrap(desired-s.heading)*4,-1.6,1.6);s.sequencePhase="recalibrate";}else if(!s.powerTurn)s.sequencePhase="";
@@ -92,7 +92,7 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  s.roll=blend(s.roll,(-s.lean*.40+s.omega*w.dir*.12),1-Math.exp(-dt*10));s.pitch=blend(s.pitch,s.weight*.21,1-Math.exp(-dt*10));
  const local=sampleWave(s,s.x,s.z);s.section=local.section;s.breakPhase=local.phase;s.foam=local.foam;s.railLoad=rail;const pocketWidth=w.pocketWidth;
  const pocketPower=Math.exp(-Math.pow((rel-4)/pocketWidth,2)),facePower=clamp(1-Math.abs(face-.42)*.9,.15,1);
- const fade=clamp((w.shoreLimit-s.shore)/15,0,1);const trimCarry=w.risk<.4&&b.length>2.4&&face>-.02&&face<.95&&local.foam<.8?Math.max(0,(w.shoreSpeed*1.12-s.v)*3.0):0;const boardFit=b.fit[w.risk<.4?0:w.risk<.8?1:2];const contact=face>-.22&&face<1.28&&local.foam<.85;const trimGoal=Math.hypot(s.peelNow||w.peel,w.shoreSpeed)+(w.risk<.4?.4:1.0);const cleanCarry=arcade&&contact&&Math.cos(s.heading)>.12?Math.max(0,trimGoal-s.v)*s.v*(.65+(s.cfg.assist??1)*.6)*Math.max(.35,boardFit):0;const wavePower=((face<1?w.power*local.power*b.glide*boardFit+.32+trimCarry:0)+cleanCarry)*fade;
+ const fade=clamp((w.shoreLimit-s.shore)/15,0,1);const trimCarry=w.risk<.4&&b.length>2.4&&face>-.02&&face<.95&&local.foam<.8?Math.max(0,(w.shoreSpeed*1.12-s.v)*3.0):0;const rawFit=b.fit[w.risk<.4?0:w.risk<.8?1:2],boardFit=arcade?mix(rawFit,1,.55):rawFit;const contact=face>-.22&&face<1.28&&local.foam<.85;const trimGoal=Math.hypot(s.peelNow||w.peel,w.shoreSpeed)+(w.risk<.4?(arcade&&!longboard?2.4:.4):1.0);const cleanCarry=arcade&&contact&&Math.cos(s.heading)>.12?Math.max(0,trimGoal-s.v)*s.v*(.65+(s.cfg.assist??1)*.6)*Math.max(.35,boardFit):0;const wavePower=((face<1?w.power*local.power*b.glide*boardFit+.32+trimCarry:0)+cleanCarry)*fade;
  s.stallHold=sy>.55?(s.stallHold||0)+dt:0;const stallDrag=1+clamp((s.stallHold-.3)/.5,0,1)*1.65;const walkDrag=longboard?1-.18*clamp((s.walkPos-2)/2,0,1):1;const drag=((arcade?.009:.021)/b.glide+(arcade?.002:.005)*rail/b.hold)*s.v**3*stallDrag*walkDrag+local.foam*s.v*(w.risk<.4?.10:arcade?.32:.45+w.risk);
  const reference=w.reference+(arcade&&w.risk>=.4?3:0);
  const speedFlow=clamp(s.v/reference,0,1); const flowTarget=clamp(speedFlow*76+Math.abs(s.lean)*speedFlow*24+(longboard?Math.max(0,s.walkPos-2)*10:0),0,100)*clamp(pocketPower*1.6,.20,1)*clamp(s.balance/65,0,1);
@@ -126,10 +126,10 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  if(arcade&&Math.cos(s.heading)>.12&&face>-.37&&face<1.45&&!s.powerTurn){
  const a=clamp(s.cfg.assist??1,0,1)*Math.pow(1-Math.abs(rawX),2)*clamp(1-Math.abs(s.lean),0,1);
  const section=sectionAt(s,s.pocket+2),hollow=section.mode==="plunge";
- const ideal=hollow?-2:4+Math.max(0,v0-Math.hypot(s.peelNow||w.peel,w.shoreSpeed))*.55,idealFace=hollow?.32:.44,peel=s.peelNow||w.peel;
+ const ideal=hollow?-2:4+Math.max(0,v0-Math.hypot(s.peelNow||w.peel,w.shoreSpeed))*(w.risk<.4&&!longboard?.85:.55),idealFace=hollow?.32:.44,peel=s.peelNow||w.peel;
  const targetAlong=peel+clamp((ideal-rel)*.9,-5,5);
  const targetFace=clamp((idealFace-face)*w.width*1.35,-5,5);
- const gain=a*(w.risk<.4?.85:.80);const surge=hollow?0:Math.min(2.5,(s.boost||0)*2.5);const lateralGain=gain*(1-(s.boost||0)*.32);
+ const gain=a*(w.risk<.4?(longboard?.85:.80):.80);const surge=hollow?0:Math.min(2.5,(s.boost||0)*2.5);const lateralGain=gain*(1-(s.boost||0)*.32);
  dx+=clamp((targetAlong+surge-dx)*lateralGain,-7,7);dz+=clamp((targetFace-dz)*gain,-5,5);s.carry=gain;
  }
  let nx=s.x+dx*dt,nz=s.z+dz*dt;
@@ -142,9 +142,9 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  s.arc+=Math.abs(wrap(s.heading-oldHeading));
  const high=s.z<.06*w.width,low=s.z>1.0*w.width,barrel=local.tube&&face>(arcade?.09:.14)&&face<(arcade?.68:.62);
  let risk=s.slip*35*w.risk+(high&&local.phase==="tube"?18+26*w.risk:0)+(low&&w.risk>.8?8:0)+(barrel&&!i.rail?(arcade?4:12)/b.hold:0)+local.foam*(local.phase==="crumbling"?6+12*w.risk:8+30*w.risk);
- if(local.foam>.7&&w.risk>.8)risk+=12;
+ if(local.foam>.7&&w.risk>.8)risk+=arcade?5:12;
  if(barrel){s.barrel+=dt;s.bestBarrel=Math.max(s.bestBarrel,s.barrel);s.score+=dt*14;}else s.barrel=0;
- s.balance=clamp(s.balance+(s.recalibrate>0?Math.max(0,7-risk):7-risk)*dt,0,100);
+ if(arcade&&w.risk>.8)risk*=.78;s.balance=clamp(s.balance+(s.recalibrate>0?Math.max(0,7-risk):7-risk)*dt,0,100);
  const lip=s.z<-(arcade?.37:.15)*w.width;const fail=lip?"Over the lip":s.z>w.width*2?"Lost the wave":local.foam>(arcade?.85:.70)&&rel<-w.pocketWidth*(arcade?2:1)*(local.section==="fast"||local.phase==="collapsed"?(w.risk>.8?.50:.34):1.15)&&w.risk>.4?"Caught by whitewater":s.balance<5?"Caught rail":null;
  s.riskTime=fail?s.riskTime+dt:Math.max(0,s.riskTime-dt*3);
  if(fail&&s.riskTime>.14&&s.msgTime<.2)say(s,fail+" — recover!");
