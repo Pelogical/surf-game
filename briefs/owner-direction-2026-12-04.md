@@ -75,3 +75,9 @@ Owner: "im going full scale development all in on ios development", not a web wr
 Swift rules core. Recorded conflict: kickoff and `briefs/godot-handoff.md` name Godot; the owner's decision replaces it.
 Done: `game/SurfCore` (Swift port of the free-carve rules), golden fixtures in `tests/fixtures/free/`, CI workflow
 `swift-core`. The Capacitor project in `ios-wrapper/` is a stopgap for personal device testing only.
+
+## Round 11 — art bar
+
+Owner shared a portrait pixel snowboarding screenshot as "the perfect example" of graphics and character model, and
+"the minimum" for players to care about their character. Recorded as `art/style-target.md`. The Penpot icon and
+title screen made earlier today (block figure) are below this bar.
