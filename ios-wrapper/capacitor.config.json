@@ -1,0 +1,6 @@
+{
+  "appId": "com.pelogical.surfexe",
+  "appName": "SURF.EXE",
+  "webDir": "www",
+  "ios": { "contentInset": "never", "backgroundColor": "#2a1052" }
+}
