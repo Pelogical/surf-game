@@ -1,0 +1,288 @@
+{
+ "classes": [
+  {
+   "file": "class-shortboard.png",
+   "w": 136,
+   "h": 448,
+   "label": "shortboard"
+  },
+  {
+   "file": "class-midlength.png",
+   "w": 152,
+   "h": 556,
+   "label": "midlength"
+  },
+  {
+   "file": "class-gun.png",
+   "w": 136,
+   "h": 676,
+   "label": "gun"
+  },
+  {
+   "file": "class-longboard.png",
+   "w": 160,
+   "h": 700,
+   "label": "longboard"
+  }
+ ],
+ "sides": [
+  {
+   "file": "side-shortboard.png",
+   "w": 448,
+   "h": 104,
+   "label": "shortboard"
+  },
+  {
+   "file": "side-midlength.png",
+   "w": 556,
+   "h": 100,
+   "label": "midlength"
+  },
+  {
+   "file": "side-gun.png",
+   "w": 676,
+   "h": 116,
+   "label": "gun"
+  },
+  {
+   "file": "side-longboard.png",
+   "w": 700,
+   "h": 96,
+   "label": "longboard"
+  }
+ ],
+ "tails": [
+  {
+   "file": "tail-squash.png",
+   "w": 136,
+   "h": 448,
+   "label": "squash"
+  },
+  {
+   "file": "tail-square.png",
+   "w": 136,
+   "h": 448,
+   "label": "square"
+  },
+  {
+   "file": "tail-round.png",
+   "w": 136,
+   "h": 448,
+   "label": "round"
+  },
+  {
+   "file": "tail-round_pin.png",
+   "w": 136,
+   "h": 448,
+   "label": "round pin"
+  },
+  {
+   "file": "tail-pin.png",
+   "w": 136,
+   "h": 448,
+   "label": "pin"
+  },
+  {
+   "file": "tail-swallow.png",
+   "w": 136,
+   "h": 448,
+   "label": "swallow"
+  },
+  {
+   "file": "tail-fish.png",
+   "w": 136,
+   "h": 448,
+   "label": "fish"
+  },
+  {
+   "file": "tail-diamond.png",
+   "w": 136,
+   "h": 448,
+   "label": "diamond"
+  }
+ ],
+ "noses": [
+  {
+   "file": "nose-pointed.png",
+   "w": 152,
+   "h": 556,
+   "label": "pointed"
+  },
+  {
+   "file": "nose-semi.png",
+   "w": 152,
+   "h": 556,
+   "label": "semi"
+  },
+  {
+   "file": "nose-rounded.png",
+   "w": 152,
+   "h": 556,
+   "label": "rounded"
+  },
+  {
+   "file": "nose-full.png",
+   "w": 152,
+   "h": 556,
+   "label": "full"
+  }
+ ],
+ "graphics": [
+  {
+   "file": "graphic-solid.png",
+   "w": 136,
+   "h": 448,
+   "label": "solid"
+  },
+  {
+   "file": "graphic-rails.png",
+   "w": 136,
+   "h": 448,
+   "label": "rails"
+  },
+  {
+   "file": "graphic-nose_dip.png",
+   "w": 136,
+   "h": 448,
+   "label": "nose dip"
+  },
+  {
+   "file": "graphic-tail_dip.png",
+   "w": 136,
+   "h": 448,
+   "label": "tail dip"
+  },
+  {
+   "file": "graphic-stripes.png",
+   "w": 136,
+   "h": 448,
+   "label": "stripes"
+  },
+  {
+   "file": "graphic-panel.png",
+   "w": 136,
+   "h": 448,
+   "label": "panel"
+  },
+  {
+   "file": "graphic-slash.png",
+   "w": 136,
+   "h": 448,
+   "label": "slash"
+  },
+  {
+   "file": "graphic-checker.png",
+   "w": 136,
+   "h": 448,
+   "label": "checker"
+  },
+  {
+   "file": "graphic-sunburst.png",
+   "w": 136,
+   "h": 448,
+   "label": "sunburst"
+  },
+  {
+   "file": "graphic-split.png",
+   "w": 136,
+   "h": 448,
+   "label": "split"
+  }
+ ],
+ "schemes": [
+  {
+   "file": "scheme-classic.png",
+   "w": 136,
+   "h": 448,
+   "label": "classic"
+  },
+  {
+   "file": "scheme-sunset.png",
+   "w": 136,
+   "h": 448,
+   "label": "sunset"
+  },
+  {
+   "file": "scheme-mint.png",
+   "w": 136,
+   "h": 448,
+   "label": "mint"
+  },
+  {
+   "file": "scheme-ink.png",
+   "w": 136,
+   "h": 448,
+   "label": "ink"
+  },
+  {
+   "file": "scheme-clear.png",
+   "w": 136,
+   "h": 448,
+   "label": "clear"
+  },
+  {
+   "file": "scheme-coral.png",
+   "w": 136,
+   "h": 448,
+   "label": "coral"
+  }
+ ],
+ "generated": [
+  {
+   "file": "generated-01.png",
+   "w": 136,
+   "h": 448,
+   "label": "shortboard / rounded nose / square / stripes"
+  },
+  {
+   "file": "generated-02.png",
+   "w": 160,
+   "h": 700,
+   "label": "longboard / full nose / diamond / stripes"
+  },
+  {
+   "file": "generated-03.png",
+   "w": 136,
+   "h": 448,
+   "label": "shortboard / pointed nose / pin / nose dip"
+  },
+  {
+   "file": "generated-04.png",
+   "w": 136,
+   "h": 448,
+   "label": "shortboard / full nose / swallow / stripes"
+  },
+  {
+   "file": "generated-05.png",
+   "w": 136,
+   "h": 676,
+   "label": "gun / rounded nose / swallow / checker"
+  },
+  {
+   "file": "generated-06.png",
+   "w": 136,
+   "h": 448,
+   "label": "shortboard / rounded nose / square / split"
+  },
+  {
+   "file": "generated-07.png",
+   "w": 136,
+   "h": 676,
+   "label": "gun / rounded nose / diamond / tail dip"
+  },
+  {
+   "file": "generated-08.png",
+   "w": 136,
+   "h": 676,
+   "label": "gun / pointed nose / swallow / slash"
+  }
+ ],
+ "combinations": {
+  "classes": 4,
+  "noses": 4,
+  "tails": 8,
+  "graphics": 10,
+  "shapes": 128,
+  "with_graphics": 1280
+ }
+}
