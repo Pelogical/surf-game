@@ -114,7 +114,7 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  const cap=reference;
  const delta=Math.min(Math.max(0,cap-s.v),(arcade?3.4:1.55)*factor*((arcade?.85:.65)+(arcade?.15:.35)*pocketPower));s.lastPumpGain=delta;
  const work=.5*((s.v+delta)**2-s.v**2);
- if(work>.05){s.boostWork=work;s.boostLeft=arcade?.15:.22;s.boost=1;s.pumps++;say(s,"PUMP BOOST");}
+ if(work>.05){s.pumpReject="";s.boostWork=work;s.boostLeft=arcade?.15:.22;s.boost=1;s.pumps++;say(s,"PUMP BOOST");}
  s.pumpCooldown=arcade?.30:.46;
  }else if(arcade&&pumpInput>.32){s.pumpReject=s.pumpCooldown>.08?"Recovering":p.held<.065?"Hold back briefly":"Outside rideable face";}s.pumpState=null;}}
  if(s.boostLeft>0){const slice=Math.min(dt,s.boostLeft),work=s.boostWork*slice/Math.max(s.boostLeft,.0001);s.energy+=work;s.pumpEnergy+=work;s.boostWork-=work;s.boostLeft-=slice;}
@@ -126,11 +126,11 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  if(arcade&&Math.cos(s.heading)>.12&&face>-.37&&face<1.45&&!s.powerTurn){
  const a=clamp(s.cfg.assist??1,0,1)*Math.pow(1-Math.abs(rawX),2)*clamp(1-Math.abs(s.lean),0,1);
  const section=sectionAt(s,s.pocket+2),hollow=section.mode==="plunge";
- const ideal=hollow?-2:4,idealFace=hollow?.32:.44,peel=s.peelNow||w.peel;
+ const ideal=hollow?-2:4+Math.max(0,v0-Math.hypot(s.peelNow||w.peel,w.shoreSpeed))*.55,idealFace=hollow?.32:.44,peel=s.peelNow||w.peel;
  const targetAlong=peel+clamp((ideal-rel)*.9,-5,5);
  const targetFace=clamp((idealFace-face)*w.width*1.35,-5,5);
- const gain=a*(w.risk<.4?.85:.80);
- dx+=clamp((targetAlong-dx)*gain,-7,7);dz+=clamp((targetFace-dz)*gain,-5,5);s.carry=gain;
+ const gain=a*(w.risk<.4?.85:.80);const surge=hollow?0:Math.min(2.5,(s.boost||0)*2.5);const lateralGain=gain*(1-(s.boost||0)*.32);
+ dx+=clamp((targetAlong+surge-dx)*lateralGain,-7,7);dz+=clamp((targetFace-dz)*gain,-5,5);s.carry=gain;
  }
  let nx=s.x+dx*dt,nz=s.z+dz*dt;
  let nh=profile(s,nx,nz),available=s.energy-g*nh;
@@ -145,7 +145,7 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  if(local.foam>.7&&w.risk>.8)risk+=12;
  if(barrel){s.barrel+=dt;s.bestBarrel=Math.max(s.bestBarrel,s.barrel);s.score+=dt*14;}else s.barrel=0;
  s.balance=clamp(s.balance+(s.recalibrate>0?Math.max(0,7-risk):7-risk)*dt,0,100);
- const lip=s.z<-(arcade?.32:.15)*w.width;const fail=lip?"Over the lip":s.z>w.width*2?"Lost the wave":local.foam>(arcade?.85:.70)&&rel<-w.pocketWidth*(arcade?2:1)*(local.section==="fast"||local.phase==="collapsed"?(w.risk>.8?.50:.34):1.15)&&w.risk>.4?"Caught by whitewater":s.balance<5?"Caught rail":null;
+ const lip=s.z<-(arcade?.37:.15)*w.width;const fail=lip?"Over the lip":s.z>w.width*2?"Lost the wave":local.foam>(arcade?.85:.70)&&rel<-w.pocketWidth*(arcade?2:1)*(local.section==="fast"||local.phase==="collapsed"?(w.risk>.8?.50:.34):1.15)&&w.risk>.4?"Caught by whitewater":s.balance<5?"Caught rail":null;
  s.riskTime=fail?s.riskTime+dt:Math.max(0,s.riskTime-dt*3);
  if(fail&&s.riskTime>.14&&s.msgTime<.2)say(s,fail+" — recover!");
  if(fail&&s.riskTime>(fail==="Lost the wave"?1.5:fail==="Over the lip"&&local.phase!=="tube"?(arcade?1.4:.8):w.grace+(arcade?.85:0))){finish(s,fail==="Over the lip"&&s.balance>30&&local.phase!=="tube"?"Kicked out":fail,fail==="Over the lip"&&s.balance>30&&local.phase!=="tube");return;}
