@@ -94,3 +94,10 @@ unlocks spots.
 Owner wants packs (surfboards rarest; boardshorts, rare hair and head accessories, fins that affect performance a bit),
 normal surf gear first and novelty items later, in-game coins eventually, and a clear model for surfer stats + board
 setup + fin setup + cosmetics. Recorded with a proposed model in `briefs/progression-and-gear.md` (not approved, not built).
+
+## Round 14 — boards
+
+Owner defined the board system (four classes, selectable tails and noses, generated Epic/Legendary boards, "first to
+get that combo" notice, colours customisable but graphics fixed) and asked for Penpot art of boards, characters and
+cosmetics in the style target. Boards done as a first pass (`briefs/boards.md`); characters and clothing not started.
+This settles one open decision in the research doc: colours are free to change, so colourways are not collectible items.
