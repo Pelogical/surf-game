@@ -49,3 +49,11 @@ Rules of the model:
 Apple's App Review Guideline 3.1.1 requires apps that sell randomised virtual items to show the odds of receiving each
 type of item before purchase (developer.apple.com, checked 2026-12-04). Apple's age-rating questionnaire also lists
 loot boxes under chance-based activities. Some countries restrict paid random items further; not researched yet.
+
+## Research doc (2026-12-04)
+
+Packs, rarity, pity, duplicates, coins, pay-to-win rule, regulation and pacing estimates are written up in the doc
+"SURF.EXE — Packs, rarity and progression: research and design": https://claude.ai/artifact/JH5UUDBYU9WTmhTMTCKgdd
+Headline proposals (not approved): packs earned only, never sold at launch; 3 items per pack; odds 68/24/6.5/1.5;
+board in 5% of packs; guarantees (Epic+ in 10 packs, Legendary in 40, board in 25, Legendary board by 12th board);
+no duplicates of Epic+ or boards; coins buy specific items from a rotating shop; rarity bonus off in competitive mode.
