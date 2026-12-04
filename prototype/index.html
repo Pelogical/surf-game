@@ -56,6 +56,10 @@
 </div>
 <div id="dev" class="hidden">
   <label>Control scheme <select id="optScheme"><option value="free">Free carve · lean + swipe</option><option value="timed">Timed release · hold + aim</option></select></label>
+  <label>Surfer skill (tighter turns) <input id="opt_skill" type="range" min="1" max="10" value="5"></label>
+  <label>Surfer speed <input id="opt_speed" type="range" min="1" max="10" value="5"></label>
+  <label>Surfer style (turn window) <input id="opt_style" type="range" min="1" max="10" value="5"></label>
+  <span id="surferVal">skill 5 · speed 5 · style 5 (applies on restart)</span>
   <label>Aim control <select id="optMode"><option value="A">A · continuous analog</option><option value="B">B · low / mid / high</option></select></label>
   <label>Soft-track generosity <input id="optGen" type="range" min="50" max="200" step="10" value="100"></label>
   <span id="genVal">100% (applies on restart)</span>

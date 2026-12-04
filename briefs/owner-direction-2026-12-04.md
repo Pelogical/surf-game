@@ -29,3 +29,7 @@ Built as rules `free-0.2.0`. Tricks are data (`data/free.json: tricks`): duratio
 ## Third round — correction to the mapping
 
 Tricks live on the Left and Right arrows, like a skate or snowboard game with the wave face as the left wall of a half-pipe. Double-tap Right = the turn at the top (and, trimming high, a cutback); double-tap Left = the committed carve the other way. Double-tap Down is not a trick; holding Down is still the hand drag. Rules `free-0.3.0`.
+
+## Fourth round — tight turns, stats, held extension
+
+Turns were covering too much ground. Owner wants them in one spot with the animation really shown; tighter with better surfer skill; a speed upgrade; a style upgrade that widens the window for turns. Start the turn about two thirds up, the surfer goes up and finishes it, control returns at the top; holding the second tap drags it out and around for the bottom turn, which needs room. Rules `free-0.4.0`; stats in `data/free.json: surfer, stats`.

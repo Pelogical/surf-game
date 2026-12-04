@@ -16,6 +16,7 @@ const canvas = $('game');
 const input = new TouchInput();
 const freeInput = new FreeInput();
 const inputRef = { current: freeInput };
+const surfer = { skill: 5, speed: 5, style: 5 };
 let scheme = params.get('scheme') === 'timed' ? 'timed' : 'free';   // 'free' = lean + swipe, 'timed' = hold-aim-release
 const renderer = new Renderer(canvas);
 const settings = { controlMode: 'A', trackGenerosity: 100 };
@@ -33,7 +34,7 @@ async function loadScene(scene) {
 function start(source) {
   // source: null = player, function = bot or replay input
   const free = scheme === 'free' && !source;
-  app.sim = free ? createFree(app.content, app.wave) : createSim(app.content, app.wave, { settings: Object.assign({}, settings) });
+  app.sim = free ? createFree(app.content, app.wave, { surfer: Object.assign({}, surfer) }) : createSim(app.content, app.wave, { settings: Object.assign({}, settings) });
   inputRef.current = free ? freeInput : input; freeInput.width = window.innerWidth; freeInput.releaseAll();
   app.inputs = []; app.prevIn = [0, 0]; app.acc = 0; app.hitStop = 0; app.source = source || null;
   app.prev = snap(app.sim.st); app.running = true; app.replay = null;
@@ -44,7 +45,7 @@ function start(source) {
 
 function tickFree() {
   const sim = app.sim, inp = freeInput.sample();
-  if (inp.lean || inp.tap || inp.swipe || inp.drag) app.inputs.push([sim.st.tick, inp.lean, inp.tap, inp.swipe, inp.drag]);
+  if (inp.lean || inp.tap || inp.swipe || inp.drag || inp.hold) app.inputs.push([sim.st.tick, inp.lean, inp.tap, inp.swipe, inp.drag, inp.hold]);
   app.prev = snap(sim.st);
   const ev = stepFree(sim, inp);
   if (ev.length) {
@@ -127,11 +128,12 @@ async function boot() {
     $('verify').textContent = v.ok ? `replay verified: checksum ${v.checksum}` : `replay FAILED: ${v.reason}`;
   });
   const HOW = {
-    free: [['Hold \u2190 / \u2192', 'rotate the board: left climbs the face, right turns back down'], ['Double-tap \u2192', 'commit a turn: top turn while climbing (start about halfway up), cutback when trimming high'], ['Double-tap \u2190', 'commit a carve the other way, back up the face'], ['Double-tap \u2191', 'air, timed off the lip'], ['Tap \u2191 fast', 'pump'], ['Hold \u2193', 'hand drag to slow down'], ['Touch', 'hold a side to lean, swipe for tricks, tap to pump, two fingers to drag']],
+    free: [['Hold \u2190 / \u2192', 'rotate the board: left climbs the face, right turns back down'], ['Double-tap \u2192', 'top turn: start it about two thirds up; you get control back at the top'], ['...and hold \u2192', 'drags the turn out, down and around. Needs room.'], ['Double-tap \u2190', 'commit a carve the other way, back up the face'], ['Double-tap \u2191', 'air, timed off the lip'], ['Tap \u2191 fast', 'pump'], ['Hold \u2193', 'hand drag to slow down'], ['Touch', 'hold a side to lean, swipe for tricks, tap to pump, two fingers to drag']],
     timed: [['Tap', 'pump for speed'], ['Hold', 'load a turn, drag up or down to aim'], ['Release', 'as the ring closes on a section'], ['In the air', 'hold to spin, let go before you land'], ['In the tube', 'tap toward the mouth, hold to sit deeper'], ['Keyboard', 'Space is the thumb, Up/Down aim, R restarts']],
   };
   const showHow = () => { $('how').innerHTML = HOW[scheme].map(r => `<li><b>${r[0]}</b> ${r[1]}</li>`).join(''); $('optScheme').value = scheme; };
   showHow();
+  for (const k of ['skill', 'speed', 'style']) $('opt_' + k).addEventListener('input', e => { surfer[k] = +e.target.value; $('surferVal').textContent = `skill ${surfer.skill} · speed ${surfer.speed} · style ${surfer.style} (applies on restart)`; });
   $('optScheme').addEventListener('change', e => { scheme = e.target.value; showHow(); });
   // developer panel
   const toggleDev = () => $('dev').classList.toggle('hidden');

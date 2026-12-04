@@ -83,12 +83,13 @@ export function bindInput(ref, el, onKey) {
 // commits to a trick in that direction. Double-tap Right = turn (top turn when climbing, cutback when
 // trimming high), double-tap Left = carve the other way, double-tap Up = air off the lip.
 // Touch: swipe right or down = right trick, swipe left = left trick, swipe up = air; two fingers held = drag.
-// sample(): { lean: -1|0|1, tap: 0|1, swipe: 0|1 air|2 right trick|4 left trick, drag: 0|1 }
+// sample(): { lean, tap, swipe: 0|1 air|2 right trick|4 left trick, drag, hold }   hold = the key or finger that
+// fired the trick is still down; holding through a top turn drags it out and around.
 export class FreeInput {
   constructor() {
     this.width = 800; this.swipePx = 46; this.tapTicks = 10; this.leanDelay = 4; this.swipeTicks = 24; this.doubleTicks = 17;
     this.ptrs = new Map(); this.order = 0; this.qTap = 0; this.qSwipe = 0; this.n = 0;
-    this.kL = 0; this.kR = 0; this.kD = 0; this.last = {};
+    this.kL = 0; this.kR = 0; this.kD = 0; this.last = {}; this.holdKey = null; this.holdPtr = null;
   }
   pointerDown(id, x, y) {
     if (this.ptrs.size >= 2) return false;
@@ -100,8 +101,8 @@ export class FreeInput {
     const dx = x - p.x0, dy = y - p.y0, ax = Math.abs(dx), ay = Math.abs(dy);
     p.moved = Math.max(p.moved, ax + ay);
     if (p.swiped || p.age > this.swipeTicks) return;
-    if (ay >= this.swipePx && ay > ax * 1.2) { p.swiped = 1; this.qSwipe = dy < 0 ? 1 : 2; }
-    else if (ax >= this.swipePx && ax > ay * 1.2) { p.swiped = 1; this.qSwipe = dx > 0 ? 2 : 4; }
+    if (ay >= this.swipePx && ay > ax * 1.2) { p.swiped = 1; this.qSwipe = dy < 0 ? 1 : 2; this.holdPtr = id; this.holdKey = null; }
+    else if (ax >= this.swipePx && ax > ay * 1.2) { p.swiped = 1; this.qSwipe = dx > 0 ? 2 : 4; this.holdPtr = id; this.holdKey = null; }
   }
   pointerUp(id) {
     const p = this.ptrs.get(id); if (!p) return;
@@ -109,14 +110,15 @@ export class FreeInput {
     this.ptrs.delete(id);
   }
   pointerCancel(id) { this.ptrs.delete(id); }
-  releaseAll() { this.ptrs.clear(); this.kL = 0; this.kR = 0; this.kD = 0; this.qTap = 0; this.qSwipe = 0; }
+  releaseAll() { this.ptrs.clear(); this.kL = 0; this.kR = 0; this.kD = 0; this.qTap = 0; this.qSwipe = 0; this.holdKey = null; this.holdPtr = null; }
   key(code, isDown) {
     const trick = { ArrowUp: 1, ArrowDown: 0, ArrowRight: 2, ArrowLeft: 4 }[code];
     if (trick !== undefined) {
       if (isDown && trick) {
-        if (this.n - (this.last[code] ?? -999) <= this.doubleTicks) { this.qSwipe = trick; this.last[code] = -999; } else this.last[code] = this.n;
+        if (this.n - (this.last[code] ?? -999) <= this.doubleTicks) { this.qSwipe = trick; this.last[code] = -999; this.holdKey = code; this.holdPtr = null; } else this.last[code] = this.n;
       }
       if (isDown && code === 'ArrowUp') this.qTap = 1;
+      if (!isDown && this.holdKey === code) this.holdKey = null;
       if (code === 'ArrowLeft') this.kL = isDown ? 1 : 0;
       if (code === 'ArrowRight') this.kR = isDown ? 1 : 0;
       if (code === 'ArrowDown') this.kD = isDown ? 1 : 0;
@@ -130,7 +132,9 @@ export class FreeInput {
     let lean = this.kR - this.kL, best = -1, held = 0;
     for (const p of this.ptrs.values()) { p.age++; if (!p.swiped && p.age > this.leanDelay) { held++; if (p.order > best) { best = p.order; lean = p.side; } } }
     const drag = this.kD || held >= 2 ? 1 : 0;
-    const out = { lean: drag && held >= 2 ? 0 : lean, tap: this.qTap, swipe: this.qSwipe, drag };
+    if (this.holdPtr !== null && !this.ptrs.has(this.holdPtr)) this.holdPtr = null;
+    const hold = this.holdKey !== null || this.holdPtr !== null ? 1 : 0;
+    const out = { lean: drag && held >= 2 ? 0 : lean, tap: this.qTap, swipe: this.qSwipe, drag, hold };
     this.qTap = 0; this.qSwipe = 0;
     return out;
   }
