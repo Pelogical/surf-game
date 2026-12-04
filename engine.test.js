@@ -39,3 +39,6 @@ const combo=run({spot:"jetty",board:"short",difficulty:"arcade"},(s,t)=>({...rhy
 const free=run({spot:"doho",board:"short",difficulty:"arcade",drill:"cutback"},cut,4);assert.ok(free.reverse>5&&free.peakAngle>2.8);arcade.cutback=Raw.snapshot(free.s);
 const exit=run({spot:"jetty",board:"short",difficulty:"arcade"},()=>({x:1,y:1}),8).s;assert.ok(exit.phase!=="ride");arcade.manualExit=exit.reason;
 console.log(JSON.stringify({result,targets,arcade},null,2));
+
+// Clean-screen high-line and whip: one continuous hold and reversal, not a Flow purchase.
+for(const spot of ["doho","jetty","chopes"]){const s=Raw.create({spot,board:"short",difficulty:"arcade"});let low=1;for(let j=0;j<600;j++){let t=j/120;Raw.tick(s,t<.46?{}:t<1.3?{faceIntent:-1}:t<1.42?{faceIntent:1,snap:true}:t<1.83?{faceIntent:1}:{},1/120);low=Math.min(low,s.z/s.w.width);}assert.ok(low<.28);assert.equal(s.powerTurns,1);assert.equal(s.phase,"ride");assert.ok(s.turnEnergy>0);assert.equal(JSON.stringify(s),JSON.stringify(Raw.replay(s.cfg,s.inputs)));}
