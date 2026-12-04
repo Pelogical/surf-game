@@ -57,3 +57,14 @@ Built as rules `free-0.7.0` (`data/free.json: slot`, tighter `assist`, `pump.ena
 Owner: priority one is a game you load into and play, with a menu as light as Ski Safari's. A fuller Pixel Pro Golf-style menu and setup comes later. Beta budget up to $1,500 a month if it produces real validation. Career, character upgrades and progression to bigger waves stay important to him for retention and for shareable clips, but are not priority one. Animations should take their stance and style from how real surfers ride; real names, likenesses and brands are not to be used without a licence (see the evaluation report's hard gate).
 
 Built: title screen with one tap to start a Newport wave (a different wave each ride from a small rotation), end card with score, best score saved on the device, and one tap to go again. Scene picker, control notes and replay tools moved behind developer settings.
+
+## Round 9 — one thumb, speed that makes sense (rules free-0.8.0)
+
+Owner, after playing on a phone: movement "isn't great quite yet"; wants one-thumb play (touch point is neutral,
+drag either way to go up or down the wave, harder the further you drag, on a curve); the speed meter should make
+sense: charge through a wide turn to climb, gain speed dropping from top to bottom. Asked portrait vs landscape.
+
+Done: one-thumb `FreeInput` (drag steers a target heading, power curve 1.8, flick right/left/up = turn/carve/air,
+second finger = hand drag); `steer` and `charge` blocks in `data/free.json`; face gravity 3200 -> 5200; meter shows
+live speed with a marker for carried speed; renderer adapts its buffer to portrait or landscape (rotate hint removed).
+Orientation is not decided; both work so the owner can compare.

@@ -62,7 +62,7 @@ function start(source) {
 
 function tickFree() {
   const sim = app.sim, inp = freeInput.sample();
-  if (inp.lean || inp.tap || inp.swipe || inp.drag || inp.hold) app.inputs.push([sim.st.tick, inp.lean, inp.tap, inp.swipe, inp.drag, inp.hold]);
+  if (inp.steer || inp.swipe || inp.drag || inp.hold) app.inputs.push([sim.st.tick, inp.steer, inp.swipe, inp.drag, inp.hold]);
   app.prev = snap(sim.st);
   const ev = stepFree(sim, inp);
   if (ev.length) {
@@ -151,7 +151,7 @@ async function boot() {
     $('verify').textContent = v.ok ? `replay verified: checksum ${v.checksum}` : `replay FAILED: ${v.reason}`;
   });
   const HOW = {
-    free: [['Hold \u2190 / \u2192', 'rip side to side: left climbs the wave, right drops back down'], ['Double-tap \u2192', 'top turn. Start it about two thirds up. You are put back in the slot after.'], ['...and hold \u2192', 'drags the turn out, down and around. Needs room.'], ['Double-tap \u2190', 'carve back up the face'], ['Double-tap \u2191', 'air, right off the lip'], ['Hold \u2193', 'hand drag to slow down'], ['Run out of room', 'and you are in the white water, or off the back'], ['Touch', 'hold a side to lean, swipe for tricks, two fingers to drag']],
+    free: [['One thumb', 'touch anywhere; that spot is neutral'], ['Drag left / right', 'climb the wave / drop back down; further = harder'], ['Flick right', 'top turn. Start it about two thirds up.'], ['Flick left', 'carve back up the face'], ['Flick up', 'air, right off the lip'], ['Second finger', 'hand drag to slow down'], ['Speed', 'drop down the face and carve a wide bottom turn to build it'], ['Keyboard', 'hold \u2190/\u2192 to steer, double-tap for tricks, double-tap \u2191 air, hold \u2193 drag']],
     timed: [['Tap', 'pump for speed'], ['Hold', 'load a turn, drag up or down to aim'], ['Release', 'as the ring closes on a section'], ['In the air', 'hold to spin, let go before you land'], ['In the tube', 'tap toward the mouth, hold to sit deeper'], ['Keyboard', 'Space is the thumb, Up/Down aim, R restarts']],
   };
   const showHow = () => { $('how').innerHTML = HOW[scheme].map(r => `<li><b>${r[0]}</b> ${r[1]}</li>`).join(''); $('optScheme').value = scheme; };

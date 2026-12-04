@@ -1,12 +1,12 @@
 {
- "rulesVersion": "free-0.7.0",
+ "rulesVersion": "free-0.8.0",
  "note": "Free-carve control experiment requested by the project owner on 2026-12-04. Lean to steer, swipe for tricks, tap to pump. Every number is a first guess.",
  "faceLenQ10": 5120,
  "startMmps": 6500,
  "vCapMmps": 14000,
  "turnRate": 9,
  "centerRate": 2,
- "gravityFaceMmps2": 3200,
+ "gravityFaceMmps2": 5200,
  "pushByFoamDistanceMm": [
   [
    0,
@@ -339,5 +339,16 @@
   "softTopHQ10": 840,
   "softTopTurnRate": 16,
   "softTopLimitHQ10": 1040
+ },
+ "steer": {
+  "note": "One-thumb steering: the drag offset sets a target heading, not a turn rate.",
+  "maxAng": 210,
+  "gainQ10": 110
+ },
+ "charge": {
+  "note": "A bottom turn builds speed: turning up the face while low on it adds drive per unit of heading change. Turn rate above wideCap earns nothing extra, so a wide arc is worth more than a pivot.",
+  "perUnitMmps": 15,
+  "wideCap": 5,
+  "maxHQ10": 580
  }
 }

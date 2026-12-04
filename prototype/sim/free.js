@@ -2,7 +2,8 @@
 // control model: the player steers the board's heading, physics decides speed, and the
 // speed carried into a swipe decides which tier of trick comes out.
 //
-// input: { lean: -1 | 0 | 1, tap: 0 | 1, swipe: 0..4, drag: 0 | 1, hold: 0 | 1 }   hold = the trick's key or finger is still down
+// input: { lean: -1 | 0 | 1, steer: -127..127 (optional; overrides lean), tap, swipe: 0..4, drag: 0 | 1, hold: 0 | 1 }
+//   steer < 0 (thumb left of where it touched) heads up the face, steer > 0 heads down; 0 trims.   hold = the trick's key or finger is still down
 //   lean -1 (hold left) rotates the board counter-clockwise (nose up the face, then back toward the
 //   foam); lean +1 (hold right) rotates it clockwise. swipe: 1 air (up), 2 right trick (top turn when climbing, cutback when trimming high), 4 left trick (carve). drag: hand drag.
 // heading `ang`: 1024 units per circle, 0 = straight down the line, +256 = straight up the face.
@@ -83,10 +84,19 @@ function award(sim, ev, kind, tier, base, name) {
 export function normAng(a) { return ((((a + 512) % 1024) + 1024) % 1024) - 512; }
 
 // travelQ scales displacement only: a pivoting board covers less ground than its speed suggests.
-function physics(sim, lean, drag, travelQ, climbQ) {
+function physics(sim, lean, drag, travelQ, climbQ, steer) {
   const { st, F, cfg } = sim;
-  const a = normAng(st.ang), SL = F.slot;
-  if (lean) { st.ang -= lean * F.turnRate; st.ret = 0; }
+  const a = normAng(st.ang), SL = F.slot, ang0 = st.ang;
+  if (steer !== undefined && steer !== null && (steer !== 0 || st.ret === 0)) {
+    // One-thumb steering: the thumb's offset picks a heading; the board turns toward it at its turn rate.
+    const d = normAng(idiv(-steer * F.steer.maxAng, 127) - st.ang);
+    let stepA = clampi(idiv(d * F.steer.gainQ10, Q10), -F.turnRate, F.turnRate);   // eases in: small corrections turn gently
+    if (stepA === 0 && d !== 0) stepA = d > 0 ? 1 : -1;
+    st.ang += stepA;
+    if (steer !== 0) st.ret = 0;
+    lean = steer < -40 ? -1 : 0;
+  }
+  else if (lean) { st.ang -= lean * F.turnRate; st.ret = 0; }
   else if (st.ret > 0) {
     // After a trick the board is steered back to the slot line; any lean hands control straight back.
     st.ret--;
@@ -102,6 +112,9 @@ function physics(sim, lean, drag, travelQ, climbQ) {
   if (!onFace) { const b = normAng(st.ang); if (b < 0) st.ang += b > -256 ? F.flatsTurnBack : -F.flatsTurnBack; }   // the flats curve you back toward the wave
   const sn = sinQ(sim, st.ang), cs = cosQ(sim, st.ang);
   let dv = 0;
+  // Bottom-turn charge: carving from pointing down toward pointing up, low on the face, builds speed.
+  const turned = st.ang - ang0, C = F.charge;
+  if (onFace && turned > 0 && idiv(st.hF, 64) < C.maxHQ10 && normAng(st.ang) > -256 && normAng(st.ang) < 200) dv += Math.min(turned, C.wideCap) * C.perUnitMmps;
   if (onFace) {
     dv -= idiv(F.gravityFaceMmps2 * sn, Q10 * cfg.hz);          // dropping gains speed, climbing spends it
     dv += idiv(keysAt(F.pushByFoamDistanceMm, unitsToMm(st.s - st.foam)) * (410 + idiv((cs > 0 ? cs : 0) * 614, Q10)) * sim.mod.pushQ, Q10 * Q10 * cfg.hz);   // the wave drives you along the line and lifts you up the face
@@ -239,7 +252,7 @@ export function stepFree(sim, inp) {
         if (!T.tight) physics(sim, 0, 0, Q10, Q10);
       } else {
         if (swipe >= 2) ev.push({ type: 'swipe_missed', tick: st.tick, swipe, hQ10: hQ, ang: a });
-        physics(sim, lean, st.dragging, Q10, Q10);
+        physics(sim, lean, st.dragging, Q10, Q10, inp ? inp.steer : undefined);
       }
     }
     if (idiv(st.hF, 64) < F.rearmBelowHQ10) st.armed = 1;

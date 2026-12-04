@@ -5,7 +5,7 @@ import { MODE } from '../sim/sim.js';
 import { derivedFree, normAng } from '../sim/free.js';
 import { Renderer } from './render.js';
 
-const BW = 384, BH = 216;
+let BW = 384, BH = 216;   // low-res buffer; swapped to 216 x 384 when the screen is portrait
 // Camera: metres behind the surfer, metres above, how far toward the shore (as a fraction of face width),
 // and how much it turns back to look at the wave (radians). Tuned by eye; change freely.
 export const CAM = { back: 15, backBig: 6, up: 5.6, upBig: 3, shore: 0.62, yaw: 0.2, follow: 0.5 };
@@ -23,7 +23,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 export class PixelOTS {
   constructor(canvas) {
     this.cv = canvas; this.ctx = canvas.getContext('2d');
-    this.buf = document.createElement('canvas'); this.buf.width = BW; this.buf.height = BH;
+    this.buf = document.createElement('canvas');
     this.b = this.buf.getContext('2d');
     this.opts = { ring: false, diag: false, reduced: false };
     this.parts = []; this.pops = []; this.trail = []; this.camX = 0; this.camY = 3; this.shake = 0; this.lastAng = 0;
@@ -34,6 +34,9 @@ export class PixelOTS {
     this.W = this.cv.clientWidth; this.H = this.cv.clientHeight;
     this.cv.width = Math.round(this.W * dpr); this.cv.height = Math.round(this.H * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.portrait = this.H > this.W;
+    BW = this.portrait ? 216 : 384; BH = this.portrait ? 384 : 216;
+    this.buf.width = BW; this.buf.height = BH;
   }
   reset() { this.parts = []; this.pops = []; this.trail = []; this.camX = 0; this.camY = 3; }
 
@@ -45,9 +48,10 @@ export class PixelOTS {
     // world position of a point on the wave: across (X, + = out toward the flats), up (Y)
     const P = (sv, hq) => { const up = hq > 0 ? Math.pow(Math.min(hq, 1.1), 1.8) * Hw * lipAt(sv) : 0; return [(0.5 - hq) * Wf, up]; };
     const hq = view.h / 1024, sp = P(view.s, hq);
-    const back = CAM.back + CAM.backBig * big, f = BW * 0.82, cx = BW * 0.5, horizon = BH * 0.36;
+    const pt = this.portrait;
+    const back = CAM.back + CAM.backBig * big + (pt ? 5 : 0), f = pt ? BW * 1.5 : BW * 0.82, cx = BW * (pt ? 0.56 : 0.5), horizon = BH * (pt ? 0.26 : 0.36);
     this.camX += ((sp[0] * CAM.follow + Wf * CAM.shore) - this.camX) * Math.min(1, dt * 5);
-    this.camY += ((sp[1] * 0.55 + CAM.up + CAM.upBig * big) - this.camY) * Math.min(1, dt * 5);
+    this.camY += ((sp[1] * 0.55 + CAM.up + CAM.upBig * big + (pt ? 3.2 : 0)) - this.camY) * Math.min(1, dt * 5);
     const camS = view.s - back, camX = this.camX, camY = this.camY;
     const sh = this.opts.reduced ? 0 : (Math.random() - 0.5) * this.shake; this.shake *= 0.85;
     const cy = Math.cos(CAM.yaw), sy = Math.sin(CAM.yaw);
@@ -57,7 +61,7 @@ export class PixelOTS {
     const bandH = horizon / PAL.sky.length;
     PAL.sky.forEach((c, i) => { b.fillStyle = c; b.fillRect(0, Math.floor(i * bandH), BW, Math.ceil(bandH) + 1); });
     for (let i = 0; i < PAL.sky.length - 1; i++) { b.fillStyle = PAL.sky[i + 1]; const y = Math.floor((i + 1) * bandH) - 2; for (let x = (i * 3) % 4; x < BW; x += 4) b.fillRect(x, y, 2, 1); for (let x = (i * 5 + 2) % 6; x < BW; x += 6) b.fillRect(x, y - 2, 1, 1); }
-    const sunX = Math.round(BW * 0.7), sunY = Math.round(horizon - 20), R = 17;
+    const sunX = Math.round(BW * (pt ? 0.66 : 0.7)), sunY = Math.round(horizon - 20), R = 17;
     for (let y = -R; y <= R; y++) { const w = Math.round(Math.sqrt(R * R - y * y)); if (y > 3 && (y % 4 === 0)) continue; b.fillStyle = y > 6 ? PAL.sunBand : PAL.sun; b.fillRect(sunX - w, sunY + y, w * 2, 1); }
     // ---- far ocean and the shore on the right, with palms scrolling by for speed
     b.fillStyle = PAL.seaFar; b.fillRect(0, horizon, BW, BH - horizon);
@@ -161,9 +165,10 @@ export class PixelOTS {
     const fpx = Math.max(12, Math.round(H * 0.05));
     ctx.font = `900 ${fpx * 1.5}px "Courier New", monospace`; ctx.textAlign = 'left';
     ctx.fillStyle = '#2b1055'; ctx.fillText((d.score / 1000).toFixed(1), 20, fpx * 2 + 3); ctx.fillStyle = '#fcd265'; ctx.fillText((d.score / 1000).toFixed(1), 17, fpx * 2);
-    const bw = Math.min(240, W * 0.28), bxh = W - bw - 20, byh = H - 30, fr = Math.min(1, d.carryMmps / d.vCap);
+    const bw = Math.min(240, W * (pt ? 0.6 : 0.28)), bxh = W - bw - 20, byh = H - 30, fr = Math.min(1, d.trackMmps / d.vCap);
     ctx.fillStyle = '#2b1055'; ctx.fillRect(bxh - 3, byh - 3, bw + 6, 18); ctx.fillStyle = ['#63d6c0', '#fcd265', '#ff5d7a'][d.tier]; ctx.fillRect(bxh, byh, Math.round(bw * fr), 12);
     ctx.fillStyle = '#f4fff9'; for (const t of d.tierSpeeds.slice(1)) ctx.fillRect(bxh + bw * t / d.vCap - 1, byh - 3, 3, 18);
+    ctx.fillStyle = ['#63d6c0', '#fcd265', '#ff5d7a'][d.tier]; ctx.fillRect(bxh + bw * Math.min(1, d.carryMmps / d.vCap) - 2, byh - 7, 4, 26);   // the speed you are carrying into the next trick
     ctx.textAlign = 'center';
     for (const p of this.pops) { p.t += dt; const y = oy + (p.y - p.t * 26) * sc, x = ox + p.x * sc; ctx.globalAlpha = Math.max(0, 1 - p.t / 1.2); ctx.font = `900 ${Math.round(fpx * p.size)}px "Courier New", monospace`; ctx.fillStyle = '#2b1055'; ctx.fillText(p.text, x + 3, y + 3); ctx.fillStyle = p.color; ctx.fillText(p.text, x, y); }
     ctx.globalAlpha = 1; this.pops = this.pops.filter(p => p.t < 1.2);

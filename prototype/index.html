@@ -34,13 +34,10 @@
   #dev label { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
   #dev button { padding: 4px 8px; font-size: 12px; }
   #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--paper); }
-  #rotate { display: none; position: fixed; top: 8px; left: 50%; transform: translateX(-50%); background: var(--sun); padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: 700; }
-  @media (orientation: portrait) and (max-width: 600px) { #rotate { display: block; } }
 </style>
 </head>
 <body>
 <canvas id="game" aria-label="SURF.EXE graybox game canvas"></canvas>
-<div id="rotate">Rotate to landscape</div>
 <div id="loading">Loading…</div>
 <div id="overlay">
   <div class="title-wrap">
@@ -48,7 +45,7 @@
     <p id="sub">Newport</p>
     <p id="best"></p>
     <p id="go">TAP TO SURF</p>
-    <p id="hint">hold a side to lean &nbsp;·&nbsp; swipe to rip &nbsp;·&nbsp; arrows on a keyboard</p>
+    <p id="hint">one thumb: drag to carve &nbsp;·&nbsp; flick to rip</p>
     <div class="devonly hidden" id="devRow">
       <div class="row">
         <button data-scene="newport">Newport</button>

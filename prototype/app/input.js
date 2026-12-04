@@ -79,45 +79,33 @@ export function bindInput(ref, el, onKey) {
 // quick taps to pump. Up to two fingers: one can lean while the other swipes.
 // sample(): { lean: -1|0|1, tap: 0|1, swipe: 0|1 (up)|2 (down) }
 // Keyboard: hold Left/Right to lean, hold Down to hand-drag, tap Up (or Space) to pump.
-// Think of the wave face as the wall of a half-pipe: Left/Right rotate the board, and a double-tap
-// commits to a trick in that direction. Double-tap Right = turn (top turn when climbing, cutback when
-// trimming high), double-tap Left = carve the other way, double-tap Up = air off the lip.
-// Touch: swipe right or down = right trick, swipe left = left trick, swipe up = air; two fingers held = drag.
-// sample(): { lean, tap, swipe: 0|1 air|2 right trick|4 left trick, drag, hold }   hold = the key or finger that
-// fired the trick is still down; holding through a top turn drags it out and around.
+// One thumb. Wherever the thumb lands is neutral; dragging left of that point heads up the wave, right
+// heads back down, and the further from the start the harder it turns (a power curve, so small moves are
+// fine control). A fast flick commits a trick: flick right = turn, flick left = carve, flick up = air.
+// A second finger held down is the hand drag. Keyboard: hold Left/Right to steer, double-tap for the
+// trick in that direction, double-tap Up for an air, hold Down to drag.
+// sample(): { lean, steer: -127..127, tap, swipe: 0|1 air|2 right trick|4 left trick, drag, hold }
 export class FreeInput {
   constructor() {
-    this.width = 800; this.swipePx = 46; this.tapTicks = 10; this.leanDelay = 4; this.swipeTicks = 24; this.doubleTicks = 17;
-    this.ptrs = new Map(); this.order = 0; this.qTap = 0; this.qSwipe = 0; this.n = 0;
-    this.kL = 0; this.kR = 0; this.kD = 0; this.last = {}; this.holdKey = null; this.holdPtr = null;
+    this.width = 800; this.range = 95; this.expo = 1.8; this.flickPx = 64; this.flickTicks = 5; this.doubleTicks = 17;
+    this.ptrs = new Map(); this.order = 0; this.qTap = 0; this.qSwipe = 0; this.n = 0; this.cool = 0;
+    this.kL = 0; this.kR = 0; this.kD = 0; this.last = {}; this.holdKey = null;
   }
   pointerDown(id, x, y) {
     if (this.ptrs.size >= 2) return false;
-    this.ptrs.set(id, { x0: x, y0: y, side: x < this.width / 2 ? -1 : 1, age: 0, swiped: 0, moved: 0, order: this.order++ });
+    this.ptrs.set(id, { x0: x, y0: y, x, y, age: 0, hist: [], order: this.order++ });
     return true;
   }
-  pointerMove(id, x, y) {
-    const p = this.ptrs.get(id); if (!p) return;
-    const dx = x - p.x0, dy = y - p.y0, ax = Math.abs(dx), ay = Math.abs(dy);
-    p.moved = Math.max(p.moved, ax + ay);
-    if (p.swiped || p.age > this.swipeTicks) return;
-    if (ay >= this.swipePx && ay > ax * 1.2) { p.swiped = 1; this.qSwipe = dy < 0 ? 1 : 2; this.holdPtr = id; this.holdKey = null; }
-    else if (ax >= this.swipePx && ax > ay * 1.2) { p.swiped = 1; this.qSwipe = dx > 0 ? 2 : 4; this.holdPtr = id; this.holdKey = null; }
-  }
-  pointerUp(id) {
-    const p = this.ptrs.get(id); if (!p) return;
-    if (!p.swiped && p.age < this.tapTicks && p.moved < 24) this.qTap = 1;
-    this.ptrs.delete(id);
-  }
+  pointerMove(id, x, y) { const p = this.ptrs.get(id); if (p) { p.x = x; p.y = y; } }
+  pointerUp(id) { this.ptrs.delete(id); }
   pointerCancel(id) { this.ptrs.delete(id); }
-  releaseAll() { this.ptrs.clear(); this.kL = 0; this.kR = 0; this.kD = 0; this.qTap = 0; this.qSwipe = 0; this.holdKey = null; this.holdPtr = null; }
+  releaseAll() { this.ptrs.clear(); this.kL = 0; this.kR = 0; this.kD = 0; this.qTap = 0; this.qSwipe = 0; this.holdKey = null; }
   key(code, isDown) {
     const trick = { ArrowUp: 1, ArrowDown: 0, ArrowRight: 2, ArrowLeft: 4 }[code];
     if (trick !== undefined) {
       if (isDown && trick) {
-        if (this.n - (this.last[code] ?? -999) <= this.doubleTicks) { this.qSwipe = trick; this.last[code] = -999; this.holdKey = code; this.holdPtr = null; } else this.last[code] = this.n;
+        if (this.n - (this.last[code] ?? -999) <= this.doubleTicks) { this.qSwipe = trick; this.last[code] = -999; this.holdKey = code; } else this.last[code] = this.n;
       }
-      if (isDown && code === 'ArrowUp') this.qTap = 1;
       if (!isDown && this.holdKey === code) this.holdKey = null;
       if (code === 'ArrowLeft') this.kL = isDown ? 1 : 0;
       if (code === 'ArrowRight') this.kR = isDown ? 1 : 0;
@@ -127,14 +115,27 @@ export class FreeInput {
     if (code === 'Space') { if (isDown) this.qTap = 1; return true; }
     return false;
   }
+  // Called once per simulation tick.
   sample() {
-    this.n++;
-    let lean = this.kR - this.kL, best = -1, held = 0;
-    for (const p of this.ptrs.values()) { p.age++; if (!p.swiped && p.age > this.leanDelay) { held++; if (p.order > best) { best = p.order; lean = p.side; } } }
-    const drag = this.kD || held >= 2 ? 1 : 0;
-    if (this.holdPtr !== null && !this.ptrs.has(this.holdPtr)) this.holdPtr = null;
-    const hold = this.holdKey !== null || this.holdPtr !== null ? 1 : 0;
-    const out = { lean: drag && held >= 2 ? 0 : lean, tap: this.qTap, swipe: this.qSwipe, drag, hold };
+    this.n++; if (this.cool > 0) this.cool--;
+    let thumb = null;
+    for (const p of this.ptrs.values()) { p.age++; if (!thumb || p.order < thumb.order) thumb = p; }
+    let steer = (this.kR - this.kL) * 127, hold = this.holdKey !== null ? 1 : 0;
+    if (thumb) {
+      thumb.hist.push([thumb.x, thumb.y]); if (thumb.hist.length > this.flickTicks + 1) thumb.hist.shift();
+      const h0 = thumb.hist[0], fx = thumb.x - h0[0], fy = thumb.y - h0[1];
+      if (!this.cool && thumb.hist.length > 2) {
+        let sw = 0;
+        if (Math.abs(fx) >= this.flickPx && Math.abs(fx) > Math.abs(fy) * 1.2) sw = fx > 0 ? 2 : 4;
+        else if (fy <= -this.flickPx && Math.abs(fy) > Math.abs(fx) * 1.2) sw = 1;
+        if (sw) { this.qSwipe = sw; this.cool = 14; thumb.x0 = thumb.x; thumb.y0 = thumb.y; thumb.hist = []; }   // the flick's end is the new neutral
+      }
+      const nrm = Math.max(-1, Math.min(1, (thumb.x - thumb.x0) / this.range));
+      steer = Math.round(Math.sign(nrm) * Math.pow(Math.abs(nrm), this.expo) * 127);
+      if (steer >= 70) hold = 1;                         // still pushing right after a turn: drag it out
+    }
+    const drag = this.kD || this.ptrs.size >= 2 ? 1 : 0;
+    const out = { lean: 0, steer, tap: this.qTap, swipe: this.qSwipe, drag, hold };
     this.qTap = 0; this.qSwipe = 0;
     return out;
   }
