@@ -9,7 +9,7 @@ body.playing header,body.playing .bar,body.playing .below{display:none}
 body.playing main{max-width:none;padding:0;height:100dvh;display:grid;place-items:center;background:#163950}
 body.playing #stage{width:100%;height:auto;min-height:0;aspect-ratio:16/9;max-height:100dvh}
 @media(orientation:landscape){body.playing #stage{width:100%;height:100dvh;aspect-ratio:auto}}
-</style></head><body><header><h1>SURF.EXE // WATER LAB</h1><small style="color:#e5e7da">A CREATED GOOD TECHNOLOGIES APP</small><span>BUILD 0.0.8</span></header><main><div class="bar">
+</style></head><body><header><h1>SURF.EXE // WATER LAB</h1><small style="color:#e5e7da">A CREATED GOOD TECHNOLOGIES APP</small><span>BUILD 0.0.9</span></header><main><div class="bar">
 <label>BREAK <select id="spot"><option value="doho">Doho</option><option value="jetty">Jetties</option><option value="chopes">Chopes</option></select></label>
 <label>DIFFICULTY <select id="difficulty"><option value="arcade">Arcade / assisted</option><option value="technical">Technical</option></select></label><label>BOARD <select id="board"><option value="log">Longboard</option><option value="fish">Twin fish</option><option value="short">Thruster</option><option value="step">Step-up</option></select></label>
 <label>MODE <select id="mode"><option value="practice">Practice</option><option value="classic">Classic</option></select></label>
@@ -18,15 +18,15 @@ body.playing #stage{width:100%;height:auto;min-height:0;aspect-ratio:16/9;max-he
 <label>LAYOUT <select id="layout"><option value="stance">By stance</option><option value="right">Right stick</option><option value="left">Left stick</option></select></label><label>TOUCH <select id="touchMode"><option value="clean">Clean screen / gestures</option><option value="visible">Visible controls</option></select></label><label>STICK <select id="stickMode"><option value="fixed">Fixed</option><option value="float">Floating</option></select></label><label>SEED <input id="seed" type="number" min="1" max="999999" value="1" style="width:75px"></label><label><input type="checkbox" id="guide" checked>Guides</label><label><input type="checkbox" id="comfort">Reduced effects</label><button id="start">START / RESET</button><button id="camera">CAMERA: AUTO</button><button id="full">FULL PLAY</button></div>
 <div id="stage" tabindex="0"><canvas id="view" width="640" height="360"></canvas><div id="hud"><span id="phase"></span><span id="meters"></span><span id="points"></span></div><div id="flowHud" aria-label="Flow meter"><div id="flowCaption"><span>FLOW</span><span id="flowReadout">0%</span></div><div id="flowTrack"><div id="flowFill"></div><div id="flowThreshold"></div></div><div id="flowHint">BUILD MOMENTUM</div></div><div id="message"></div><div id="faceGauge"><div id="faceDot"></div></div><button id="viewSwitch" aria-label="Switch camera">VIEW</button><button id="exit">MENU</button><div id="stick"><div id="knob"></div></div><div id="actions"><button data-key="pump">PUMP</button><button data-key="rail">RAIL</button><button data-key="action">MOVE</button></div><div id="end"><h2 id="result"></h2><div id="summary"></div><button id="again">NEXT WAVE</button><button id="replayEnd">REPLAY</button></div></div>
 <div class="below"><div id="telemetry"></div><div class="panel"><label>Camera distance <input id="camDistance" type="range" min=".75" max="1.4" step=".05" value="1"><output id="cd">1.00</output></label><label>Camera side angle <input id="camAngle" type="range" min="20" max="65" step="5" value="45"><output id="ca">45°</output></label><label>World scale <input id="scale" type="range" min=".75" max="2" step=".05" value="1"><output id="sc">1.00</output></label><label>Assist <input id="assist" type="range" min="0" max="1" step=".05" value="1"><output id="as">1.00</output></label><label>Volume <input id="volume" type="range" min=".7" max="1.4" step=".05" value="1"><output id="vo">1.00</output></label><label>Response <input id="turnRate" type="range" min=".65" max="1.5" step=".05" value="1"><output id="to">1.00</output></label><label>Hold <input id="hold" type="range" min=".65" max="1.5" step=".05" value="1"><output id="ho">1.00</output></label><button id="replayPlay">PLAY RECORDED RIDE</button><button id="replayExport">EXPORT REPLAY</button><button id="traceExport">EXPORT RIDE TRACE</button><button id="export">EXPORT RUNS CSV</button><button id="clear">CLEAR RUNS</button></div>
-<p><b>Clean screen:</b> Drag from anywhere on your stance-side half to carve or pump; let go to trim. Tap the other half to RIP; hold it to grab rail. Before riding, swipe down on alternating halves to paddle, tap to turn/pop, hold both sides to duck dive. Hold top center for a moment to reveal the menu. ESC also exits. Visible controls remain available.<br><b>Ride:</b> ←/→ steer relative to board (hold to carve all the way around); ↓ / back loads tail and raises nose; ↑ / forward loads front and raises tail. Tap ↓ then ↑ rhythmically to boost; steering is independent. Arcade mode keeps your board attached to the moving pocket when steering is neutral; hard steering overrides it. Release steering to reconnect. Barrel practice starts in a hollow section on Jetties or Chopes. Hold a rail to progressively tighten the turn. Build FLOW through speed and carving, then press E to release a contextual turn sequence. On a longboard hold ↑ or ↓ to walk the deck; quick taps still pump. SHIFT grabs rail; E releases a power turn when FLOW is ready. <b>Classic:</b> SPACE paddles, SHIFT ducks, E turns / pops. C changes camera, R resets. AUTO uses the wider dynamic third-person view on the wave; CLOSE CHASE retains a tighter board-following perspective. Camera distance and side angle can be tuned live. Board and break edits apply on reset. Wave-relative baseline maps ↑/↓ to face direction instead.</p><details open><summary>EXPERIMENT LOG</summary><div id="history"></div></details><p><small>Prototype: software-projected 3D surface, no imported models or network. Physical parameters are game-design hypotheses, not validated measurements. Camera and visual effects are placeholders.</small></p></div></main>
-<script src="engine.js?v=006"></script><script>
+<p><b>Clean screen:</b> Hold the stance-side half to climb the wave face. Whip your thumb downward without lifting to snap back toward the trough. Release to trim. Start with a horizontal drag for manual rail steering; quick down/up flicks still pump. Tap the other half for a legacy power turn; hold it to grab rail. Before riding, swipe down on alternating halves to paddle, tap to turn/pop, hold both sides to duck dive. Hold top center for a moment to reveal the menu. ESC also exits. Visible controls remain available.<br><b>Ride:</b> ←/→ steer relative to board (hold to carve all the way around); ↓ / back loads tail and raises nose; ↑ / forward loads front and raises tail. Tap ↓ then ↑ rhythmically to boost; steering is independent. Arcade mode keeps your board attached to the moving pocket when steering is neutral; hard steering overrides it. Release steering to reconnect. Barrel practice starts in a hollow section on Jetties or Chopes. Hold a rail to progressively tighten the turn. Build FLOW through speed and carving, then press E to release a contextual turn sequence. On a longboard hold ↑ or ↓ to walk the deck; quick taps still pump. SHIFT grabs rail; E releases a power turn when FLOW is ready. <b>Classic:</b> SPACE paddles, SHIFT ducks, E turns / pops. C changes camera, R resets. AUTO uses the wider dynamic third-person view on the wave; CLOSE CHASE retains a tighter board-following perspective. Camera distance and side angle can be tuned live. Board and break edits apply on reset. Wave-relative baseline maps ↑/↓ to face direction instead.</p><details open><summary>EXPERIMENT LOG</summary><div id="history"></div></details><p><small>Prototype: software-projected 3D surface, no imported models or network. Physical parameters are game-design hypotheses, not validated measurements. Camera and visual effects are placeholders.</small></p></div></main>
+<script src="engine.js?v=009"></script><script>
 "use strict";
 const E=SurfEngine,$=id=>document.getElementById(id),canvas=$("view"),g=canvas.getContext("2d"),W=640,H=360;
 let s,cam=0,keys={},touch={},stick={x:0,y:0},stickId=null,records=[],recorded=false,paused=false,frame=0,last=0,acc=0,trail=[],spray=[],cameraPos=null,frameDt=1/60,fxClock=0,playback=null,playIndex=0;
 try{records=JSON.parse(localStorage.getItem("surf-lab-runs")||"[]");if(!Array.isArray(records))records=[]}catch{}
 const names=["AUTO","DYNAMIC","ELEVATED","SHORE","OVERHEAD","POV","CLOSE CHASE"];
 function cfg(){return {spot:$("spot").value,difficulty:$("difficulty").value,board:$("board").value,mode:$("mode").value,seed:+$("seed").value||1,scale:+$("scale").value,assist:+$("assist").value,drill:$("drill").value,stance:$("stance").value,controls:$("controls").value,volume:+$("volume").value,turn:+$("turnRate").value,hold:+$("hold").value};}
-function initRide(config){s=E.create(config);gesture.clear();applyLayout();applyTouchMode();recorded=false;trail=[];spray=[];fxClock=0;cameraPos=null;acc=0;keys={};touch={};stick={x:0,y:0};stickId=null;$("knob").style.transform="translate(-50%,-50%)";$("end").classList.remove("show");paused=false;updateLabels();$("stage").focus({preventScroll:true});}
+function initRide(config){s=E.create(config);gesture.clear();gesturePhase=s.phase;applyLayout();applyTouchMode();recorded=false;trail=[];spray=[];fxClock=0;cameraPos=null;acc=0;keys={};touch={};stick={x:0,y:0};stickId=null;$("knob").style.transform="translate(-50%,-50%)";$("end").classList.remove("show");paused=false;updateLabels();$("stage").focus({preventScroll:true});}
 function reset(){playback=null;playIndex=0;initRide(cfg());}
 function startReplay(){const rec=playback||{config:{...s.cfg},inputs:s.inputs.slice()};if(!rec.inputs.length)return;playback=rec;playIndex=0;initRide({...rec.config,record:false});} $("replayPlay").onclick=$("replayEnd").onclick=startReplay;
 function updateLabels(){let p=s.phase;$("stage").classList.toggle("riding",p==="ride"||p==="done"||p==="wipeout");let labels=p==="ride"?["","RAIL",s.cfg.board==="log"?"":"TURN"]:p==="out"?["PADDLE","DUCK","TURN"]:p==="ready"?["PADDLE","DUCK","TURN"]:["PADDLE","DUCK","POP UP"];document.querySelectorAll("#actions button").forEach((b,i)=>{b.textContent=labels[i];b.style.visibility=labels[i]?"visible":"hidden";});}
@@ -36,21 +36,30 @@ function baseInput(){let x=stick.x+(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowL
 // Steering zone uses displacement from touch origin, not an on-screen joystick.
 // The other thumb taps to rip and holds to grab rail. Top-center hold opens the menu.
 function createGestures(){
- const fingers=new Map();let steerId=null,actionId=null,actionPulse=0,paddlePulse=0,verticalPulse=0,verticalTime=0,menu=false;
+ const fingers=new Map();let steerId=null,actionId=null,actionPulse=0,paddlePulse=0,verticalPulse=0,verticalTime=0,snapPulse=0,menu=false;
  const isRide=p=>p==="ride";
- const reset=()=>{fingers.clear();steerId=null;actionId=null;actionPulse=paddlePulse=verticalPulse=verticalTime=0;menu=false;};
+ const reset=()=>{fingers.clear();steerId=null;actionId=null;actionPulse=paddlePulse=verticalPulse=verticalTime=snapPulse=0;menu=false;};
  const down=(id,x,y,w,h,time,phase,left)=>{
   if(fingers.has(id)||w<=0||h<=0)return;
   const top=y/h<.18&&Math.abs(x/w-.5)<.14;
   const side=x/w<.5?"left":"right";
   const role=top?"menu":isRide(phase)?(side===(left?"left":"right")?"steer":"action"):"paddle";
   if(role==="steer"&&steerId!==null||role==="action"&&actionId!==null)return;
-  const f={id,x,y,w,h,time,phase,role,side,dx:0,dy:0,maxMove:0,stroke:false,menuFired:false};
+  const f={id,x,y,w,h,time,phase,role,side,dx:0,dy:0,maxMove:0,stroke:false,menuFired:false,mode:null,minY:y,lastY:y,lastTime:time,climbSince:null,snapped:false};
   fingers.set(id,f);if(role==="steer")steerId=id;if(role==="action")actionId=id;
  };
  const move=(id,x,y,time)=>{
   const f=fingers.get(id);if(!f)return;
   f.dx=x-f.x;f.dy=y-f.y;f.maxMove=Math.max(f.maxMove,Math.hypot(f.dx,f.dy)/f.h);
+  if(f.role==="steer"){
+   if(!f.mode&&Math.abs(f.dx)>f.h*.055&&Math.abs(f.dx)>Math.abs(f.dy)*1.5)f.mode="manual";
+   const dy=y-f.lastY,velocity=dy/Math.max(.012,Math.min(.10,time-f.lastTime));
+   if(y<f.minY){f.minY=y;if(f.snapped&&f.dy<-f.h*.055){f.snapped=false;f.climbSince=time;}}
+   if(f.mode==="line"&&!f.snapped&&f.climbSince!==null&&time-f.climbSince>=.20&&y-f.minY>=f.h*.07&&velocity>f.h*.35){
+    f.snapped=true;snapPulse=.12;f.climbSince=null;
+   }
+   f.lastY=y;f.lastTime=time;
+  }
   if(f.role==="paddle"&&!f.stroke&&f.dy>=f.h*.035&&Math.abs(f.dx)<=f.dy*1.2&&f.dy/Math.max(.035,time-f.time)>=f.h*.20){
    f.stroke=true;paddlePulse=Math.max(paddlePulse,.38);
   }
@@ -60,25 +69,32 @@ function createGestures(){
   if(!cancel){
    if(f.role==="action"&&time-f.time<.23&&f.maxMove<.045)actionPulse=Math.max(actionPulse,.10);
    if(f.role==="paddle"&&!f.stroke&&f.maxMove<.035&&time-f.time<.23)actionPulse=Math.max(actionPulse,.10);
-   if(f.role==="steer"&&time-f.time<.10&&Math.abs(f.dy)>f.h*.06&&Math.abs(f.dy)>Math.abs(f.dx)*1.4){verticalPulse=Math.sign(f.dy);verticalTime=.10;}
+   if(f.role==="steer"&&f.mode!=="line"&&time-f.time<.10&&Math.abs(f.dy)>f.h*.06&&Math.abs(f.dy)>Math.abs(f.dx)*1.4){verticalPulse=Math.sign(f.dy);verticalTime=.10;}
   }
   if(steerId===id)steerId=null;if(actionId===id)actionId=null;fingers.delete(id);
  };
  const sample=(dt,time,phase)=>{
-  let x=0,y=0,rail=false;
+  let x=0,y=0,rail=false,faceIntent=null;
   const f=fingers.get(steerId),a=fingers.get(actionId);
   if(isRide(phase)&&f&&f.phase===phase){
-   const dx=f.dx/(f.h*.18),dy=f.dy/(f.h*.18),d=Math.hypot(dx,dy),m=Math.max(0,(Math.min(1,d)-.08)/.92);
-   x=d?dx/d*m:0;y=d?dy/d*m:0;
+   if(!f.mode&&time-f.time>=.16&&Math.abs(f.dx)<f.h*.075)f.mode="line";
+   if(f.mode==="line"){
+    faceIntent=f.snapped?1:Math.max(-1,Math.min(1,-1+Math.max(0,f.dy)/(f.h*.055)));
+    if(faceIntent<-.4&&f.climbSince===null&&!f.snapped)f.climbSince=time;
+    if(faceIntent>.15&&!f.snapped&&f.dy>f.h*.07)f.climbSince=null;
+   }else{
+    const dx=f.dx/(f.h*.18),dy=f.dy/(f.h*.18),d=Math.hypot(dx,dy),m=Math.max(0,(Math.min(1,d)-.08)/.92);
+    x=d?dx/d*m:0;y=d?dy/d*m:0;
+   }
   }else if(isRide(phase)&&verticalTime>0)y=verticalPulse;
   if(isRide(phase)&&a&&a.phase===phase&&time-a.time>=.23&&a.maxMove<.045)rail=true;
   let paddlers=[...fingers.values()].filter(p=>p.role==="paddle"&&p.phase===phase);
   const duck=!isRide(phase)&&paddlers.some(p=>p.side==="left"&&time-p.time>.18&&p.maxMove<.035)&&paddlers.some(p=>p.side==="right"&&time-p.time>.18&&p.maxMove<.035);
   if(!isRide(phase)&&!duck&&paddlers.some(p=>time-p.time>.28&&p.maxMove<.035))paddlePulse=Math.max(paddlePulse,.10);
   for(const p of fingers.values())if(p.role==="menu"&&!p.menuFired&&p.maxMove<.04&&time-p.time>=.65){menu=true;p.menuFired=true;}
-  const action=actionPulse>0,paddle=paddlePulse>0&&!duck;
-  actionPulse=Math.max(0,actionPulse-dt);paddlePulse=Math.max(0,paddlePulse-dt);verticalTime=Math.max(0,verticalTime-dt);
-  return {x,y,action,paddle,rail,duck,turn:action,pop:action};
+  const action=actionPulse>0,paddle=paddlePulse>0&&!duck,snap=snapPulse>0;
+  actionPulse=Math.max(0,actionPulse-dt);paddlePulse=Math.max(0,paddlePulse-dt);verticalTime=Math.max(0,verticalTime-dt);snapPulse=Math.max(0,snapPulse-dt);
+  return {x,y,action,paddle,rail,duck,turn:action,pop:action,faceIntent,snap};
  };
  return {down,move,up,sample,clear:reset,menu:()=>{const m=menu;menu=false;return m;}};
 }
@@ -103,7 +119,7 @@ function input(dt=1/120){
  if(gesturePhase!==s.phase){gesture.clear();gesturePhase=s.phase;}
  const a=gesture.sample(dt,gestureTime(),s.phase);
  if(gesture.menu()){document.body.classList.remove("playing");$("touchMode").value="visible";applyTouchMode();}
- return {...b,x:E.clamp(b.x+a.x,-1,1),y:E.clamp(b.y+a.y,-1,1),action:b.action||a.action,paddle:b.paddle||a.paddle,rail:b.rail||a.rail,duck:b.duck||a.duck,turn:b.turn||a.turn,pop:b.pop||a.pop};
+ return {...b,faceIntent:a.faceIntent,snap:a.snap,x:E.clamp(b.x+a.x,-1,1),y:E.clamp(b.y+a.y,-1,1),action:b.action||a.action,paddle:b.paddle||a.paddle,rail:b.rail||a.rail,duck:b.duck||a.duck,turn:b.turn||a.turn,pop:b.pop||a.pop};
 }
 window.addEventListener("keydown",e=>{if(["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName))return;if(e.target.tagName==="BUTTON"&&e.code==="Space")e.preventDefault();if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();keys[e.code]=true;if(!e.repeat&&e.code==="Escape"){document.body.classList.remove("playing");$("touchMode").value="visible";applyTouchMode();}if(!e.repeat&&e.code==="KeyC")cycle();if(!e.repeat&&e.code==="KeyR")reset();});
 window.addEventListener("keyup",e=>keys[e.code]=false);window.addEventListener("blur",()=>{gesture.clear();keys={};touch={};stick={x:0,y:0};stickId=null;document.querySelectorAll("#actions button").forEach(b=>b.classList.remove("on"));$("knob").style.transform="translate(-50%,-50%)";});
