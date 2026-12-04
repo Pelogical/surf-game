@@ -1,7 +1,7 @@
 /* Surf Arcade water lab: deterministic arcade rules; all constants are provisional. */
 const SurfEngine = (function(){
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), mix=(a,b,t)=>a+(b-a)*t;
-const spots={doho:{name:"Doho / mellow point",h:1.6,width:11,peel:1.4,shoreSpeed:3.7,power:1.35,risk:.28,length:160,shoreLimit:166.5,reference:7,assist:.75,pocketWidth:15,grace:.8,window:2.6,dir:1},jetty:{name:"Jetties / beachbreak",h:3.2,width:14,peel:5.2,shoreSpeed:3.2,power:8.5,risk:.62,length:250,shoreLimit:128,reference:10,assist:.40,pocketWidth:10,grace:.5,window:1.6,dir:1},chopes:{name:"Chopes / heavy reef",h:5.5,width:13,peel:7.2,shoreSpeed:3.6,power:15.5,risk:1,length:280,shoreLimit:108,reference:12,assist:.12,pocketWidth:7,grace:.3,window:1,dir:-1}};
+const spots={doho:{name:"Doho / mellow point",h:1.6,width:11,peel:1.4,shoreSpeed:3.7,power:1.35,risk:.28,length:160,shoreLimit:166.5,reference:7,assist:.75,pocketWidth:15,grace:.8,window:2.6,dir:1},jetty:{name:"Jetties / beachbreak",h:3.2,width:14,peel:5.2,shoreSpeed:3.2,power:7.2,risk:.62,length:250,shoreLimit:128,reference:10,assist:.40,pocketWidth:10,grace:.5,window:1.6,dir:1},chopes:{name:"Chopes / heavy reef",h:5.5,width:13,peel:7.2,shoreSpeed:3.6,power:15.5,risk:1,length:280,shoreLimit:108,reference:12,assist:.12,pocketWidth:7,grace:.3,window:1,dir:-1}};
 const boards={log:{name:"9'2 log",glide:1.24,turn:.65,hold:.72,volume:72,length:2.8,width:.57},fish:{name:"5'6 twin fish",glide:1.13,turn:1.12,hold:.74,volume:34,length:1.68,width:.53},short:{name:"6'0 thruster",glide:1,turn:1.18,hold:1,volume:30,length:1.83,width:.48},step:{name:"6'8 step-up",glide:.92,turn:.91,hold:1.3,volume:37,length:2.03,width:.49}};
 
 const types={
@@ -21,7 +21,7 @@ function wavePlan(w,seed=1){
  const mix=w.risk<.4?["open","flat","crumble","reform","open"]:w.risk<.8?["fast","bowl","crumble","shortclose","open","hollow"]:["fast","bowl","hollow","double","hollow"];
  const plan=[];let x=0,t=0;const duration=w.shoreLimit/w.shoreSpeed;
  function add(type,len){const d=types[type],speed=w.peel*(type==="fast"&&w.risk>.8?1.43:d.peel),seconds=len/speed;plan.push({...d,type,start:x,end:x+len,t0:t,t1:t+seconds,speed});x+=len;t+=seconds;}
- add(w.risk>.8?"bowl":"open",w.peel*5);if(w.risk>=.4)add("fast",w.peel*(w.risk>.8?7:10));
+ add(w.risk>.8?"bowl":"open",w.peel*5);if(w.risk>=.4)add("fast",w.peel*(w.risk>.8?7:12));
  while(t<duration-5){let type=mix[Math.floor(rnd()*mix.length)];let len=type==="shortclose"?8+rnd()*4:w.peel*(4+rnd()*4);add(type,len);}
  add("end",Math.max(10,w.peel*(duration-t+4)));return plan;
 }
