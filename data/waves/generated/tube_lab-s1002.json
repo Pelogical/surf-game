@@ -1,0 +1,133 @@
+{
+ "id": "tube_lab-s1002",
+ "breakId": "tube_lab",
+ "seed": 1002,
+ "generatorVersion": "wavegen-0.1.0",
+ "heightMm": 2000,
+ "lengthMm": 248000,
+ "startSurferMm": 10000,
+ "startFoamMm": 0,
+ "sections": [
+  {
+   "type": "open_wall",
+   "startMm": 0,
+   "lengthMm": 42000,
+   "sweetMm": 26500,
+   "peelMmps": 6800,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 0
+  },
+  {
+   "type": "open_wall",
+   "startMm": 42000,
+   "lengthMm": 42000,
+   "sweetMm": 66800,
+   "peelMmps": 7100,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 0
+  },
+  {
+   "type": "hollow",
+   "startMm": 84000,
+   "lengthMm": 83600,
+   "sweetMm": 105700,
+   "peelMmps": 6800,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     280,
+     1024
+    ],
+    [
+     384,
+     1099
+    ],
+    [
+     505,
+     1099
+    ],
+    [
+     611,
+     978
+    ],
+    [
+     739,
+     978
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 6200
+  },
+  {
+   "type": "open_wall",
+   "startMm": 167600,
+   "lengthMm": 40400,
+   "sweetMm": 191000,
+   "peelMmps": 7100,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 0
+  },
+  {
+   "type": "closeout",
+   "startMm": 208000,
+   "lengthMm": 40000,
+   "sweetMm": 228000,
+   "peelMmps": 12000,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 0
+  }
+ ],
+ "reference": {
+  "simVersion": "0.1.0",
+  "dataHash": "5a755993",
+  "perfectBotMilli": 3875,
+  "perfectBotCleanHits": 5,
+  "perfectBotMoves": 5,
+  "noInputFinishes": true,
+  "noInputScoreMilli": 0,
+  "playable": true,
+  "note": "perfectBotMilli is a reference score, not a proven maximum"
+ }
+}

@@ -104,7 +104,8 @@ export function validateAll() {
   for (const f of manifest.nonSimFiles) if (data[f].status !== 'awaiting_brief') err(f, 'placeholder file must carry status awaiting_brief until real content exists');
 
   // wave records
-  for (const f of readdirSync(join(ROOT, 'data/waves')).filter(n => n.endsWith('.json')).sort()) {
+  const waveFiles = readdirSync(join(ROOT, 'data/waves'), { recursive: true }).map(String).filter(n => n.endsWith('.json')).sort();
+  for (const f of waveFiles) {
     for (const e of validateWave(readJson('data/waves/' + f), types, breakIds, data['section_types.json'].sectionTypes)) err('waves/' + f, e);
   }
   return errors;

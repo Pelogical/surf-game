@@ -1,0 +1,894 @@
+{
+ "simVersion": "0.1.0",
+ "dataHash": "5a755993",
+ "results": [
+  {
+   "breakId": "newport",
+   "set": "development",
+   "seeds": "1000..1059",
+   "waves": 60,
+   "unplayable": [],
+   "bots": {
+    "perfect": {
+     "rides": 60,
+     "finishRate": "100.0%",
+     "meanScore": 7.12,
+     "p10Score": 5.86,
+     "p90Score": 8.89,
+     "movesPerRide": 7.07,
+     "moveMix": {
+      "carve": 155,
+      "snap": 118,
+      "air": 107,
+      "drive": 44
+     },
+     "grades": {
+      "perfect": 424
+     },
+     "timingErrTicks": {
+      "meanAbs": 0.05,
+      "p50Abs": 0,
+      "p90Abs": 0,
+      "meanSigned": 0.05
+     },
+     "timingErrMs": {
+      "meanAbs": 1,
+      "p90Abs": 0
+     },
+     "speed": {
+      "mean": 40,
+      "p10": 33,
+      "p50": 38,
+      "p90": 52
+     },
+     "airLandings": {
+      "clean": 107
+     },
+     "tube": {
+      "entered": 0,
+      "cleanExits": 0,
+      "clips": 0,
+      "meanMaxDepthPct": 0,
+      "meanSeconds": 0
+     },
+     "vsReference": null
+    },
+    "expert": {
+     "rides": 180,
+     "finishRate": "100.0%",
+     "meanScore": 6.26,
+     "p10Score": 4.66,
+     "p90Score": 7.92,
+     "movesPerRide": 6.87,
+     "moveMix": {
+      "carve": 452,
+      "snap": 352,
+      "air": 299,
+      "drive": 133
+     },
+     "grades": {
+      "perfect": 998,
+      "good": 235,
+      "ok": 3
+     },
+     "timingErrTicks": {
+      "meanAbs": 2.06,
+      "p50Abs": 2,
+      "p90Abs": 4,
+      "meanSigned": 0.06
+     },
+     "timingErrMs": {
+      "meanAbs": 34,
+      "p90Abs": 67
+     },
+     "speed": {
+      "mean": 39.9,
+      "p10": 33,
+      "p50": 37,
+      "p90": 52
+     },
+     "airLandings": {
+      "clean": 299
+     },
+     "tube": {
+      "entered": 0,
+      "cleanExits": 0,
+      "clips": 0,
+      "meanMaxDepthPct": 0,
+      "meanSeconds": 0
+     },
+     "vsReference": {
+      "meanRatio": 0.88,
+      "ridesAboveReference": 7
+     }
+    },
+    "novice": {
+     "rides": 180,
+     "finishRate": "80.0%",
+     "meanScore": 1.4,
+     "p10Score": 0.47,
+     "p90Score": 2.64,
+     "movesPerRide": 4.76,
+     "moveMix": {
+      "carve": 301,
+      "snap": 281,
+      "drive": 160,
+      "air": 115
+     },
+     "grades": {
+      "good": 283,
+      "ok": 193,
+      "perfect": 290,
+      "off": 91
+     },
+     "timingErrTicks": {
+      "meanAbs": 6.18,
+      "p50Abs": 5,
+      "p90Abs": 13,
+      "meanSigned": 0.87
+     },
+     "timingErrMs": {
+      "meanAbs": 103,
+      "p90Abs": 217
+     },
+     "speed": {
+      "mean": 39.6,
+      "p10": 33,
+      "p50": 39,
+      "p90": 47
+     },
+     "airLandings": {
+      "clean": 74,
+      "sketchy": 5,
+      "fall": 36
+     },
+     "tube": {
+      "entered": 0,
+      "cleanExits": 0,
+      "clips": 0,
+      "meanMaxDepthPct": 0,
+      "meanSeconds": 0
+     },
+     "vsReference": {
+      "meanRatio": 0.2,
+      "ridesAboveReference": 0
+     }
+    }
+   },
+   "exploits": {
+    "carve spam (hold 30, release, repeat)": {
+     "waves": 20,
+     "finishRate": "100.0%",
+     "meanVsReference": 0.07,
+     "maxVsReference": 0.12
+    },
+    "snap spam (hold 30, release high, repeat)": {
+     "waves": 20,
+     "finishRate": "80.0%",
+     "meanVsReference": 0.13,
+     "maxVsReference": 0.35
+    },
+    "pump spam (tap every 6 ticks)": {
+     "waves": 20,
+     "finishRate": "100.0%",
+     "meanVsReference": 0,
+     "maxVsReference": 0
+    },
+    "full-load carve loop (hold 50, repeat)": {
+     "waves": 20,
+     "finishRate": "100.0%",
+     "meanVsReference": 0.07,
+     "maxVsReference": 0.14
+    },
+    "alternating snap/carve/drive loop": {
+     "waves": 20,
+     "finishRate": "85.0%",
+     "meanVsReference": 0.25,
+     "maxVsReference": 0.45
+    }
+   },
+   "noInput": {
+    "finished": 60,
+    "scored": 0
+   },
+   "expertToNoviceRatio": {
+    "ofMeans": 4.46,
+    "medianPerWave": 4.49,
+    "wavesWhereNoviceScoredZero": 0
+   }
+  },
+  {
+   "breakId": "newport",
+   "set": "held-out",
+   "seeds": "900000..900199",
+   "waves": 200,
+   "unplayable": [],
+   "bots": {
+    "perfect": {
+     "rides": 200,
+     "finishRate": "100.0%",
+     "meanScore": 7.07,
+     "p10Score": 5.86,
+     "p90Score": 8.58,
+     "movesPerRide": 7.06,
+     "moveMix": {
+      "carve": 528,
+      "snap": 364,
+      "air": 358,
+      "drive": 162
+     },
+     "grades": {
+      "perfect": 1411,
+      "good": 1
+     },
+     "timingErrTicks": {
+      "meanAbs": 0.06,
+      "p50Abs": 0,
+      "p90Abs": 0,
+      "meanSigned": 0.06
+     },
+     "timingErrMs": {
+      "meanAbs": 1,
+      "p90Abs": 0
+     },
+     "speed": {
+      "mean": 40.1,
+      "p10": 33,
+      "p50": 38,
+      "p90": 52
+     },
+     "airLandings": {
+      "clean": 358
+     },
+     "tube": {
+      "entered": 0,
+      "cleanExits": 0,
+      "clips": 0,
+      "meanMaxDepthPct": 0,
+      "meanSeconds": 0
+     },
+     "vsReference": null
+    },
+    "expert": {
+     "rides": 600,
+     "finishRate": "100.0%",
+     "meanScore": 6.29,
+     "p10Score": 4.58,
+     "p90Score": 7.93,
+     "movesPerRide": 6.8,
+     "moveMix": {
+      "carve": 1515,
+      "snap": 1067,
+      "drive": 499,
+      "air": 1002
+     },
+     "grades": {
+      "perfect": 3429,
+      "good": 647,
+      "ok": 7
+     },
+     "timingErrTicks": {
+      "meanAbs": 1.98,
+      "p50Abs": 2,
+      "p90Abs": 4,
+      "meanSigned": 0.04
+     },
+     "timingErrMs": {
+      "meanAbs": 33,
+      "p90Abs": 67
+     },
+     "speed": {
+      "mean": 39.9,
+      "p10": 33,
+      "p50": 37,
+      "p90": 52
+     },
+     "airLandings": {
+      "clean": 1002
+     },
+     "tube": {
+      "entered": 0,
+      "cleanExits": 0,
+      "clips": 0,
+      "meanMaxDepthPct": 0,
+      "meanSeconds": 0
+     },
+     "vsReference": {
+      "meanRatio": 0.89,
+      "ridesAboveReference": 28
+     }
+    },
+    "novice": {
+     "rides": 600,
+     "finishRate": "86.3%",
+     "meanScore": 1.5,
+     "p10Score": 0.5,
+     "p90Score": 2.92,
+     "movesPerRide": 5.11,
+     "moveMix": {
+      "carve": 1087,
+      "snap": 1059,
+      "drive": 558,
+      "air": 361
+     },
+     "grades": {
+      "ok": 752,
+      "perfect": 979,
+      "good": 961,
+      "off": 373
+     },
+     "timingErrTicks": {
+      "meanAbs": 6.48,
+      "p50Abs": 6,
+      "p90Abs": 13,
+      "meanSigned": 1.17
+     },
+     "timingErrMs": {
+      "meanAbs": 108,
+      "p90Abs": 217
+     },
+     "speed": {
+      "mean": 39.5,
+      "p10": 33,
+      "p50": 39,
+      "p90": 47
+     },
+     "airLandings": {
+      "fall": 82,
+      "sketchy": 27,
+      "clean": 252
+     },
+     "tube": {
+      "entered": 0,
+      "cleanExits": 0,
+      "clips": 0,
+      "meanMaxDepthPct": 0,
+      "meanSeconds": 0
+     },
+     "vsReference": {
+      "meanRatio": 0.21,
+      "ridesAboveReference": 0
+     }
+    }
+   },
+   "exploits": {
+    "carve spam (hold 30, release, repeat)": {
+     "waves": 20,
+     "finishRate": "100.0%",
+     "meanVsReference": 0.08,
+     "maxVsReference": 0.11
+    },
+    "snap spam (hold 30, release high, repeat)": {
+     "waves": 20,
+     "finishRate": "70.0%",
+     "meanVsReference": 0.11,
+     "maxVsReference": 0.43
+    },
+    "pump spam (tap every 6 ticks)": {
+     "waves": 20,
+     "finishRate": "100.0%",
+     "meanVsReference": 0,
+     "maxVsReference": 0
+    },
+    "full-load carve loop (hold 50, repeat)": {
+     "waves": 20,
+     "finishRate": "100.0%",
+     "meanVsReference": 0.07,
+     "maxVsReference": 0.1
+    },
+    "alternating snap/carve/drive loop": {
+     "waves": 20,
+     "finishRate": "80.0%",
+     "meanVsReference": 0.25,
+     "maxVsReference": 0.47
+    }
+   },
+   "noInput": {
+    "finished": 200,
+    "scored": 0
+   },
+   "expertToNoviceRatio": {
+    "ofMeans": 4.18,
+    "medianPerWave": 4.31,
+    "wavesWhereNoviceScoredZero": 0
+   }
+  },
+  {
+   "breakId": "tube_lab",
+   "set": "development",
+   "seeds": "1000..1059",
+   "waves": 60,
+   "unplayable": [
+    {
+     "seed": 1014,
+     "noInputFinishes": true,
+     "cleanHits": 4,
+     "sections": 5
+    },
+    {
+     "seed": 1018,
+     "noInputFinishes": true,
+     "cleanHits": 3,
+     "sections": 5
+    },
+    {
+     "seed": 1019,
+     "noInputFinishes": true,
+     "cleanHits": 4,
+     "sections": 5
+    },
+    {
+     "seed": 1038,
+     "noInputFinishes": true,
+     "cleanHits": 3,
+     "sections": 4
+    },
+    {
+     "seed": 1039,
+     "noInputFinishes": true,
+     "cleanHits": 2,
+     "sections": 4
+    },
+    {
+     "seed": 1041,
+     "noInputFinishes": true,
+     "cleanHits": 2,
+     "sections": 5
+    }
+   ],
+   "bots": {
+    "perfect": {
+     "rides": 60,
+     "finishRate": "90.0%",
+     "meanScore": 7.98,
+     "p10Score": 2.62,
+     "p90Score": 10.91,
+     "movesPerRide": 4.28,
+     "moveMix": {
+      "carve": 110,
+      "tube_entry": 67,
+      "air": 45,
+      "drive": 29
+     },
+     "grades": {
+      "perfect": 251
+     },
+     "timingErrTicks": {
+      "meanAbs": 0.03,
+      "p50Abs": 0,
+      "p90Abs": 0,
+      "meanSigned": 0.03
+     },
+     "timingErrMs": {
+      "meanAbs": 1,
+      "p90Abs": 0
+     },
+     "speed": {
+      "mean": 45.5,
+      "p10": 35,
+      "p50": 43,
+      "p90": 60
+     },
+     "airLandings": {
+      "clean": 45
+     },
+     "tube": {
+      "entered": 61,
+      "cleanExits": 55,
+      "clips": 6,
+      "meanMaxDepthPct": 61,
+      "meanSeconds": 8.4
+     },
+     "vsReference": null
+    },
+    "expert": {
+     "rides": 180,
+     "finishRate": "100.0%",
+     "meanScore": 6.64,
+     "p10Score": 3.04,
+     "p90Score": 9.06,
+     "movesPerRide": 4.37,
+     "moveMix": {
+      "carve": 329,
+      "tube_entry": 194,
+      "air": 158,
+      "snap": 8,
+      "drive": 88
+     },
+     "grades": {
+      "perfect": 648,
+      "good": 129
+     },
+     "timingErrTicks": {
+      "meanAbs": 1.92,
+      "p50Abs": 2,
+      "p90Abs": 4,
+      "meanSigned": 0.11
+     },
+     "timingErrMs": {
+      "meanAbs": 32,
+      "p90Abs": 67
+     },
+     "speed": {
+      "mean": 45.9,
+      "p10": 35,
+      "p50": 44,
+      "p90": 59
+     },
+     "airLandings": {
+      "clean": 158
+     },
+     "tube": {
+      "entered": 174,
+      "cleanExits": 174,
+      "clips": 0,
+      "meanMaxDepthPct": 41,
+      "meanSeconds": 7.9
+     },
+     "vsReference": {
+      "meanRatio": 1.02,
+      "ridesAboveReference": 43
+     }
+    },
+    "novice": {
+     "rides": 180,
+     "finishRate": "92.2%",
+     "meanScore": 0.96,
+     "p10Score": 0.28,
+     "p90Score": 1.95,
+     "movesPerRide": 3.1,
+     "moveMix": {
+      "carve": 199,
+      "tube_entry": 119,
+      "air": 61,
+      "drive": 84,
+      "snap": 95
+     },
+     "grades": {
+      "ok": 142,
+      "perfect": 189,
+      "off": 58,
+      "good": 169
+     },
+     "timingErrTicks": {
+      "meanAbs": 6.34,
+      "p50Abs": 6,
+      "p90Abs": 13,
+      "meanSigned": 0.97
+     },
+     "timingErrMs": {
+      "meanAbs": 106,
+      "p90Abs": 217
+     },
+     "speed": {
+      "mean": 44.3,
+      "p10": 38,
+      "p50": 43,
+      "p90": 52
+     },
+     "airLandings": {
+      "clean": 43,
+      "sketchy": 4,
+      "fall": 14
+     },
+     "tube": {
+      "entered": 95,
+      "cleanExits": 95,
+      "clips": 0,
+      "meanMaxDepthPct": 22,
+      "meanSeconds": 3.3
+     },
+     "vsReference": {
+      "meanRatio": 0.17,
+      "ridesAboveReference": 2
+     }
+    }
+   },
+   "exploits": {
+    "carve spam (hold 30, release, repeat)": {
+     "waves": 20,
+     "finishRate": "55.0%",
+     "meanVsReference": 0.33,
+     "maxVsReference": 1.83
+    },
+    "snap spam (hold 30, release high, repeat)": {
+     "waves": 20,
+     "finishRate": "90.0%",
+     "meanVsReference": 0.11,
+     "maxVsReference": 0.41
+    },
+    "pump spam (tap every 6 ticks)": {
+     "waves": 20,
+     "finishRate": "100.0%",
+     "meanVsReference": 0,
+     "maxVsReference": 0
+    },
+    "full-load carve loop (hold 50, repeat)": {
+     "waves": 20,
+     "finishRate": "85.0%",
+     "meanVsReference": 0.3,
+     "maxVsReference": 1.25
+    },
+    "alternating snap/carve/drive loop": {
+     "waves": 20,
+     "finishRate": "90.0%",
+     "meanVsReference": 0.37,
+     "maxVsReference": 1.15
+    }
+   },
+   "noInput": {
+    "finished": 60,
+    "scored": 0
+   },
+   "expertToNoviceRatio": {
+    "ofMeans": 6.89,
+    "medianPerWave": 6.56,
+    "wavesWhereNoviceScoredZero": 0
+   }
+  },
+  {
+   "breakId": "tube_lab",
+   "set": "held-out",
+   "seeds": "900000..900199",
+   "waves": 200,
+   "unplayable": [
+    {
+     "seed": 900023,
+     "noInputFinishes": true,
+     "cleanHits": 2,
+     "sections": 5
+    },
+    {
+     "seed": 900027,
+     "noInputFinishes": true,
+     "cleanHits": 2,
+     "sections": 5
+    },
+    {
+     "seed": 900043,
+     "noInputFinishes": true,
+     "cleanHits": 3,
+     "sections": 4
+    },
+    {
+     "seed": 900053,
+     "noInputFinishes": true,
+     "cleanHits": 4,
+     "sections": 5
+    },
+    {
+     "seed": 900062,
+     "noInputFinishes": true,
+     "cleanHits": 2,
+     "sections": 5
+    },
+    {
+     "seed": 900099,
+     "noInputFinishes": true,
+     "cleanHits": 3,
+     "sections": 4
+    },
+    {
+     "seed": 900103,
+     "noInputFinishes": true,
+     "cleanHits": 4,
+     "sections": 5
+    },
+    {
+     "seed": 900122,
+     "noInputFinishes": true,
+     "cleanHits": 2,
+     "sections": 5
+    },
+    {
+     "seed": 900132,
+     "noInputFinishes": true,
+     "cleanHits": 2,
+     "sections": 5
+    },
+    {
+     "seed": 900159,
+     "noInputFinishes": true,
+     "cleanHits": 4,
+     "sections": 5
+    },
+    {
+     "seed": 900188,
+     "noInputFinishes": true,
+     "cleanHits": 4,
+     "sections": 5
+    }
+   ],
+   "bots": {
+    "perfect": {
+     "rides": 200,
+     "finishRate": "94.5%",
+     "meanScore": 8.47,
+     "p10Score": 2.76,
+     "p90Score": 10.96,
+     "movesPerRide": 4.34,
+     "moveMix": {
+      "carve": 373,
+      "tube_entry": 237,
+      "air": 136,
+      "drive": 80
+     },
+     "grades": {
+      "perfect": 826
+     },
+     "timingErrTicks": {
+      "meanAbs": 0.05,
+      "p50Abs": 0,
+      "p90Abs": 0,
+      "meanSigned": 0.05
+     },
+     "timingErrMs": {
+      "meanAbs": 1,
+      "p90Abs": 0
+     },
+     "speed": {
+      "mean": 45.6,
+      "p10": 35,
+      "p50": 43,
+      "p90": 60
+     },
+     "airLandings": {
+      "clean": 136
+     },
+     "tube": {
+      "entered": 229,
+      "cleanExits": 218,
+      "clips": 11,
+      "meanMaxDepthPct": 62,
+      "meanSeconds": 8.5
+     },
+     "vsReference": null
+    },
+    "expert": {
+     "rides": 600,
+     "finishRate": "100.0%",
+     "meanScore": 7.07,
+     "p10Score": 3.7,
+     "p90Score": 10.43,
+     "movesPerRide": 4.33,
+     "moveMix": {
+      "carve": 1072,
+      "tube_entry": 682,
+      "air": 536,
+      "drive": 247,
+      "snap": 33
+     },
+     "grades": {
+      "perfect": 2132,
+      "good": 436,
+      "ok": 2
+     },
+     "timingErrTicks": {
+      "meanAbs": 2.05,
+      "p50Abs": 2,
+      "p90Abs": 4,
+      "meanSigned": 0.05
+     },
+     "timingErrMs": {
+      "meanAbs": 34,
+      "p90Abs": 67
+     },
+     "speed": {
+      "mean": 45.9,
+      "p10": 36,
+      "p50": 44,
+      "p90": 59
+     },
+     "airLandings": {
+      "clean": 536
+     },
+     "tube": {
+      "entered": 654,
+      "cleanExits": 654,
+      "clips": 0,
+      "meanMaxDepthPct": 42,
+      "meanSeconds": 8
+     },
+     "vsReference": {
+      "meanRatio": 0.99,
+      "ridesAboveReference": 132
+     }
+    },
+    "novice": {
+     "rides": 600,
+     "finishRate": "91.7%",
+     "meanScore": 1.02,
+     "p10Score": 0.31,
+     "p90Score": 1.9,
+     "movesPerRide": 3.29,
+     "moveMix": {
+      "carve": 767,
+      "tube_entry": 422,
+      "drive": 309,
+      "snap": 277,
+      "air": 201
+     },
+     "grades": {
+      "ok": 457,
+      "good": 649,
+      "perfect": 631,
+      "off": 239
+     },
+     "timingErrTicks": {
+      "meanAbs": 6.39,
+      "p50Abs": 5,
+      "p90Abs": 13,
+      "meanSigned": 1.06
+     },
+     "timingErrMs": {
+      "meanAbs": 107,
+      "p90Abs": 217
+     },
+     "speed": {
+      "mean": 44.6,
+      "p10": 38,
+      "p50": 44,
+      "p90": 52
+     },
+     "airLandings": {
+      "fall": 50,
+      "clean": 134,
+      "sketchy": 17
+     },
+     "tube": {
+      "entered": 339,
+      "cleanExits": 339,
+      "clips": 0,
+      "meanMaxDepthPct": 21,
+      "meanSeconds": 3.2
+     },
+     "vsReference": {
+      "meanRatio": 0.15,
+      "ridesAboveReference": 5
+     }
+    }
+   },
+   "exploits": {
+    "carve spam (hold 30, release, repeat)": {
+     "waves": 20,
+     "finishRate": "30.0%",
+     "meanVsReference": 0.17,
+     "maxVsReference": 0.99
+    },
+    "snap spam (hold 30, release high, repeat)": {
+     "waves": 20,
+     "finishRate": "80.0%",
+     "meanVsReference": 0.09,
+     "maxVsReference": 0.26
+    },
+    "pump spam (tap every 6 ticks)": {
+     "waves": 20,
+     "finishRate": "100.0%",
+     "meanVsReference": 0,
+     "maxVsReference": 0
+    },
+    "full-load carve loop (hold 50, repeat)": {
+     "waves": 20,
+     "finishRate": "70.0%",
+     "meanVsReference": 0.26,
+     "maxVsReference": 0.58
+    },
+    "alternating snap/carve/drive loop": {
+     "waves": 20,
+     "finishRate": "90.0%",
+     "meanVsReference": 0.31,
+     "maxVsReference": 1.01
+    }
+   },
+   "noInput": {
+    "finished": 200,
+    "scored": 0
+   },
+   "expertToNoviceRatio": {
+    "ofMeans": 6.92,
+    "medianPerWave": 6.89,
+    "wavesWhereNoviceScoredZero": 0
+   }
+  }
+ ]
+}
