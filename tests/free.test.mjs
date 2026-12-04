@@ -2,12 +2,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { content, newport } from './helpers.mjs';
+import { loadWave } from '../tools/load-content.mjs';
 import { createFree, stepFree, derivedFree, checksumFree, normAng } from '../prototype/sim/free.js';
 import { FreeInput } from '../prototype/app/input.js';
 import { readJson } from '../tools/load-content.mjs';
 
-function run(fn, wave = newport(), max = 8000, surfer) {
-  const sim = createFree(content, wave, { surfer }), events = [], trace = [];
+function run(fn, wave = newport(), max = 8000, surfer) { return runOpts(fn, wave, max, { surfer }); }
+function runOpts(fn, wave, max, opts) {
+  const sim = createFree(content, wave, opts), events = [], trace = [];
   while (sim.st.mode !== 4 && sim.st.tick < max) {
     trace.push({ s: sim.st.s, hF: sim.st.hF, v: sim.st.v, ang: sim.st.ang, z: sim.st.z, mode: sim.st.mode });
     events.push(...stepFree(sim, fn(sim.st.tick, sim) || {}));
@@ -42,8 +44,9 @@ test('free: you can fall — over the top with no trick, or by losing the wave',
   assert.equal(run(pilot(0, false, 99999)).d.outcome, 'fall_lip');
   assert.equal(run(() => ({ drag: 1 })).d.outcome, 'foam');
 });
-const firstTurn = (h, surfer, hold = 0) => { let fired = 0; const p = pilot(2, true, h);
-  const r = run((t, sim) => { const o = p(t, sim); if (fired) { o.swipe = 0; o.lean = 0; } if (o.swipe) fired = 1; o.hold = fired ? hold : 0; return o; }, newport(), 260, surfer);
+const firstTurn = (h, surfer, hold = 0, wave = newport(), loadout) => { let fired = 0; const p = pilot(2, true, h);
+  const sim0 = { surfer, loadout };
+  const r = runOpts((t, sim) => { const o = p(t, sim); if (fired) { o.swipe = 0; o.lean = 0; } if (o.swipe) fired = 1; o.hold = fired ? hold : 0; return o; }, wave, 420, sim0);
   const st = r.of('trick_started')[0], sc = r.of('trick_scored')[0], back = sc ? r.trace.findIndex((x, i) => i > sc.tick + (hold ? 5 : 0) && r.trace[i].mode === 0) : -1;
   return { r, st, sc, out: r.d.outcome, fell: r.of('fell')[0], end: back > 0 ? r.trace[back] : null, travel: sc ? (r.trace[sc.tick + 1].s - r.trace[st.tick].s) / 65536 : 0 }; };
 
@@ -63,8 +66,8 @@ test('free: turns stay in one spot, and tighter with more skill', () => {
   assert.ok(Math.abs(s1.sc.peakHQ10 - s10.sc.peakHQ10) < 15, 'skill tightens the turn without changing how high it reaches');
 });
 test('free: style widens the window; speed adds drive', () => {
-  assert.equal(firstTurn(760, { style: 1 }).out, 'fall_lip');
-  assert.ok(firstTurn(760, { style: 10 }).sc, 'the same late start survives with more style');
+  assert.equal(firstTurn(790, { style: 1 }).out, 'fall_lip');
+  assert.ok(firstTurn(790, { style: 10 }).sc, 'the same late start survives with more style');
   assert.ok(firstTurn(600, { style: 10 }).sc.pointsMilli > firstTurn(600, { style: 1 }).sc.pointsMilli, 'an early start is forgiven more');
   const trim = sp => run(t => ({ tap: t % 8 === 0 ? 1 : 0 }), newport(), 40, { speed: sp }).sim.st.v;
   assert.ok(trim(10) > trim(5) && trim(5) > trim(1));
@@ -78,9 +81,33 @@ test('free: holding the second tap drags the turn out, down and around', () => {
   const gap = f => { const i = f.end ? f.r.trace.indexOf(f.end) : 0; return i; };
   assert.ok(gap(held) > gap(tap), 'and takes longer, so it needs the room');
 });
-test('free: bigger tiers are longer animations', () => {
-  const T = content.free.tricks;
-  for (const k of Object.keys(T)) assert.ok(T[k].ticks[0] < T[k].ticks[1] && T[k].ticks[1] < T[k].ticks[2]);
+test('free: every animation has its own completion time and distance, and delivers exactly those', () => {
+  const A = content.free.animations.turn;
+  for (let i = 1; i < A.length; i++) assert.ok(A[i].durationMs > A[i - 1].durationMs && A[i].distanceMm > A[i - 1].distanceMm && A[i].reachMm > A[i - 1].reachMm);
+  for (const a of A.filter(x => x.minWaveHeightMm === 0)) {
+    const f = firstTurn(520, undefined, 0, newport(), { turn: [a.id, a.id, a.id] });
+    assert.equal(f.st.animation, a.id);
+    assert.equal(f.st.ticks, Math.round(a.durationMs * 60 / 1000), a.id + ' duration');
+    assert.ok(Math.abs(f.travel - a.distanceMm / 1000) < 0.05, `${a.id} covered ${f.travel.toFixed(2)} m, catalogue says ${a.distanceMm / 1000}`);
+    const rise = (f.sc.peakHQ10 - f.st.hQ10) / 1024 * f.r.sim.faceLen / 65536;
+    assert.ok(Math.abs(rise - a.reachMm / 1000) < 0.08, `${a.id} reached ${rise.toFixed(2)} m up the face`);
+  }
+});
+test('free: the loadout picks the animation for each speed tier', () => {
+  const a = firstTurn(600, undefined, 0, newport(), { turn: ['check', 'check', 'check'] }), b = firstTurn(600, undefined, 0, newport(), { turn: ['hack', 'hack', 'hack'] });
+  assert.equal(a.st.name, 'check turn'); assert.equal(b.st.name, 'layback hack');
+  assert.ok(b.st.ticks > a.st.ticks && b.travel > a.travel);
+  assert.throws(() => createFree(content, newport(), { loadout: { turn: ['nope', 'snap', 'hack'] } }));
+});
+test('free: massive turns need a big wave', () => {
+  const big = { turn: ['massive', 'massive', 'massive'] };
+  const small = firstTurn(520, undefined, 0, newport(), big);
+  assert.equal(small.r.of('animation_too_big').length, 1);
+  assert.notEqual(small.st.animation, 'massive', 'a 4.6 ft Newport wave falls back to the biggest turn that fits');
+  const hawaii = firstTurn(700, undefined, 0, loadWave('big_wave_test'), big);
+  assert.equal(hawaii.r.of('animation_too_big').length, 0);
+  assert.equal(hawaii.st.animation, 'massive'); assert.equal(hawaii.st.ticks, 78);
+  assert.ok(Math.abs(hawaii.travel - 6) < 0.05); assert.ok(hawaii.sc.pointsMilli > 3000);
 });
 test('free: airs are timed off the lip; an up double-tap lower down is just a pump', () => {
   const air = run(pilot(1, true, 960), newport(), 400), rip = run(pilot(2, true), newport(), 400);
@@ -126,7 +153,7 @@ test('free: carried speed decides the trick tier', () => {
   assert.equal(slow.tier, 0);
   assert.ok(all.some(e => e.tier === 2), 'max speed unlocks the top tier');
   const tiers = new Set(run(pilot(2, true)).of('trick_started').map(e => e.name));
-  assert.ok(tiers.has('big hack'));
+  assert.ok(tiers.has('layback hack'));
 });
 test('free: quick taps pump; slow taps are worth much less', () => {
   const quick = run(t => ({ tap: t % 8 === 0 ? 1 : 0 }), newport(), 60), slow = run(t => ({ tap: t % 40 === 0 ? 1 : 0 }), newport(), 60), none = run(() => ({}), newport(), 60);

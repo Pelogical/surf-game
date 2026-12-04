@@ -24,7 +24,7 @@
   #replayRow { margin-top: 12px; }
   #verify { font-size: 12px; font-family: ui-monospace, monospace; margin-top: 8px; min-height: 1em; }
   #devLink { margin-top: 14px; font-size: 12px; background: none; border: none; text-decoration: underline; padding: 0; font-weight: 400; }
-  #dev { position: fixed; left: 8px; bottom: 8px; background: rgba(16, 34, 43, 0.92); color: var(--paper); font-size: 12px; padding: 10px 12px; border-radius: 4px; display: grid; gap: 6px; max-width: 300px; }
+  #dev { position: fixed; left: 8px; bottom: 8px; background: rgba(16, 34, 43, 0.92); color: var(--paper); font-size: 12px; padding: 10px 12px; border-radius: 4px; display: grid; gap: 6px; max-width: 380px; max-height: calc(100% - 16px); overflow: auto; }
   #dev label { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
   #dev button { padding: 4px 8px; font-size: 12px; }
   #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--paper); }
@@ -44,6 +44,7 @@
     <div class="row">
       <button data-scene="newport">Ride Newport</button>
       <button data-scene="tube">Tube experiment</button>
+      <button data-scene="big">15 ft test wave</button>
     </div>
     <div class="row hidden" id="replayRow">
       <button class="alt" id="watchReplay">Watch replay</button>
@@ -56,6 +57,9 @@
 </div>
 <div id="dev" class="hidden">
   <label>Control scheme <select id="optScheme"><option value="free">Free carve · lean + swipe</option><option value="timed">Timed release · hold + aim</option></select></label>
+  <label>Turn at small speed <select id="optTurn0"></select></label>
+  <label>Turn at solid speed <select id="optTurn1"></select></label>
+  <label>Turn at max speed <select id="optTurn2"></select></label>
   <label>Surfer skill (tighter turns) <input id="opt_skill" type="range" min="1" max="10" value="5"></label>
   <label>Surfer speed <input id="opt_speed" type="range" min="1" max="10" value="5"></label>
   <label>Surfer style (turn window) <input id="opt_style" type="range" min="1" max="10" value="5"></label>

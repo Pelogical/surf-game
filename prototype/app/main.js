@@ -10,7 +10,8 @@ import { Renderer } from './render.js';
 const TICK_MS = 1000 / 60;
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const WAVES = { newport: '../data/waves/newport_rep.json', tube: '../data/waves/tube_lab.json' };
+const WAVES = { newport: '../data/waves/newport_rep.json', tube: '../data/waves/tube_lab.json', big: '../data/waves/big_wave_test.json' };
+const loadout = { turn: null };
 
 const canvas = $('game');
 const input = new TouchInput();
@@ -34,7 +35,7 @@ async function loadScene(scene) {
 function start(source) {
   // source: null = player, function = bot or replay input
   const free = scheme === 'free' && !source;
-  app.sim = free ? createFree(app.content, app.wave, { surfer: Object.assign({}, surfer) }) : createSim(app.content, app.wave, { settings: Object.assign({}, settings) });
+  app.sim = free ? createFree(app.content, app.wave, { surfer: Object.assign({}, surfer), loadout: { turn: loadout.turn.slice() } }) : createSim(app.content, app.wave, { settings: Object.assign({}, settings) });
   inputRef.current = free ? freeInput : input; freeInput.width = window.innerWidth; freeInput.releaseAll();
   app.inputs = []; app.prevIn = [0, 0]; app.acc = 0; app.hitStop = 0; app.source = source || null;
   app.prev = snap(app.sim.st); app.running = true; app.replay = null;
@@ -109,8 +110,9 @@ function restart() { if (app.wave) start(null); }
 
 async function boot() {
   app.content = await fetchContent('../data/');
-  await loadScene(params.get('scene') === 'tube' ? 'tube' : 'newport');
-  app.sim = scheme === 'free' ? createFree(app.content, app.wave) : createSim(app.content, app.wave, { settings }); app.prev = snap(app.sim.st); renderer.reset(app.sim);
+  loadout.turn = app.content.free.loadout.turn.slice();
+  await loadScene(['tube', 'big'].includes(params.get('scene')) ? params.get('scene') : 'newport');
+  app.sim = scheme === 'free' ? createFree(app.content, app.wave, { loadout }) : createSim(app.content, app.wave, { settings }); app.prev = snap(app.sim.st); renderer.reset(app.sim);
   bindInput(inputRef, canvas, e => {
     if (e.code === 'KeyR') restart();
     else if (e.code === 'KeyD') toggleDev();
@@ -133,6 +135,14 @@ async function boot() {
   };
   const showHow = () => { $('how').innerHTML = HOW[scheme].map(r => `<li><b>${r[0]}</b> ${r[1]}</li>`).join(''); $('optScheme').value = scheme; };
   showHow();
+  // top-turn loadout: one animation per speed tier, listed with its time, distance and wave requirement
+  const A = app.content.free.animations.turn, ft = mm => Math.round(mm / 304.8);
+  ['SMALL', 'SOLID', 'MAX'].forEach((label, i) => {
+    const sel = $('optTurn' + i);
+    sel.innerHTML = A.map(a => `<option value="${a.id}">${a.name} · ${(a.durationMs / 1000).toFixed(2)} s · ${(a.distanceMm / 1000).toFixed(1)} m${a.minWaveHeightMm ? ' · needs ' + ft(a.minWaveHeightMm) + ' ft' : ''}</option>`).join('');
+    sel.value = loadout.turn[i];
+    sel.addEventListener('change', e => { loadout.turn[i] = e.target.value; });
+  });
   for (const k of ['skill', 'speed', 'style']) $('opt_' + k).addEventListener('input', e => { surfer[k] = +e.target.value; $('surferVal').textContent = `skill ${surfer.skill} · speed ${surfer.speed} · style ${surfer.style} (applies on restart)`; });
   $('optScheme').addEventListener('change', e => { scheme = e.target.value; showHow(); });
   // developer panel

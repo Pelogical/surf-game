@@ -1,5 +1,5 @@
 {
- "rulesVersion": "free-0.5.0",
+ "rulesVersion": "free-0.6.0",
  "note": "Free-carve control experiment requested by the project owner on 2026-12-04. Lean to steer, swipe for tricks, tap to pump. Every number is a first guess.",
  "faceLenQ10": 5120,
  "startMmps": 6500,
@@ -236,13 +236,11 @@
   "style": 5
  },
  "stats": {
-  "travelQ10AtSkill1": 620,
-  "travelQ10AtSkill10": 300,
   "pushQ10PerSpeed": 40,
   "pumpQ10PerSpeed": 40,
   "peakFullHPerStyle": -14,
   "lipFallPerStyle": 7,
-  "turnClimbQ10": 740
+  "distanceQ10PerSkill": -64
  },
  "assist": {
   "note": "Soft along-the-line assist. Outside the band the wave eases your speed back toward it; it never moves the board directly.",
@@ -250,5 +248,84 @@
   "farMm": 11000,
   "farDecelMmps2PerM": 700,
   "nearAccelMmps2PerM": 1200
+ },
+ "animations": {
+  "note": "Top-turn animation catalogue. Each animation has a fixed completion time, a fixed distance covered along the line and a fixed reach up the face, so players can learn and choose them. Names, numbers and the set itself are placeholders; no animation assets exist (animationRef null).",
+  "turn": [
+   {
+    "id": "check",
+    "name": "check turn",
+    "durationMs": 400,
+    "distanceMm": 1000,
+    "reachMm": 1400,
+    "apexQ10": 560,
+    "leadQ10": 420,
+    "minWaveHeightMm": 0,
+    "baseMilli": 300,
+    "speedKeepQ10": 920,
+    "animationRef": null
+   },
+   {
+    "id": "snap",
+    "name": "snap",
+    "durationMs": 550,
+    "distanceMm": 1600,
+    "reachMm": 2000,
+    "apexQ10": 560,
+    "leadQ10": 440,
+    "minWaveHeightMm": 0,
+    "baseMilli": 900,
+    "speedKeepQ10": 880,
+    "animationRef": null
+   },
+   {
+    "id": "hack",
+    "name": "layback hack",
+    "durationMs": 750,
+    "distanceMm": 2400,
+    "reachMm": 2600,
+    "apexQ10": 560,
+    "leadQ10": 460,
+    "minWaveHeightMm": 0,
+    "baseMilli": 1800,
+    "speedKeepQ10": 840,
+    "animationRef": null
+   },
+   {
+    "id": "gouge",
+    "name": "power gouge",
+    "durationMs": 950,
+    "distanceMm": 3500,
+    "reachMm": 3400,
+    "apexQ10": 560,
+    "leadQ10": 470,
+    "minWaveHeightMm": 2400,
+    "baseMilli": 2600,
+    "speedKeepQ10": 820,
+    "animationRef": null
+   },
+   {
+    "id": "massive",
+    "name": "massive carve",
+    "durationMs": 1300,
+    "distanceMm": 6000,
+    "reachMm": 5500,
+    "apexQ10": 560,
+    "leadQ10": 480,
+    "minWaveHeightMm": 4500,
+    "baseMilli": 4200,
+    "speedKeepQ10": 800,
+    "animationRef": null
+   }
+  ],
+  "endDropQ10": 60
+ },
+ "loadout": {
+  "note": "One top-turn animation per speed tier (small, solid, max).",
+  "turn": [
+   "check",
+   "snap",
+   "hack"
+  ]
  }
 }

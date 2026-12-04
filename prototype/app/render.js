@@ -61,13 +61,14 @@ export class Renderer {
     // camera: consistent down-the-line follow with a speed lead; zooms out slightly when fast
     const targetZoom = 1 - 0.14 * speedN;
     this.zoom += (targetZoom - this.zoom) * Math.min(1, dt * 3);
-    const ppm = (W / 44) * this.zoom, sp = Math.max(13, H * 0.045);   // sp: surfer scale in px per metre
+    const big = Math.min(1, Math.max(0, (sim.wave.heightMm - 1400) / 3200));   // bigger waves fill more of the screen and dwarf the surfer
+    const ppm = (W / (44 + 14 * big)) * this.zoom, sp = Math.max(10, H * 0.045 * (1 - 0.4 * big));   // sp: surfer scale in px per metre
     const camTarget = s + 3 + 4 * speedN;
     this.camS += (camTarget - this.camS) * Math.min(1, dt * 6);
     const shakeX = this.opts.reduced ? 0 : (Math.random() - 0.5) * this.shake, shakeY = this.opts.reduced ? 0 : (Math.random() - 0.5) * this.shake;
     this.shake *= 0.86;
     const X = sv => (sv - this.camS) * ppm + W * 0.5 + shakeX;
-    const yBase = H * 0.8 + shakeY, faceH = H * 0.46 * this.zoom;
+    const yBase = H * 0.8 + shakeY, faceH = H * (0.46 + 0.16 * big) * this.zoom;
     const lipY = sv => yBase - faceH * this.lipFrac(sim, content, sv, foam);
     const sL = this.camS - (W * 0.5) / ppm - 3, sR = this.camS + (W * 0.5) / ppm + 3;
 
@@ -281,6 +282,8 @@ export class Renderer {
         if (e.tier === 2) this.shake = 8;
       } else if (e.type === 'trick_scored') {
         this.pops.push({ s, y: y - 78, t: 0.15, text: `+${(e.pointsMilli / 1000).toFixed(1)}`, color: '#eafff7' });
+      } else if (e.type === 'animation_too_big') {
+        this.pops.push({ s, y: y - 110, t: 0, text: 'wave too small for ' + e.name, color: GRADE_COL.free });
       } else if (e.type === 'fell') {
         this.pops.push({ s, y: y - 40, t: 0, text: 'WIPEOUT', color: GRADE_COL.off }); this.spray(s, 40, 320, -1.57); this.shake = 14;
       } else if (e.type === 'swipe_missed') {

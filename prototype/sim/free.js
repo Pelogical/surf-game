@@ -6,13 +6,14 @@
 //   lean -1 (hold left) rotates the board counter-clockwise (nose up the face, then back toward the
 //   foam); lean +1 (hold right) rotates it clockwise. swipe: 1 air (up), 2 right trick (top turn when climbing, cutback when trimming high), 4 left trick (carve). drag: hand drag.
 // heading `ang`: 1024 units per circle, 0 = straight down the line, +256 = straight up the face.
-import { Q10, UNIT, idiv, clampi, keysAt, smoothQ, mmToUnits, unitsToMm } from './fixed.js';
+import { Q10, UNIT, idiv, rdiv, clampi, keysAt, smoothQ, mmToUnits, unitsToMm } from './fixed.js';
 import { hashInit, hashInt } from './hash.js';
 import { createSim, advanceFoam, sectionAt, barrelLen, MODE } from './sim.js';
 
 export const FREE_OUTCOMES = ['riding', 'completed', 'closeout', 'foam', 'fall_lip', 'fall_tube'];
 
-// opts.surfer: { skill, speed, style } 1..10; defaults come from data/free.json.
+// opts.surfer: { skill, speed, style } 1..10. opts.loadout: { turn: [animationId per speed tier] }.
+// Defaults come from data/free.json.
 export function createFree(content, wave, opts = {}) {
   const base = createSim(content, wave);          // reuses section compilation and foam state
   const F = content.free, trig = content.trig;
@@ -20,7 +21,7 @@ export function createFree(content, wave, opts = {}) {
     tick: 0, s: base.st.s, hF: 36000, h: 562, z: 0, vz: 0, rot: 0, ang: 0, v: F.startMmps,
     foam: base.st.foam, fSec: 0, peelMmps: base.st.peelMmps,
     mode: MODE.RIDE, outcome: 0, lastTap: -1000,
-    trT: 0, trDur: 0, trFrom: 0, trTier: 0, trKind: 0, trExt: 0, trLeadT: 0, trLead: 0, trTo: 0, trPeak: 0, airAng1: 0, airLipQ: 1024, dragging: 0, airVs: 0, airRotRate: 0, airAng0: 0, airTicks: 0, airT: 0,
+    trT: 0, trDur: 0, trFrom: 0, trTier: 0, trKind: 0, trExt: 0, trAnim: '', trS0: 0, trH0: 0, trReach: 0, trDist: 0, trApexT: 0, trBase: 0, trLeadT: 0, trLead: 0, trTo: 0, trPeak: 0, airAng1: 0, airLipQ: 1024, dragging: 0, airVs: 0, airRotRate: 0, airAng0: 0, airTicks: 0, airT: 0,
     carry: F.startMmps, armed: 1, lastTrick: -1, inTube: 0, tubeAcc: 0, score: 0, nTricks: 0, nPumps: 0,
     // fields the shared renderer reads
     load: 0, down: 0, aim: 0, used: base.cfg.sections.map(() => 1), speedQ: 0, chain: 0, events: [],
@@ -31,11 +32,15 @@ export function createFree(content, wave, opts = {}) {
   const X = F.stats, peak = F.scoreByPeakH.map(k => k.slice());
   peak[2][0] = clampi(peak[2][0] + (surfer.style - 5) * X.peakFullHPerStyle, peak[1][0] + 10, peak[3][0] - 10);
   const mod = {
-    travelQ: X.travelQ10AtSkill1 + idiv((X.travelQ10AtSkill10 - X.travelQ10AtSkill1) * (surfer.skill - 1), 9),   // ground covered during a tight turn
+    distQ: Q10 + (surfer.skill - 5) * X.distanceQ10PerSkill,   // scales an animation's distance covered
     pushQ: Q10 + (surfer.speed - 5) * X.pushQ10PerSpeed, pumpQ: Q10 + (surfer.speed - 5) * X.pumpQ10PerSpeed,
     lipFall: F.lipFallQ10 + (surfer.style - 5) * X.lipFallPerStyle, peak,
   };
-  return { kind: 'free', cfg: base.cfg, F, trig, tricks, st, wave, surfer, mod, faceLen: mmToUnits(idiv(wave.heightMm * F.faceLenQ10, Q10)) };
+  const anims = {};
+  for (const a of F.animations.turn) anims[a.id] = Object.assign({}, a, { ticks: Math.max(6, rdiv(a.durationMs * base.cfg.hz, 1000)), allowed: wave.heightMm >= a.minWaveHeightMm ? 1 : 0 });
+  const loadout = { turn: ((opts.loadout && opts.loadout.turn) || F.loadout.turn).slice(0, F.tierSpeedMmps.length) };
+  for (const id of loadout.turn) if (!anims[id]) throw new Error('unknown animation ' + id);
+  return { kind: 'free', cfg: base.cfg, F, trig, tricks, st, wave, surfer, mod, anims, loadout, faceLen: mmToUnits(idiv(wave.heightMm * F.faceLenQ10, Q10)) };
 }
 
 const sinQ = (sim, a) => sim.trig[((a % 1024) + 1024) % 1024];
@@ -119,8 +124,24 @@ function startTrick(sim, ev, T) {
   st.trFrom = st.ang; st.trLeadT = idiv(st.trDur * T.leadQ10, Q10);
   st.trLead = st.trLeadT > 0 ? st.ang + normAng(T.leadAng - st.ang) : st.ang;
   st.trTo = T.relative ? st.trLead + T.dir * T.target : reach(st.trLead, T.target, T.dir);
-  st.v = idiv(st.v * T.speedKeepQ10[tier], Q10);
-  ev.push({ type: 'trick_started', tick: st.tick, trick: T.key, tier, name: T.names[tier], ticks: st.trDur, hQ10: idiv(st.hF, 64) });
+  let keep = T.speedKeepQ10[tier], name = T.names[tier];
+  st.trBase = T.baseMilli[tier]; st.trAnim = '';
+  if (T.tight) {
+    // The loadout's animation for this speed tier; if the wave is too small for it, the biggest one that fits.
+    let A = sim.anims[sim.loadout.turn[tier]];
+    if (!A.allowed) {
+      ev.push({ type: 'animation_too_big', tick: st.tick, name: A.name, needsWaveMm: A.minWaveHeightMm, waveMm: sim.wave.heightMm });
+      for (let i = tier; i >= 0 && !A.allowed; i--) A = sim.anims[sim.loadout.turn[i]];
+      if (!A.allowed) A = Object.values(sim.anims).filter(x => x.allowed).sort((x, y) => y.ticks - x.ticks)[0];
+    }
+    st.trAnim = A.id; st.trDur = A.ticks; st.trLeadT = idiv(A.ticks * A.leadQ10, Q10); st.trApexT = Math.max(1, idiv(A.ticks * A.apexQ10, Q10));
+    st.trS0 = st.s; st.trH0 = st.hF; st.trBase = A.baseMilli; keep = A.speedKeepQ10; name = A.name;
+    st.trReach = idiv(mmToUnits(A.reachMm) * 65536, sim.faceLen);
+    st.trDist = idiv(mmToUnits(A.distanceMm) * sim.mod.distQ, Q10);
+  }
+  st.trName = name;
+  st.v = idiv(st.v * keep, Q10);
+  ev.push({ type: 'trick_started', tick: st.tick, trick: T.key, tier, name, animation: st.trAnim, ticks: st.trDur, hQ10: idiv(st.hF, 64) });
 }
 
 export function stepFree(sim, inp) {
@@ -159,18 +180,24 @@ export function stepFree(sim, inp) {
         physics(sim, 0, 0, Q10, Q10);
         if (st.trT >= st.trDur) {
           st.mode = MODE.RIDE; st.armed = 1;
-          award(sim, ev, T.code + 10, st.trTier, idiv(T.baseMilli[st.trTier] * (T.extend.bonusQ10 - Q10), Q10), T.extend.names[st.trTier]);
+          award(sim, ev, T.code + 10, st.trTier, idiv(st.trBase * (T.extend.bonusQ10 - Q10), Q10), T.extend.names[st.trTier]);
         }
       } else {
         if (st.trT <= st.trLeadT) st.ang = st.trFrom + idiv((st.trLead - st.trFrom) * smoothQ(idiv(st.trT * Q10, st.trLeadT)), Q10);
         else st.ang = st.trLead + idiv((st.trTo - st.trLead) * smoothQ(idiv((st.trT - st.trLeadT) * Q10, st.trDur - st.trLeadT)), Q10);
-        physics(sim, 0, 0, T.tight ? sim.mod.travelQ : Q10, T.tight ? F.stats.turnClimbQ10 : Q10);
+        if (T.tight) {
+          // Animation-driven: fixed time, fixed distance along the line, fixed reach up the face.
+          const A = sim.anims[st.trAnim];
+          st.s = st.trS0 + idiv(st.trDist * st.trT, st.trDur);
+          if (st.trT <= st.trApexT) st.hF = st.trH0 + idiv(st.trReach * smoothQ(idiv(st.trT * Q10, st.trApexT)), Q10);
+          else st.hF = st.trH0 + st.trReach - idiv(idiv(st.trReach * F.animations.endDropQ10, Q10) * smoothQ(idiv((st.trT - st.trApexT) * Q10, st.trDur - st.trApexT)), Q10);
+        } else physics(sim, 0, 0, Q10, Q10);
         if (st.hF > st.trPeak) st.trPeak = st.hF;
-        if (st.trT === st.trLeadT + ((st.trDur - st.trLeadT) >> 1)) ev.push({ type: 'trick_hit', tick: st.tick, name: T.names[st.trTier], tier: st.trTier });
+        if (st.trT === st.trLeadT + ((st.trDur - st.trLeadT) >> 1)) ev.push({ type: 'trick_hit', tick: st.tick, name: st.trName, tier: st.trTier });
         if (st.trT >= st.trDur) {
-          let base = T.baseMilli[st.trTier];
+          let base = st.trBase;
           if (T.peakScored) base = idiv(base * keysAt(sim.mod.peak, idiv(st.trPeak, 64)), Q10);
-          award(sim, ev, T.code, st.trTier, base, T.names[st.trTier]);
+          award(sim, ev, T.code, st.trTier, base, st.trName);
           ev[ev.length - 1].peakHQ10 = idiv(st.trPeak, 64);
           if (T.extend && inp && inp.hold) {
             st.trExt = 1; st.trT = 0; st.trDur = T.extend.ticks[st.trTier]; st.trFrom = st.ang; st.trTo = reach(st.ang, T.extend.target, T.dir);
@@ -196,7 +223,7 @@ export function stepFree(sim, inp) {
         ev.push({ type: 'air_started', tick: st.tick, tier, name: F.air.names[tier], vzMmps: vz, speedMmps: st.v, hQ10: hQ });
       } else if (T) {
         startTrick(sim, ev, T);
-        physics(sim, 0, 0, T.tight ? sim.mod.travelQ : Q10, T.tight ? F.stats.turnClimbQ10 : Q10);
+        if (!T.tight) physics(sim, 0, 0, Q10, Q10);
       } else {
         if (swipe >= 2) ev.push({ type: 'swipe_missed', tick: st.tick, swipe, hQ10: hQ, ang: a });
         physics(sim, lean, st.dragging, Q10, Q10);

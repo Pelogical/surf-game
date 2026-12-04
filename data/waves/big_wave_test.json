@@ -1,0 +1,103 @@
+{
+ "id": "big_wave_test_01",
+ "breakId": "tube_lab",
+ "seed": 0,
+ "generatorVersion": "hand-authored",
+ "note": "15 ft open-face test wave for big-turn animations. Filed under the research break; it is not a Hawaiian break definition.",
+ "heightMm": 4600,
+ "lengthMm": 260000,
+ "startSurferMm": 10000,
+ "startFoamMm": 0,
+ "sections": [
+  {
+   "type": "open_wall",
+   "startMm": 0,
+   "lengthMm": 60000,
+   "sweetMm": 40000,
+   "peelMmps": 7200,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 0
+  },
+  {
+   "type": "bowl",
+   "startMm": 60000,
+   "lengthMm": 60000,
+   "sweetMm": 95000,
+   "peelMmps": 7200,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 0
+  },
+  {
+   "type": "open_wall",
+   "startMm": 120000,
+   "lengthMm": 50000,
+   "sweetMm": 150000,
+   "peelMmps": 7400,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 0
+  },
+  {
+   "type": "bowl",
+   "startMm": 170000,
+   "lengthMm": 50000,
+   "sweetMm": 200000,
+   "peelMmps": 7200,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 0
+  },
+  {
+   "type": "closeout",
+   "startMm": 220000,
+   "lengthMm": 40000,
+   "sweetMm": 240000,
+   "peelMmps": 12000,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 0
+  }
+ ]
+}

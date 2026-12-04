@@ -37,3 +37,11 @@ Turns were covering too much ground. Owner wants them in one spot with the anima
 ## Fifth round — stay connected
 
 Owner: don't let the surfer get too far ahead or detached from the wave; a little more assist forward and back along the line. Rules `free-0.5.0`: `data/free.json: assist`.
+
+## Sixth round — animation catalogue and wave-size gating
+
+Owner: every animation has its own completion time in seconds and distance covered; players choose their animations to build a unique style; massive turns need a big wave (not a 3 ft Newport wave, a 15 ft Hawaiian one).
+
+Rules `free-0.6.0`: `data/free.json: animations.turn` (five placeholder top turns with durationMs, distanceMm, reachMm, minWaveHeightMm), `loadout.turn` (one per speed tier), and a 15 ft test wave `data/waves/big_wave_test.json` filed under the research break.
+
+Deviation to note for review: during a top-turn animation the board's position is driven by the animation (fixed time, distance and reach), not by speed. That is what makes an animation learnable, and it departs from the engineering addendum's rule that speed is the only source of displacement. Position stays continuous at entry and exit.
