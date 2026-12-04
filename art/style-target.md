@@ -17,3 +17,17 @@ What the reference does, and what SURF.EXE therefore needs:
 | Portrait screen, one small score readout, nothing else | Portrait-first layout, minimal HUD |
 
 Open: frame counts per trick, exact canvas size, and whether sprites are hand-drawn, generated (SpriteCook) or both.
+
+## Spot-select screen (owner, 2026-12-04)
+
+Reference: the rotating-globe team-select screen from a 2003 console hockey game (described only; not stored or copied).
+Owner wants the same idea for moving between surf spots:
+
+- A globe the player spins; each surf spot is a marker on it, and the selected spot's name and details show in a panel.
+- A stats panel for the selected spot (the reference shows labelled bars with numbers).
+- Some spots shown as locked. Selecting a locked spot presents the paid upgrade.
+- A progress bar (the reference has an "experience" bar top right).
+
+Open: which spots, what unlocks by play versus by purchase, the price and form of the paid version, and what the
+panel's bars measure (wave size, speed, barrel, difficulty are candidates, none decided). Only Newport and the tube
+test scene exist as playable data today. On a touch screen there is no hover: "hover" is taken to mean selecting a spot.

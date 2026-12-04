@@ -81,3 +81,10 @@ Done: `game/SurfCore` (Swift port of the free-carve rules), golden fixtures in `
 Owner shared a portrait pixel snowboarding screenshot as "the perfect example" of graphics and character model, and
 "the minimum" for players to care about their character. Recorded as `art/style-target.md`. The Penpot icon and
 title screen made earlier today (block figure) are below this bar.
+
+## Round 12 — globe spot-select and paid unlock
+
+Owner wants a spinnable globe for choosing surf spots, with some spots locked and the paid version offered when a
+locked spot is selected. Details in `art/style-target.md`. This belongs with the later menu/career phase the owner
+described ("load in and play" first); it also introduces the first stated monetisation model: a paid upgrade that
+unlocks spots.
