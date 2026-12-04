@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="icon" href="data:,">
+<title>SURF.EXE — production graybox</title>
+<style>
+  :root { --ink: #10222b; --paper: #f7efe2; --accent: #ff5d3a; --sun: #ffd23f; }
+  html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; overscroll-behavior: none; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .hidden { display: none !important; }
+  #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(16, 34, 43, 0.5); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .card { background: var(--paper); border-radius: 6px; padding: 22px 26px; max-width: 520px; width: calc(100% - 48px); box-shadow: 8px 8px 0 var(--ink); max-height: calc(100% - 32px); overflow: auto; }
+  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: 0.02em; }
+  #sub { margin: 0 0 14px; font-size: 15px; }
+  .how { font-size: 14px; line-height: 1.5; margin: 0 0 16px; padding: 0; list-style: none; }
+  .how b { display: inline-block; min-width: 92px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  button { font: inherit; font-weight: 700; border: 2px solid var(--ink); background: var(--sun); color: var(--ink); padding: 10px 16px; border-radius: 4px; cursor: pointer; }
+  button.alt { background: transparent; font-weight: 600; padding: 7px 12px; font-size: 13px; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #replayRow { margin-top: 12px; }
+  #verify { font-size: 12px; font-family: ui-monospace, monospace; margin-top: 8px; min-height: 1em; }
+  #devLink { margin-top: 14px; font-size: 12px; background: none; border: none; text-decoration: underline; padding: 0; font-weight: 400; }
+  #dev { position: fixed; left: 8px; bottom: 8px; background: rgba(16, 34, 43, 0.92); color: var(--paper); font-size: 12px; padding: 10px 12px; border-radius: 4px; display: grid; gap: 6px; max-width: 300px; }
+  #dev label { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  #dev button { padding: 4px 8px; font-size: 12px; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--paper); }
+  #rotate { display: none; position: fixed; top: 8px; left: 50%; transform: translateX(-50%); background: var(--sun); padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: 700; }
+  @media (orientation: portrait) and (max-width: 600px) { #rotate { display: block; } }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="SURF.EXE graybox. Hold to load, drag up or down to aim, release to turn, tap to pump."></canvas>
+<div id="rotate">Rotate to landscape</div>
+<div id="loading">Loading…</div>
+<div id="overlay">
+  <div class="card">
+    <h1 id="title">SURF.EXE graybox</h1>
+    <p id="sub">One thumb. The wave sets it up; you time it.</p>
+    <ul class="how">
+      <li><b>Tap</b> pump for speed</li>
+      <li><b>Hold</b> load a turn, drag up or down to aim</li>
+      <li><b>Release</b> as the ring closes on a section</li>
+      <li><b>In the air</b> hold to spin, let go before you land</li>
+      <li><b>In the tube</b> tap to move toward the mouth, hold to sit deeper</li>
+      <li><b>Keyboard</b> Space is the thumb, Up and Down aim, R restarts</li>
+    </ul>
+    <div class="row">
+      <button data-scene="newport">Ride Newport</button>
+      <button data-scene="tube">Tube experiment</button>
+    </div>
+    <div class="row hidden" id="replayRow">
+      <button class="alt" id="watchReplay">Watch replay</button>
+      <button class="alt" id="verifyReplay">Verify replay</button>
+      <button class="alt" id="saveReplay">Save replay file</button>
+    </div>
+    <div id="verify"></div>
+    <button id="devLink">developer settings</button>
+  </div>
+</div>
+<div id="dev" class="hidden">
+  <label>Aim control <select id="optMode"><option value="A">A · continuous analog</option><option value="B">B · low / mid / high</option></select></label>
+  <label>Soft-track generosity <input id="optGen" type="range" min="50" max="200" step="10" value="100"></label>
+  <span id="genVal">100% (applies on restart)</span>
+  <label>Timing ring <input id="optRing" type="checkbox" checked></label>
+  <label>Diagnostic overlay <input id="optDiag" type="checkbox"></label>
+  <label>Reduced effects <input id="optReduced" type="checkbox"></label>
+  <label>Time scale <input id="optScale" type="range" min="25" max="100" step="5" value="100"></label>
+  <span id="scaleVal">100%</span>
+  <div class="row"><button data-bot="perfect">Bot: perfect</button><button data-bot="expert">expert</button><button data-bot="novice">novice</button><button id="devRestart">Restart</button></div>
+</div>
+<script type="module" src="app/main.js"></script>
+</body>
+</html>

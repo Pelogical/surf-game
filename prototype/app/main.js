@@ -1,0 +1,127 @@
+import { fetchContent } from '../sim/content.js';
+import { createSim, step, MODE, derived, checksum } from '../sim/sim.js';
+import { makeReplay, verifyReplay, inputFnFromList } from '../sim/replay.js';
+import { hex8 } from '../sim/hash.js';
+import { makeBot } from '../bots/bots.js';
+import { TouchInput, bindInput } from './input.js';
+import { Renderer } from './render.js';
+
+const TICK_MS = 1000 / 60;
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const WAVES = { newport: '../data/waves/newport_rep.json', tube: '../data/waves/tube_lab.json' };
+
+const canvas = $('game');
+const input = new TouchInput();
+const renderer = new Renderer(canvas);
+const settings = { controlMode: 'A', trackGenerosity: 100 };
+const app = { content: null, wave: null, sim: null, scene: 'newport', running: false, inputs: [], prevIn: [0, 0],
+  acc: 0, last: 0, prev: null, hitStop: 0, timeScale: 1, source: null, replay: null, lastReplay: null };
+
+function snap(st) { return { s: st.s, h: st.h, z: st.z, foam: st.foam, rot: st.rot }; }
+
+async function loadScene(scene) {
+  app.scene = scene;
+  const url = params.get('wave') || WAVES[scene];
+  app.wave = await (await fetch(url)).json();
+}
+
+function start(source) {
+  // source: null = player, function = bot or replay input
+  app.sim = createSim(app.content, app.wave, { settings: Object.assign({}, settings) });
+  app.inputs = []; app.prevIn = [0, 0]; app.acc = 0; app.hitStop = 0; app.source = source || null;
+  app.prev = snap(app.sim.st); app.running = true; app.replay = null;
+  input.mode = settings.controlMode; input.releaseAll();
+  renderer.reset(app.sim);
+  $('overlay').classList.add('hidden');
+}
+
+function tick() {
+  const sim = app.sim, t = sim.st.tick;
+  const human = input.sample();
+  const inp = app.source ? app.source(t, sim) : human;
+  const d = inp.down ? 1 : 0, a = Math.max(-127, Math.min(127, inp.aim | 0));
+  if (d !== app.prevIn[0] || a !== app.prevIn[1]) { app.inputs.push([t, d, a]); app.prevIn = [d, a]; }
+  app.prev = snap(sim.st);
+  const ev = step(sim, { down: d, aim: a });
+  if (ev.length) {
+    renderer.onEvents(ev, sim);
+    // Hit-stop is presentation: it pauses the tick clock, it never changes what a tick does.
+    if (!renderer.opts.reduced && ev.some(e => e.type === 'maneuver_grade' && e.grade === 'perfect')) app.hitStop = 50;
+    if (window.__surfLog) window.__surfLog.push(...ev);
+  }
+  if (sim.st.mode === MODE.DONE) finish();
+}
+
+function finish() {
+  app.running = false;
+  const sim = app.sim;
+  app.replay = makeReplay(app.content, sim, app.inputs);
+  if (!app.source) app.lastReplay = app.replay;
+  const d = derived(sim);
+  const good = d.outcome === 'completed' || d.outcome === 'closeout';
+  $('title').textContent = good ? 'Ride complete' : d.outcome === 'foam' ? 'Caught by the foam' : 'Wipeout';
+  $('sub').textContent = `${(d.score / 1000).toFixed(1)} points  ·  ${sim.st.nMoves} moves  ·  ${(sim.st.tick / 60).toFixed(1)} s` + (app.source ? '  ·  (not a player ride)' : '');
+  $('replayRow').classList.remove('hidden');
+  $('verify').textContent = '';
+  setTimeout(() => $('overlay').classList.remove('hidden'), 500);
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dtMs = Math.min(100, now - (app.last || now)); app.last = now;
+  if (!app.sim) return;
+  if (app.running) {
+    if (app.hitStop > 0) app.hitStop -= dtMs;
+    else {
+      app.acc += dtMs * app.timeScale;
+      let n = 0;
+      while (app.acc >= TICK_MS && app.running && n < 5) { tick(); app.acc -= TICK_MS; n++; if (app.hitStop > 0) break; }
+      if (n === 5) app.acc = 0;
+    }
+  }
+  const st = app.sim.st, p = app.prev, k = app.running && app.hitStop <= 0 ? Math.min(1, app.acc / TICK_MS) : 1;
+  const L = (a, b) => a + (b - a) * k;
+  renderer.draw(app.sim, app.content, { s: L(p.s, st.s) / 65536, h: L(p.h, st.h), z: L(p.z, st.z) / 65536, foam: L(p.foam, st.foam) / 65536, rot: L(p.rot, st.rot) }, dtMs / 1000);
+}
+
+function restart() { if (app.wave) start(null); }
+
+async function boot() {
+  app.content = await fetchContent('../data/');
+  await loadScene(params.get('scene') === 'tube' ? 'tube' : 'newport');
+  app.sim = createSim(app.content, app.wave, { settings }); app.prev = snap(app.sim.st); renderer.reset(app.sim);
+  bindInput(input, canvas, e => {
+    if (e.code === 'KeyR') restart();
+    else if (e.code === 'KeyD') toggleDev();
+    else if (e.code === 'KeyT') { renderer.opts.ring = !renderer.opts.ring; $('optRing').checked = renderer.opts.ring; }
+  });
+  window.addEventListener('resize', () => { renderer.resize(); input.releaseAll(); });
+  for (const b of document.querySelectorAll('[data-scene]')) b.addEventListener('click', async () => { await loadScene(b.dataset.scene); start(null); });
+  $('saveReplay').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(app.replay)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${app.replay.waveId}-${app.replay.checksum}.replay.json`; a.click();
+  });
+  $('watchReplay').addEventListener('click', () => { const r = app.replay; Object.assign(settings, r.settings); start(inputFnFromList(r.inputs)); });
+  $('verifyReplay').addEventListener('click', () => {
+    const v = verifyReplay(app.content, app.replay);
+    $('verify').textContent = v.ok ? `replay verified: checksum ${v.checksum}` : `replay FAILED: ${v.reason}`;
+  });
+  // developer panel
+  const toggleDev = () => $('dev').classList.toggle('hidden');
+  if (params.get('dev') === '1') toggleDev();
+  $('devLink').addEventListener('click', toggleDev);
+  $('optMode').addEventListener('change', e => { settings.controlMode = e.target.value; input.mode = e.target.value; });
+  $('optGen').addEventListener('input', e => { settings.trackGenerosity = +e.target.value; $('genVal').textContent = e.target.value + '% (applies on restart)'; });
+  $('optRing').addEventListener('change', e => { renderer.opts.ring = e.target.checked; });
+  $('optDiag').addEventListener('change', e => { renderer.opts.diag = e.target.checked; });
+  $('optReduced').addEventListener('change', e => { renderer.opts.reduced = e.target.checked; });
+  $('optScale').addEventListener('input', e => { app.timeScale = +e.target.value / 100; $('scaleVal').textContent = e.target.value + '%'; });
+  for (const b of document.querySelectorAll('[data-bot]')) b.addEventListener('click', () => start(makeBot(b.dataset.bot, 7)));
+  $('devRestart').addEventListener('click', restart);
+  $('loading').remove();
+  // test hook: read-only access for automated browser checks
+  window.__surf = { app, derived: () => derived(app.sim), checksum: () => hex8(checksum(app.sim)), start, makeBot, loadScene };
+  requestAnimationFrame(frame);
+}
+boot().catch(e => { $('loading').textContent = 'Failed to load: ' + e.message; });
