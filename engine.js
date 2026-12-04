@@ -111,7 +111,7 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  if(pumpInput>(arcade?.32:.55)||age>(arcade?2.1:1.65)){s.pumpAttempts++;
  if(pumpInput>(arcade?.32:.55)&&p.held>=(arcade?.065:.14)&&age<=(arcade?2.1:1.65)&&(!arcade||s.pumpCooldown<=.08)&&s.v>(arcade?.35:1.4)&&face>(arcade?-.25:-.03)&&face<(arcade?1.45:1.08)&&pocketPower>(arcade?.015:.10)&&s.balance>15){
  const factor=b.length>2.4?.70:b.turn>1.05?1.12:1;
- const cap=w.reference;
+ const cap=reference;
  const delta=Math.min(Math.max(0,cap-s.v),(arcade?3.4:1.55)*factor*((arcade?.85:.65)+(arcade?.15:.35)*pocketPower));s.lastPumpGain=delta;
  const work=.5*((s.v+delta)**2-s.v**2);
  if(work>.05){s.boostWork=work;s.boostLeft=arcade?.15:.22;s.boost=1;s.pumps++;say(s,"PUMP BOOST");}
@@ -120,7 +120,19 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  if(s.boostLeft>0){const slice=Math.min(dt,s.boostLeft),work=s.boostWork*slice/Math.max(s.boostLeft,.0001);s.energy+=work;s.pumpEnergy+=work;s.boostWork-=work;s.boostLeft-=slice;}
  // Resolve height and energy together. Position can travel in either down-line direction.
  let v0=Math.sqrt(Math.max(0,2*(s.energy-g*oldH)));v0=Math.min(v0,maxSpeed);
- let nx=s.x+v0*Math.cos(s.heading)*dt,nz=s.z+(v0*Math.sin(s.heading)-w.shoreSpeed)*dt;
+ let dx=v0*Math.cos(s.heading),dz=v0*Math.sin(s.heading)-w.shoreSpeed;
+ // Soft wave attachment, disabled by deliberate steering or reverse travel.
+ s.carry=0;
+ if(arcade&&Math.cos(s.heading)>.12&&face>-.37&&face<1.45&&!s.powerTurn){
+ const a=clamp(s.cfg.assist??1,0,1)*Math.pow(1-Math.abs(rawX),2)*clamp(1-Math.abs(s.lean),0,1);
+ const section=sectionAt(s,s.pocket+2),hollow=section.mode==="plunge";
+ const ideal=hollow?-2:4,idealFace=hollow?.32:.44,peel=s.peelNow||w.peel;
+ const targetAlong=peel+clamp((ideal-rel)*.9,-5,5);
+ const targetFace=clamp((idealFace-face)*w.width*1.35,-5,5);
+ const gain=a*(w.risk<.4?.85:.80);
+ dx+=clamp((targetAlong-dx)*gain,-7,7);dz+=clamp((targetFace-dz)*gain,-5,5);s.carry=gain;
+ }
+ let nx=s.x+dx*dt,nz=s.z+dz*dt;
  let nh=profile(s,nx,nz),available=s.energy-g*nh;
  if(available<.12&&nh>oldH){let frac=clamp((s.energy-g*oldH-.12)/(g*(nh-oldH)),0,1);nx=blend(s.x,nx,frac);nz=blend(s.z,nz,frac);nh=profile(s,nx,nz);}
  s.lineDistance+=Math.abs(nx-s.x);s.shoreDistance+=nz-s.z+w.shoreSpeed*dt;s.x=nx;s.z=nz;s.v=Math.sqrt(Math.max(0,2*(s.energy-g*nh)));if(s.v>maxSpeed){s.v=maxSpeed;s.energy=g*nh+.5*maxSpeed*maxSpeed;}
