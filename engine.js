@@ -20,8 +20,8 @@ function wavePlan(w,seed=1){
  let n=(Number(seed)>>>0)||1;const rnd=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};
  const mix=w.risk<.4?["open","flat","crumble","reform","open"]:w.risk<.8?["fast","bowl","crumble","shortclose","open","hollow"]:["fast","bowl","hollow","double","hollow"];
  const plan=[];let x=0,t=0;const duration=w.shoreLimit/w.shoreSpeed;
- function add(type,len){const d=types[type],speed=w.peel*d.peel,seconds=len/speed;plan.push({...d,type,start:x,end:x+len,t0:t,t1:t+seconds,speed});x+=len;t+=seconds;}
- add(w.risk>.8?"bowl":"open",w.peel*5);if(w.risk>=.4)add("fast",w.peel*6);
+ function add(type,len){const d=types[type],speed=w.peel*(type==="fast"&&w.risk>.8?1.43:d.peel),seconds=len/speed;plan.push({...d,type,start:x,end:x+len,t0:t,t1:t+seconds,speed});x+=len;t+=seconds;}
+ add(w.risk>.8?"bowl":"open",w.peel*5);if(w.risk>=.4)add("fast",w.peel*(w.risk>.8?7:10));
  while(t<duration-5){let type=mix[Math.floor(rnd()*mix.length)];let len=type==="shortclose"?8+rnd()*4:w.peel*(4+rnd()*4);add(type,len);}
  add("end",Math.max(10,w.peel*(duration-t+4)));return plan;
 }
@@ -64,6 +64,7 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  const oldH=profile(s,s.x,s.z),oldX=s.x,oldZ=s.z,oldHeading=s.heading,oldRel=s.x-s.pocket;
  s.rideTime+=dt;advance(s);
  const rel=s.x-s.pocket, face=s.z/w.width,mode=s.cfg.controls||"analog", assisted=mode==="assist",responsive=mode==="direct",baseline=mode==="wave";
+ const rawX=sx,rawY=sy; if(s.powerTurn){sx=0;sy=s.sequencePhase==="commit"||s.sequencePhase==="arc"?.8:-.3;}
  const targetSteer=baseline?clamp(wrap(trimHeading(w)+sy*1.05-s.heading)*1.7,-1,1):-sx*w.dir;
  const targetWeight=baseline?clamp(Math.sin(s.heading)*.8,-1,1):sy;
  const longboard=b.length>2.4;
@@ -79,9 +80,9 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  const assist=clamp((s.cfg.assist??1)*w.assist*(b.length>2.4?1.25:1)*(assisted?1.35:1),0,1);s.recalibrate=Math.max(0,s.recalibrate-dt);s.assistCorrection=0;if(Math.abs(sx)<.08&&Math.abs(s.steer)<.12&&Math.cos(s.heading)>0&&!s.powerTurn&&face>-.1&&face<1.65){const desired=Math.asin(clamp((w.shoreSpeed+(.45-face)*3.5)/Math.max(s.v,w.shoreSpeed+.02),.15,.999));s.assistCorrection=clamp(wrap(desired-s.heading)*3,-1.1,1.1)*assist;omegaTarget+=s.assistCorrection;}if(s.recalibrate>0&&Math.abs(sx)<.1&&Math.cos(s.heading)>0){const desired=Math.asin(clamp((w.shoreSpeed+(.45-face)*4)/Math.max(s.v,w.shoreSpeed+.02),.15,.999));omegaTarget=clamp(wrap(desired-s.heading)*4,-1.6,1.6);s.sequencePhase="recalibrate";}else if(!s.powerTurn)s.sequencePhase="";
  if(s.powerTurn){const p=s.powerTurn,elapsed=s.rideTime-p.start;let target=p.target;
  if(elapsed<.15){s.sequencePhase="commit";s.turnVisual=elapsed/.15*.5;target=p.initial;}
- else if(elapsed<.85){s.sequencePhase="arc";s.turnVisual=.5+.5*Math.sin((elapsed-.15)/.7*Math.PI*.5);}
- else if(elapsed<1.1){s.sequencePhase="apex";s.turnVisual=1;}
- else{s.sequencePhase="exit";s.turnVisual=clamp((p.duration-elapsed)/.3,0,1);target=Math.asin(clamp((w.shoreSpeed+(.45-face)*5)/Math.max(s.v,w.shoreSpeed+.02),.15,.999));}
+ else if(elapsed<.75){s.sequencePhase="arc";s.turnVisual=.5+.5*Math.sin((elapsed-.15)/.6*Math.PI*.5);}
+ else if(elapsed<1.0){s.sequencePhase="apex";s.turnVisual=1;}
+ else{s.sequencePhase="exit";s.turnVisual=clamp((p.duration-elapsed)/.5,0,1);target=Math.asin(clamp((w.shoreSpeed+(.45-face)*5)/Math.max(s.v,w.shoreSpeed+.02),.15,.999));}
  const remaining=wrap(target-s.heading);omegaTarget=clamp(remaining*5,-maxOmega*(1+.55*s.turnVisual),maxOmega*(1+.55*s.turnVisual));s.turnSide=p.side;
  }
  s.omega=blend(s.omega,omegaTarget,1-Math.exp(-dt/(responsive?.075:assisted?.105:.15/b.turn)));
@@ -95,7 +96,7 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  const reference=w.reference;
  const speedFlow=clamp(s.v/reference,0,1); const flowTarget=clamp(speedFlow*76+Math.abs(s.lean)*speedFlow*24+(longboard?Math.max(0,s.walkPos-2)*10:0),0,100)*clamp(pocketPower*1.6,.20,1)*clamp(s.balance/65,0,1);
  s.flowDebt=Math.max(0,s.flowDebt-dt*13);s.flow=blend(s.flow,Math.max(0,flowTarget-s.flowDebt),1-Math.exp(-dt*(flowTarget>s.flow?2.6:4.0)));s.flowPeak=Math.max(s.flowPeak,s.flow);
- if(action&&!s.powerTurn&&s.recalibrate<=0&&s.lipCooldown<=0){if(longboard){say(s,"CROSS-STEP — hold forward or back");}else if(s.flow>=44&&s.v>2.8&&face>.10&&face<1.15&&pocketPower>.12&&s.balance>30&&local.foam<.55){const kind=rel>w.pocketWidth*.7?"ROUNDHOUSE CUTBACK":face>.66?"BOTTOM TURN":face<.35&&local.section==="shortclose"?"FLOATER":face<.4?"TOP TURN":"POWER CARVE";const charge=s.flow;let target=kind==="BOTTOM TURN"?-.35:kind==="TOP TURN"||kind==="FLOATER"?1.15:kind==="ROUNDHOUSE CUTBACK"?2.4:s.heading+(Math.abs(targetSteer)>.18?Math.sign(targetSteer):Math.sign(wrap(trimHeading(w)-s.heading))||1)*(.65+charge*.009);const sign=Math.sign(wrap(target-s.heading))||1;s.powerTurn={start:s.rideTime,duration:1.4,side:sign,target:wrap(target),charge,initial:s.heading,kind,maxArc:0};s.flowDebt=Math.min(95,s.flowDebt+42);s.flow=Math.max(0,s.flow-42);s.lipCooldown=2.4;say(s,kind);}else say(s,"BUILD FLOW — find a clean section");}
+ if(action&&!s.powerTurn&&s.recalibrate<=0&&s.lipCooldown<=0){if(longboard){say(s,"CROSS-STEP — hold forward or back");}else if(s.flow>=44&&s.v>2.8&&face>.10&&face<1.15&&pocketPower>.12&&s.balance>30&&local.foam<.55){const kind=rel>w.pocketWidth*.7?"ROUNDHOUSE CUTBACK":face>.66?"BOTTOM TURN":face<.35&&local.section==="shortclose"?"FLOATER":face<.4?"TOP TURN":"POWER CARVE";const charge=s.flow;let target=kind==="BOTTOM TURN"?-.35:kind==="TOP TURN"||kind==="FLOATER"?1.15:kind==="ROUNDHOUSE CUTBACK"?2.4:s.heading+(Math.abs(targetSteer)>.18?Math.sign(targetSteer):Math.sign(wrap(trimHeading(w)-s.heading))||1)*(.65+charge*.009);const sign=Math.sign(wrap(target-s.heading))||1;s.powerTurn={start:s.rideTime,duration:1.5,side:sign,target:wrap(target),charge,initial:s.heading,kind,maxArc:0};s.flowDebt=Math.min(95,s.flowDebt+42);s.flow=Math.max(0,s.flow-42);s.lipCooldown=2.4;say(s,kind);}else say(s,"BUILD FLOW — find a clean section");}
  if(s.powerTurn){const p=s.powerTurn;p.maxArc=Math.max(p.maxArc,Math.abs(wrap(s.heading-p.initial)));const closed=local.foam>.82&&local.phase==="collapsed";if(closed||s.rideTime-p.start>=p.duration){s.powerTurn=null;s.turnVisual=0;s.recalibrate=1;s.sequencePhase="recalibrate";if(!closed&&p.maxArc>.35&&s.balance>25&&face>.04&&face<1.3&&rel>-w.pocketWidth*.5){const delta=Math.min(Math.max(0,reference+.8-s.v),.7+p.charge*.017);s.turnBoostWork=.5*((s.v+delta)**2-s.v**2);s.turnBoostLeft=.30;s.boost=1;s.powerTurns++;s.moves++;s.score+=Math.round(35+p.charge);say(s,"TURN RELEASE — BOOST");}else say(s,"RECONNECT — recover");}}
 
  if(s.turnBoostLeft>0){const slice=Math.min(dt,s.turnBoostLeft),work=s.turnBoostWork*slice/Math.max(s.turnBoostLeft,.0001);s.energy+=work;s.turnEnergy+=work;s.turnBoostWork-=work;s.turnBoostLeft-=slice;}
@@ -103,7 +104,7 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  // Arcade pump: intentional nose-up load followed by a forward press. No turn required.
  s.pumpCooldown=Math.max(0,s.pumpCooldown-dt);
  s.boost=Math.max(0,s.boost-dt*1.6);
- const pumpInput=s.powerTurn?0:-sy;
+ const pumpInput=s.powerTurn?0:-rawY;
  if(pumpInput<-.55&&s.pumpCooldown<=0){if(!s.pumpState)s.pumpState={t:s.rideTime,held:0};s.pumpState.held+=dt;}
  if(s.pumpState){const p=s.pumpState,age=s.rideTime-p.t;
  if(pumpInput>.55||age>1.65){s.pumpAttempts++;
@@ -139,7 +140,7 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  if(s.stall>2.6){finish(s,"Stalled on the face");return;}
 
  s.peakSpeed=Math.max(s.peakSpeed,s.v);s.score+=dt*(1+4*pocketPower+rail*1.8);
- s.traceClock+=dt;if(s.traceClock>=.099){s.traceClock=0;s.trace.push({sequence:s.sequencePhase,walk:+(s.walkPos||0).toFixed(2),t:+s.rideTime.toFixed(2),x:+s.x.toFixed(3),z:+s.z.toFixed(3),heading:+s.heading.toFixed(3),omega:+s.omega.toFixed(3),speed:+s.v.toFixed(3),energy:+s.energy.toFixed(3),pitch:+s.pitch.toFixed(3),roll:+s.roll.toFixed(3),weight:+s.weight.toFixed(3),steer:+s.steer.toFixed(3),pumpEnergy:+s.pumpEnergy.toFixed(3),boost:+s.boost.toFixed(3),flow:+s.flow.toFixed(2),lean:+s.lean.toFixed(3),turnVisual:+s.turnVisual.toFixed(3),turnEnergy:+s.turnEnergy.toFixed(3),balance:+s.balance.toFixed(2),pocket:+(s.x-s.pocket).toFixed(3),shore:+s.shore.toFixed(3),worldZ:+(s.z+s.shore).toFixed(3),wavePower:+wavePower.toFixed(3),inputX:sx,inputY:sy,action:!!i.action,railInput:!!i.rail,section:local.section,breakPhase:local.phase,foam:+local.foam.toFixed(3),assist:+s.assistCorrection.toFixed(3),turnRadius:Math.abs(s.omega)>.01?+(s.v/Math.abs(s.omega)).toFixed(2):null});}
+ s.traceClock+=dt;if(s.traceClock>=.099){s.traceClock=0;s.trace.push({sequence:s.sequencePhase,walk:+(s.walkPos||0).toFixed(2),t:+s.rideTime.toFixed(2),x:+s.x.toFixed(3),z:+s.z.toFixed(3),heading:+s.heading.toFixed(3),omega:+s.omega.toFixed(3),speed:+s.v.toFixed(3),energy:+s.energy.toFixed(3),pitch:+s.pitch.toFixed(3),roll:+s.roll.toFixed(3),weight:+s.weight.toFixed(3),steer:+s.steer.toFixed(3),pumpEnergy:+s.pumpEnergy.toFixed(3),boost:+s.boost.toFixed(3),flow:+s.flow.toFixed(2),lean:+s.lean.toFixed(3),turnVisual:+s.turnVisual.toFixed(3),turnEnergy:+s.turnEnergy.toFixed(3),balance:+s.balance.toFixed(2),pocket:+(s.x-s.pocket).toFixed(3),shore:+s.shore.toFixed(3),worldZ:+(s.z+s.shore).toFixed(3),wavePower:+wavePower.toFixed(3),inputX:rawX,inputY:rawY,action:!!i.action,railInput:!!i.rail,section:local.section,breakPhase:local.phase,foam:+local.foam.toFixed(3),assist:+s.assistCorrection.toFixed(3),turnRadius:Math.abs(s.omega)>.01?+(s.v/Math.abs(s.omega)).toFixed(2):null});}
  if(local.section==="end"&&local.phase==="collapsed"&&local.foam>.5){finish(s,"End closeout",true);return;}if(s.shore>w.shoreLimit||s.pocket>w.length)finish(s,"Wave completed",true);
 };
 function snapshot(s){return {spot:s.w.name,board:s.b.name,mode:s.cfg.mode||"practice",controls:s.cfg.controls||"analog",duration:+s.rideTime.toFixed(2),score:Math.round(s.score),peakSpeed:+s.peakSpeed.toFixed(2),barrel:+s.bestBarrel.toFixed(2),moves:s.moves,powerTurns:s.powerTurns||0,flowPeak:+(s.flowPeak||0).toFixed(1),turnEnergy:+(s.turnEnergy||0).toFixed(2),shoreMeters:+(s.shoreDistance||0).toFixed(2),alongMeters:+(s.lineDistance||0).toFixed(2),cutbacks:s.cutbacks||0,backTime:+(s.backTime||0).toFixed(2),pumpEnergy:+(s.pumpEnergy||0).toFixed(2),pumps:s.pumps,pumpAttempts:s.pumpAttempts,outcome:s.reason||s.phase};}
