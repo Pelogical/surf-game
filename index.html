@@ -55,9 +55,9 @@ let pos,target;let hx=dir*Math.cos(s.heading),hz=Math.sin(s.heading);
  let angle=Math.atan2(hz,hx),zoomTarget=comfort?0:(s.boost||0)*1.5+(s.powerTurn?1.1:0);
  if(dynamic){
    const waveAngle=Math.atan2(0,dir),relative=Math.atan2(Math.sin(angle-waveAngle),Math.cos(angle-waveAngle));
-   const headingWeight=.33+.22*Math.max(0,-Math.cos(s.heading));
-   angle=waveAngle+relative*headingWeight;
-   const d=9.6*(+$("camDistance").value||1),side=(+$("camAngle").value||45)*Math.PI/180;
+   // Keep looking down the breaking line even during a full cutback. Bounded, continuous orbit avoids horizon flips.
+   angle=waveAngle+Math.sin(relative)*.38;
+   const d=9.6*(+$("camDistance").value||1)+Math.max(0,-Math.cos(s.heading))*.8,side=(+$("camAngle").value||45)*Math.PI/180;
    const orbitX=-Math.cos(angle)*Math.cos(side),orbitZ=Math.max(.32,Math.sin(side)-Math.sin(angle)*Math.cos(side)*.55);
    const ahead=6.5+Math.min(3,s.v*.16),lookDirection=dir;
    pos=V(X+orbitX*(d+zoomTarget),base+5.4*(+$("camDistance").value||1)+zoomTarget*.22,z+orbitZ*(d+zoomTarget));
