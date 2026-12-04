@@ -1,0 +1,44 @@
+const Raw=require("./engine.js");
+const E={...Raw,create:cfg=>Raw.create({difficulty:"technical",...cfg})};
+const assert=require("node:assert/strict");
+const dt=1/120,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),cl=E.clamp;
+const steerTo=(s,h)=>({x:-cl(wrap(h-s.heading)*2.5,-1,1)*s.w.dir});
+const holdFace=(s,target=.42)=>steerTo(s,Math.asin(cl((s.w.shoreSpeed+(target-s.z/s.w.width)*3)/Math.max(s.v,s.w.shoreSpeed+.05),-.99,.99)));
+const pump=(t)=>({y:t%.9<.25?1:t%.9<.5?-1:0});
+function run(cfg,policy,seconds){const s=E.create({...cfg,record:false});let reverse=0,peakAngle=0;for(let j=0;j<seconds*120&&s.phase==="ride";j++){const x=s.x;E.tick(s,policy(s,j/120),dt);reverse+=Math.max(0,x-s.x);peakAngle=Math.max(peakAngle,Math.abs(s.heading));assert.ok(Number.isFinite(s.v)&&Number.isFinite(s.z)&&Number.isFinite(s.heading));}return {s,reverse,peakAngle};}
+const result={};
+const complete=s=>s.phase==="done"&&s.reason!=="Kicked out";
+result.T1={};for(const spot of ["doho","jetty","chopes"]){result.T1[spot]={};for(const board of ["log","fish","short","step"]){const samples=Array.from({length:20},(_,i)=>run({spot,board,seed:i+1},()=>({}),60).s);result.T1[spot][board]={completed:samples.filter(complete).length,kickedOut:samples.filter(s=>s.reason==="Kicked out").length,earlyFailure:samples.filter(s=>s.rideTime<.6*s.w.shoreLimit/s.w.shoreSpeed&&!complete(s)).length};}}
+result.T2={};for(const board of ["log","fish"]){const samples=Array.from({length:20},(_,i)=>run({spot:"chopes",board,seed:i+1},s=>holdFace(s),40).s);result.T2[board]={completed:samples.filter(complete).length,nonCompletion:samples.filter(s=>!complete(s)).length};}
+result.T3={};for(const [spot,board] of [["doho","short"],["jetty","short"],["chopes","short"],["chopes","step"]]){let pass=0,reach=0;for(let h=0;h<9;h++)for(const tail of [false,true])for(const exit of [-.35,-.55,-.75,-.95]){let stage=0,hitTime=0,target=.45+h*.05,s=E.create({spot,board,drill:"drop",record:false});for(let j=0;j<1200&&s.phase==="ride";j++){if(stage===0&&s.z/s.w.width>=target)stage=1;if(stage===1&&s.z/s.w.width<.33){stage=2;hitTime=s.rideTime;reach++;}let i=stage===0?steerTo(s,Math.PI*.42):stage===1?{...steerTo(s,exit),y:tail?1:0}:holdFace(s,.42);E.tick(s,i,dt);if(stage===2&&s.rideTime-hitTime>=1&&s.phase==="ride"){pass++;break;}}}result.T3[spot+"/"+board]={pass,total:72,reach};}
+result.T4={};for(const spot of ["doho","jetty","chopes"]){let a=E.create({spot,board:"short",record:false});for(let j=0;j<120;j++)E.tick(a,{},dt);let b=JSON.parse(JSON.stringify(a)),c=JSON.parse(JSON.stringify(a));for(let j=0;j<180;j++){E.tick(a,{y:1},dt);E.tick(b,{},dt);E.tick(c,{y:j<24?1:0},dt);}result.T4[spot]={heldLoss:+(100*(1-a.v/b.v)).toFixed(1),tapLoss:+(100*(1-c.v/b.v)).toFixed(1)};}
+result.T5={};for(const f of [4,6,8,12]){const {s}=run({spot:"doho",board:"short"},(s,t)=>({y:Math.sin(t*2*Math.PI*f)>0?1:-1}),8);result.T5[f]=s.pumpEnergy;assert.equal(s.pumpEnergy,0);}
+result.T6={triggers:0,started:0,returnedInRange:0,boosts:0,maxLock:0};for(let k=0;k<50;k++){const spot=k%2?"jetty":"doho",s=E.create({spot,board:"short",seed:k+1,record:false});const q=s.sections[k%s.sections.length];E.tick(s,{},dt);s.rideTime=Math.max(0,q.t0-.8);s.pocket=q.start-.8*q.speed;s.shore=s.w.shoreSpeed*s.rideTime;s.x=q.start+2;s.z=s.w.width*(.2+.12*(k%6));s.v=s.w.reference*.8;s.heading=Math.asin(cl(s.w.shoreSpeed/s.v,-.99,.99));s.energy=.5*s.v*s.v+9.8*E.profile(s,s.x,s.z);s.flow=80;s.balance=100;s.lipCooldown=0;result.T6.triggers++;E.tick(s,{x:k%2?1:-1,action:true},dt);if(!s.powerTurn)continue;result.T6.started++;let start=s.rideTime;for(let j=0;j<240&&s.powerTurn&&s.phase==="ride";j++)E.tick(s,{},dt);result.T6.maxLock=Math.max(result.T6.maxLock,s.rideTime-start);if(!s.powerTurn&&s.phase==="ride"){const face=s.z/s.w.width,desired=Math.asin(cl((s.w.shoreSpeed+(.45-face)*5)/Math.max(s.v,s.w.shoreSpeed+.02),.15,.999));if(face>=.2&&face<=.7&&Math.abs(wrap(s.heading-desired))<=Math.PI/12)result.T6.returnedInRange++;if(s.powerTurns)result.T6.boosts++;}}
+result.T6.maxLock=+result.T6.maxLock.toFixed(3);assert.ok(result.T6.maxLock<=1.61);
+const rec=E.create({spot:"jetty",board:"short",seed:17});for(let j=0;j<720&&rec.phase==="ride";j++)E.tick(rec,{...holdFace(rec),...pump(j/120)},dt);const replay=E.replay(rec.cfg,rec.inputs);assert.equal(JSON.stringify(rec),JSON.stringify(replay));result.T7="exact per-tick replay";
+const log=run({spot:"doho",board:"log"},()=>({}),45).s;assert.ok(log.shoreDistance>log.lineDistance*1.5);assert.ok(complete(log));const walking=run({spot:"doho",board:"log"},()=>({y:-1}),1.5).s;assert.ok(walking.walkPos>3.95);
+const up=run({spot:"doho",board:"short"},()=>({y:-1}),.5).s,down=run({spot:"doho",board:"short"},()=>({y:1}),.5).s;assert.ok(up.pitch<-.1&&down.pitch>.1);
+const boost=run({spot:"doho",board:"short"},(s,t)=>pump(t),3).s;assert.ok(boost.pumps>=2&&boost.pumpEnergy>0);
+const cut=(s,t)=>t<.8?{x:-1,y:1}:t<1.4?{y:-1}:t<2.15?{x:1,y:1}:{};
+const cb=run({spot:"doho",board:"short",drill:"cutback"},cut,4);assert.ok(cb.peakAngle>2.8&&cb.reverse>3);
+const mirror=E.create({spot:"doho",board:"short",drill:"cutback",record:false});mirror.w={...mirror.w,dir:-1};for(let j=0;j<480&&mirror.phase==="ride";j++){let i=cut(mirror,j/120);if(i.x)i.x*=-1;E.tick(mirror,i,dt);}assert.ok(Math.abs(mirror.x-cb.s.x)<.001&&Math.abs(mirror.z-cb.s.z)<.001);
+for(const stance of ["regular","goofy"])for(const dir of [1,-1]){const a=E.stanceInfo(stance,dir);assert.equal(a.frontFoot,stance==="regular"?"left":"right");assert.equal(a.backFoot,stance==="regular"?"right":"left");assert.equal(a.frontside,(stance==="regular")===(dir===1));assert.equal(a.joystick,stance==="regular"?"right":"left");}
+const heavy=E.create({spot:"chopes",seed:3}),hollow=heavy.sections.find(q=>q.mode==="plunge");assert.ok(hollow);const x=(hollow.start+hollow.end)/2,t=E.breakTime(heavy,x),z=heavy.w.width*.42;const phases=[t-3,t-1,t+.25,t+hollow.tube+.2].map(t=>E.sampleBreak(heavy,x,z,t).phase);assert.equal(phases.join(","),"unbroken,feathering,tube,collapsed");assert.equal(E.sampleBreak(heavy,x,z,t+hollow.tube+.2).tube,false);
+const classic=E.create({spot:"doho",board:"log",mode:"classic",record:false});for(let j=0;j<2160&&!["done","wipeout"].includes(classic.phase);j++){const s=classic;E.tick(s,s.phase==="out"?{paddle:true,duck:s.t%5>4.2&&s.t%5<4.5}:s.phase==="ready"?{turn:true}:s.phase==="catch"?{paddle:true,pop:s.catchTime>3.05}:{},dt);}assert.equal(classic.phase,"ride");
+result.regression={pump:boost.pumps,cutbackReverse:+cb.reverse.toFixed(2),cutbackDegrees:+(cb.peakAngle*180/Math.PI).toFixed(1),walk:walking.walkPos,breakPhases:phases,classic:classic.phase,stance:"PASS",mirror:"PASS"};
+const targets={T1:result.T1.doho.log.completed>=18&&["jetty","chopes"].every(p=>Object.values(result.T1[p]).every(v=>v.earlyFailure>=18)),T2:Object.values(result.T2).every(v=>v.nonCompletion>=18),T3:["jetty/short","chopes/short","chopes/step"].every(k=>result.T3[k].pass>=58),T4:Object.values(result.T4).every(v=>v.heldLoss>=15&&v.heldLoss<=30&&v.tapLoss<=1),T5:true,T6:result.T6.returnedInRange>=45,T7:true};
+const arcade={};const rhythmic=t=>({y:t%.7<.13?1:t%.7<.28?-1:0});
+for(const [spot,board] of [["doho","log"],["jetty","short"],["chopes","step"]]){
+ const neutral=run({spot,board,difficulty:"arcade"},()=>({}),20).s;
+ const pumped=run({spot,board,difficulty:"arcade"},(s,t)=>rhythmic(t),20).s;
+ assert.equal(neutral.phase,"ride");assert.equal(pumped.phase,"ride");assert.ok(pumped.pumps>=20&&pumped.peakSpeed>neutral.peakSpeed+1);
+ arcade[spot]={neutral:Raw.snapshot(neutral),pumped:Raw.snapshot(pumped)};
+}
+const tube=run({spot:"chopes",board:"step",difficulty:"arcade",drill:"barrel"},()=>({rail:true}),6).s;assert.ok(tube.bestBarrel>=3);arcade.barrel=Raw.snapshot(tube);
+const combo=run({spot:"jetty",board:"short",difficulty:"arcade"},(s,t)=>({...rhythmic(t),action:t%3.3>1&&t%3.3<1.10,x:t%3.3>1&&t%3.3<1.10?.65:0}),20).s;assert.ok(combo.powerTurns>=4&&combo.phase==="ride");arcade.combo=Raw.snapshot(combo);
+const free=run({spot:"doho",board:"short",difficulty:"arcade",drill:"cutback"},cut,4);assert.ok(free.reverse>5&&free.peakAngle>2.8);arcade.cutback=Raw.snapshot(free.s);
+const exit=run({spot:"jetty",board:"short",difficulty:"arcade"},()=>({x:1,y:1}),8).s;assert.ok(exit.phase!=="ride");arcade.manualExit=exit.reason;
+console.log(JSON.stringify({result,targets,arcade},null,2));
+
+// Clean-screen high-line and whip: one continuous hold and reversal, not a Flow purchase.
+for(const spot of ["doho","jetty","chopes"]){const s=Raw.create({spot,board:"short",difficulty:"arcade"});let low=1;for(let j=0;j<600;j++){let t=j/120;Raw.tick(s,t<.46?{}:t<1.3?{faceIntent:-1}:t<1.42?{faceIntent:1,snap:true}:t<1.83?{faceIntent:1}:{},1/120);low=Math.min(low,s.z/s.w.width);}assert.ok(low<.28);assert.equal(s.powerTurns,1);assert.equal(s.phase,"ride");assert.ok(s.turnEnergy>0);assert.equal(JSON.stringify(s),JSON.stringify(Raw.replay(s.cfg,s.inputs)));}
