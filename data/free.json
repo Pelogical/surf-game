@@ -1,5 +1,5 @@
 {
- "rulesVersion": "free-0.2.0",
+ "rulesVersion": "free-0.3.0",
  "note": "Free-carve control experiment requested by the project owner on 2026-12-04. Lean to steer, swipe for tricks, tap to pump. Every number is a first guess.",
  "faceLenQ10": 5120,
  "startMmps": 6500,
@@ -210,5 +210,6 @@
   }
  },
  "handDragAnimationRef": null,
- "foamGraceMm": 1200
+ "foamGraceMm": 1200,
+ "cutbackMinHQ10": 450
 }

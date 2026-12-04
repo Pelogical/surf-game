@@ -25,3 +25,7 @@ A second control scheme, `prototype/sim/free.js` + `data/free.json` (rules `free
 Owner asked for: double-tap Down = turn, double-tap Up = air timed off the lip, double-tap Left = carve back up the face, double-tap Right then hold Right = cutback down and around into the pocket (roundhouse) to set up another turn; hold Down = hand/butt drag that slows; fast Up taps = pump. Turn animations take real time and include carving, differ in length by tier, and must be started about halfway up the face: too late goes over the top, too early turns under the lip for fewer points.
 
 Built as rules `free-0.2.0`. Tricks are data (`data/free.json: tricks`): duration per tier, lead-in fraction and angle, rotation target and direction. All `animationRef` values are null — the "animations" are heading profiles on a placeholder figure.
+
+## Third round — correction to the mapping
+
+Tricks live on the Left and Right arrows, like a skate or snowboard game with the wave face as the left wall of a half-pipe. Double-tap Right = the turn at the top (and, trimming high, a cutback); double-tap Left = the committed carve the other way. Double-tap Down is not a trick; holding Down is still the hand drag. Rules `free-0.3.0`.

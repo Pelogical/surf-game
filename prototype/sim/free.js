@@ -4,7 +4,7 @@
 //
 // input: { lean: -1 | 0 | 1, tap: 0 | 1, swipe: 0..4, drag: 0 | 1 }
 //   lean -1 (hold left) rotates the board counter-clockwise (nose up the face, then back toward the
-//   foam); lean +1 (hold right) rotates it clockwise. swipe: 1 air, 2 turn, 3 cutback, 4 carve. drag: hand drag.
+//   foam); lean +1 (hold right) rotates it clockwise. swipe: 1 air (up), 2 right trick (top turn when climbing, cutback when trimming high), 4 left trick (carve). drag: hand drag.
 // heading `ang`: 1024 units per circle, 0 = straight down the line, +256 = straight up the face.
 import { Q10, UNIT, idiv, clampi, keysAt, smoothQ, mmToUnits, unitsToMm } from './fixed.js';
 import { hashInit, hashInt } from './hash.js';
@@ -152,7 +152,10 @@ export function stepFree(sim, inp) {
       }
     } else {
       const hQ = idiv(st.hF, 64), swipe = inp ? inp.swipe | 0 : 0, a = normAng(st.ang);
-      const T = swipe >= 2 ? sim.tricks[swipe] : null;
+      // Right trick (2) depends on context, like a half-pipe wall: climbing = top turn, trimming high = cutback.
+      // Left trick (4) is the counter-clockwise carve.
+      const up = a >= 30 && a <= 482;
+      const T = swipe === 2 ? (up ? sim.tricks[2] : hQ >= F.cutbackMinHQ10 ? sim.tricks[3] : null) : swipe === 4 ? sim.tricks[4] : null;
       if (swipe === 1 && hQ >= F.air.minHQ10 && a >= F.air.minAng && a <= 512 - F.air.minAng) {
         const tier = tierFor(F, st.carry);
         let vz = idiv(idiv(st.v * sinQ(sim, st.ang), Q10) * F.air.vzQ10, Q10) + F.air.tierVzBonusMmps[tier];
@@ -163,7 +166,7 @@ export function stepFree(sim, inp) {
         st.airTicks = Math.max(8, idiv(2 * vz * cfg.hz, F.air.gravityMmps2));
         st.airRotRate = idiv(F.air.spins[tier] * 3600, st.airTicks);
         ev.push({ type: 'air_started', tick: st.tick, tier, name: F.air.names[tier], vzMmps: vz, speedMmps: st.v, hQ10: hQ });
-      } else if (T && (T.need === 'any' || (a >= 30 && a <= 482) || cosQ(sim, st.ang) < -400)) {
+      } else if (T) {
         startTrick(sim, ev, T);
         physics(sim, 0, 0);
       } else {

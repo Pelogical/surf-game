@@ -127,7 +127,7 @@ async function boot() {
     $('verify').textContent = v.ok ? `replay verified: checksum ${v.checksum}` : `replay FAILED: ${v.reason}`;
   });
   const HOW = {
-    free: [['Hold \u2190 / \u2192', 'lean: left turns up the face and back, right turns down'], ['Tap \u2191 fast', 'pump'], ['Double-tap \u2191', 'air, timed off the lip'], ['Double-tap \u2193', 'top turn: start it about halfway up'], ['Double-tap \u2192', 'cutback: carve down and around to the pocket'], ['Double-tap \u2190', 'carve back up the face'], ['Hold \u2193', 'hand drag to slow down'], ['Touch', 'hold a side to lean, swipe for tricks, tap to pump, two fingers to drag']],
+    free: [['Hold \u2190 / \u2192', 'rotate the board: left climbs the face, right turns back down'], ['Double-tap \u2192', 'commit a turn: top turn while climbing (start about halfway up), cutback when trimming high'], ['Double-tap \u2190', 'commit a carve the other way, back up the face'], ['Double-tap \u2191', 'air, timed off the lip'], ['Tap \u2191 fast', 'pump'], ['Hold \u2193', 'hand drag to slow down'], ['Touch', 'hold a side to lean, swipe for tricks, tap to pump, two fingers to drag']],
     timed: [['Tap', 'pump for speed'], ['Hold', 'load a turn, drag up or down to aim'], ['Release', 'as the ring closes on a section'], ['In the air', 'hold to spin, let go before you land'], ['In the tube', 'tap toward the mouth, hold to sit deeper'], ['Keyboard', 'Space is the thumb, Up/Down aim, R restarts']],
   };
   const showHow = () => { $('how').innerHTML = HOW[scheme].map(r => `<li><b>${r[0]}</b> ${r[1]}</li>`).join(''); $('optScheme').value = scheme; };

@@ -79,9 +79,11 @@ export function bindInput(ref, el, onKey) {
 // quick taps to pump. Up to two fingers: one can lean while the other swipes.
 // sample(): { lean: -1|0|1, tap: 0|1, swipe: 0|1 (up)|2 (down) }
 // Keyboard: hold Left/Right to lean, hold Down to hand-drag, tap Up (or Space) to pump.
-// Double-tap an arrow for its trick: Up = air, Down = turn, Right = cutback, Left = carve.
-// Touch: the same four tricks are swipes in those directions; two fingers held = hand drag.
-// sample(): { lean: -1|0|1, tap: 0|1, swipe: 0|1 air|2 turn|3 cutback|4 carve, drag: 0|1 }
+// Think of the wave face as the wall of a half-pipe: Left/Right rotate the board, and a double-tap
+// commits to a trick in that direction. Double-tap Right = turn (top turn when climbing, cutback when
+// trimming high), double-tap Left = carve the other way, double-tap Up = air off the lip.
+// Touch: swipe right or down = right trick, swipe left = left trick, swipe up = air; two fingers held = drag.
+// sample(): { lean: -1|0|1, tap: 0|1, swipe: 0|1 air|2 right trick|4 left trick, drag: 0|1 }
 export class FreeInput {
   constructor() {
     this.width = 800; this.swipePx = 46; this.tapTicks = 10; this.leanDelay = 4; this.swipeTicks = 24; this.doubleTicks = 17;
@@ -99,7 +101,7 @@ export class FreeInput {
     p.moved = Math.max(p.moved, ax + ay);
     if (p.swiped || p.age > this.swipeTicks) return;
     if (ay >= this.swipePx && ay > ax * 1.2) { p.swiped = 1; this.qSwipe = dy < 0 ? 1 : 2; }
-    else if (ax >= this.swipePx && ax > ay * 1.2) { p.swiped = 1; this.qSwipe = dx > 0 ? 3 : 4; }
+    else if (ax >= this.swipePx && ax > ay * 1.2) { p.swiped = 1; this.qSwipe = dx > 0 ? 2 : 4; }
   }
   pointerUp(id) {
     const p = this.ptrs.get(id); if (!p) return;
@@ -109,12 +111,12 @@ export class FreeInput {
   pointerCancel(id) { this.ptrs.delete(id); }
   releaseAll() { this.ptrs.clear(); this.kL = 0; this.kR = 0; this.kD = 0; this.qTap = 0; this.qSwipe = 0; }
   key(code, isDown) {
-    const trick = { ArrowUp: 1, ArrowDown: 2, ArrowRight: 3, ArrowLeft: 4 }[code];
-    if (trick) {
-      if (isDown) {
+    const trick = { ArrowUp: 1, ArrowDown: 0, ArrowRight: 2, ArrowLeft: 4 }[code];
+    if (trick !== undefined) {
+      if (isDown && trick) {
         if (this.n - (this.last[code] ?? -999) <= this.doubleTicks) { this.qSwipe = trick; this.last[code] = -999; } else this.last[code] = this.n;
-        if (code === 'ArrowUp') this.qTap = 1;
       }
+      if (isDown && code === 'ArrowUp') this.qTap = 1;
       if (code === 'ArrowLeft') this.kL = isDown ? 1 : 0;
       if (code === 'ArrowRight') this.kR = isDown ? 1 : 0;
       if (code === 'ArrowDown') this.kD = isDown ? 1 : 0;
