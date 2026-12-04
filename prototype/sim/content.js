@@ -16,12 +16,14 @@ export function buildContent(files) {
   let h = hashInit();
   for (const f of SIM_FILES) h = hashStr(h, f + ':' + canonical(files[f]) + ';');
   content.dataHash = hex8(h);
+  // Experiment files: not part of dataHash, so timed-release fixtures are unaffected.
+  if (files['free.json']) { content.free = files['free.json']; content.trig = files['trig_q10.json'].sin; }
   return content;
 }
 
 // Browser loader. baseUrl ends with '/'.
 export async function fetchContent(baseUrl) {
   const files = {};
-  await Promise.all(SIM_FILES.map(async f => { files[f] = await (await fetch(baseUrl + f)).json(); }));
+  await Promise.all([...SIM_FILES, 'free.json', 'trig_q10.json'].map(async f => { files[f] = await (await fetch(baseUrl + f)).json(); }));
   return buildContent(files);
 }

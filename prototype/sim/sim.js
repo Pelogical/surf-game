@@ -119,7 +119,7 @@ function mmpsToSpeedQ(cfg, mmps) {
   return clampi(idiv((mmps - cfg.vMin) * 25600, cfg.vMax - cfg.vMin), 0, 25600);
 }
 
-function sectionAt(cfg, pos, hint) {
+export function sectionAt(cfg, pos, hint) {
   const secs = cfg.sections;
   let i = clampi(hint, 0, secs.length - 1);
   while (i > 0 && pos < secs[i].start) i--;
@@ -127,7 +127,7 @@ function sectionAt(cfg, pos, hint) {
   return i;
 }
 
-function barrelLen(cfg, foam, fSec) {
+export function barrelLen(cfg, foam, fSec) {
   const sec = cfg.sections[fSec];
   if (!sec.barrel || foam < sec.start || foam >= sec.end) return 0;
   const p = idiv((foam - sec.start) * Q10, sec.len);
@@ -238,7 +238,7 @@ function relaxSpeed(cfg, st) {
   else st.speedQ -= idiv((st.speedQ - tgt) * cfg.S.speed.relaxDownQ10, Q10);
 }
 
-function advanceFoam(cfg, st) {
+export function advanceFoam(cfg, st) {
   st.fSec = sectionAt(cfg, st.foam, st.fSec);
   const sec = cfg.sections[st.fSec];
   const p = clampi(idiv((st.foam - sec.start) * Q10, sec.len), 0, Q10);

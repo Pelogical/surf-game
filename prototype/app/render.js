@@ -1,6 +1,7 @@
 // Throwaway graybox renderer. Reads simulation state; never writes it.
 // Presentation uses floats and Math.random freely — none of it feeds the sim.
 import { MODE, GRADES, derived, planRelease } from '../sim/sim.js';
+import { derivedFree } from '../sim/free.js';
 
 const COL = {
   skyTop: '#f3d9b8', skyBot: '#f7efe2', sea: '#2c8f93', seaFar: '#57aaa6',
@@ -53,7 +54,8 @@ export class Renderer {
 
   draw(sim, content, view, dt) {
     const ctx = this.ctx, W = this.W, H = this.H, st = sim.st;
-    const d = derived(sim);
+    const free = sim.kind === 'free';
+    const d = free ? derivedFree(sim) : derived(sim);
     const s = view.s, foam = view.foam, hQ = view.h / 1024, z = view.z;
     const speedN = Math.min(1, d.speed / 80);
     // camera: consistent down-the-line follow with a speed lead; zooms out slightly when fast
@@ -135,7 +137,7 @@ export class Renderer {
     }
 
     // sweet-spot timing ring (optional)
-    const plan = st.mode === MODE.RIDE || st.mode === MODE.MOVE ? planRelease(sim, st.load || 1024, st.aim) : null;
+    const plan = !free && (st.mode === MODE.RIDE || st.mode === MODE.MOVE) ? planRelease(sim, st.load || 1024, st.aim) : null;
     if (this.opts.ring) {
       sim.cfg.sections.forEach((sec, i) => {
         if (st.used[i]) return;
@@ -165,9 +167,9 @@ export class Renderer {
     this.surferPos = { x: px, y: pyFace };
     const drawSurfer = () => {
       ctx.save(); ctx.translate(px, pyFace);
-      const rot = st.mode === MODE.AIR ? this.heading * 0.3 - (view.rot / 10) * Math.PI / 180 : Math.max(-1.1, Math.min(1.1, this.heading));
+      const rot = free ? -(st.ang / 1024) * 6.283 * 0.85 - (st.mode === MODE.AIR ? (view.rot / 10) * Math.PI / 180 : 0) : st.mode === MODE.AIR ? this.heading * 0.3 - (view.rot / 10) * Math.PI / 180 : Math.max(-1.1, Math.min(1.1, this.heading));
       ctx.rotate(rot);
-      const crouch = st.mode === MODE.TUBE ? 0.55 : 1 - 0.45 * (st.load / 1024);
+      const crouch = st.mode === MODE.TUBE || st.inTube ? 0.55 : free ? 0.82 : 1 - 0.45 * (st.load / 1024);
       ctx.fillStyle = COL.board; ctx.beginPath(); ctx.ellipse(0, 0, sp * 1.05, sp * 0.14, 0, 0, 7); ctx.fill();
       ctx.strokeStyle = COL.body; ctx.lineWidth = sp * 0.2; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(-sp * 0.3, -sp * 0.1); ctx.lineTo(-sp * 0.05, -sp * 0.7 * crouch); ctx.lineTo(sp * 0.3, -sp * 0.1); ctx.stroke();
@@ -189,7 +191,7 @@ export class Renderer {
       const mx = X(mouth), top = lipY(mouth) - 4, bot = lerp(yBase, lipY(mouth), 0.3);
       ctx.fillStyle = '#0b3a4d'; ctx.beginPath(); ctx.ellipse(mx, (top + bot) / 2, ppm * 1.1, (bot - top) / 2, 0, 0, 7); ctx.fill();
       ctx.strokeStyle = COL.lip; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(mx, (top + bot) / 2, ppm * 1.1, (bot - top) / 2, 0, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
-      if (st.mode === MODE.TUBE) { ctx.globalAlpha = 0.55; drawSurfer(); ctx.globalAlpha = 1; }
+      if (st.mode === MODE.TUBE || st.inTube) { ctx.globalAlpha = 0.55; drawSurfer(); ctx.globalAlpha = 1; }
     }
 
     // foreground water
@@ -220,7 +222,14 @@ export class Renderer {
     ctx.fillText((d.score / 1000).toFixed(1), 18, H * 0.11);
     if (d.chain > 1) { ctx.fillStyle = COL.accent; ctx.font = `800 ${Math.round(H * 0.05)}px system-ui, sans-serif`; ctx.fillText('x' + d.chain, 20, H * 0.18); }
 
-    if (this.opts.diag) this.drawDiag(ctx, sim, d, plan);
+    if (free) {   // speed meter with the trick-tier thresholds marked
+      const bw = Math.min(260, W * 0.3), bx = 18, by = H - 26, f = Math.min(1, d.carryMmps / d.vCap);
+      ctx.fillStyle = 'rgba(16,34,43,0.55)'; ctx.fillRect(bx, by, bw, 10);
+      ctx.fillStyle = [COL.lip, COL.board, COL.accent][d.tier]; ctx.fillRect(bx, by, bw * f, 10);
+      ctx.fillStyle = COL.ink; for (const t of d.tierSpeeds.slice(1)) ctx.fillRect(bx + bw * t / d.vCap - 1, by - 4, 3, 18);
+      ctx.font = '700 12px system-ui, sans-serif'; ctx.fillStyle = COL.lip; ctx.fillText(['SMALL', 'SOLID', 'MAX'][d.tier], bx + bw + 8, by + 10);
+    }
+    if (this.opts.diag && !free) this.drawDiag(ctx, sim, d, plan);
   }
 
   drawDiag(ctx, sim, d, plan) {
@@ -265,14 +274,25 @@ export class Renderer {
         this.spray(s, big, 240 + big * 8, e.move === 'carve' ? -2.2 : -1.9);   // thrown up and back, opposite to travel
         if (e.grade !== 'free') this.pops.push({ s, y: y - 40, t: 0, text: e.grade === 'off' ? 'bog' : e.grade.toUpperCase(), color: GRADE_COL[e.grade] });
         if (e.grade === 'perfect') this.shake = 7;
+      } else if (e.type === 'trick_hit') {
+        this.spray(s, 14 + e.tier * 14, 260 + e.tier * 90, -2.0);
+        this.pops.push({ s, y: y - 40, t: 0, text: e.name.toUpperCase(), color: [GRADE_COL.ok, GRADE_COL.good, GRADE_COL.perfect][e.tier] });
+        if (e.tier === 2) this.shake = 8;
+      } else if (e.type === 'trick_scored') {
+        this.pops.push({ s, y: y - 78, t: 0.15, text: `+${(e.pointsMilli / 1000).toFixed(1)}`, color: '#eafff7' });
+      } else if (e.type === 'fell') {
+        this.pops.push({ s, y: y - 40, t: 0, text: 'WIPEOUT', color: GRADE_COL.off }); this.spray(s, 40, 320, -1.57); this.shake = 14;
+      } else if (e.type === 'swipe_missed') {
+        this.pops.push({ s, y: y - 40, t: 0.4, text: 'get to the top first', color: GRADE_COL.free });
       } else if (e.type === 'pump' || e.type === 'tube_pumped') {
         this.spray(s, 5, 120, -2.6);
       } else if (e.type === 'air_started') {
         this.spray(s, 22, 300, -1.7);
+        if (e.name) this.pops.push({ s, y: y - 40, t: 0, text: e.name.toUpperCase(), color: [GRADE_COL.ok, GRADE_COL.good, GRADE_COL.perfect][e.tier] });
       } else if (e.type === 'air_landed') {
         this.rings.push({ s, y, t: 0 });
         this.spray(s, e.quality === 'clean' ? 18 : 34, 260, -1.57);
-        this.pops.push({ s, y: y - 50, t: 0, text: e.quality === 'clean' ? (e.spins > 0 ? `${e.spins * 360} CLEAN` : 'CLEAN') : e.quality.toUpperCase(), color: e.quality === 'clean' ? GRADE_COL.perfect : GRADE_COL.off });
+        if (sim.kind !== 'free') this.pops.push({ s, y: y - 50, t: 0, text: e.quality === 'clean' ? (e.spins > 0 ? `${e.spins * 360} CLEAN` : 'CLEAN') : e.quality.toUpperCase(), color: e.quality === 'clean' ? GRADE_COL.perfect : GRADE_COL.off });
         this.shake = e.quality === 'clean' ? 5 : 12;
       } else if (e.type === 'tube_entered') {
         this.pops.push({ s, y: y - 50, t: 0, text: 'BARRELED', color: GRADE_COL.good });

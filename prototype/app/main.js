@@ -3,7 +3,8 @@ import { createSim, step, MODE, derived, checksum } from '../sim/sim.js';
 import { makeReplay, verifyReplay, inputFnFromList } from '../sim/replay.js';
 import { hex8 } from '../sim/hash.js';
 import { makeBot } from '../bots/bots.js';
-import { TouchInput, bindInput } from './input.js';
+import { TouchInput, FreeInput, bindInput } from './input.js';
+import { createFree, stepFree, derivedFree, checksumFree } from '../sim/free.js';
 import { Renderer } from './render.js';
 
 const TICK_MS = 1000 / 60;
@@ -13,6 +14,9 @@ const WAVES = { newport: '../data/waves/newport_rep.json', tube: '../data/waves/
 
 const canvas = $('game');
 const input = new TouchInput();
+const freeInput = new FreeInput();
+const inputRef = { current: freeInput };
+let scheme = params.get('scheme') === 'timed' ? 'timed' : 'free';   // 'free' = lean + swipe, 'timed' = hold-aim-release
 const renderer = new Renderer(canvas);
 const settings = { controlMode: 'A', trackGenerosity: 100 };
 const app = { content: null, wave: null, sim: null, scene: 'newport', running: false, inputs: [], prevIn: [0, 0],
@@ -28,7 +32,9 @@ async function loadScene(scene) {
 
 function start(source) {
   // source: null = player, function = bot or replay input
-  app.sim = createSim(app.content, app.wave, { settings: Object.assign({}, settings) });
+  const free = scheme === 'free' && !source;
+  app.sim = free ? createFree(app.content, app.wave) : createSim(app.content, app.wave, { settings: Object.assign({}, settings) });
+  inputRef.current = free ? freeInput : input; freeInput.width = window.innerWidth; freeInput.releaseAll();
   app.inputs = []; app.prevIn = [0, 0]; app.acc = 0; app.hitStop = 0; app.source = source || null;
   app.prev = snap(app.sim.st); app.running = true; app.replay = null;
   input.mode = settings.controlMode; input.releaseAll();
@@ -36,7 +42,21 @@ function start(source) {
   $('overlay').classList.add('hidden');
 }
 
+function tickFree() {
+  const sim = app.sim, inp = freeInput.sample();
+  if (inp.lean || inp.tap || inp.swipe) app.inputs.push([sim.st.tick, inp.lean, inp.tap, inp.swipe]);
+  app.prev = snap(sim.st);
+  const ev = stepFree(sim, inp);
+  if (ev.length) {
+    renderer.onEvents(ev, sim);
+    if (!renderer.opts.reduced && ev.some(e => e.type === 'trick_hit' && e.tier === 2)) app.hitStop = 50;
+    if (window.__surfLog) window.__surfLog.push(...ev);
+  }
+  if (sim.st.mode === MODE.DONE) finish();
+}
+
 function tick() {
+  if (app.sim.kind === 'free') return tickFree();
   const sim = app.sim, t = sim.st.tick;
   const human = input.sample();
   const inp = app.source ? app.source(t, sim) : human;
@@ -55,14 +75,13 @@ function tick() {
 
 function finish() {
   app.running = false;
-  const sim = app.sim;
-  app.replay = makeReplay(app.content, sim, app.inputs);
-  if (!app.source) app.lastReplay = app.replay;
-  const d = derived(sim);
+  const sim = app.sim, free = sim.kind === 'free';
+  app.replay = free ? null : makeReplay(app.content, sim, app.inputs);
+  const d = free ? derivedFree(sim) : derived(sim);
   const good = d.outcome === 'completed' || d.outcome === 'closeout';
-  $('title').textContent = good ? 'Ride complete' : d.outcome === 'foam' ? 'Caught by the foam' : 'Wipeout';
-  $('sub').textContent = `${(d.score / 1000).toFixed(1)} points  ·  ${sim.st.nMoves} moves  ·  ${(sim.st.tick / 60).toFixed(1)} s` + (app.source ? '  ·  (not a player ride)' : '');
-  $('replayRow').classList.remove('hidden');
+  $('title').textContent = good ? 'Ride complete' : d.outcome === 'foam' ? 'Caught by the foam' : d.outcome === 'fall_lip' ? 'Went over the top' : 'Wipeout';
+  $('sub').textContent = `${(d.score / 1000).toFixed(1)} points  ·  ${free ? sim.st.nTricks + ' tricks' : sim.st.nMoves + ' moves'}  ·  ${(sim.st.tick / 60).toFixed(1)} s` + (app.source ? '  ·  (not a player ride)' : '');
+  $('replayRow').classList.toggle('hidden', free);
   $('verify').textContent = '';
   setTimeout(() => $('overlay').classList.remove('hidden'), 500);
 }
@@ -90,13 +109,13 @@ function restart() { if (app.wave) start(null); }
 async function boot() {
   app.content = await fetchContent('../data/');
   await loadScene(params.get('scene') === 'tube' ? 'tube' : 'newport');
-  app.sim = createSim(app.content, app.wave, { settings }); app.prev = snap(app.sim.st); renderer.reset(app.sim);
-  bindInput(input, canvas, e => {
+  app.sim = scheme === 'free' ? createFree(app.content, app.wave) : createSim(app.content, app.wave, { settings }); app.prev = snap(app.sim.st); renderer.reset(app.sim);
+  bindInput(inputRef, canvas, e => {
     if (e.code === 'KeyR') restart();
     else if (e.code === 'KeyD') toggleDev();
     else if (e.code === 'KeyT') { renderer.opts.ring = !renderer.opts.ring; $('optRing').checked = renderer.opts.ring; }
   });
-  window.addEventListener('resize', () => { renderer.resize(); input.releaseAll(); });
+  window.addEventListener('resize', () => { renderer.resize(); inputRef.current.releaseAll(); freeInput.width = window.innerWidth; });
   for (const b of document.querySelectorAll('[data-scene]')) b.addEventListener('click', async () => { await loadScene(b.dataset.scene); start(null); });
   $('saveReplay').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(app.replay)], { type: 'application/json' });
@@ -107,6 +126,13 @@ async function boot() {
     const v = verifyReplay(app.content, app.replay);
     $('verify').textContent = v.ok ? `replay verified: checksum ${v.checksum}` : `replay FAILED: ${v.reason}`;
   });
+  const HOW = {
+    free: [['Hold left', 'lean up the face'], ['Hold right', 'lean down the face'], ['Tap fast', 'pump for speed'], ['Swipe up', 'at the top: air'], ['Swipe down', 'at the top: rip a turn'], ['Speed', 'decides how big the trick is'], ['Keyboard', 'Left/Right lean, Up/Down swipe, Space pump, R restart']],
+    timed: [['Tap', 'pump for speed'], ['Hold', 'load a turn, drag up or down to aim'], ['Release', 'as the ring closes on a section'], ['In the air', 'hold to spin, let go before you land'], ['In the tube', 'tap toward the mouth, hold to sit deeper'], ['Keyboard', 'Space is the thumb, Up/Down aim, R restarts']],
+  };
+  const showHow = () => { $('how').innerHTML = HOW[scheme].map(r => `<li><b>${r[0]}</b> ${r[1]}</li>`).join(''); $('optScheme').value = scheme; };
+  showHow();
+  $('optScheme').addEventListener('change', e => { scheme = e.target.value; showHow(); });
   // developer panel
   const toggleDev = () => $('dev').classList.toggle('hidden');
   if (params.get('dev') === '1') toggleDev();
@@ -121,7 +147,7 @@ async function boot() {
   $('devRestart').addEventListener('click', restart);
   $('loading').remove();
   // test hook: read-only access for automated browser checks
-  window.__surf = { app, derived: () => derived(app.sim), checksum: () => hex8(checksum(app.sim)), start, makeBot, loadScene };
+  window.__surf = { app, derived: () => app.sim.kind === 'free' ? derivedFree(app.sim) : derived(app.sim), checksum: () => hex8(app.sim.kind === 'free' ? checksumFree(app.sim) : checksum(app.sim)), setScheme: v => { scheme = v; }, start, makeBot, loadScene };
   requestAnimationFrame(frame);
 }
 boot().catch(e => { $('loading').textContent = 'Failed to load: ' + e.message; });

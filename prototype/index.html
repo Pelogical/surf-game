@@ -33,21 +33,14 @@
 </style>
 </head>
 <body>
-<canvas id="game" aria-label="SURF.EXE graybox. Hold to load, drag up or down to aim, release to turn, tap to pump."></canvas>
+<canvas id="game" aria-label="SURF.EXE graybox game canvas"></canvas>
 <div id="rotate">Rotate to landscape</div>
 <div id="loading">Loading…</div>
 <div id="overlay">
   <div class="card">
     <h1 id="title">SURF.EXE graybox</h1>
     <p id="sub">One thumb. The wave sets it up; you time it.</p>
-    <ul class="how">
-      <li><b>Tap</b> pump for speed</li>
-      <li><b>Hold</b> load a turn, drag up or down to aim</li>
-      <li><b>Release</b> as the ring closes on a section</li>
-      <li><b>In the air</b> hold to spin, let go before you land</li>
-      <li><b>In the tube</b> tap to move toward the mouth, hold to sit deeper</li>
-      <li><b>Keyboard</b> Space is the thumb, Up and Down aim, R restarts</li>
-    </ul>
+    <ul class="how" id="how"></ul>
     <div class="row">
       <button data-scene="newport">Ride Newport</button>
       <button data-scene="tube">Tube experiment</button>
@@ -62,6 +55,7 @@
   </div>
 </div>
 <div id="dev" class="hidden">
+  <label>Control scheme <select id="optScheme"><option value="free">Free carve · lean + swipe</option><option value="timed">Timed release · hold + aim</option></select></label>
   <label>Aim control <select id="optMode"><option value="A">A · continuous analog</option><option value="B">B · low / mid / high</option></select></label>
   <label>Soft-track generosity <input id="optGen" type="range" min="50" max="200" step="10" value="100"></label>
   <span id="genVal">100% (applies on restart)</span>

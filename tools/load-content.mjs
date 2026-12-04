@@ -8,7 +8,7 @@ export const readJson = rel => JSON.parse(readFileSync(join(ROOT, rel), 'utf8'))
 
 export function loadContent() {
   const files = {};
-  for (const f of SIM_FILES) files[f] = readJson('data/' + f);
+  for (const f of [...SIM_FILES, 'free.json', 'trig_q10.json']) files[f] = readJson('data/' + f);
   return buildContent(files);
 }
 export const loadWave = name => readJson('data/waves/' + name + '.json');
