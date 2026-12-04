@@ -1,5 +1,5 @@
 {
- "rulesVersion": "free-0.4.0",
+ "rulesVersion": "free-0.5.0",
  "note": "Free-carve control experiment requested by the project owner on 2026-12-04. Lean to steer, swipe for tricks, tap to pump. Every number is a first guess.",
  "faceLenQ10": 5120,
  "startMmps": 6500,
@@ -243,5 +243,12 @@
   "peakFullHPerStyle": -14,
   "lipFallPerStyle": 7,
   "turnClimbQ10": 740
+ },
+ "assist": {
+  "note": "Soft along-the-line assist. Outside the band the wave eases your speed back toward it; it never moves the board directly.",
+  "nearMm": 4000,
+  "farMm": 11000,
+  "farDecelMmps2PerM": 700,
+  "nearAccelMmps2PerM": 1200
  }
 }

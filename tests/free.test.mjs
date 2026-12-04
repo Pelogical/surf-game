@@ -66,7 +66,7 @@ test('free: style widens the window; speed adds drive', () => {
   assert.equal(firstTurn(760, { style: 1 }).out, 'fall_lip');
   assert.ok(firstTurn(760, { style: 10 }).sc, 'the same late start survives with more style');
   assert.ok(firstTurn(600, { style: 10 }).sc.pointsMilli > firstTurn(600, { style: 1 }).sc.pointsMilli, 'an early start is forgiven more');
-  const trim = sp => run(() => ({}), newport(), 300, { speed: sp }).sim.st.v;
+  const trim = sp => run(t => ({ tap: t % 8 === 0 ? 1 : 0 }), newport(), 40, { speed: sp }).sim.st.v;
   assert.ok(trim(10) > trim(5) && trim(5) > trim(1));
 });
 test('free: holding the second tap drags the turn out, down and around', () => {
@@ -174,4 +174,13 @@ test('free input (mocked): Left/Right/Up double-taps are tricks, single Up pumps
   assert.deepEqual(k.sample(), { lean: 1, tap: 0, swipe: 2, drag: 0, hold: 1 }, 'second tap still down = hold');
   assert.equal(k.sample().hold, 1); k.key('ArrowRight', false); assert.equal(k.sample().hold, 0);
   k.key('ArrowDown', true); assert.equal(k.sample().drag, 1); k.key('ArrowDown', false); assert.equal(k.sample().drag, 0);
+});
+
+test('free: assist keeps the surfer connected to the wave', () => {
+  const gapMax = fn => { const sim = createFree(content, newport()); let m = 0; while (sim.st.mode !== 4 && sim.st.tick < 1200) { stepFree(sim, fn(sim.st.tick)); if (sim.st.tick > 200) m = Math.max(m, (sim.st.s - sim.st.foam) / 65536); } return m; };
+  assert.ok(gapMax(() => ({})) < 16, 'hands off, the board settles within 16 m of the foam');
+  assert.ok(gapMax(t => ({ tap: t % 8 === 0 ? 1 : 0 })) < 20, 'even pumping flat out it cannot run away down the line');
+  // it acts on speed, never on position: displacement per tick stays bounded and continuous
+  const r = run(t => ({ tap: t % 8 === 0 ? 1 : 0 }), newport(), 600);
+  for (let i = 1; i < r.trace.length; i++) assert.ok(Math.abs((r.trace[i].s - r.trace[i - 1].s) - (r.trace[Math.max(1, i - 1)].s - r.trace[Math.max(0, i - 2)].s)) < 65536 * 0.02);
 });

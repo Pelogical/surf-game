@@ -33,3 +33,7 @@ Tricks live on the Left and Right arrows, like a skate or snowboard game with th
 ## Fourth round — tight turns, stats, held extension
 
 Turns were covering too much ground. Owner wants them in one spot with the animation really shown; tighter with better surfer skill; a speed upgrade; a style upgrade that widens the window for turns. Start the turn about two thirds up, the surfer goes up and finishes it, control returns at the top; holding the second tap drags it out and around for the bottom turn, which needs room. Rules `free-0.4.0`; stats in `data/free.json: surfer, stats`.
+
+## Fifth round — stay connected
+
+Owner: don't let the surfer get too far ahead or detached from the wave; a little more assist forward and back along the line. Rules `free-0.5.0`: `data/free.json: assist`.

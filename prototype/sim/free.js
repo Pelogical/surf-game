@@ -93,6 +93,10 @@ function physics(sim, lean, drag, travelQ, climbQ) {
     dv += idiv(keysAt(F.pushByFoamDistanceMm, unitsToMm(st.s - st.foam)) * (410 + idiv((cs > 0 ? cs : 0) * 614, Q10)) * sim.mod.pushQ, Q10 * Q10 * cfg.hz);   // the wave drives you along the line and lifts you up the face
   } else dv -= idiv(st.v * F.flatsDragQ10, Q10);
   dv -= idiv(st.v * st.v * F.dragK, 1000000 * cfg.hz);
+  // Stay connected: too far out on the shoulder the board is eased back, too close to the foam it is driven clear.
+  const gapMm = unitsToMm(st.s - st.foam), A = F.assist;
+  if (gapMm > A.farMm) dv -= idiv((gapMm - A.farMm) * A.farDecelMmps2PerM, 1000 * cfg.hz);
+  else if (gapMm < A.nearMm && cs > 0) dv += idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * cfg.hz);
   if (drag) dv -= idiv(st.v * F.handDragQ10, Q10);              // hand / butt drag
   st.v = clampi(st.v + dv, 0, F.vCapMmps);
   const vu = perTick(sim, st.v);
