@@ -6,6 +6,9 @@ import { derivedFree, normAng } from '../sim/free.js';
 import { Renderer } from './render.js';
 
 const BW = 384, BH = 216;
+// Camera: metres behind the surfer, metres above, how far toward the shore (as a fraction of face width),
+// and how much it turns back to look at the wave (radians). Tuned by eye; change freely.
+export const CAM = { back: 15, backBig: 6, up: 5.6, upBig: 3, shore: 0.62, yaw: 0.2, follow: 0.5 };
 const PAL = {
   sky: ['#2b1055', '#4a1a6b', '#7b2b7f', '#b8407a', '#e8615f', '#f79a4b', '#fcd265'],
   sun: '#ffe9a3', sunBand: '#f79a4b',
@@ -42,12 +45,13 @@ export class PixelOTS {
     // world position of a point on the wave: across (X, + = out toward the flats), up (Y)
     const P = (sv, hq) => { const up = hq > 0 ? Math.pow(Math.min(hq, 1.1), 1.8) * Hw * lipAt(sv) : 0; return [(0.5 - hq) * Wf, up]; };
     const hq = view.h / 1024, sp = P(view.s, hq);
-    const back = 10.5 + 5 * big, f = BW * 0.82, cx = BW * 0.5, horizon = BH * 0.36;
-    this.camX += ((sp[0] * 0.62 + Wf * 0.16) - this.camX) * Math.min(1, dt * 5);
-    this.camY += ((sp[1] * 0.55 + 3.6 + 2.4 * big) - this.camY) * Math.min(1, dt * 5);
+    const back = CAM.back + CAM.backBig * big, f = BW * 0.82, cx = BW * 0.5, horizon = BH * 0.36;
+    this.camX += ((sp[0] * CAM.follow + Wf * CAM.shore) - this.camX) * Math.min(1, dt * 5);
+    this.camY += ((sp[1] * 0.55 + CAM.up + CAM.upBig * big) - this.camY) * Math.min(1, dt * 5);
     const camS = view.s - back, camX = this.camX, camY = this.camY;
     const sh = this.opts.reduced ? 0 : (Math.random() - 0.5) * this.shake; this.shake *= 0.85;
-    const proj = (sv, X, Y) => { const dz = sv - camS; return [cx + (X - camX) * f / dz + sh, horizon + (camY - Y) * f / dz, f / dz]; };
+    const cy = Math.cos(CAM.yaw), sy = Math.sin(CAM.yaw);
+    const proj = (sv, X, Y) => { const dx = X - camX, dz0 = sv - camS; const xr = dx * cy + dz0 * sy; const dz = Math.max(0.7, -dx * sy + dz0 * cy); return [cx + xr * f / dz + sh, horizon + (camY - Y) * f / dz, f / dz]; };
 
     // ---- sky
     const bandH = horizon / PAL.sky.length;
@@ -95,12 +99,18 @@ export class PixelOTS {
         // back of the wave falling away behind the lip
         quad([L0[0], L0[1] - 1], [L0[0] - 3 * L0[2], L0[1] + 1.2 * L0[2]], [L1[0] - 3 * L1[2], L1[1] + 1.2 * L1[2]], [L1[0], L1[1] - 1], '#123a58'); }
       else { b.fillStyle = PAL.foam; for (let q = 0; q < 3; q++) b.fillRect(Math.round(lerp(L1[0], near[4][0], q / 3) + Math.sin(sv * 3 + q + st.tick * 0.2) * 2), Math.round(lerp(L1[1], near[4][1], q / 3)) - Math.round(1.4 * L1[2]), Math.min(9, Math.max(2, Math.round(1.6 * L1[2]))), Math.min(7, Math.max(2, Math.round(1.4 * L1[2])))); }
-      // barrel roof: the lip throws out over the face between the foam and the mouth
-      if (barrelLen > 0 && sv >= view.foam && sv <= mouth) {
-        const t0 = P(sv, 1.0), o = proj(sv, t0[0] + Wf * 0.42, t0[1] * 0.92), o2 = proj(slices[i + 1], P(slices[i + 1], 1)[0] + Wf * 0.42, P(slices[i + 1], 1)[1] * 0.92);
-        quad(L0, o2, o, L1, 'rgba(18,74,107,0.78)'); b.fillStyle = PAL.lip; b.fillRect(Math.round(o[0]), Math.round(o[1]), Math.max(1, Math.round(0.4 * o[2])), Math.max(1, Math.round(0.4 * o[2])));
-      }
       far = near;
+    }
+    // barrel: the lip thrown out over the face between the foam and the mouth, drawn after the face so it
+    // sits on top of it; the camera is on the shore side, so you look in under it
+    if (barrelLen > 0.5) {
+      const roofPt = (sv, t) => { const top = P(sv, 1.0); return proj(sv, top[0] + Wf * 0.5 * t, top[1] * (1 + 0.1 * Math.sin(t * Math.PI) - 0.42 * t * t)); };
+      const rs = slices.filter(sv => sv >= view.foam - 0.5 && sv <= mouth + 0.5);
+      for (let i = rs.length - 2; i >= 0; i--) {
+        for (let k = 0; k < 4; k++) quad(roofPt(rs[i + 1], k / 4), roofPt(rs[i + 1], (k + 1) / 4), roofPt(rs[i], (k + 1) / 4), roofPt(rs[i], k / 4), ['#1b8c93', '#17687f', '#164a6b', '#123a58'][k]);
+        const e0 = roofPt(rs[i + 1], 1), e1 = roofPt(rs[i], 1); quad(e0, [e0[0], e0[1] + Math.max(1, 0.25 * e0[2])], [e1[0], e1[1] + Math.max(1, 0.25 * e1[2])], e1, PAL.lip);
+      }
+      if (rs.length) { const m = rs[rs.length - 1]; b.fillStyle = PAL.lip; for (let q = 0; q <= 8; q++) { const p = roofPt(m, q / 8); b.fillRect(Math.round(p[0]), Math.round(p[1]), Math.max(1, Math.round(0.3 * p[2])), Math.max(1, Math.round(0.3 * p[2]))); } }
     }
     // the curl pitching at the foam front
     if (view.foam > camS + 1.5) { const c0 = P(view.foam, 1), p0 = proj(view.foam + 0.3, c0[0], c0[1]), p1 = proj(view.foam + 0.3, c0[0] + Wf * 0.3, c0[1] * 0.55);
