@@ -92,7 +92,7 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  const local=sampleWave(s,s.x,s.z);s.section=local.section;s.breakPhase=local.phase;s.foam=local.foam;s.railLoad=rail;const pocketWidth=w.pocketWidth;
  const pocketPower=Math.exp(-Math.pow((rel-4)/pocketWidth,2)),facePower=clamp(1-Math.abs(face-.42)*.9,.15,1);
  const fade=clamp((w.shoreLimit-s.shore)/15,0,1);const trimCarry=w.risk<.4&&b.length>2.4&&face>-.02&&face<.95&&local.foam<.8?Math.max(0,(w.shoreSpeed*1.12-s.v)*3.0):0;const wavePower=(face<1?w.power*local.power*b.glide+.32+trimCarry:0)*fade;
- s.stallHold=sy>.55?(s.stallHold||0)+dt:0;const stallDrag=1+clamp((s.stallHold-.3)/.5,0,1)*.9;const walkDrag=longboard?1-.18*clamp((s.walkPos-2)/2,0,1):1;const drag=(.021/b.glide+.005*rail/b.hold)*s.v**3*stallDrag*walkDrag+local.foam*s.v*(w.risk<.4?.10:.45+w.risk);
+ s.stallHold=sy>.55?(s.stallHold||0)+dt:0;const stallDrag=1+clamp((s.stallHold-.3)/.5,0,1)*1.65;const walkDrag=longboard?1-.18*clamp((s.walkPos-2)/2,0,1):1;const drag=(.021/b.glide+.005*rail/b.hold)*s.v**3*stallDrag*walkDrag+local.foam*s.v*(w.risk<.4?.10:.45+w.risk);
  const reference=w.reference;
  const speedFlow=clamp(s.v/reference,0,1); const flowTarget=clamp(speedFlow*76+Math.abs(s.lean)*speedFlow*24+(longboard?Math.max(0,s.walkPos-2)*10:0),0,100)*clamp(pocketPower*1.6,.20,1)*clamp(s.balance/65,0,1);
  s.flowDebt=Math.max(0,s.flowDebt-dt*13);s.flow=blend(s.flow,Math.max(0,flowTarget-s.flowDebt),1-Math.exp(-dt*(flowTarget>s.flow?2.6:4.0)));s.flowPeak=Math.max(s.flowPeak,s.flow);
