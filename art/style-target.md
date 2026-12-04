@@ -26,8 +26,8 @@ Owner wants the same idea for moving between surf spots:
 - A globe the player spins; each surf spot is a marker on it, and the selected spot's name and details show in a panel.
 - A stats panel for the selected spot (the reference shows labelled bars with numbers).
 - Some spots shown as locked. Selecting a locked spot presents the paid upgrade.
-- A progress bar (the reference has an "experience" bar top right).
+- At the top of the screen: the player's level, and a bar showing progress to the next level (owner, confirmed 2026-12-04).
 
-Open: which spots, what unlocks by play versus by purchase, the price and form of the paid version, and what the
+Open: what earns progress toward a level and what a level gives; which spots, what unlocks by play versus by purchase, the price and form of the paid version, and what the
 panel's bars measure (wave size, speed, barrel, difficulty are candidates, none decided). Only Newport and the tube
 test scene exist as playable data today. On a touch screen there is no hover: "hover" is taken to mean selecting a spot.
