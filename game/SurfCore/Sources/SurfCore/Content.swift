@@ -44,6 +44,8 @@ public struct FreeData: Codable {
     public struct Slot: Codable { public let hQ10, returnTicks, returnTurnRate, returnGainQ10, returnMaxAng, softTopHQ10, softTopLimitHQ10, softTopTurnRate: Int }
     public struct Steer: Codable { public let maxAng, gainQ10: Int }
     public struct Charge: Codable { public let perUnitMmps, wideCap, maxHQ10: Int }
+    public struct Flow: Codable { public let upAng, downAng, windowTicks, baseMmps, perLinkMmps, maxLinks: Int }
+    public struct Limit: Codable { public let aheadMm: Int }
     public struct Air: Codable {
         public let minHQ10, minAng, vzQ10, minVzMmps, gravityMmps2, landSpeedQ10: Int
         public let tierVzBonusMmps, spins, baseMilli: [Int]
@@ -85,6 +87,8 @@ public struct FreeData: Codable {
     public let slot: Slot
     public let steer: Steer
     public let charge: Charge
+    public let flow: Flow
+    public let limit: Limit
     public let air: Air
     public let tricks: [String: Trick]
     public let animations: Animations

@@ -101,3 +101,14 @@ Owner defined the board system (four classes, selectable tails and noses, genera
 get that combo" notice, colours customisable but graphics fixed) and asked for Penpot art of boards, characters and
 cosmetics in the style target. Boards done as a first pass (`briefs/boards.md`); characters and clothing not started.
 This settles one open decision in the research doc: colours are free to change, so colourways are not collectible items.
+
+## Rounds 15-19 (see `briefs/decisions-brief.md` for the consolidated state)
+
+Round 19 decisions: portrait; coins are sold in the store and spent on a daily refreshing cosmetics store and on packs
+(one standard pack, one more expensive boards-only pack); tails and noses do not change performance, board class does;
+pumping (going back and forth) gives a little boost; the flats cost a lot of speed unless you pump; caught by the white
+water = ride over; a forward limit so the surfer cannot outrun the wave, set far out to leave room for carves and cutbacks.
+
+Built as rules `free-0.9.0`: `data/free.json: flow` (pump strokes and chain), `flatsDragQ10` 6 -> 13, `limit.aheadMm`
+16000 (a position cap, which departs from the engineering addendum's no-clamp rule at the owner's request). JS and
+Swift updated together; fixtures regenerated. iPhone wrapper locked to portrait.

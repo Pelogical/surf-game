@@ -1,6 +1,6 @@
 # SURF.EXE — Decisions brief
 
-As of 2026-12-04. Written from the full working conversation with the owner (Jack). This is the single place to read
+As of 2026-12-04, updated the same day after round 19. Written from the full working conversation with the owner (Jack). This is the single place to read
 what has been settled. Detail and history live in the files listed at the end.
 
 **How to read the labels**
@@ -14,8 +14,8 @@ what has been settled. Detail and history live in the files listed at the end.
 
 ## 1. The game
 
-**Decided.** SURF.EXE is a one-thumb arcade surfing game for iPhone, in high-quality pixel art, seen from behind the
-surfer. You carve up and down a wave, build speed by linking turns, and spend that speed on turns and airs near the
+**Decided.** SURF.EXE is a one-thumb arcade surfing game for iPhone, played in **portrait**, in high-quality pixel
+art, seen from behind the surfer. You carve up and down a wave, build speed by linking turns, and spend that speed on turns and airs near the
 lip. Arcade feel over simulation: "ripping side to side". It should not feel automatic, and you can fall.
 
 ## 2. Priorities
@@ -65,7 +65,12 @@ Capacitor wrapper exists only as a stopgap for putting a build on the owner's ow
 - **Speed**: you gain it dropping down the face and by charging through a wide bottom turn. Going back and forth,
   linking turns, is the most fun way to build speed and is how big tricks get set up.
 - **Speed decides trick size.** The speed you carry sets which tier of move you get; top speed gives the rarest.
-- **Pumping by tapping is removed** for now.
+- **Pumping is going back and forth.** Each change of direction gives a little boost, and linked changes give more.
+  Tapping to pump is removed.
+- **The flats punish you.** Out in the flats you lose speed fast unless you pump. If the white water catches you, the
+  ride is over.
+- **Forward limit.** You cannot outrun the wave past a set distance ahead of the white water. The limit sits far
+  enough out to leave room for big carves and cutbacks.
 - **Hand or butt drag** to slow down exists (second finger today).
 - Turns should stay tight and in one spot, with the animation really shown.
 
@@ -124,6 +129,7 @@ drop-knee turn). Build order: shortboard, gun, longboard, midlength.
 
 - Four classes: **shortboard, midlength, gun, longboard**.
 - Each board also has a **tail** and a **nose**, chosen from the standard surf shapes. **Fish is a tail**, not a class.
+- **Only the board class changes how it rides.** Tails and noses are looks only.
 - The aim is a practically unlimited number of boards.
 - **Epic and Legendary boards are randomly generated.** The game tells you when you are the first to get a combination.
 - The **graphic on a board is fixed**. Colour follows the rule in section 9.
@@ -166,13 +172,18 @@ gloves. A few shapes and many patterns, because every wearable has to be drawn o
   accessories and other gear.
 - Packs and rarities should behave like Rainbow Six Siege's: a pack chance that builds as you play, packs also bought
   with currency earned by playing, duplicates paid back in that currency.
-- Players will eventually spend in-game coins.
+- **Coins are sold in the store.** Coins are spent on a daily refreshing store of cosmetics and on packs.
+- **Two packs:** a standard pack, and a more expensive boards-only pack.
 - The unlock system should be compelling, with things hard to get, and **must not be pay-to-win**. A competitive mode
   is planned for later.
 
-**Proposed.** Packs are earned, not sold, at launch. Guaranteed drops after a run of bad luck. No duplicates of the
-best items. A rotating coin shop for specific items. Rarity bonuses switched off in competitive mode. Published odds.
-The odds worked out so far were for four rarities and need redoing for five. Research and reasoning are in the packs doc.
+**What follows from those decisions (fact).** Because only the board class affects riding, a pack never sells
+performance as long as every class can be had without paying. Because packs can be bought with purchased coins,
+Apple's rule applies: the odds for each type of item must be shown before purchase. Some countries restrict paid
+random items further (see the packs doc).
+
+**Proposed.** Guaranteed drops after a run of bad luck. No duplicates of the best items. Published odds. The odds
+worked out so far were for four rarities and earned-only packs, and need redoing. Research is in the packs doc.
 
 ## 11. Breaks and campaign
 
@@ -215,22 +226,19 @@ for breaks. Styles and stances can be inspired by real surfing.
 
 Ask before building on any of these.
 
-1. **Portrait or landscape.** Claude suggested portrait and the art reference is portrait; the owner has not chosen.
-2. **What, if anything, is paid.** Paid breaks are deferred. Whether packs or coins are ever sold is not decided.
-3. **Boards in packs change how you ride**, unlike the Siege model where packs are cosmetic only. Not reconciled.
-4. **Do tails and noses change performance**, or only looks? Researched, not confirmed.
-5. **Air and Nerve**: approved in principle, but the names and the level cap of 40 were never confirmed one by one.
-6. **The linked-turn speed bonus** as a specific mechanic. The owner loves going back and forth; the bonus is Claude's idea.
-7. **Is tap-to-pump gone for good**, or only "for now"?
-8. **Common, Uncommon and Rare boards**: fixed designs, or generated like Epic and Legendary?
-9. **"First to get that combo"** needs an online service. The game has none and backend work was out of scope.
-10. **Wave direction.** Real breaks go left or right; the game rides one way today.
-11. **Barrels.** Several chosen breaks are barrel waves. Barrel riding is only a test scene.
-12. **Campaign**: how it is structured and what unlocks a break. **Competitive mode**: what it is.
-13. **Which cosmetic categories ship first**, and when Legendary sci-fi outfits arrive given "normal surf gear first".
-14. **The Consolidated Game Brief (D1–D15)** named in the original kickoff was never supplied. Unknown whether it still governs anything.
-15. **Midlength**: the owner was leaning toward keeping it; Claude agreed. Not stated as final.
-16. **Real-surfer details** such as a specific pro's haircut: the owner floated it; it runs into the licence rule.
+1. **What breaks cost, if anything.** Deferred by the owner. (Coins being sold is now decided.)
+2. **Is every board class obtainable without paying?** Needed for packs to stay clear of pay-to-win. Not stated.
+3. **Air and Nerve**: approved in principle, but the names and the level cap of 40 were never confirmed one by one.
+4. **Common, Uncommon and Rare boards**: fixed designs, or generated like Epic and Legendary?
+5. **"First to get that combo"** needs an online service. The game has none and backend work was out of scope.
+6. **Wave direction.** Real breaks go left or right; the game rides one way today.
+7. **Barrels.** Several chosen breaks are barrel waves. Barrel riding is only a test scene.
+8. **Campaign**: how it is structured and what unlocks a break. **Competitive mode**: what it is.
+9. **Which cosmetic categories ship first**, and when Legendary sci-fi outfits arrive given "normal surf gear first".
+10. **The Consolidated Game Brief (D1–D15)** named in the original kickoff was never supplied. Unknown whether it still governs anything.
+11. **Midlength**: the owner was leaning toward keeping it; Claude agreed. Not stated as final.
+12. **Real-surfer details** such as a specific pro's haircut: the owner floated it; it runs into the licence rule.
+13. **Selling to younger players and in countries that restrict paid random items**: not discussed.
 
 ## 15. Ideas that were replaced
 
@@ -242,6 +250,7 @@ Do not revive these without asking.
 - Godot as the engine; the web wrapper as the shipped product.
 - Fins as gear.
 - Four rarities; colour free on everything; rare hairstyles in packs.
+- Landscape play; tails and noses changing performance; packs that are earned only.
 - Locked spots on the globe selling a paid version (now deferred, with breaks unlocking through the campaign).
 
 ## 16. Where the detail lives

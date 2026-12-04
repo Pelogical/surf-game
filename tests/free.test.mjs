@@ -249,3 +249,34 @@ test('free: speed makes sense — gained dropping in, charged through the bottom
   assert.ok(marks.top < marks.turned - 1000, `climbing spends it: ${marks.turned} -> ${marks.top}`);
   assert.ok(r.sim.st.carry >= marks.top, 'the meter keeps what you carried into the top');
 });
+
+test('free: pumping back and forth builds speed, and linked strokes build a chain', () => {
+  const FL = content.free.flow;
+  const trim = run(() => ({ steer: 0 }), newport(), 600);
+  const pump = run(t => ({ steer: Math.floor(t / 28) % 2 ? -75 : 60 }), newport(), 600);
+  const vmax = r => Math.max(...r.trace.map(x => x.v));
+  assert.ok(vmax(pump) > vmax(trim) + 1000, `pumping ${vmax(pump)} vs trimming ${vmax(trim)}`);
+  const strokes = pump.of('flow');
+  assert.ok(strokes.length > 10 && Math.max(...strokes.map(e => e.links)) === FL.maxLinks, 'the chain reaches its cap');
+  assert.ok(strokes[3].gainMmps > strokes[0].gainMmps, 'a longer chain is worth more per stroke');
+  const slow = run(t => ({ steer: Math.floor(t / (FL.windowTicks + 60)) % 2 ? -75 : 60 }), newport(), 800).of('flow');
+  assert.ok(slow.length > 1 && slow.every(e => e.links === 1), 'strokes too far apart never link');
+  assert.equal(trim.of('flow').length, 0);
+});
+test('free: in the flats you lose speed fast unless you pump', () => {
+  const coast = run(() => ({ steer: 90 }), newport(), 400);
+  assert.equal(coast.d.outcome, 'foam', 'dropping to the flats and coasting gets you caught');
+  const pump = run((t, sim) => ({ steer: sim.st.h < 120 ? (Math.floor(t / 16) % 2 ? -70 : 70) : 90 }), newport(), 400);
+  assert.equal(pump.d.outcome, 'riding', 'pumping keeps you alive out there');
+});
+test('free: you cannot outrun the wave past the forward limit', () => {
+  const lim = content.free.limit.aheadMm / 1000 + 0.01;
+  for (const surfer of [undefined, { skill: 5, speed: 10, style: 5 }]) {
+    const r = run(t => ({ steer: Math.floor(t / 22) % 2 ? -80 : 70 }), newport(), 1500, surfer);
+    const worst = Math.max(...r.trace.map(x => (x.s - x.foam) / 65536));
+    assert.ok(worst <= lim, `furthest ahead ${worst.toFixed(1)} m`);
+  }
+  // the limit itself: an impossible speed still stops at it
+  const sim = createFree(content, newport()); sim.F = Object.assign({}, sim.F, { vCapMmps: 60000 }); sim.st.v = 50000;
+  for (let i = 0; i < 120; i++) { sim.st.v = 50000; stepFree(sim, { steer: 0 }); assert.ok((sim.st.s - sim.st.foam) / 65536 <= lim); }
+});

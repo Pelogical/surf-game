@@ -56,6 +56,7 @@ public struct FreeState {
     public var trS0 = 0, trH0 = 0, trReach = 0, trDist = 0, trApexT = 0, trBase = 0, trLeadT = 0, trLead = 0, trTo = 0, trPeak = 0
     public var airAng1 = 0, airLipQ = 1024, dragging = 0, airVs = 0, airRotRate = 0, airAng0 = 0, airTicks = 0, airT = 0
     public var carry = 0, armed = 1, lastTrick = -1, inTube = 0, tubeAcc = 0, score = 0, nTricks = 0, nPumps = 0
+    public var flowSide = 0, flowN = 0, flowT = 0
     public var speedQ = 0
 }
 
@@ -153,7 +154,7 @@ public final class FreeSim {
 
     public func checksum() -> UInt32 {
         var h = hashInit()
-        for v in [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode.rawValue, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc] {
+        for v in [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode.rawValue, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc, st.flowSide, st.flowN, st.flowT] {
             h = hashInt(h, v)
         }
         return h
@@ -424,6 +425,24 @@ public final class FreeSim {
                     physics(lean, st.dragging, Q10, Q10, inp.steer)
                 }
             }
+            // Pumping: going back and forth. Every reversal between heading up and heading down is a stroke that
+            // adds speed; strokes linked inside the window build a chain and each one is worth more.
+            if st.mode == .ride {
+                let FL = F.flow, a2 = normAng(st.ang)
+                st.flowT += 1
+                let side = a2 >= FL.upAng ? 1 : (a2 <= FL.downAng ? -1 : 0)
+                if side != 0 && side != st.flowSide {
+                    if st.flowSide != 0 {
+                        st.flowN = st.flowT <= FL.windowTicks ? min(st.flowN + 1, FL.maxLinks) : 1
+                        let gain = idiv((FL.baseMmps + (st.flowN - 1) * FL.perLinkMmps) * pushQ, Q10)
+                        st.v = clampi(st.v + gain, 0, F.vCapMmps); st.nPumps += 1
+                        ev.append(FreeEvent(type: "flow", tick: st.tick, values: ["links": st.flowN, "gainMmps": gain]))
+                    }
+                    st.flowSide = side; st.flowT = 0
+                } else if st.flowT > FL.windowTicks {
+                    st.flowN = 0
+                }
+            }
             if idiv(st.hF, 64) < F.rearmBelowHQ10 { st.armed = 1 }
             if st.mode != .air && idiv(st.hF, 64) > lipFall {
                 ev.append(FreeEvent(type: "fell", tick: st.tick, text: st.mode == .move ? "started the turn too late and went over the top" : "went over the top without a trick"))
@@ -449,6 +468,8 @@ public final class FreeSim {
         }
         // Carried speed: the recent peak, fading slowly, so the speed built in the bottom turn
         // is what a trick at the top is judged on.
+        // Forward limit: the surfer cannot outrun the wave past this distance ahead of the white water.
+        if st.mode != .done && st.s > st.foam + mmToUnits(F.limit.aheadMm) { st.s = st.foam + mmToUnits(F.limit.aheadMm) }
         st.carry = max(st.v, st.carry - F.carryFadeMmpsPerTick)
         st.h = idiv(st.hF, 64); st.speedQ = idiv(st.v * 25600, F.vCapMmps)
         if st.mode != .done {

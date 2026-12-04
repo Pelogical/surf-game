@@ -23,7 +23,7 @@ export function createFree(content, wave, opts = {}) {
     foam: base.st.foam, fSec: 0, peelMmps: base.st.peelMmps,
     mode: MODE.RIDE, outcome: 0, lastTap: -1000,
     trT: 0, trDur: 0, trFrom: 0, trTier: 0, ret: 0, trKind: 0, trExt: 0, trAnim: '', trS0: 0, trH0: 0, trReach: 0, trDist: 0, trApexT: 0, trBase: 0, trLeadT: 0, trLead: 0, trTo: 0, trPeak: 0, airAng1: 0, airLipQ: 1024, dragging: 0, airVs: 0, airRotRate: 0, airAng0: 0, airTicks: 0, airT: 0,
-    carry: F.startMmps, armed: 1, lastTrick: -1, inTube: 0, tubeAcc: 0, score: 0, nTricks: 0, nPumps: 0,
+    carry: F.startMmps, armed: 1, lastTrick: -1, inTube: 0, tubeAcc: 0, score: 0, nTricks: 0, nPumps: 0, flowSide: 0, flowN: 0, flowT: 0,
     // fields the shared renderer reads
     load: 0, down: 0, aim: 0, used: base.cfg.sections.map(() => 1), speedQ: 0, chain: 0, events: [],
   };
@@ -64,7 +64,7 @@ export function derivedFree(sim) {
 
 export function checksumFree(sim) {
   const st = sim.st; let h = hashInit();
-  for (const v of [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc]) h = hashInt(h, v);
+  for (const v of [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc, st.flowSide, st.flowN, st.flowT]) h = hashInt(h, v);
   return h;
 }
 
@@ -255,6 +255,22 @@ export function stepFree(sim, inp) {
         physics(sim, lean, st.dragging, Q10, Q10, inp ? inp.steer : undefined);
       }
     }
+    // Pumping: going back and forth. Every reversal between heading up and heading down is a stroke that
+    // adds speed; strokes linked inside the window build a chain and each one is worth more.
+    if (st.mode === MODE.RIDE) {
+      const FL = F.flow, a2 = normAng(st.ang);
+      st.flowT++;
+      const side = a2 >= FL.upAng ? 1 : a2 <= FL.downAng ? -1 : 0;
+      if (side !== 0 && side !== st.flowSide) {
+        if (st.flowSide !== 0) {
+          st.flowN = st.flowT <= FL.windowTicks ? Math.min(st.flowN + 1, FL.maxLinks) : 1;
+          const gain = idiv((FL.baseMmps + (st.flowN - 1) * FL.perLinkMmps) * sim.mod.pushQ, Q10);
+          st.v = clampi(st.v + gain, 0, F.vCapMmps); st.nPumps++;
+          ev.push({ type: 'flow', tick: st.tick, links: st.flowN, gainMmps: gain });
+        }
+        st.flowSide = side; st.flowT = 0;
+      } else if (st.flowT > FL.windowTicks) st.flowN = 0;
+    }
     if (idiv(st.hF, 64) < F.rearmBelowHQ10) st.armed = 1;
     if (st.mode !== MODE.AIR && idiv(st.hF, 64) > sim.mod.lipFall) { ev.push({ type: 'fell', tick: st.tick, why: st.mode === MODE.MOVE ? 'started the turn too late and went over the top' : 'went over the top without a trick' }); finish(st, ev, 4); }
     // barrel: purely positional
@@ -271,6 +287,8 @@ export function stepFree(sim, inp) {
   }
   // Carried speed: the recent peak, fading slowly, so the speed built in the bottom turn
   // is what a trick at the top is judged on, not the instant after the climb has spent it.
+  // Forward limit: the surfer cannot outrun the wave past this distance ahead of the white water.
+  if (st.mode !== MODE.DONE && st.s > st.foam + mmToUnits(F.limit.aheadMm)) st.s = st.foam + mmToUnits(F.limit.aheadMm);
   st.carry = Math.max(st.v, st.carry - F.carryFadeMmpsPerTick);
   st.h = idiv(st.hF, 64); st.speedQ = idiv(st.v * 25600, F.vCapMmps);
   if (st.mode !== MODE.DONE) {

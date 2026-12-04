@@ -1,354 +1,367 @@
 {
- "rulesVersion": "free-0.8.0",
- "note": "Free-carve control experiment requested by the project owner on 2026-12-04. Lean to steer, swipe for tricks, tap to pump. Every number is a first guess.",
- "faceLenQ10": 5120,
- "startMmps": 6500,
- "vCapMmps": 14000,
- "turnRate": 9,
- "centerRate": 2,
- "gravityFaceMmps2": 5200,
- "pushByFoamDistanceMm": [
-  [
-   0,
-   14000
-  ],
-  [
-   5000,
-   9000
-  ],
-  [
-   10000,
-   6000
-  ],
-  [
-   20000,
-   3200
-  ],
-  [
-   40000,
-   600
-  ]
- ],
- "dragK": 71,
- "flatsDragQ10": 6,
- "flatsTurnBack": 7,
- "pump": {
-  "gainMmps": 420,
-  "quickTicks": 24,
-  "slowQ10": 400,
-  "capMmps": 11500,
-  "enabled": false
- },
- "lipFallQ10": 1085,
- "carryFadeMmpsPerTick": 25,
- "tierSpeedMmps": [
-  0,
-  8000,
-  10500
- ],
- "air": {
-  "minHQ10": 880,
-  "minAng": 40,
-  "vzQ10": 820,
-  "minVzMmps": 2600,
-  "tierVzBonusMmps": [
-   0,
-   600,
-   1500
-  ],
-  "gravityMmps2": 14000,
-  "spins": [
-   0,
-   0,
-   1
-  ],
-  "landSpeedQ10": 920,
-  "baseMilli": [
-   600,
-   1500,
-   3200
-  ],
-  "names": [
-   "pop",
-   "air",
-   "big spin"
-  ],
-  "scoreByLaunchH": [
-   [
-    880,
-    600
-   ],
-   [
-    980,
-    1024
-   ],
-   [
-    1100,
-    1024
-   ]
-  ]
- },
- "rearmBelowHQ10": 480,
- "unarmedQ10": 300,
- "repeatQ10": 640,
- "tube": {
-  "maxHQ10": 640,
-  "scoreMilliPerSecond": 900
- },
- "centerWithin": 300,
- "handDragQ10": 48,
- "scoreByPeakH": [
-  [
-   500,
-   250
-  ],
-  [
-   800,
-   600
-  ],
-  [
-   960,
-   1024
-  ],
-  [
-   1100,
-   1024
-  ]
- ],
- "tricks": {
-  "turn": {
-   "code": 2,
-   "need": "up",
-   "ticks": [
-    34,
-    40,
-    46
-   ],
-   "leadQ10": 450,
-   "leadAng": 150,
-   "target": -40,
-   "dir": -1,
-   "relative": false,
-   "speedKeepQ10": [
-    900,
-    860,
-    820
-   ],
-   "baseMilli": [
-    300,
-    900,
-    1800
-   ],
-   "names": [
-    "check turn",
-    "snap",
-    "big hack"
-   ],
-   "peakScored": true,
-   "animationRef": null,
-   "tight": true,
-   "extend": {
-    "target": -215,
-    "ticks": [
-     54,
-     58,
-     62
+  "rulesVersion": "free-0.9.0",
+  "note": "Free-carve control experiment requested by the project owner on 2026-12-04. Lean to steer, swipe for tricks, tap to pump. Every number is a first guess.",
+  "faceLenQ10": 5120,
+  "startMmps": 6500,
+  "vCapMmps": 14000,
+  "turnRate": 9,
+  "centerRate": 2,
+  "gravityFaceMmps2": 5200,
+  "pushByFoamDistanceMm": [
+    [
+      0,
+      14000
     ],
-    "bonusQ10": 1536,
-    "names": [
-     "wrap",
-     "full wrap",
-     "power wrap"
+    [
+      5000,
+      9000
+    ],
+    [
+      10000,
+      6000
+    ],
+    [
+      20000,
+      3200
+    ],
+    [
+      40000,
+      600
     ]
-   }
-  },
-  "cutback": {
-   "code": 3,
-   "need": "any",
-   "ticks": [
-    38,
-    42,
-    46
-   ],
-   "leadQ10": 0,
-   "leadAng": 0,
-   "target": -470,
-   "dir": -1,
-   "relative": false,
-   "speedKeepQ10": [
-    880,
-    860,
-    840
-   ],
-   "baseMilli": [
-    400,
-    800,
-    1400
-   ],
-   "names": [
-    "cutback",
-    "roundhouse",
-    "power roundhouse"
-   ],
-   "peakScored": false,
-   "animationRef": null,
-   "tight": false
-  },
-  "carve": {
-   "code": 4,
-   "need": "any",
-   "ticks": [
-    30,
-    32,
-    34
-   ],
-   "leadQ10": 0,
-   "leadAng": 0,
-   "target": 280,
-   "dir": 1,
-   "relative": true,
-   "speedKeepQ10": [
-    960,
-    950,
-    940
-   ],
-   "baseMilli": [
-    150,
-    300,
-    500
-   ],
-   "names": [
-    "carve",
-    "carve",
-    "power carve"
-   ],
-   "peakScored": false,
-   "animationRef": null,
-   "tight": false
-  }
- },
- "handDragAnimationRef": null,
- "foamGraceMm": 1200,
- "cutbackMinHQ10": 450,
- "surfer": {
-  "note": "Upgradeable surfer stats, 1-10. skill: tighter turns. speed: more drive from the wave and from pumps. style: wider window for turns.",
-  "skill": 5,
-  "speed": 5,
-  "style": 5
- },
- "stats": {
-  "pushQ10PerSpeed": 40,
-  "pumpQ10PerSpeed": 40,
-  "peakFullHPerStyle": -14,
-  "lipFallPerStyle": 7,
-  "distanceQ10PerSkill": -64
- },
- "assist": {
-  "note": "Soft along-the-line assist. Outside the band the wave eases your speed back toward it; it never moves the board directly.",
-  "nearMm": 5000,
-  "farMm": 8000,
-  "farDecelMmps2PerM": 1400,
-  "nearAccelMmps2PerM": 1600
- },
- "animations": {
-  "note": "Top-turn animation catalogue. Each animation has a fixed completion time, a fixed distance covered along the line and a fixed reach up the face, so players can learn and choose them. Names, numbers and the set itself are placeholders; no animation assets exist (animationRef null).",
-  "turn": [
-   {
-    "id": "check",
-    "name": "check turn",
-    "durationMs": 400,
-    "distanceMm": 1000,
-    "reachMm": 1400,
-    "apexQ10": 560,
-    "leadQ10": 420,
-    "minWaveHeightMm": 0,
-    "baseMilli": 300,
-    "speedKeepQ10": 920,
-    "animationRef": null
-   },
-   {
-    "id": "snap",
-    "name": "snap",
-    "durationMs": 550,
-    "distanceMm": 1600,
-    "reachMm": 2000,
-    "apexQ10": 560,
-    "leadQ10": 440,
-    "minWaveHeightMm": 0,
-    "baseMilli": 900,
-    "speedKeepQ10": 880,
-    "animationRef": null
-   },
-   {
-    "id": "hack",
-    "name": "layback hack",
-    "durationMs": 750,
-    "distanceMm": 2400,
-    "reachMm": 2600,
-    "apexQ10": 560,
-    "leadQ10": 460,
-    "minWaveHeightMm": 0,
-    "baseMilli": 1800,
-    "speedKeepQ10": 840,
-    "animationRef": null
-   },
-   {
-    "id": "gouge",
-    "name": "power gouge",
-    "durationMs": 950,
-    "distanceMm": 3500,
-    "reachMm": 3400,
-    "apexQ10": 560,
-    "leadQ10": 470,
-    "minWaveHeightMm": 2400,
-    "baseMilli": 2600,
-    "speedKeepQ10": 820,
-    "animationRef": null
-   },
-   {
-    "id": "massive",
-    "name": "massive carve",
-    "durationMs": 1300,
-    "distanceMm": 6000,
-    "reachMm": 5500,
-    "apexQ10": 560,
-    "leadQ10": 480,
-    "minWaveHeightMm": 4500,
-    "baseMilli": 4200,
-    "speedKeepQ10": 800,
-    "animationRef": null
-   }
   ],
-  "endDropQ10": 60
- },
- "loadout": {
-  "note": "One top-turn animation per speed tier (small, solid, max).",
-  "turn": [
-   "check",
-   "snap",
-   "hack"
-  ]
- },
- "slot": {
-  "note": "Where the board is returned to after a trick, and the soft edges of the riding space. The edges steer the board back; only a mistimed animation takes you off the wave.",
-  "hQ10": 520,
-  "returnTicks": 40,
-  "returnTurnRate": 10,
-  "returnGainQ10": 520,
-  "returnMaxAng": 150,
-  "softTopHQ10": 840,
-  "softTopTurnRate": 16,
-  "softTopLimitHQ10": 1040
- },
- "steer": {
-  "note": "One-thumb steering: the drag offset sets a target heading, not a turn rate.",
-  "maxAng": 210,
-  "gainQ10": 110
- },
- "charge": {
-  "note": "A bottom turn builds speed: turning up the face while low on it adds drive per unit of heading change. Turn rate above wideCap earns nothing extra, so a wide arc is worth more than a pivot.",
-  "perUnitMmps": 15,
-  "wideCap": 5,
-  "maxHQ10": 580
- }
+  "dragK": 71,
+  "flatsDragQ10": 13,
+  "flatsTurnBack": 7,
+  "pump": {
+    "gainMmps": 420,
+    "quickTicks": 24,
+    "slowQ10": 400,
+    "capMmps": 11500,
+    "enabled": false
+  },
+  "lipFallQ10": 1085,
+  "carryFadeMmpsPerTick": 25,
+  "tierSpeedMmps": [
+    0,
+    8000,
+    10500
+  ],
+  "air": {
+    "minHQ10": 880,
+    "minAng": 40,
+    "vzQ10": 820,
+    "minVzMmps": 2600,
+    "tierVzBonusMmps": [
+      0,
+      600,
+      1500
+    ],
+    "gravityMmps2": 14000,
+    "spins": [
+      0,
+      0,
+      1
+    ],
+    "landSpeedQ10": 920,
+    "baseMilli": [
+      600,
+      1500,
+      3200
+    ],
+    "names": [
+      "pop",
+      "air",
+      "big spin"
+    ],
+    "scoreByLaunchH": [
+      [
+        880,
+        600
+      ],
+      [
+        980,
+        1024
+      ],
+      [
+        1100,
+        1024
+      ]
+    ]
+  },
+  "rearmBelowHQ10": 480,
+  "unarmedQ10": 300,
+  "repeatQ10": 640,
+  "tube": {
+    "maxHQ10": 640,
+    "scoreMilliPerSecond": 900
+  },
+  "centerWithin": 300,
+  "handDragQ10": 48,
+  "scoreByPeakH": [
+    [
+      500,
+      250
+    ],
+    [
+      800,
+      600
+    ],
+    [
+      960,
+      1024
+    ],
+    [
+      1100,
+      1024
+    ]
+  ],
+  "tricks": {
+    "turn": {
+      "code": 2,
+      "need": "up",
+      "ticks": [
+        34,
+        40,
+        46
+      ],
+      "leadQ10": 450,
+      "leadAng": 150,
+      "target": -40,
+      "dir": -1,
+      "relative": false,
+      "speedKeepQ10": [
+        900,
+        860,
+        820
+      ],
+      "baseMilli": [
+        300,
+        900,
+        1800
+      ],
+      "names": [
+        "check turn",
+        "snap",
+        "big hack"
+      ],
+      "peakScored": true,
+      "animationRef": null,
+      "tight": true,
+      "extend": {
+        "target": -215,
+        "ticks": [
+          54,
+          58,
+          62
+        ],
+        "bonusQ10": 1536,
+        "names": [
+          "wrap",
+          "full wrap",
+          "power wrap"
+        ]
+      }
+    },
+    "cutback": {
+      "code": 3,
+      "need": "any",
+      "ticks": [
+        38,
+        42,
+        46
+      ],
+      "leadQ10": 0,
+      "leadAng": 0,
+      "target": -470,
+      "dir": -1,
+      "relative": false,
+      "speedKeepQ10": [
+        880,
+        860,
+        840
+      ],
+      "baseMilli": [
+        400,
+        800,
+        1400
+      ],
+      "names": [
+        "cutback",
+        "roundhouse",
+        "power roundhouse"
+      ],
+      "peakScored": false,
+      "animationRef": null,
+      "tight": false
+    },
+    "carve": {
+      "code": 4,
+      "need": "any",
+      "ticks": [
+        30,
+        32,
+        34
+      ],
+      "leadQ10": 0,
+      "leadAng": 0,
+      "target": 280,
+      "dir": 1,
+      "relative": true,
+      "speedKeepQ10": [
+        960,
+        950,
+        940
+      ],
+      "baseMilli": [
+        150,
+        300,
+        500
+      ],
+      "names": [
+        "carve",
+        "carve",
+        "power carve"
+      ],
+      "peakScored": false,
+      "animationRef": null,
+      "tight": false
+    }
+  },
+  "handDragAnimationRef": null,
+  "foamGraceMm": 1200,
+  "cutbackMinHQ10": 450,
+  "surfer": {
+    "note": "Upgradeable surfer stats, 1-10. skill: tighter turns. speed: more drive from the wave and from pumps. style: wider window for turns.",
+    "skill": 5,
+    "speed": 5,
+    "style": 5
+  },
+  "stats": {
+    "pushQ10PerSpeed": 40,
+    "pumpQ10PerSpeed": 40,
+    "peakFullHPerStyle": -14,
+    "lipFallPerStyle": 7,
+    "distanceQ10PerSkill": -64
+  },
+  "assist": {
+    "note": "Soft along-the-line assist. Outside the band the wave eases your speed back toward it; it never moves the board directly.",
+    "nearMm": 5000,
+    "farMm": 8000,
+    "farDecelMmps2PerM": 1400,
+    "nearAccelMmps2PerM": 1600
+  },
+  "animations": {
+    "note": "Top-turn animation catalogue. Each animation has a fixed completion time, a fixed distance covered along the line and a fixed reach up the face, so players can learn and choose them. Names, numbers and the set itself are placeholders; no animation assets exist (animationRef null).",
+    "turn": [
+      {
+        "id": "check",
+        "name": "check turn",
+        "durationMs": 400,
+        "distanceMm": 1000,
+        "reachMm": 1400,
+        "apexQ10": 560,
+        "leadQ10": 420,
+        "minWaveHeightMm": 0,
+        "baseMilli": 300,
+        "speedKeepQ10": 920,
+        "animationRef": null
+      },
+      {
+        "id": "snap",
+        "name": "snap",
+        "durationMs": 550,
+        "distanceMm": 1600,
+        "reachMm": 2000,
+        "apexQ10": 560,
+        "leadQ10": 440,
+        "minWaveHeightMm": 0,
+        "baseMilli": 900,
+        "speedKeepQ10": 880,
+        "animationRef": null
+      },
+      {
+        "id": "hack",
+        "name": "layback hack",
+        "durationMs": 750,
+        "distanceMm": 2400,
+        "reachMm": 2600,
+        "apexQ10": 560,
+        "leadQ10": 460,
+        "minWaveHeightMm": 0,
+        "baseMilli": 1800,
+        "speedKeepQ10": 840,
+        "animationRef": null
+      },
+      {
+        "id": "gouge",
+        "name": "power gouge",
+        "durationMs": 950,
+        "distanceMm": 3500,
+        "reachMm": 3400,
+        "apexQ10": 560,
+        "leadQ10": 470,
+        "minWaveHeightMm": 2400,
+        "baseMilli": 2600,
+        "speedKeepQ10": 820,
+        "animationRef": null
+      },
+      {
+        "id": "massive",
+        "name": "massive carve",
+        "durationMs": 1300,
+        "distanceMm": 6000,
+        "reachMm": 5500,
+        "apexQ10": 560,
+        "leadQ10": 480,
+        "minWaveHeightMm": 4500,
+        "baseMilli": 4200,
+        "speedKeepQ10": 800,
+        "animationRef": null
+      }
+    ],
+    "endDropQ10": 60
+  },
+  "loadout": {
+    "note": "One top-turn animation per speed tier (small, solid, max).",
+    "turn": [
+      "check",
+      "snap",
+      "hack"
+    ]
+  },
+  "slot": {
+    "note": "Where the board is returned to after a trick, and the soft edges of the riding space. The edges steer the board back; only a mistimed animation takes you off the wave.",
+    "hQ10": 520,
+    "returnTicks": 40,
+    "returnTurnRate": 10,
+    "returnGainQ10": 520,
+    "returnMaxAng": 150,
+    "softTopHQ10": 840,
+    "softTopTurnRate": 16,
+    "softTopLimitHQ10": 1040
+  },
+  "steer": {
+    "note": "One-thumb steering: the drag offset sets a target heading, not a turn rate.",
+    "maxAng": 210,
+    "gainQ10": 110
+  },
+  "charge": {
+    "note": "A bottom turn builds speed: turning up the face while low on it adds drive per unit of heading change. Turn rate above wideCap earns nothing extra, so a wide arc is worth more than a pivot.",
+    "perUnitMmps": 15,
+    "wideCap": 5,
+    "maxHQ10": 580
+  },
+  "flow": {
+    "note": "Pumping: each reversal between heading up the face and heading down it is one stroke. Strokes linked inside the window build a chain; every stroke adds speed, more with a longer chain. Works on the face and in the flats.",
+    "upAng": 50,
+    "downAng": -30,
+    "windowTicks": 80,
+    "baseMmps": 210,
+    "perLinkMmps": 90,
+    "maxLinks": 5
+  },
+  "limit": {
+    "note": "Furthest the surfer can get ahead of the white water. Set far enough out to leave room for big carves and cutbacks.",
+    "aheadMm": 16000
+  }
 }
