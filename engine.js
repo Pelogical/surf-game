@@ -2,7 +2,7 @@
 const SurfEngine = (function(){
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), mix=(a,b,t)=>a+(b-a)*t;
 const spots={doho:{name:"Doho / mellow point",h:1.6,width:11,peel:1.4,shoreSpeed:3.7,power:1.35,risk:.28,length:160,shoreLimit:166.5,reference:7,assist:.75,pocketWidth:15,grace:.8,window:2.6,dir:1},jetty:{name:"Jetties / beachbreak",h:3.2,width:14,peel:5.2,shoreSpeed:3.2,power:7.2,risk:.62,length:250,shoreLimit:128,reference:10,assist:.40,pocketWidth:10,grace:.5,window:1.6,dir:1},chopes:{name:"Chopes / heavy reef",h:5.5,width:13,peel:7.2,shoreSpeed:3.6,power:15.5,risk:1,length:280,shoreLimit:108,reference:12,assist:.12,pocketWidth:7,grace:.3,window:1,dir:-1}};
-const boards={log:{name:"9'2 log",glide:1.24,turn:.65,hold:.72,volume:72,length:2.8,width:.57},fish:{name:"5'6 twin fish",glide:1.13,turn:1.12,hold:.74,volume:34,length:1.68,width:.53},short:{name:"6'0 thruster",glide:1,turn:1.18,hold:1,volume:30,length:1.83,width:.48},step:{name:"6'8 step-up",glide:.92,turn:.91,hold:1.3,volume:37,length:2.03,width:.49}};
+const boards={log:{name:"9'2 log",glide:1.24,fit:[1,.74,.42],turn:.65,hold:.72,volume:72,length:2.8,width:.57},fish:{name:"5'6 twin fish",glide:1.13,fit:[1,.85,.54],turn:1.12,hold:.74,volume:34,length:1.68,width:.53},short:{name:"6'0 thruster",glide:1,fit:[1,1,1],turn:1.18,hold:1,volume:30,length:1.83,width:.48},step:{name:"6'8 step-up",glide:.92,fit:[1,1,1],turn:.91,hold:1.3,volume:37,length:2.03,width:.49}};
 
 const types={
  open:{label:"Open wall",height:1,power:1,peel:1,steep:1.4,mode:"spill",tube:0},
@@ -91,7 +91,7 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  s.roll=blend(s.roll,(-s.lean*.40+s.omega*w.dir*.12),1-Math.exp(-dt*10));s.pitch=blend(s.pitch,s.weight*.21,1-Math.exp(-dt*10));
  const local=sampleWave(s,s.x,s.z);s.section=local.section;s.breakPhase=local.phase;s.foam=local.foam;s.railLoad=rail;const pocketWidth=w.pocketWidth;
  const pocketPower=Math.exp(-Math.pow((rel-4)/pocketWidth,2)),facePower=clamp(1-Math.abs(face-.42)*.9,.15,1);
- const fade=clamp((w.shoreLimit-s.shore)/15,0,1);const trimCarry=w.risk<.4&&b.length>2.4&&face>-.02&&face<.95&&local.foam<.8?Math.max(0,(w.shoreSpeed*1.12-s.v)*3.0):0;const wavePower=(face<1?w.power*local.power*b.glide+.32+trimCarry:0)*fade;
+ const fade=clamp((w.shoreLimit-s.shore)/15,0,1);const trimCarry=w.risk<.4&&b.length>2.4&&face>-.02&&face<.95&&local.foam<.8?Math.max(0,(w.shoreSpeed*1.12-s.v)*3.0):0;const boardFit=b.fit[w.risk<.4?0:w.risk<.8?1:2];const wavePower=(face<1?w.power*local.power*b.glide*boardFit+.32+trimCarry:0)*fade;
  s.stallHold=sy>.55?(s.stallHold||0)+dt:0;const stallDrag=1+clamp((s.stallHold-.3)/.5,0,1)*1.65;const walkDrag=longboard?1-.18*clamp((s.walkPos-2)/2,0,1):1;const drag=(.021/b.glide+.005*rail/b.hold)*s.v**3*stallDrag*walkDrag+local.foam*s.v*(w.risk<.4?.10:.45+w.risk);
  const reference=w.reference;
  const speedFlow=clamp(s.v/reference,0,1); const flowTarget=clamp(speedFlow*76+Math.abs(s.lean)*speedFlow*24+(longboard?Math.max(0,s.walkPos-2)*10:0),0,100)*clamp(pocketPower*1.6,.20,1)*clamp(s.balance/65,0,1);
