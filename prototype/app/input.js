@@ -78,11 +78,15 @@ export function bindInput(ref, el, onKey) {
 // Free-carve scheme: hold the left or right half to lean, swipe up or down for tricks,
 // quick taps to pump. Up to two fingers: one can lean while the other swipes.
 // sample(): { lean: -1|0|1, tap: 0|1, swipe: 0|1 (up)|2 (down) }
+// Keyboard: hold Left/Right to lean, hold Down to hand-drag, tap Up (or Space) to pump.
+// Double-tap an arrow for its trick: Up = air, Down = turn, Right = cutback, Left = carve.
+// Touch: the same four tricks are swipes in those directions; two fingers held = hand drag.
+// sample(): { lean: -1|0|1, tap: 0|1, swipe: 0|1 air|2 turn|3 cutback|4 carve, drag: 0|1 }
 export class FreeInput {
   constructor() {
-    this.width = 800; this.swipePx = 46; this.tapTicks = 10; this.leanDelay = 4; this.swipeTicks = 24;
-    this.ptrs = new Map(); this.order = 0; this.qTap = 0; this.qSwipe = 0;
-    this.kL = 0; this.kR = 0;
+    this.width = 800; this.swipePx = 46; this.tapTicks = 10; this.leanDelay = 4; this.swipeTicks = 24; this.doubleTicks = 17;
+    this.ptrs = new Map(); this.order = 0; this.qTap = 0; this.qSwipe = 0; this.n = 0;
+    this.kL = 0; this.kR = 0; this.kD = 0; this.last = {};
   }
   pointerDown(id, x, y) {
     if (this.ptrs.size >= 2) return false;
@@ -91,9 +95,11 @@ export class FreeInput {
   }
   pointerMove(id, x, y) {
     const p = this.ptrs.get(id); if (!p) return;
-    const dx = x - p.x0, dy = y - p.y0;
-    p.moved = Math.max(p.moved, Math.abs(dx) + Math.abs(dy));
-    if (!p.swiped && p.age <= this.swipeTicks && Math.abs(dy) >= this.swipePx && Math.abs(dy) > Math.abs(dx) * 1.2) { p.swiped = 1; this.qSwipe = dy < 0 ? 1 : 2; }
+    const dx = x - p.x0, dy = y - p.y0, ax = Math.abs(dx), ay = Math.abs(dy);
+    p.moved = Math.max(p.moved, ax + ay);
+    if (p.swiped || p.age > this.swipeTicks) return;
+    if (ay >= this.swipePx && ay > ax * 1.2) { p.swiped = 1; this.qSwipe = dy < 0 ? 1 : 2; }
+    else if (ax >= this.swipePx && ax > ay * 1.2) { p.swiped = 1; this.qSwipe = dx > 0 ? 3 : 4; }
   }
   pointerUp(id) {
     const p = this.ptrs.get(id); if (!p) return;
@@ -101,19 +107,28 @@ export class FreeInput {
     this.ptrs.delete(id);
   }
   pointerCancel(id) { this.ptrs.delete(id); }
-  releaseAll() { this.ptrs.clear(); this.kL = 0; this.kR = 0; this.qTap = 0; this.qSwipe = 0; }
+  releaseAll() { this.ptrs.clear(); this.kL = 0; this.kR = 0; this.kD = 0; this.qTap = 0; this.qSwipe = 0; }
   key(code, isDown) {
-    if (code === 'ArrowLeft') { this.kL = isDown ? 1 : 0; return true; }
-    if (code === 'ArrowRight') { this.kR = isDown ? 1 : 0; return true; }
-    if (code === 'ArrowUp') { if (isDown) this.qSwipe = 1; return true; }
-    if (code === 'ArrowDown') { if (isDown) this.qSwipe = 2; return true; }
+    const trick = { ArrowUp: 1, ArrowDown: 2, ArrowRight: 3, ArrowLeft: 4 }[code];
+    if (trick) {
+      if (isDown) {
+        if (this.n - (this.last[code] ?? -999) <= this.doubleTicks) { this.qSwipe = trick; this.last[code] = -999; } else this.last[code] = this.n;
+        if (code === 'ArrowUp') this.qTap = 1;
+      }
+      if (code === 'ArrowLeft') this.kL = isDown ? 1 : 0;
+      if (code === 'ArrowRight') this.kR = isDown ? 1 : 0;
+      if (code === 'ArrowDown') this.kD = isDown ? 1 : 0;
+      return true;
+    }
     if (code === 'Space') { if (isDown) this.qTap = 1; return true; }
     return false;
   }
   sample() {
-    let lean = this.kR - this.kL, best = -1;
-    for (const p of this.ptrs.values()) { p.age++; if (!p.swiped && p.age > this.leanDelay && p.order > best) { best = p.order; lean = p.side; } }
-    const out = { lean, tap: this.qTap, swipe: this.qSwipe };
+    this.n++;
+    let lean = this.kR - this.kL, best = -1, held = 0;
+    for (const p of this.ptrs.values()) { p.age++; if (!p.swiped && p.age > this.leanDelay) { held++; if (p.order > best) { best = p.order; lean = p.side; } } }
+    const drag = this.kD || held >= 2 ? 1 : 0;
+    const out = { lean: drag && held >= 2 ? 0 : lean, tap: this.qTap, swipe: this.qSwipe, drag };
     this.qTap = 0; this.qSwipe = 0;
     return out;
   }

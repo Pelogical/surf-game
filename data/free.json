@@ -1,26 +1,214 @@
 {
-  "rulesVersion": "free-0.1.0",
-  "note": "Free-carve control experiment requested by the project owner on 2026-12-04. Lean to steer, swipe for tricks, tap to pump. Every number is a first guess.",
-  "faceLenQ10": 5120,
-  "startMmps": 6500,
-  "vCapMmps": 14000,
-  "turnRate": 9,
-  "centerRate": 2,
-  "angMin": -230,
-  "angMax": 262,
-  "gravityFaceMmps2": 3200,
-  "pushByFoamDistanceMm": [[0, 14000], [5000, 9000], [10000, 6000], [20000, 3200], [40000, 600]],
-  "dragK": 71,
-  "flatsDragQ10": 6,
-  "flatsTurnBack": 7,
-  "pump": { "gainMmps": 420, "quickTicks": 24, "slowQ10": 400, "capMmps": 11500 },
-  "lipFallQ10": 1085,
-  "carryFadeMmpsPerTick": 25,
-  "tierSpeedMmps": [0, 8000, 10500],
-  "air": { "minHQ10": 800, "minAng": 50, "vzQ10": 820, "minVzMmps": 2600, "tierVzBonusMmps": [0, 600, 1500], "gravityMmps2": 14000, "spins": [0, 0, 1], "landSpeedQ10": 920, "baseMilli": [600, 1500, 3200], "names": ["pop", "air", "big spin"] },
-  "rip": { "minHQ10": 600, "minAng": 30, "ticks": [14, 16, 18], "exitAng": -190, "speedKeepQ10": [900, 860, 820], "baseMilli": [300, 900, 1800], "names": ["check turn", "snap", "big hack"] },
-  "rearmBelowHQ10": 480,
-  "unarmedQ10": 300,
-  "repeatQ10": 640,
-  "tube": { "maxHQ10": 640, "scoreMilliPerSecond": 900 }
+ "rulesVersion": "free-0.2.0",
+ "note": "Free-carve control experiment requested by the project owner on 2026-12-04. Lean to steer, swipe for tricks, tap to pump. Every number is a first guess.",
+ "faceLenQ10": 5120,
+ "startMmps": 6500,
+ "vCapMmps": 14000,
+ "turnRate": 9,
+ "centerRate": 2,
+ "gravityFaceMmps2": 3200,
+ "pushByFoamDistanceMm": [
+  [
+   0,
+   14000
+  ],
+  [
+   5000,
+   9000
+  ],
+  [
+   10000,
+   6000
+  ],
+  [
+   20000,
+   3200
+  ],
+  [
+   40000,
+   600
+  ]
+ ],
+ "dragK": 71,
+ "flatsDragQ10": 6,
+ "flatsTurnBack": 7,
+ "pump": {
+  "gainMmps": 420,
+  "quickTicks": 24,
+  "slowQ10": 400,
+  "capMmps": 11500
+ },
+ "lipFallQ10": 1085,
+ "carryFadeMmpsPerTick": 25,
+ "tierSpeedMmps": [
+  0,
+  8000,
+  10500
+ ],
+ "air": {
+  "minHQ10": 880,
+  "minAng": 40,
+  "vzQ10": 820,
+  "minVzMmps": 2600,
+  "tierVzBonusMmps": [
+   0,
+   600,
+   1500
+  ],
+  "gravityMmps2": 14000,
+  "spins": [
+   0,
+   0,
+   1
+  ],
+  "landSpeedQ10": 920,
+  "baseMilli": [
+   600,
+   1500,
+   3200
+  ],
+  "names": [
+   "pop",
+   "air",
+   "big spin"
+  ],
+  "scoreByLaunchH": [
+   [
+    880,
+    600
+   ],
+   [
+    980,
+    1024
+   ],
+   [
+    1100,
+    1024
+   ]
+  ]
+ },
+ "rearmBelowHQ10": 480,
+ "unarmedQ10": 300,
+ "repeatQ10": 640,
+ "tube": {
+  "maxHQ10": 640,
+  "scoreMilliPerSecond": 900
+ },
+ "centerWithin": 300,
+ "handDragQ10": 48,
+ "scoreByPeakH": [
+  [
+   500,
+   250
+  ],
+  [
+   800,
+   600
+  ],
+  [
+   960,
+   1024
+  ],
+  [
+   1100,
+   1024
+  ]
+ ],
+ "tricks": {
+  "turn": {
+   "code": 2,
+   "need": "up",
+   "ticks": [
+    34,
+    40,
+    46
+   ],
+   "leadQ10": 400,
+   "leadAng": 150,
+   "target": -190,
+   "dir": -1,
+   "relative": false,
+   "speedKeepQ10": [
+    900,
+    860,
+    820
+   ],
+   "baseMilli": [
+    300,
+    900,
+    1800
+   ],
+   "names": [
+    "check turn",
+    "snap",
+    "big hack"
+   ],
+   "peakScored": true,
+   "animationRef": null
+  },
+  "cutback": {
+   "code": 3,
+   "need": "any",
+   "ticks": [
+    38,
+    42,
+    46
+   ],
+   "leadQ10": 0,
+   "leadAng": 0,
+   "target": -470,
+   "dir": -1,
+   "relative": false,
+   "speedKeepQ10": [
+    880,
+    860,
+    840
+   ],
+   "baseMilli": [
+    400,
+    800,
+    1400
+   ],
+   "names": [
+    "cutback",
+    "roundhouse",
+    "power roundhouse"
+   ],
+   "peakScored": false,
+   "animationRef": null
+  },
+  "carve": {
+   "code": 4,
+   "need": "any",
+   "ticks": [
+    30,
+    32,
+    34
+   ],
+   "leadQ10": 0,
+   "leadAng": 0,
+   "target": 280,
+   "dir": 1,
+   "relative": true,
+   "speedKeepQ10": [
+    960,
+    950,
+    940
+   ],
+   "baseMilli": [
+    150,
+    300,
+    500
+   ],
+   "names": [
+    "carve",
+    "carve",
+    "power carve"
+   ],
+   "peakScored": false,
+   "animationRef": null
+  }
+ },
+ "handDragAnimationRef": null,
+ "foamGraceMm": 1200
 }

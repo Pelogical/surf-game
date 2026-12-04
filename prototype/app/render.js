@@ -167,9 +167,9 @@ export class Renderer {
     this.surferPos = { x: px, y: pyFace };
     const drawSurfer = () => {
       ctx.save(); ctx.translate(px, pyFace);
-      const rot = free ? -(st.ang / 1024) * 6.283 * 0.85 - (st.mode === MODE.AIR ? (view.rot / 10) * Math.PI / 180 : 0) : st.mode === MODE.AIR ? this.heading * 0.3 - (view.rot / 10) * Math.PI / 180 : Math.max(-1.1, Math.min(1.1, this.heading));
+      const rot = free ? -(st.ang / 1024) * 6.2832 - (st.mode === MODE.AIR ? (view.rot / 10) * Math.PI / 180 : 0) : st.mode === MODE.AIR ? this.heading * 0.3 - (view.rot / 10) * Math.PI / 180 : Math.max(-1.1, Math.min(1.1, this.heading));
       ctx.rotate(rot);
-      const crouch = st.mode === MODE.TUBE || st.inTube ? 0.55 : free ? 0.82 : 1 - 0.45 * (st.load / 1024);
+      const crouch = st.mode === MODE.TUBE || st.inTube ? 0.55 : st.dragging ? 0.45 : free ? 0.82 : 1 - 0.45 * (st.load / 1024);
       ctx.fillStyle = COL.board; ctx.beginPath(); ctx.ellipse(0, 0, sp * 1.05, sp * 0.14, 0, 0, 7); ctx.fill();
       ctx.strokeStyle = COL.body; ctx.lineWidth = sp * 0.2; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(-sp * 0.3, -sp * 0.1); ctx.lineTo(-sp * 0.05, -sp * 0.7 * crouch); ctx.lineTo(sp * 0.3, -sp * 0.1); ctx.stroke();
@@ -179,6 +179,7 @@ export class Renderer {
     };
     // shadow on the face while airborne
     if (z > 0.02) { ctx.fillStyle = 'rgba(16,34,43,0.25)'; ctx.beginPath(); ctx.ellipse(px, lerp(yBase, yBase - faceH * lf, 1), sp * 0.9, sp * 0.16, 0, 0, 7); ctx.fill(); }
+    if (st.dragging && st.tick % 3 === 0) this.spray(s, 2, 90, Math.PI);   // hand-drag wake
     drawSurfer();
 
     // barrel: roof drawn over the surfer (semi-transparent) and a clear opening at the mouth
@@ -283,7 +284,7 @@ export class Renderer {
       } else if (e.type === 'fell') {
         this.pops.push({ s, y: y - 40, t: 0, text: 'WIPEOUT', color: GRADE_COL.off }); this.spray(s, 40, 320, -1.57); this.shake = 14;
       } else if (e.type === 'swipe_missed') {
-        this.pops.push({ s, y: y - 40, t: 0.4, text: 'get to the top first', color: GRADE_COL.free });
+        this.pops.push({ s, y: y - 40, t: 0.4, text: 'head up the face first', color: GRADE_COL.free });
       } else if (e.type === 'pump' || e.type === 'tube_pumped') {
         this.spray(s, 5, 120, -2.6);
       } else if (e.type === 'air_started') {

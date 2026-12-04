@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { content, newport } from './helpers.mjs';
-import { createFree, stepFree, derivedFree, checksumFree } from '../prototype/sim/free.js';
+import { createFree, stepFree, derivedFree, checksumFree, normAng } from '../prototype/sim/free.js';
 import { FreeInput } from '../prototype/app/input.js';
 import { readJson } from '../tools/load-content.mjs';
 
@@ -14,10 +14,10 @@ function run(fn, wave = newport(), max = 8000) {
   }
   return { sim, events, trace, d: derivedFree(sim), of: t => events.filter(e => e.type === t) };
 }
-// bottom turn, climb, swipe at the top; optional quick taps
-const pilot = (swipe, pump) => { let phase = 0; return (t, sim) => { const st = sim.st, o = { lean: 0, tap: pump && t % 8 === 0 ? 1 : 0, swipe: 0 };
+// bottom turn, climb, fire `swipe` once the board is above startH and heading up; optional quick taps
+const pilot = (swipe, pump, startH = swipe === 1 ? 960 : 560) => { let phase = 0; return (t, sim) => { const st = sim.st, a = normAng(st.ang), o = { lean: 0, tap: pump && t % 8 === 0 ? 1 : 0, swipe: 0 };
   if (st.mode !== 0) return o;
-  if (phase === 0) { o.lean = st.ang > -130 ? 1 : 0; if (st.h < 300) phase = 1; } else { o.lean = -1; if (st.h > 820 && st.ang >= 60) { o.swipe = swipe; phase = 0; } }
+  if (phase === 0) { o.lean = a > -130 ? 1 : 0; if (st.h < 300) phase = 1; } else { o.lean = a < 170 ? -1 : 0; if (st.h > startH && a >= 60) { o.swipe = swipe; phase = 0; } }
   return o; }; };
 
 test('free: data is integer-only and the trig table is exact', () => {
@@ -39,19 +39,57 @@ test('free: lean left climbs and spends speed, lean right drops and gains it', (
   assert.ok(down.sim.st.v > flat.sim.st.v && up.sim.st.v < flat.sim.st.v);
 });
 test('free: you can fall — over the top with no trick, or by losing the wave', () => {
-  assert.equal(run(() => ({ lean: -1 })).d.outcome, 'fall_lip');
-  assert.equal(run(() => ({ lean: 1 })).d.outcome, 'foam');
+  assert.equal(run(pilot(0, false, 99999)).d.outcome, 'fall_lip');
+  assert.equal(run(() => ({ drag: 1 })).d.outcome, 'foam');
 });
-test('free: swipe up at the top is an air, swipe down is a turn, and low on the face neither fires', () => {
-  const air = run(pilot(1, false), newport(), 400), rip = run(pilot(2, false), newport(), 400);
-  assert.ok(air.of('air_started').length >= 1 && air.of('trick_started').length === 0);
+test('free: turn timing — start about halfway up; too early scores less, too late goes over the top', () => {
+  const first = h => { const r = run(pilot(2, true, h), newport(), 260); return { scored: r.of('trick_scored')[0], out: r.d.outcome, fell: r.of('fell')[0] }; };
+  const early = first(380), mid = first(600), late = first(820);
+  assert.ok(early.scored && mid.scored);
+  assert.ok(early.scored.peakHQ10 < mid.scored.peakHQ10, 'an early turn peaks lower under the lip');
+  assert.ok(early.scored.pointsMilli < mid.scored.pointsMilli);
+  assert.equal(late.out, 'fall_lip'); assert.match(late.fell.why, /too late/);
+  // the animation takes real time and the board keeps carving during it
+  const r = run(pilot(2, true, 600), newport(), 260), st = r.of('trick_started')[0], sc = r.of('trick_scored')[0];
+  assert.equal(sc.tick - st.tick, st.ticks); assert.ok(st.ticks >= 30);
+  assert.ok(r.trace[sc.tick].s - r.trace[st.tick].s > 65536 * 1, 'travels down the line during the turn');
+});
+test('free: bigger tiers are longer animations', () => {
+  const T = content.free.tricks;
+  for (const k of Object.keys(T)) assert.ok(T[k].ticks[0] < T[k].ticks[1] && T[k].ticks[1] < T[k].ticks[2]);
+});
+test('free: airs are timed off the lip; an up double-tap lower down is just a pump', () => {
+  const air = run(pilot(1, true, 960), newport(), 400), rip = run(pilot(2, true), newport(), 400);
+  assert.ok(air.of('air_started').length >= 1 && air.of('air_started').every(e => e.hQ10 >= content.free.air.minHQ10));
   assert.ok(rip.of('trick_started').length >= 1 && rip.of('air_started').length === 0);
   assert.ok(Math.max(...air.trace.map(t => t.z)) > 65536 * 0.3);
-  const low = run(t => ({ swipe: t === 20 ? 1 : t === 40 ? 2 : 0 }), newport(), 80);
-  assert.equal(low.of('swipe_missed').length, 2); assert.equal(low.sim.st.nTricks, 0);
+  const low = run(t => ({ swipe: t === 20 ? 1 : 0, tap: t === 20 ? 1 : 0 }), newport(), 60);
+  assert.equal(low.of('air_started').length, 0); assert.equal(low.of('pump').length, 1);
+  const lipPts = h => run(pilot(1, true, h), newport(), 200).of('trick_scored')[0].pointsMilli;
+  assert.ok(lipPts(900) < lipPts(1000), 'launching right off the lip scores more than launching early');
+});
+test('free: roundhouse — climb, cutback down and around to the pocket, then turn back off it', () => {
+  let ph = 0;
+  const r = run((t, sim) => { const st = sim.st, a = normAng(st.ang), o = { lean: 0, tap: t % 8 === 0 ? 1 : 0, swipe: 0 }; if (st.mode !== 0) return o;
+    if (ph === 0) { o.lean = a > -130 ? 1 : 0; if (st.h < 300) ph = 1; } else if (ph === 1) { o.lean = a < 150 ? -1 : 0; if (st.h > 650) { o.swipe = 3; ph = 2; } } else if (ph === 2) { o.lean = 1; o.swipe = 2; ph = 3; }
+    return o; }, newport(), 200);
+  const names = r.of('trick_started').map(e => e.trick);
+  assert.deepEqual(names.slice(0, 2), ['cutback', 'turn']);
+  const end = r.of('trick_scored')[0];
+  assert.ok(Math.abs(normAng(r.trace[end.tick + 1].ang)) > 380, 'the cutback ends heading back toward the pocket');
+  const t2 = r.of('trick_scored')[1];
+  assert.ok(t2 && t2.pointsMilli > 0, 'the turn off the pocket scores');
+  assert.ok(Math.abs(normAng(r.trace[Math.min(r.trace.length - 1, t2.tick + 1)].ang)) < 256, 'and leaves the board heading down the line again');
+});
+test('free: double-tap left carves back up the face; holding down hand-drags and slows', () => {
+  const c = run(t => ({ swipe: t === 20 ? 4 : 0 }), newport(), 60);
+  assert.equal(c.of('trick_started')[0].trick, 'carve'); assert.ok(c.trace[50].hF > c.trace[20].hF);
+  const drag = run(t => ({ drag: t > 20 ? 1 : 0 }), newport(), 80), none = run(() => ({}), newport(), 80);
+  assert.ok(drag.sim.st.v < none.sim.st.v * 0.6); assert.equal(drag.sim.st.dragging, 1);
 });
 test('free: carried speed decides the trick tier', () => {
   const slow = run(pilot(1, false), newport(), 200).of('air_started')[0];
+  assert.ok(slow, 'reaches the lip without pumping');
   const all = run(pilot(1, true)).of('air_started');
   assert.equal(slow.tier, 0);
   assert.ok(all.some(e => e.tier === 2), 'max speed unlocks the top tier');
@@ -66,19 +104,41 @@ test('free: quick taps pump; slow taps are worth much less', () => {
 test('free: movement is continuous through turns, airs and landings', () => {
   for (const sw of [1, 2]) { const r = run(pilot(sw, true));
     for (let i = 1; i < r.trace.length; i++) { const p = r.trace[i - 1], c = r.trace[i];
-      assert.ok(Math.abs(c.s - p.s) <= 65536 * 0.25, 's jump'); assert.ok(Math.abs(c.hF - p.hF) <= 65536 * 0.06, 'h jump'); assert.ok(Math.abs(c.ang - p.ang) <= 80, 'heading jump ' + (c.ang - p.ang)); } }
+      assert.ok(Math.abs(c.s - p.s) <= 65536 * 0.25, 's jump'); assert.ok(Math.abs(c.hF - p.hF) <= 65536 * 0.06, 'h jump'); assert.ok(Math.abs(c.ang - p.ang) <= 60, 'heading jump ' + (c.ang - p.ang)); } }
 });
-test('free input (mocked): sides lean, swipes and taps are separate, cancel releases', () => {
+test('free input (mocked): touch sides lean, swipes are tricks, taps pump, cancel releases', () => {
   const inp = new FreeInput(); inp.width = 800;
   inp.pointerDown(1, 100, 200); for (let i = 0; i < 6; i++) inp.sample();
   assert.equal(inp.sample().lean, -1);
   inp.pointerDown(2, 600, 150); inp.pointerMove(2, 605, 80);          // second finger swipes up while the first leans
-  assert.deepEqual(inp.sample(), { lean: -1, tap: 0, swipe: 1 });
+  assert.deepEqual(inp.sample(), { lean: -1, tap: 0, swipe: 1, drag: 0 });
   inp.pointerUp(2); assert.equal(inp.sample().tap, 0, 'a swipe is not also a tap');
   inp.pointerCancel(1); assert.equal(inp.sample().lean, 0);
   inp.pointerDown(3, 700, 200); inp.sample(); inp.pointerUp(3);
-  assert.deepEqual(inp.sample(), { lean: 0, tap: 1, swipe: 0 }, 'a quick touch is a pump, not a lean');
+  assert.deepEqual(inp.sample(), { lean: 0, tap: 1, swipe: 0, drag: 0 }, 'a quick touch is a pump, not a lean');
+  inp.pointerDown(5, 300, 200); inp.pointerMove(5, 380, 205); assert.equal(inp.sample().swipe, 3, 'swipe right = cutback'); inp.pointerUp(5);
   inp.pointerDown(4, 700, 200); for (let i = 0; i < 30; i++) inp.sample(); assert.equal(inp.sample().lean, 1);
-  inp.pointerMove(4, 700, 300); assert.equal(inp.sample().swipe, 0, 'a slow drag after a long hold is not a swipe') ;
-  inp.releaseAll(); assert.deepEqual(inp.sample(), { lean: 0, tap: 0, swipe: 0 });
+  inp.pointerMove(4, 700, 300); assert.equal(inp.sample().swipe, 0, 'a slow drag after a long hold is not a swipe');
+  inp.pointerDown(6, 100, 200); for (let i = 0; i < 6; i++) inp.sample(); assert.deepEqual(inp.sample(), { lean: 0, tap: 0, swipe: 0, drag: 1 }, 'two fingers held = hand drag');
+  inp.releaseAll(); assert.deepEqual(inp.sample(), { lean: 0, tap: 0, swipe: 0, drag: 0 });
+});
+test('free input (mocked): keyboard double-taps are tricks, single Up pumps, Down held drags', () => {
+  const k = new FreeInput(); const tapKey = c => { k.key(c, true); k.key(c, false); };
+  tapKey('ArrowUp'); assert.deepEqual(k.sample(), { lean: 0, tap: 1, swipe: 0, drag: 0 });
+  for (let i = 0; i < 5; i++) k.sample();
+  tapKey('ArrowUp'); assert.deepEqual(k.sample(), { lean: 0, tap: 1, swipe: 1, drag: 0 }, 'second quick Up = air attempt (and still a pump)');
+  for (const [code, sw] of [['ArrowDown', 2], ['ArrowRight', 3], ['ArrowLeft', 4]]) {
+    for (let i = 0; i < 40; i++) k.sample();
+    tapKey(code); assert.equal(k.sample().swipe, 0, code + ' single tap is not a trick');
+    for (let i = 0; i < 6; i++) k.sample();
+    tapKey(code); assert.equal(k.sample().swipe, sw);
+    for (let i = 0; i < 40; i++) k.sample();
+    tapKey(code); for (let i = 0; i < 30; i++) k.sample(); tapKey(code); assert.equal(k.sample().swipe, 0, code + ' two slow taps are not a double-tap');
+  }
+  for (let i = 0; i < 40; i++) k.sample();
+  k.key('ArrowLeft', true); assert.equal(k.sample().lean, -1); k.key('ArrowLeft', false);
+  k.key('ArrowRight', true); k.key('ArrowRight', false); k.key('ArrowRight', true);          // double-tap right, then keep holding
+  assert.deepEqual(k.sample(), { lean: 1, tap: 0, swipe: 3, drag: 0 });
+  assert.equal(k.sample().lean, 1); k.key('ArrowRight', false);
+  k.key('ArrowDown', true); assert.equal(k.sample().drag, 1); k.key('ArrowDown', false); assert.equal(k.sample().drag, 0);
 });

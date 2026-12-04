@@ -19,3 +19,9 @@ The project owner played the timed-release graybox and asked for a different fee
 ## What was built in response
 
 A second control scheme, `prototype/sim/free.js` + `data/free.json` (rules `free-0.1.0`), default in the graybox. The timed-release engine, its tests, fixtures, bots and batches are untouched and selectable in developer settings or with `?scheme=timed`. The free scheme has no bots, no replay file and no batch validation yet.
+
+## Second round (same day) — keyboard controls and committed animations
+
+Owner asked for: double-tap Down = turn, double-tap Up = air timed off the lip, double-tap Left = carve back up the face, double-tap Right then hold Right = cutback down and around into the pocket (roundhouse) to set up another turn; hold Down = hand/butt drag that slows; fast Up taps = pump. Turn animations take real time and include carving, differ in length by tier, and must be started about halfway up the face: too late goes over the top, too early turns under the lip for fewer points.
+
+Built as rules `free-0.2.0`. Tricks are data (`data/free.json: tricks`): duration per tier, lead-in fraction and angle, rotation target and direction. All `animationRef` values are null — the "animations" are heading profiles on a placeholder figure.

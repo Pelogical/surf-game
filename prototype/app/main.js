@@ -44,7 +44,7 @@ function start(source) {
 
 function tickFree() {
   const sim = app.sim, inp = freeInput.sample();
-  if (inp.lean || inp.tap || inp.swipe) app.inputs.push([sim.st.tick, inp.lean, inp.tap, inp.swipe]);
+  if (inp.lean || inp.tap || inp.swipe || inp.drag) app.inputs.push([sim.st.tick, inp.lean, inp.tap, inp.swipe, inp.drag]);
   app.prev = snap(sim.st);
   const ev = stepFree(sim, inp);
   if (ev.length) {
@@ -127,7 +127,7 @@ async function boot() {
     $('verify').textContent = v.ok ? `replay verified: checksum ${v.checksum}` : `replay FAILED: ${v.reason}`;
   });
   const HOW = {
-    free: [['Hold left', 'lean up the face'], ['Hold right', 'lean down the face'], ['Tap fast', 'pump for speed'], ['Swipe up', 'at the top: air'], ['Swipe down', 'at the top: rip a turn'], ['Speed', 'decides how big the trick is'], ['Keyboard', 'Left/Right lean, Up/Down swipe, Space pump, R restart']],
+    free: [['Hold \u2190 / \u2192', 'lean: left turns up the face and back, right turns down'], ['Tap \u2191 fast', 'pump'], ['Double-tap \u2191', 'air, timed off the lip'], ['Double-tap \u2193', 'top turn: start it about halfway up'], ['Double-tap \u2192', 'cutback: carve down and around to the pocket'], ['Double-tap \u2190', 'carve back up the face'], ['Hold \u2193', 'hand drag to slow down'], ['Touch', 'hold a side to lean, swipe for tricks, tap to pump, two fingers to drag']],
     timed: [['Tap', 'pump for speed'], ['Hold', 'load a turn, drag up or down to aim'], ['Release', 'as the ring closes on a section'], ['In the air', 'hold to spin, let go before you land'], ['In the tube', 'tap toward the mouth, hold to sit deeper'], ['Keyboard', 'Space is the thumb, Up/Down aim, R restarts']],
   };
   const showHow = () => { $('how').innerHTML = HOW[scheme].map(r => `<li><b>${r[0]}</b> ${r[1]}</li>`).join(''); $('optScheme').value = scheme; };
