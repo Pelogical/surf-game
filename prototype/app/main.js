@@ -13,6 +13,17 @@ const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const WAVES = { newport: '../data/waves/newport_rep.json', tube: '../data/waves/tube_lab.json', big: '../data/waves/big_wave_test.json' };
 const loadout = { turn: null };
+// Load in and play: tapping the title starts a Newport wave straight away, a different one each ride.
+const QUICK = ['../data/waves/newport_rep.json', '../data/waves/generated/newport-s1001.json', '../data/waves/generated/newport-s1002.json', '../data/waves/generated/newport-s1003.json'];
+let rides = 0, lastEnd = 0;
+const getBest = () => { try { return +localStorage.getItem('surfexe.best') || 0; } catch (_) { return 0; } };
+const setBest = v => { try { localStorage.setItem('surfexe.best', String(v)); } catch (_) { /* storage unavailable: best lasts for this visit only */ } };
+let best = getBest();
+async function quickStart() {
+  if (!app.content || performance.now() - lastEnd < 450) return;
+  app.scene = 'newport'; app.wave = await (await fetch(QUICK[rides++ % QUICK.length])).json();
+  start(null);
+}
 
 const canvas = $('game');
 const input = new TouchInput();
@@ -86,8 +97,13 @@ function finish() {
   app.replay = free ? null : makeReplay(app.content, sim, app.inputs);
   const d = free ? derivedFree(sim) : derived(sim);
   const good = d.outcome === 'completed' || d.outcome === 'closeout';
-  $('title').textContent = good ? 'Ride complete' : d.outcome === 'foam' ? 'Caught by the foam' : d.outcome === 'fall_lip' ? 'Went over the top' : 'Wipeout';
-  $('sub').textContent = `${(d.score / 1000).toFixed(1)} points  ·  ${free ? sim.st.nTricks + ' tricks' : sim.st.nMoves + ' moves'}  ·  ${(sim.st.tick / 60).toFixed(1)} s` + (app.source ? '  ·  (not a player ride)' : '');
+  const isBest = !app.source && d.score > best;
+  if (isBest) { best = d.score; setBest(best); }
+  lastEnd = performance.now();
+  $('title').textContent = good ? 'RIDE COMPLETE' : d.outcome === 'foam' ? 'CAUGHT INSIDE' : d.outcome === 'fall_lip' ? 'OVER THE TOP' : 'WIPEOUT';
+  $('sub').textContent = `${(d.score / 1000).toFixed(1)} points` + (isBest && d.score > 0 ? '  ·  NEW BEST' : '');
+  $('best').textContent = `best ${(best / 1000).toFixed(1)}  ·  ${free ? sim.st.nTricks + ' tricks' : sim.st.nMoves + ' moves'}`;
+  $('go').textContent = 'TAP TO GO AGAIN';
   $('replayRow').classList.toggle('hidden', free);
   $('verify').textContent = '';
   setTimeout(() => $('overlay').classList.remove('hidden'), 500);
@@ -111,7 +127,7 @@ function frame(now) {
   renderer.draw(app.sim, app.content, { s: L(p.s, st.s) / 65536, h: L(p.h, st.h), z: L(p.z, st.z) / 65536, foam: L(p.foam, st.foam) / 65536, rot: L(p.rot, st.rot) }, dtMs / 1000);
 }
 
-function restart() { if (app.wave) start(null); }
+function restart() { if (app.wave) { lastEnd = 0; start(null); } }
 
 async function boot() {
   app.content = await fetchContent('../data/');
@@ -151,10 +167,14 @@ async function boot() {
   for (const k of ['skill', 'speed', 'style']) $('opt_' + k).addEventListener('input', e => { surfer[k] = +e.target.value; $('surferVal').textContent = `skill ${surfer.skill} · speed ${surfer.speed} · style ${surfer.style} (applies on restart)`; });
   $('optCam').value = camera; $('optCam').addEventListener('change', e => { camera = e.target.value; });
   $('optScheme').addEventListener('change', e => { scheme = e.target.value; showHow(); });
+  // load in and play: any tap on the title (not on a button) or Space/Enter starts a ride
+  if (best > 0) $('best').textContent = `best ${(best / 1000).toFixed(1)}`;
+  $('overlay').addEventListener('click', e => { if (!e.target.closest('button, select, input, .devonly')) quickStart(); });
+  window.addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && !$('overlay').classList.contains('hidden') && !e.repeat) { e.preventDefault(); quickStart(); } });
   // developer panel
-  const toggleDev = () => $('dev').classList.toggle('hidden');
+  const toggleDev = () => { $('dev').classList.toggle('hidden'); $('devRow').classList.toggle('hidden', $('dev').classList.contains('hidden')); };
   if (params.get('dev') === '1') toggleDev();
-  $('devLink').addEventListener('click', toggleDev);
+  $('devLink').addEventListener('click', e => { e.stopPropagation(); toggleDev(); });
   $('optMode').addEventListener('change', e => { settings.controlMode = e.target.value; input.mode = e.target.value; });
   $('optGen').addEventListener('input', e => { settings.trackGenerosity = +e.target.value; $('genVal').textContent = e.target.value + '% (applies on restart)'; });
   $('optRing').addEventListener('change', e => { renderer.opts.ring = e.target.checked; });

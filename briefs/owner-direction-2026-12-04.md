@@ -51,3 +51,9 @@ Deviation to note for review: during a top-turn animation the board's position i
 Owner: stop testing in the side view, it will feel too different from the 3/4 third-person over-the-shoulder camera. Should feel like ripping side to side, more connected, with a bounded movement space that does not feel restrictive (reference: a retro pixel-art arcade racer). Remove pumping for now. Turns and carves automatically return you to position in the slot; without enough space you end up in the white water or off the wave. Look: high-quality pixel graphics in that spirit, with visible spray on turns.
 
 Built as rules `free-0.7.0` (`data/free.json: slot`, tighter `assist`, `pump.enabled: false`) and `prototype/app/render_ots.js`, a procedural pixel-art over-the-shoulder renderer drawn at 384x216 and scaled with nearest-neighbour. The side view remains selectable (`?cam=side`, developer settings). All art is procedural placeholder, original to this project.
+
+## Eighth round — priorities
+
+Owner: priority one is a game you load into and play, with a menu as light as Ski Safari's. A fuller Pixel Pro Golf-style menu and setup comes later. Beta budget up to $1,500 a month if it produces real validation. Career, character upgrades and progression to bigger waves stay important to him for retention and for shareable clips, but are not priority one. Animations should take their stance and style from how real surfers ride; real names, likenesses and brands are not to be used without a licence (see the evaluation report's hard gate).
+
+Built: title screen with one tap to start a Newport wave (a different wave each ride from a small rotation), end card with score, best score saved on the device, and one tap to go again. Scene picker, control notes and replay tools moved behind developer settings.
