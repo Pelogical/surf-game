@@ -49,11 +49,23 @@ Difference to resolve: SURF.EXE packs also hold boards, which affect riding.
 
 Only Newport and the tube test scene exist as playable data. Tier sizes and the campaign structure are proposals.
 
+## Decided 2026-12-04 (round 18)
+
+- **Difficulty groups** (owner: "groups of easy medium hard"; the split below is Claude's proposal):
+
+| Group | Breaks |
+| --- | --- |
+| Easy | Newport, Malibu, Lower Trestles, Snapper Rocks |
+| Medium | Jeffreys Bay, Uluwatu, Pipeline, Teahupo'o |
+| Hard | Waimea Bay, Jaws, Mavericks |
+
+- **Boards follow the clothing colour rule:** Common, Uncommon and Rare boards can be recoloured; Epic and Legendary
+  boards have one fixed colour scheme. (Board graphics stay fixed at every rarity.)
+- Geographic spread was what the owner meant; the list is approved as is.
+- **Paid version: deferred.** No decision on what, if anything, is paid for breaks.
+
 ## Open
 
-- Earlier the owner said locked spots on the globe would sell a paid version. With every break unlocking through the
-  campaign, what the paid version contains is undecided.
-- Whether boards follow the clothing colour rule (earlier: board colours customisable, graphics fixed; Epic and
-  Legendary boards generated).
+- What the paid version contains (deferred by the owner).
 - Legendary items animate (moving, glowing patterns): needs an approach that does not require redrawing every frame
   by hand, e.g. palette cycling. Not designed.
