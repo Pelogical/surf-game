@@ -82,8 +82,8 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  s.roll=blend(s.roll,(-s.lean*.40+s.omega*w.dir*.12),1-Math.exp(-dt*10));s.pitch=blend(s.pitch,s.weight*.21,1-Math.exp(-dt*10));
  const local=sampleWave(s,s.x,s.z);s.section=local.section;s.breakPhase=local.phase;s.foam=local.foam;s.railLoad=rail;const pocketWidth=w.pocketWidth;
  const pocketPower=Math.exp(-Math.pow((rel-4)/pocketWidth,2)),facePower=clamp(1-Math.abs(face-.42)*.9,.15,1);
- const fade=clamp((w.shoreLimit-s.shore)/15,0,1);const wavePower=(face<1?w.power*local.power*b.glide+.32:0)*fade;
- s.stallHold=sy>.55?(s.stallHold||0)+dt:0;const stallDrag=1+clamp((s.stallHold-.3)/.5,0,1)*.9;const drag=(.021/b.glide+.005*rail/b.hold)*s.v**3*stallDrag+local.foam*s.v*(.25+w.risk);
+ const fade=clamp((w.shoreLimit-s.shore)/15,0,1);const trimCarry=w.risk<.4&&b.length>2.4&&face>-.02&&face<.95&&local.foam<.8?Math.max(0,(w.shoreSpeed*1.12-s.v)*3.0):0;const wavePower=(face<1?w.power*local.power*b.glide+.32+trimCarry:0)*fade;
+ s.stallHold=sy>.55?(s.stallHold||0)+dt:0;const stallDrag=1+clamp((s.stallHold-.3)/.5,0,1)*.9;const drag=(.021/b.glide+.005*rail/b.hold)*s.v**3*stallDrag+local.foam*s.v*(w.risk<.4?.10:.45+w.risk);
  const reference=w.reference;
  const speedFlow=clamp(s.v/reference,0,1); const flowTarget=clamp(speedFlow*76+Math.abs(s.lean)*speedFlow*24,0,100)*clamp(pocketPower*1.6,.20,1)*clamp(s.balance/65,0,1);
  s.flowDebt=Math.max(0,s.flowDebt-dt*13);s.flow=blend(s.flow,Math.max(0,flowTarget-s.flowDebt),1-Math.exp(-dt*(flowTarget>s.flow?2.6:4.0)));s.flowPeak=Math.max(s.flowPeak,s.flow);
@@ -122,7 +122,7 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
  if(local.foam>.7&&w.risk>.8)risk+=12;
  if(barrel){s.barrel+=dt;s.bestBarrel=Math.max(s.bestBarrel,s.barrel);s.score+=dt*14;}else s.barrel=0;
  s.balance=clamp(s.balance+(7-risk)*dt,0,100);
- const lip=s.z<-.15*w.width;const fail=lip?"Over the lip":s.z>w.width*2?"Lost the wave":local.foam>.8&&rel<-w.pocketWidth*.75&&w.risk>.4?"Caught by whitewater":s.balance<5?"Caught rail":null;
+ const lip=s.z<-.15*w.width;const fail=lip?"Over the lip":s.z>w.width*2?"Lost the wave":local.foam>.70&&rel<-w.pocketWidth*(w.risk>.8?.50:.34)&&w.risk>.4?"Caught by whitewater":s.balance<5?"Caught rail":null;
  s.riskTime=fail?s.riskTime+dt:Math.max(0,s.riskTime-dt*3);
  if(fail&&s.riskTime>.14&&s.msgTime<.2)say(s,fail+" — recover!");
  if(fail&&s.riskTime>(fail==="Lost the wave"?1.5:fail==="Over the lip"&&local.phase!=="tube"?.8:w.grace)){finish(s,fail==="Over the lip"&&s.balance>30&&local.phase!=="tube"?"Kicked out":fail,fail==="Over the lip"&&s.balance>30&&local.phase!=="tube");return;}
@@ -131,7 +131,7 @@ const ride = function(s,i,dt,w,b,sx,sy,action,say,finish){
 
  s.peakSpeed=Math.max(s.peakSpeed,s.v);s.score+=dt*(1+4*pocketPower+rail*1.8);
  s.traceClock+=dt;if(s.traceClock>=.099){s.traceClock=0;s.trace.push({t:+s.rideTime.toFixed(2),x:+s.x.toFixed(3),z:+s.z.toFixed(3),heading:+s.heading.toFixed(3),omega:+s.omega.toFixed(3),speed:+s.v.toFixed(3),energy:+s.energy.toFixed(3),pitch:+s.pitch.toFixed(3),roll:+s.roll.toFixed(3),weight:+s.weight.toFixed(3),steer:+s.steer.toFixed(3),pumpEnergy:+s.pumpEnergy.toFixed(3),boost:+s.boost.toFixed(3),flow:+s.flow.toFixed(2),lean:+s.lean.toFixed(3),turnVisual:+s.turnVisual.toFixed(3),turnEnergy:+s.turnEnergy.toFixed(3),balance:+s.balance.toFixed(2),pocket:+(s.x-s.pocket).toFixed(3),shore:+s.shore.toFixed(3),worldZ:+(s.z+s.shore).toFixed(3),wavePower:+wavePower.toFixed(3),inputX:sx,inputY:sy,action:!!i.action,railInput:!!i.rail,section:local.section,breakPhase:local.phase,foam:+local.foam.toFixed(3),assist:+s.assistCorrection.toFixed(3),turnRadius:Math.abs(s.omega)>.01?+(s.v/Math.abs(s.omega)).toFixed(2):null});}
- if(s.shore>w.shoreLimit||s.pocket>w.length)finish(s,"Wave completed",true);
+ if(local.section==="end"&&local.phase==="collapsed"&&local.foam>.5){finish(s,"End closeout",true);return;}if(s.shore>w.shoreLimit||s.pocket>w.length)finish(s,"Wave completed",true);
 };
 function snapshot(s){return {spot:s.w.name,board:s.b.name,mode:s.cfg.mode||"practice",controls:s.cfg.controls||"analog",duration:+s.rideTime.toFixed(2),score:Math.round(s.score),peakSpeed:+s.peakSpeed.toFixed(2),barrel:+s.bestBarrel.toFixed(2),moves:s.moves,powerTurns:s.powerTurns||0,flowPeak:+(s.flowPeak||0).toFixed(1),turnEnergy:+(s.turnEnergy||0).toFixed(2),shoreMeters:+(s.shoreDistance||0).toFixed(2),alongMeters:+(s.lineDistance||0).toFixed(2),cutbacks:s.cutbacks||0,backTime:+(s.backTime||0).toFixed(2),pumpEnergy:+(s.pumpEnergy||0).toFixed(2),pumps:s.pumps,pumpAttempts:s.pumpAttempts,outcome:s.reason||s.phase};}
 return {spots,boards,create,tick,snapshot,clamp,profile,trimHeading,entrySpeed,stanceInfo,wavePlan,sectionAt,breakTime,sampleBreak,sampleWave,replay};
