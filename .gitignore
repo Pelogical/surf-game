@@ -1,0 +1,5 @@
+# Swift and Xcode build output
+game/SurfCore/.build/
+game/SurfCore/.swiftpm/
+# generated from game/project.yml by XcodeGen
+game/*.xcodeproj/
