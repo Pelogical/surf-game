@@ -14,6 +14,7 @@ final class DebugOverlay: SKNode {
     private var size = CGSize.zero, top: CGFloat = 0
 
     private var file: FileHandle?
+    var rulesVersion = ""
     private var pending = ""
 
     override init() {
@@ -62,7 +63,9 @@ final class DebugOverlay: SKNode {
         let p = thumb.thumbPosition
         let names = events.map { $0.type }.joined(separator: " ")
         pending += "\(st.tick),\(input.thumb),\(p.map { String(Int($0.x)) } ?? ""),\(p.map { String(Int($0.y)) } ?? ""),\(input.steer ?? 0),\(input.swipe),"
-        pending += "\(heading),\(st.h),\(st.v),\(st.carry),\(st.mode.rawValue),\(st.nPumps),\(st.flowN),\(names)\n"
+        let l = thumb.lifted
+        pending += "\(heading),\(st.h),\(st.v),\(st.carry),\(st.mode.rawValue),\(st.nPumps),\(st.flowN),\(names),"
+        pending += "\(l.map { String(Int($0.x)) } ?? ""),\(l.map { String(Int($0.y)) } ?? "")\n"
         if pending.count > 4000 { flush() }
     }
 
@@ -104,7 +107,7 @@ final class DebugOverlay: SKNode {
         let url = dir.appendingPathComponent("trace-\(Int(Date().timeIntervalSince1970)).csv")
         FileManager.default.createFile(atPath: url.path, contents: nil)
         file = try? FileHandle(forWritingTo: url)
-        pending = "tick,thumb,x,y,steer,swipe,heading,height,speed,carry,mode,strokes,chain,events\n"
+        pending = "# rules \(rulesVersion)\ntick,thumb,x,y,steer,swipe,heading,height,speed,carry,mode,strokes,chain,events,lx,ly\n"
     }
 
     func flush() {

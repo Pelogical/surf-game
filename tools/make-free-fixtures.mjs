@@ -1,10 +1,13 @@
 // Golden fixtures for the free-carve rules: recorded inputs plus the state checksum after every tick.
 // A port (Swift, Godot, ...) replays the inputs and must reproduce every checksum.
 //   node tools/make-free-fixtures.mjs
+// Every ride in tests/traces also becomes a rules fixture here and a touch fixture in tests/fixtures/touch
+// (what the input class makes of the recorded finger), which the app's ThumbInput must match.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { loadContent, readJson } from './load-content.mjs';
 import { createFree, stepFree, checksumFree, normAng, FREE_OUTCOMES } from '../prototype/sim/free.js';
 import { prngSeed, prngInt, prngRange } from '../prototype/sim/prng.js';
+import { loadTrace, traceNames, replayTouches } from './traces.mjs';
 
 const content = loadContent();
 const out = new URL('../tests/fixtures/free/', import.meta.url).pathname;
@@ -56,12 +59,32 @@ const cases = [
   ['fuzz_big', 'big_wave_test', { loadout: { turn: ['snap', 'gouge', 'massive'] } }, fuzz(14, false)],
 ];
 
+// the phone traces: recorded inputs into the rules, recorded finger into the input class
+const touchOut = new URL('../tests/fixtures/touch/', import.meta.url).pathname;
+mkdirSync(touchOut, { recursive: true });
+const touchIndex = [];
+for (const trace of traceNames()) loadTrace(trace).rides.forEach((ride, k) => {
+  if (ride.length < 60) return;
+  const name = `${trace.replace('-', '_')}_ride${k}`, first = ride[0].tick, hold = content.free.input.holdSteer;
+  cases.push([name, 'newport_rep', {}, t => {
+    if (t < first - 1) return { steer: 0 };
+    const r = ride[t - first + 1];
+    return r ? { steer: r.steer, swipe: r.swipe, thumb: r.thumb, hold: r.thumb && r.steer >= hold ? 1 : 0 } : null;
+  }]);
+  const expected = [];
+  replayTouches(ride, content.free.input, s => expected.push([s.steer, s.swipe, s.thumb, s.hold]));
+  writeFileSync(`${touchOut}${name}.json`, JSON.stringify({ name, pad: first - 1, touches: ride.map(r => (r.x === null ? null : [r.x, r.y, r.lx, r.ly])), expected }));
+  touchIndex.push(name);
+});
+writeFileSync(`${touchOut}index.json`, JSON.stringify({ cases: touchIndex }));
+
 const index = [];
 for (const [name, waveId, opts, pilot] of cases) {
   const wavePath = `data/waves/${waveId}.json`, wave = readJson(wavePath);
   const sim = createFree(content, wave, opts), inputs = [], checksums = [], events = [];
   while (sim.st.mode !== 4 && sim.st.tick < 6000) {
-    const i = pilot(sim.st.tick, sim) || {};
+    const i = pilot(sim.st.tick, sim);
+    if (i === null) break;                         // a recording ran out
     const rec = [i.lean | 0, i.steer === undefined ? null : i.steer | 0, i.tap | 0, i.swipe | 0, i.drag | 0, i.hold | 0, i.thumb | 0];
     inputs.push(rec);
     const inp = { lean: rec[0], tap: rec[2], swipe: rec[3], drag: rec[4], hold: rec[5], thumb: rec[6] }; if (rec[1] !== null) inp.steer = rec[1];

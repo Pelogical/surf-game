@@ -107,6 +107,40 @@ final class ThumbInputTests: XCTestCase {
     }
 }
 
+/// The owner's recorded finger (tests/traces) through ThumbInput, against what the JavaScript input class makes of it.
+final class RecordedTouchTests: XCTestCase {
+    private struct Index: Decodable { let cases: [String] }
+    private struct Case: Decodable { let pad: Int; let touches: [[Int?]?]; let expected: [[Int]] }
+
+    func testRecordedTouchesMatchTheJavaScriptInput() throws {
+        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../tests/fixtures/touch").standardized
+        func load<T: Decodable>(_ name: String, _ type: T.Type) throws -> T {
+            try JSONDecoder().decode(type, from: Data(contentsOf: dir.appendingPathComponent(name + ".json")))
+        }
+        let names = try load("index", Index.self).cases
+        XCTAssertGreaterThanOrEqual(names.count, 5)
+        let tuning = try GameContent(bundle: .main).surf.free.input
+        for name in names {
+            let c = try load(name, Case.self)
+            var input = ThumbInput(tuning: tuning), down = false, got: [[Int]] = []
+            func sample() { let o = input.sample(); got.append([o.steer ?? 0, o.swipe, o.thumb, o.hold]) }
+            for _ in 0..<c.pad { sample() }
+            for t in c.touches {
+                if let t = t, let x = t[0], let y = t[1] {
+                    let p = CGPoint(x: x, y: y)
+                    if let lx = t[2], let ly = t[3], down { input.pointerMove(1, to: CGPoint(x: lx, y: ly)); input.pointerUp(1); down = false }
+                    if !down { input.pointerDown(1, at: p); down = true } else { input.pointerMove(1, to: p) }
+                } else if down { input.pointerUp(1); down = false }
+                sample()
+            }
+            XCTAssertEqual(got.count, c.expected.count, name)
+            if let i = zip(got, c.expected).enumerated().first(where: { $0.element.0 != $0.element.1 })?.offset {
+                XCTFail("\(name): first difference at sample \(i): \(got[i]) vs \(c.expected[i])")
+            }
+        }
+    }
+}
+
 final class GameSessionTests: XCTestCase {
     func testBundledDataLoadsTheNewportWave() throws {
         let content = try GameContent(bundle: .main)

@@ -62,6 +62,7 @@ final class GameScene: SKScene {
         speedLabel.horizontalAlignmentMode = .left
         speedLabel.text = "SPEED"
         #if DEBUG
+        debug.rulesVersion = content.surf.free.rulesVersion
         addChild(debug)
         debugButton.text = "DBG"
         debugButton.fontSize = 18

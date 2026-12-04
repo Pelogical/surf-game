@@ -29,6 +29,9 @@ struct ThumbInput {
     /// For the debug overlay: how far the thumb moved inside the flick window, and the last flick seen.
     private(set) var travel = CGVector.zero
     private(set) var flickTravel = CGVector.zero
+    /// Where the thumb lifted, in the sample that first saw it gone (the trace records it).
+    private(set) var lifted: CGPoint?
+    private var liftedNext: CGPoint?
 
     init(tuning: FreeData.Input) { self.tuning = tuning }
 
@@ -69,6 +72,7 @@ struct ThumbInput {
     /// A lift. A swipe that ends here still counts, so the lift position is checked too.
     mutating func pointerUp(_ id: AnyHashable) {
         guard let p = pointers[id] else { return }
+        if id == thumbID { liftedNext = p.position }
         if cooldown == 0 && id == thumbID && !p.history.isEmpty {
             let h0 = p.history[max(0, p.history.count - tuning.flickTicks)]
             let fx = p.position.x - h0.x, fy = p.position.y - h0.y
@@ -87,6 +91,8 @@ struct ThumbInput {
     /// Call exactly once per simulation tick.
     mutating func sample() -> FreeInput {
         if cooldown > 0 { cooldown -= 1 }
+        lifted = liftedNext
+        liftedNext = nil
         var steer = 0, hold = 0, touching = 0
         travel = .zero
         if let id = thumbID, var thumb = pointers[id] {

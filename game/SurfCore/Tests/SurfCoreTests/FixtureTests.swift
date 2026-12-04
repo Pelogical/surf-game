@@ -63,7 +63,7 @@ final class FixtureTests: XCTestCase {
             XCTAssertEqual(sim.outcome, fin["outcome"] as? String, name)
             XCTAssertEqual(sim.st.score, int(fin["score"]), name)
             XCTAssertEqual(sim.st.nTricks, int(fin["nTricks"]), name)
-            XCTAssertEqual(sim.st.mode, .done, name)
+            if fin["outcome"] as? String != "riding" { XCTAssertEqual(sim.st.mode, .done, name) }   // a recorded ride may just stop
         }
     }
 }

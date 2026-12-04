@@ -103,12 +103,97 @@ export function validateAll() {
   // placeholder files must be explicit about their status
   for (const f of manifest.nonSimFiles) if (data[f].status !== 'awaiting_brief') err(f, 'placeholder file must carry status awaiting_brief until real content exists');
 
+  // free-carve rules and touch tuning (kept out of the manifest: it is not part of the older sim's data hash)
+  try { for (const e of validateFree(readJson('data/free.json'))) err('free.json', e); }
+  catch (e) { err('free.json', 'cannot parse: ' + e.message); }
+
   // wave records
   const waveFiles = readdirSync(join(ROOT, 'data/waves'), { recursive: true }).map(String).filter(n => n.endsWith('.json')).sort();
   for (const f of waveFiles) {
     for (const e of validateWave(readJson('data/waves/' + f), types, breakIds, data['section_types.json'].sectionTypes)) err('waves/' + f, e);
   }
   return errors;
+}
+
+// Shape of data/free.json: every number the rules, the input classes and the Swift port read, plus the
+// relations between them that the rules assume. Returns messages; empty means it passed.
+export function validateFree(F) {
+  const out = [];
+  const isInt = v => Number.isInteger(v);
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v);
+  const ints = (where, v, n) => { if (!Array.isArray(v) || (n && v.length !== n) || !v.every(isInt)) out.push(`${where} must be ${n || 'a list of'} integers`); };
+  const keys = (where, v) => {
+    if (!Array.isArray(v) || v.length < 2 || !v.every(k => Array.isArray(k) && k.length === 2 && k.every(isInt))) return out.push(`${where} needs >= 2 [int, int] keyframes`);
+    if (v.some((k, i) => i && k[0] <= v[i - 1][0])) out.push(`${where} keyframe x must ascend`);
+  };
+  const need = (where, o, names) => {
+    if (!obj(o)) return out.push(`${where} must be an object`);
+    for (const k of names.split(' ')) if (!isInt(o[k])) out.push(`${where}.${k} must be an integer`);
+  };
+  if (!obj(F)) return ['not an object'];
+  const floats = (v, path) => {
+    if (typeof v === 'number' && !isInt(v)) out.push(`${path} is not an integer (the rules are integer-only)`);
+    else if (v && typeof v === 'object') for (const k of Object.keys(v)) floats(v[k], `${path}.${k}`);
+  };
+  floats(F, '$');
+  if (typeof F.rulesVersion !== 'string' || !/^free-\d+\.\d+\.\d+$/.test(F.rulesVersion)) out.push('$.rulesVersion must look like free-0.0.0');
+  need('$', F, 'faceLenQ10 startMmps vCapMmps turnRate centerRate centerWithin gravityFaceMmps2 climbGravityQ10 climbDragQ10 dragK flatsDragQ10 flatsTurnBack handDragQ10 lipFallQ10 carryFadeMmpsPerTick rearmBelowHQ10 unarmedQ10 repeatQ10 foamGraceMm cutbackMinHQ10');
+  const blocks = {
+    pump: 'gainMmps quickTicks slowQ10 capMmps', tube: 'maxHQ10 scoreMilliPerSecond', surfer: 'skill speed style',
+    stats: 'pushQ10PerSpeed pumpQ10PerSpeed peakFullHPerStyle lipFallPerStyle distanceQ10PerSkill', assist: 'nearMm farMm farDecelMmps2PerM nearAccelMmps2PerM pumpingFarQ10',
+    slot: 'hQ10 returnTicks returnTurnRate returnGainQ10 returnMaxAng softTopHQ10 softTopLimitHQ10 softTopTurnRate', steer: 'maxAng gainQ10', charge: 'perUnitMmps wideCap maxHQ10',
+    flow: 'minSwing minSteerSwing minTicks windowTicks warmupReversals linkBonusQ10 maxLinks',
+    input: 'rangePt expoMilli flickPt flickTicks flickAxisMilli flickCooldownTicks leftWaitTicks holdSteer',
+    release: 'holdTicks returnAboveHQ10', autoAir: 'minHQ10 minPush minMmps', combo: 'bufferTicks keepTicks', limit: 'aheadMm',
+    air: 'minHQ10 flickFromHQ10 flickWaitTicks minAng vzQ10 minVzMmps gravityMmps2 landSpeedQ10',
+  };
+  for (const [k, names] of Object.entries(blocks)) need('$.' + k, F[k], names);
+  if (out.length) return out;                      // the relations below need the shape to be right
+
+  if (typeof F.pump.enabled !== 'boolean') out.push('$.pump.enabled must be boolean');
+  keys('$.pushByFoamDistanceMm', F.pushByFoamDistanceMm);
+  keys('$.scoreByPeakH', F.scoreByPeakH);
+  keys('$.air.scoreByLaunchH', F.air.scoreByLaunchH);
+  keys('$.flow.gainBySwing', F.flow.gainBySwing);
+  ints('$.tierSpeedMmps', F.tierSpeedMmps, 3);
+  for (const k of ['tierVzBonusMmps', 'spins', 'baseMilli']) ints('$.air.' + k, F.air[k], 3);
+  if (!Array.isArray(F.air.names) || F.air.names.length !== 3) out.push('$.air.names must name 3 tiers');
+  for (const k of ['turn', 'cutback', 'carve']) {
+    const t = obj(F.tricks) && F.tricks[k];
+    need('$.tricks.' + k, t, 'code leadQ10 leadAng target dir');
+    if (!t) continue;
+    for (const a of ['ticks', 'speedKeepQ10', 'baseMilli']) ints(`$.tricks.${k}.${a}`, t[a], 3);
+    if (!Array.isArray(t.names) || t.names.length !== 3) out.push(`$.tricks.${k}.names must name 3 tiers`);
+    for (const b of ['relative', 'peakScored', 'tight']) if (typeof t[b] !== 'boolean') out.push(`$.tricks.${k}.${b} must be boolean`);
+    if (t.extend) { need(`$.tricks.${k}.extend`, t.extend, 'target bonusQ10'); ints(`$.tricks.${k}.extend.ticks`, t.extend.ticks, 3); }
+  }
+  need('$.animations', F.animations, 'endDropQ10');
+  const anims = (obj(F.animations) && Array.isArray(F.animations.turn)) ? F.animations.turn : [];
+  if (!anims.length) out.push('$.animations.turn must list animations');
+  for (const a of anims) {
+    need(`$.animations.turn.${a.id}`, a, 'durationMs distanceMm reachMm apexQ10 leadQ10 minWaveHeightMm baseMilli speedKeepQ10');
+    if (typeof a.id !== 'string' || typeof a.name !== 'string') out.push('$.animations.turn entries need an id and a name');
+  }
+  if ((F.loadout?.turn || []).length !== 3) out.push('$.loadout.turn must pick 3 animations');
+  for (const id of F.loadout?.turn || []) if (!anims.some(a => a.id === id)) out.push(`$.loadout.turn names unknown animation ${id}`);
+
+  const less = (a, b, what) => { if (!(a < b)) out.push(what); };
+  const atMost = (a, b, what) => { if (!(a <= b)) out.push(what); };
+  less(0, F.startMmps, 'startMmps must be positive');
+  less(F.startMmps, F.vCapMmps, 'startMmps must be below vCapMmps');
+  if (F.tierSpeedMmps[0] !== 0 || !(F.tierSpeedMmps[1] < F.tierSpeedMmps[2])) out.push('tierSpeedMmps must start at 0 and ascend');
+  atMost(F.air.flickFromHQ10, F.air.minHQ10, 'air.flickFromHQ10 must not be above air.minHQ10');
+  less(F.air.minHQ10, F.lipFallQ10, 'air.minHQ10 must be below lipFallQ10');
+  less(F.slot.softTopHQ10, F.slot.softTopLimitHQ10, 'slot.softTopHQ10 must be below softTopLimitHQ10');
+  less(F.assist.nearMm, F.assist.farMm, 'assist.nearMm must be below assist.farMm');
+  less(F.assist.farMm, F.limit.aheadMm, 'limit.aheadMm must be beyond assist.farMm');
+  less(F.flow.minTicks, F.flow.windowTicks, 'flow.minTicks must be below flow.windowTicks');
+  less(0, F.flow.warmupReversals, 'flow.warmupReversals must be at least 1');
+  less(0, F.input.rangePt, 'input.rangePt must be positive');
+  less(1, F.input.flickTicks, 'input.flickTicks must be at least 2');
+  less(0, F.input.flickPt, 'input.flickPt must be positive');
+  atMost(F.combo.bufferTicks, 120, 'combo.bufferTicks must be at most 120');
+  return out;
 }
 
 export function validateWave(w, types, breakIds, typeList) {
