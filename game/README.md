@@ -6,15 +6,21 @@ Owner decision 2026-12-04: the shipped game is a native iOS app (Swift + SpriteK
 | Path | What | Status |
 | --- | --- | --- |
 | `SurfCore/` | Swift package: the free-carve rules, integer-only, no graphics. Port of `prototype/sim/free.js`. | Written; verified only by the `swift-core` GitHub workflow and `swift test` |
-| `project.yml`, `App/` | The iPhone app: SpriteKit view, one-thumb input, 60 Hz driver, Newport wave | First cut. Placeholder drawing |
-| `AppTests/`, `AppUITests/` | Input and driver tests (synthetic pointers); simulator drag and restart tests | |
-| (not yet built) | Title screen, menus, art, sound, haptics, Game Center | Not started |
+| `project.yml`, `App/` | The iPhone app: title, ride and results screens, one-thumb input, 60 Hz driver, one Newport wave | First slice. Placeholder drawing |
+| `AppTests/`, `AppUITests/` | Input, driver and screen-flow tests, the recorded-touch parity check; simulator drag and screen tests | |
+| (not yet built) | Spot select, quiver, customisation, art, sound, haptics, Game Center | Not started |
 
 Contract: `tests/fixtures/free/*.json` (recorded by `node tools/make-free-fixtures.mjs`). The Swift core must reproduce
 every per-tick checksum. When `data/free.json` or `prototype/sim/free.js` changes results, regenerate the fixtures and
 change the Swift to match in the same commit.
 
     swift test --package-path game/SurfCore
+
+## Feel tests
+
+`tests/traces/` holds touch traces from the owner's phone, `tests/feel-targets.test.mjs` his feedback as targets
+(`npm test`), and `npm run riders` prints what three scripted riders get over a few hundred waves. All of it is
+mechanical measurement, not a judgement of feel.
 
 ## Running the app
 

@@ -2,7 +2,7 @@ import SpriteKit
 import UIKit
 import SurfCore
 
-/// One screen: the ride, a speed meter and score, and "tap to ride again" when it ends.
+/// The title screen, the ride with its speed meter and score, and the results. GameFlow says which is up.
 final class GameScene: SKScene {
     private let content: GameContent
     private var session: GameSession?
@@ -13,18 +13,19 @@ final class GameScene: SKScene {
     private var lastSample = FreeInput()
     #endif
     private let renderer = WaveRenderer()
+    private let menus = MenuScreens()
+    private var flow = GameFlow()
+    private var menuTouches: Set<ObjectIdentifier> = []     // fingers that went down on a menu
 
     private let scoreLabel = SKLabelNode(fontNamed: "Courier-Bold")
     private let speedLabel = SKLabelNode(fontNamed: "Courier-Bold")
     private let popLabel = SKLabelNode(fontNamed: "Courier-Bold")
-    private let endLabel = SKLabelNode(fontNamed: "Courier-Bold")
-    private let hintLabel = SKLabelNode(fontNamed: "Courier-Bold")
+    private let errorLabel = SKLabelNode(fontNamed: "Courier-Bold")
     private let meterBack = SKShapeNode(), meterFill = SKShapeNode(), meterTiers = SKShapeNode(), meterCarry = SKShapeNode()
 
     var safeArea = UIEdgeInsets.zero { didSet { layout() } }
 
     private var lastTime: TimeInterval?
-    private var endedAt: TimeInterval?
     private var popAge = 10.0
 
     // What the thumb has done since launch, for the simulator UI test.
@@ -43,7 +44,7 @@ final class GameScene: SKScene {
     override func didMove(to view: SKView) {
         guard session == nil else { return }
         do { session = try GameSession(content: content) } catch {
-            endLabel.text = "Failed to start: \(error)"
+            errorLabel.text = "Failed to start: \(error)"
         }
         addChild(renderer)
         for (node, color) in [(meterBack, SKColor(white: 0.08, alpha: 0.8)), (meterFill, .white), (meterTiers, .white), (meterCarry, .white)] {
@@ -52,7 +53,7 @@ final class GameScene: SKScene {
             node.zPosition = 10
             addChild(node)
         }
-        for (label, size) in [(scoreLabel, 30.0), (speedLabel, 13), (popLabel, 22), (endLabel, 28), (hintLabel, 16)] {
+        for (label, size) in [(scoreLabel, 30.0), (speedLabel, 13), (popLabel, 22), (errorLabel, 14)] {
             label.fontSize = size
             label.fontColor = .white
             label.zPosition = 11
@@ -61,6 +62,7 @@ final class GameScene: SKScene {
         scoreLabel.horizontalAlignmentMode = .left
         speedLabel.horizontalAlignmentMode = .left
         speedLabel.text = "SPEED"
+        addChild(menus)
         #if DEBUG
         debug.rulesVersion = content.surf.free.rulesVersion
         addChild(debug)
@@ -90,8 +92,8 @@ final class GameScene: SKScene {
         scoreLabel.position = CGPoint(x: 20, y: size.height - safeArea.top - 44)
         speedLabel.position = CGPoint(x: meterRect.minX, y: meterRect.maxY + 12)
         popLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.68)
-        endLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.56)
-        hintLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.51)
+        errorLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.5)
+        menus.layout(size: size)
     }
 
     // MARK: - Touches (view points, y down)
@@ -101,17 +103,24 @@ final class GameScene: SKScene {
         // The DBG corner (view points, y down) toggles the overlay and never steers.
         if p.x > size.width - 72 && p.y < safeArea.top + 56 { debug.toggle(); return }
         #endif
-        if let session = session, session.finished {
-            // A short pause so the touch that was steering does not skip the result.
-            if let ended = endedAt, let now = lastTime, now - ended > 0.45 { restart() }
-            return
-        }
+        if flow.screen != .riding { menuTouches.insert(id); return }
         input.pointerDown(id, at: p)
     }
     func touchMove(_ id: ObjectIdentifier, at p: CGPoint) { input.pointerMove(id, to: p) }
-    func touchUp(_ id: ObjectIdentifier) { input.pointerUp(id) }
-    func touchCancel(_ id: ObjectIdentifier) { input.pointerCancel(id) }
+    func touchUp(_ id: ObjectIdentifier) {
+        // A menu acts on the lift, and only for a finger that went down on that menu.
+        if menuTouches.remove(id) != nil {
+            if flow.tap() == .startRide { startRide() }
+            return
+        }
+        input.pointerUp(id)
+    }
+    func touchCancel(_ id: ObjectIdentifier) {
+        menuTouches.remove(id)
+        input.pointerCancel(id)
+    }
     func releaseAllTouches() {
+        menuTouches = []
         input.releaseAll()
         lastTime = nil
         #if DEBUG
@@ -119,12 +128,12 @@ final class GameScene: SKScene {
         #endif
     }
 
-    private func restart() {
+    private func startRide() {
         try? session?.restart()
-        input.releaseAll()
+        input = ThumbInput(tuning: content.surf.free.input)
         renderer.reset()
-        endedAt = nil
         popAge = 10
+        popLabel.text = ""
     }
 
     // MARK: - Frame
@@ -134,7 +143,8 @@ final class GameScene: SKScene {
         let dt = lastTime.map { min(0.1, currentTime - $0) } ?? 0
         lastTime = currentTime
 
-        let events = session.advance(dt, input: {
+        // The rules only run while a ride is on screen; behind the menus the wave stands still.
+        let events = flow.screen != .riding ? [] : session.advance(dt, input: {
             let sample = input.sample()
             seenSteerMin = min(seenSteerMin, sample.steer ?? 0)
             seenSteerMax = max(seenSteerMax, sample.steer ?? 0)
@@ -150,7 +160,9 @@ final class GameScene: SKScene {
         seenAngMin = min(seenAngMin, normAng(st.ang))
         seenAngMax = max(seenAngMax, normAng(st.ang))
 
-        if session.finished && endedAt == nil { endedAt = currentTime; input.releaseAll() }
+        if flow.screen == .riding && session.finished { input.releaseAll() }
+        flow.advance(dt, ended: session.finished ? RideResult(outcome: session.sim.outcome, scoreMilli: st.score, tricks: st.nTricks, ticks: st.tick) : nil)
+        menus.show(flow.screen, breakName: content.wave.breakId.uppercased())
         renderer.draw(session: session, dt: dt, time: currentTime)
         drawHUD(session, dt: dt)
         #if DEBUG
@@ -158,7 +170,7 @@ final class GameScene: SKScene {
         #endif
 
         #if DEBUG
-        view?.accessibilityValue = "tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax)"
+        view?.accessibilityValue = "screen=\(screenName);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax)"
         #endif
     }
 
@@ -185,19 +197,19 @@ final class GameScene: SKScene {
         popAge += dt
         popLabel.alpha = CGFloat(max(0, 1 - popAge / 1.2))
 
-        if session.finished {
-            switch sim.outcome {
-            case "completed", "closeout": endLabel.text = "RIDE COMPLETE"
-            case "foam": endLabel.text = "CAUGHT INSIDE"
-            case "fall_lip": endLabel.text = "OVER THE TOP"
-            default: endLabel.text = "WIPEOUT"
-            }
-            hintLabel.text = "TAP TO RIDE AGAIN"
-        } else {
-            endLabel.text = ""
-            hintLabel.text = ""
+        let riding = flow.screen == .riding
+        for node in [scoreLabel, speedLabel, popLabel, meterBack, meterFill, meterTiers, meterCarry] as [SKNode] { node.isHidden = !riding }
+    }
+
+    #if DEBUG
+    private var screenName: String {
+        switch flow.screen {
+        case .title: return "title"
+        case .riding: return "riding"
+        case .results: return "results"
         }
     }
+    #endif
 
     private func show(_ e: FreeEvent) {
         let text: String?

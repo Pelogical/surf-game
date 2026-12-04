@@ -12,6 +12,24 @@ final class DragUITests: XCTestCase {
         return out
     }
 
+    private func waitFor(_ game: XCUIElement, screen: String, timeout: TimeInterval = 15) {
+        let there = NSPredicate { _, _ in self.state(game)["screen"] == screen }
+        wait(for: [expectation(for: there, evaluatedWith: nil)], timeout: timeout)
+    }
+
+    /// Launches to the title and taps once to start the wave.
+    private func startRiding() -> (XCUIApplication, XCUIElement) {
+        let app = XCUIApplication()
+        app.launch()
+        let game = app.otherElements["game"]
+        XCTAssertTrue(game.waitForExistence(timeout: 20))
+        waitFor(game, screen: "title")
+        Thread.sleep(forTimeInterval: 0.6)
+        game.tap()
+        waitFor(game, screen: "riding")
+        return (app, game)
+    }
+
     private func attach(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
@@ -20,10 +38,7 @@ final class DragUITests: XCTestCase {
     }
 
     func testTheDebugCornerTogglesTheOverlayWithoutSteering() {
-        let app = XCUIApplication()
-        app.launch()
-        let game = app.otherElements["game"]
-        XCTAssertTrue(game.waitForExistence(timeout: 20))
+        let (app, game) = startRiding()
         let corner = app.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.1))
         corner.tap()
         let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
@@ -33,30 +48,36 @@ final class DragUITests: XCTestCase {
         XCTAssertEqual(state(game)["steerMax"], "0", "the corner tap did not steer")
     }
 
-    func testARideEndsAndATapStartsTheNextOne() {
+    func testTitleRideResultsAndBackToTheTitle() {
         let app = XCUIApplication()
         app.launch()
         let game = app.otherElements["game"]
         XCTAssertTrue(game.waitForExistence(timeout: 20))
-        // Nobody touches the screen: the ride finishes on its own.
-        let over = NSPredicate { _, _ in (self.state(game)["outcome"] ?? "riding") != "riding" }
-        wait(for: [expectation(for: over, evaluatedWith: nil)], timeout: 90)
+        waitFor(game, screen: "title")
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(state(game)["tick"], "0", "nothing rides until the title is tapped")
+        attach("title")
+        game.tap()
+        waitFor(game, screen: "riding")
+
+        // Nobody touches the screen: the ride finishes on its own and the results come up.
+        waitFor(game, screen: "results", timeout: 90)
         let ended = state(game)
         print("SURF ended: \(ended)")
-        attach("ride-over")
+        attach("results")
+        Thread.sleep(forTimeInterval: 1)
+        game.tap()
+        waitFor(game, screen: "title")
         Thread.sleep(forTimeInterval: 1)
         game.tap()
         let again = NSPredicate { _, _ in
-            self.state(game)["outcome"] == "riding" && Int(self.state(game)["tick"] ?? "0")! < Int(ended["tick"] ?? "0")!
+            self.state(game)["screen"] == "riding" && Int(self.state(game)["tick"] ?? "0")! < Int(ended["tick"] ?? "0")!
         }
         wait(for: [expectation(for: again, evaluatedWith: nil)], timeout: 10)
     }
 
     func testLaunchesAndTheThumbSteersTheSurfer() {
-        let app = XCUIApplication()
-        app.launch()
-        let game = app.otherElements["game"]
-        XCTAssertTrue(game.waitForExistence(timeout: 20))
+        let (app, game) = startRiding()
         let ticking = NSPredicate { _, _ in Int(self.state(game)["tick"] ?? "0")! > 30 }
         wait(for: [expectation(for: ticking, evaluatedWith: nil)], timeout: 15)
         attach("riding")
