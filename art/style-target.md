@@ -31,3 +31,18 @@ Owner wants the same idea for moving between surf spots:
 Open: what earns progress toward a level and what a level gives; which spots, what unlocks by play versus by purchase, the price and form of the paid version, and what the
 panel's bars measure (wave size, speed, barrel, difficulty are candidates, none decided). Only Newport and the tube
 test scene exist as playable data today. On a touch screen there is no hover: "hover" is taken to mean selecting a spot.
+
+## Character customisation screen (owner, 2026-12-04)
+
+Reference: an image of a character dress-up laid out as an old desktop paint program window (described only; not stored).
+Owner: "so sick for customization but leave it just for that. dont over use this visual."
+
+- The customisation screen is framed as a retro paint-program window: title bar, menu row, tool grid on the left.
+- A scrolling column of item slots (one per clothing/gear category) beside the canvas.
+- The character stands on the canvas, full body, with a ground shadow; the item being tried shows on them.
+- The colour palette strip along the bottom is how items are recoloured.
+- **Scope rule: this window look is used on the customisation screen only.** Title, globe, HUD and other menus do not use it.
+
+Build note: the frame is our own retro-window design. It does not reproduce a real program's name, logo, icons or
+wording, and the reference's character, clothing and stickers are not copied.
+Open: the item categories for a surfer (hair, boardshorts, board, wetsuit/rashguard, leash, wax are candidates; none decided).
