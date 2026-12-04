@@ -1,0 +1,7 @@
+{
+  "modifiers": [
+    { "id": "link", "status": "graybox", "description": "Release buffered in the final link window of the previous move. Adds link speed bonus and keeps the chain." },
+    { "id": "spin", "status": "graybox", "description": "Each completed 360 degrees of air rotation adds air.spinBonusQ10 to the air score multiplier." },
+    { "id": "grab", "status": "unimplemented", "description": "Placeholder id only. No rules, animation or scoring exist." }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "moves": [
+    {
+      "id": "snap", "family": "turn", "kind": "turn", "status": "graybox",
+      "unlock": { "type": "default" },
+      "aimZone": "high", "priority": 10,
+      "sections": ["bowl", "crumble", "closeout"], "requiresSections": [], "offSectionAffinityQ10": 512,
+      "loadRangeQ10": [256, 1024], "timingWindow": "default",
+      "speedRequirement": 0, "speedCostQ8": 1536, "speedReturnQ8": 3840,
+      "durationTicks": 36, "apexQ10": 460,
+      "path": { "apexH": 900, "apexAimH": 160, "exitH": 420, "line": [[0, 1024], [300, 820], [460, 420], [650, 700], [1024, 1024]], "lineGradeBlend": false },
+      "animationRef": null, "animationStatus": "unimplemented",
+      "modifiers": ["link"], "link": { "into": true, "from": true },
+      "scoring": { "baseMilli": 1000, "scored": true },
+      "cameraRef": "cam_turn_high", "effectRefs": ["spray_lip"]
+    },
+    {
+      "id": "carve", "family": "turn", "kind": "turn", "status": "graybox",
+      "unlock": { "type": "default" },
+      "aimZone": "mid", "priority": 10,
+      "sections": ["open_wall", "bowl"], "requiresSections": [], "offSectionAffinityQ10": 512,
+      "loadRangeQ10": [256, 1024], "timingWindow": "default",
+      "speedRequirement": 0, "speedCostQ8": 1024, "speedReturnQ8": 3072,
+      "durationTicks": 54, "apexQ10": 500,
+      "path": { "apexH": 700, "apexAimH": 200, "exitH": 380, "line": [[0, 1024], [350, 500], [520, -250], [700, 300], [1024, 1024]], "lineGradeBlend": false },
+      "animationRef": null, "animationStatus": "unimplemented",
+      "modifiers": ["link"], "link": { "into": true, "from": true },
+      "scoring": { "baseMilli": 800, "scored": true },
+      "cameraRef": "cam_turn_wide", "effectRefs": ["spray_rail"]
+    },
+    {
+      "id": "air", "family": "air", "kind": "air", "status": "graybox",
+      "unlock": { "type": "default" },
+      "aimZone": "high", "priority": 20,
+      "sections": ["ramp", "closeout"], "requiresSections": ["ramp", "closeout"], "offSectionAffinityQ10": 512,
+      "loadRangeQ10": [512, 1024], "timingWindow": "default",
+      "speedRequirement": 32, "speedCostQ8": 1024, "speedReturnQ8": 2048,
+      "durationTicks": 20, "apexQ10": 1024,
+      "path": { "apexH": 1024, "apexAimH": 0, "exitH": 1024, "line": [[0, 1024], [1024, 900]], "lineGradeBlend": false },
+      "air": { "launchVzMmps": 5200, "aimVzQ10": 256, "airLineQ10": 880, "offGradeVzQ10": 300 },
+      "animationRef": null, "animationStatus": "unimplemented",
+      "modifiers": ["spin", "link"], "link": { "into": true, "from": true },
+      "scoring": { "baseMilli": 1500, "scored": true },
+      "cameraRef": "cam_air", "effectRefs": ["spray_launch", "land_ring"]
+    },
+    {
+      "id": "drive", "family": "trim", "kind": "turn", "status": "graybox",
+      "unlock": { "type": "default" },
+      "aimZone": "low", "priority": 10,
+      "sections": ["open_wall"], "requiresSections": [], "offSectionAffinityQ10": 768,
+      "loadRangeQ10": [256, 1024], "timingWindow": "default",
+      "speedRequirement": 0, "speedCostQ8": 256, "speedReturnQ8": 2560,
+      "durationTicks": 24, "apexQ10": 500,
+      "path": { "apexH": 300, "apexAimH": 120, "exitH": 480, "line": [[0, 1024], [1024, 1024]], "lineGradeBlend": false },
+      "animationRef": null, "animationStatus": "unimplemented",
+      "modifiers": ["link"], "link": { "into": true, "from": true },
+      "scoring": { "baseMilli": 300, "scored": true },
+      "cameraRef": "cam_ride", "effectRefs": ["spray_rail"]
+    },
+    {
+      "id": "tube_entry", "family": "tube", "kind": "tube", "status": "graybox",
+      "unlock": { "type": "default" },
+      "aimZone": "low", "priority": 20,
+      "sections": ["hollow"], "requiresSections": ["hollow"], "offSectionAffinityQ10": 0,
+      "loadRangeQ10": [256, 1024], "timingWindow": "default",
+      "speedRequirement": 0, "speedCostQ8": 512, "speedReturnQ8": 0,
+      "durationTicks": 96, "apexQ10": 200,
+      "path": { "apexH": 360, "apexAimH": 60, "exitH": 420, "line": [[0, 1024], [200, 220], [900, 160], [1024, 1024]], "lineGradeBlend": true },
+      "animationRef": null, "animationStatus": "unimplemented",
+      "modifiers": ["link"], "link": { "into": true, "from": true },
+      "scoring": { "baseMilli": 400, "scored": true },
+      "cameraRef": "cam_tube", "effectRefs": ["spray_rail"]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "newport_rep_01", "breakId": "newport", "seed": 0, "generatorVersion": "hand-authored",
+  "heightMm": 1400, "lengthMm": 216000, "startSurferMm": 10000, "startFoamMm": 0,
+  "sections": [
+    { "type": "open_wall", "startMm": 0, "lengthMm": 40000, "sweetMm": 30000, "peelMmps": 6500, "pace": [[0, 1024], [1024, 1024]], "barrelMm": 0 },
+    { "type": "bowl", "startMm": 40000, "lengthMm": 34000, "sweetMm": 60000, "peelMmps": 6500, "pace": [[0, 1024], [1024, 1024]], "barrelMm": 0 },
+    { "type": "ramp", "startMm": 74000, "lengthMm": 34000, "sweetMm": 94000, "peelMmps": 6800, "pace": [[0, 1024], [1024, 1024]], "barrelMm": 0 },
+    { "type": "crumble", "startMm": 108000, "lengthMm": 34000, "sweetMm": 128000, "peelMmps": 6200, "pace": [[0, 1024], [1024, 1024]], "barrelMm": 0 },
+    { "type": "bowl", "startMm": 142000, "lengthMm": 34000, "sweetMm": 162000, "peelMmps": 6500, "pace": [[0, 1024], [1024, 1024]], "barrelMm": 0 },
+    { "type": "closeout", "startMm": 176000, "lengthMm": 40000, "sweetMm": 196000, "peelMmps": 12000, "pace": [[0, 1024], [1024, 1024]], "barrelMm": 0 }
+  ]
+}

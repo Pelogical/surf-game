@@ -1,0 +1,64 @@
+{
+  "simVersion": "0.1.0",
+  "tickHz": 60,
+  "speed": {
+    "vMinMmps": 3000,
+    "vMaxMmps": 13000,
+    "startSpeed": 35,
+    "relaxUpQ10": 26,
+    "relaxDownQ10": 10,
+    "targetByFoamDistanceMm": [[0, 78], [3000, 66], [8000, 42], [16000, 32], [40000, 8]]
+  },
+  "gesture": {
+    "tapMaxTicks": 10,
+    "loadTicks": 48,
+    "minLoadQ10": 256,
+    "loadDragQ8": 0,
+    "overHoldGraceTicks": 18,
+    "stallDragQ8": 40,
+    "aimZoneThreshold": 42
+  },
+  "line": { "rideH": 560, "loadLowH": 170, "followQ10": 90, "aimBendH": 90 },
+  "pump": { "gainQ8": 1400, "fullTicks": 24, "capSpeed": 72, "bobH": 110, "bobTicks": 10, "duringMoveQ10": 512 },
+  "timing": {
+    "windowsMs": { "perfect": 50, "good": 110, "ok": 200, "reach": 400 },
+    "scoreQ10": { "perfect": 1024, "good": 717, "ok": 410, "off": 0, "free": 154 },
+    "speedQ10": { "perfect": 1024, "good": 717, "ok": 410, "off": 0, "free": 512 }
+  },
+  "link": { "windowTicks": 12, "speedBonusQ8": 512 },
+  "chain": { "windowTicks": 300, "stepQ10": 102, "maxQ10": 2048 },
+  "variety": { "window": 4, "multQ10": [1024, 614, 358, 205, 102] },
+  "scoreFactors": {
+    "pocketByFoamDistanceMm": [[0, 1024], [6000, 1024], [15000, 717], [30000, 410]],
+    "bySpeed": [[0, 768], [80, 1280]],
+    "loadFloorQ10": 512
+  },
+  "air": {
+    "gravityMmps2": 14000,
+    "rotRateDdeg": 120,
+    "assistDdeg": 450,
+    "cleanTolDdeg": 200,
+    "sketchTolDdeg": 700,
+    "prepTicks": 6,
+    "spinBonusQ10": 768,
+    "sketchScoreQ10": 512,
+    "sketchSpeedLossQ8": 2560,
+    "bailSpeedLossQ8": 5120,
+    "recoverTicks": 12,
+    "sketchRecoverTicks": 30
+  },
+  "tube": {
+    "tubeH": 360,
+    "driftQ10": 1034,
+    "relaxQ10": 14,
+    "dragQ8": 30,
+    "pumpGainQ8": 800,
+    "entryDepthQ10": 256,
+    "pumpFullTicks": 14,
+    "clipMarginMm": 900,
+    "scoreMilliPerSecond": 900,
+    "spitSpeedQ8": 3072,
+    "clipKeepQ10": 256,
+    "clipSpeedLossQ8": 6400
+  }
+}

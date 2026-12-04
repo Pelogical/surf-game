@@ -1,0 +1,10 @@
+{
+  "sectionTypes": [
+    { "id": "open_wall", "powerQ10": 922, "lipQ10": 900, "barrel": false, "final": false },
+    { "id": "bowl", "powerQ10": 1126, "lipQ10": 1100, "barrel": false, "final": false },
+    { "id": "ramp", "powerQ10": 1024, "lipQ10": 1000, "barrel": false, "final": false },
+    { "id": "crumble", "powerQ10": 870, "lipQ10": 760, "barrel": false, "final": false },
+    { "id": "hollow", "powerQ10": 1178, "lipQ10": 1150, "barrel": true, "final": false },
+    { "id": "closeout", "powerQ10": 1024, "lipQ10": 950, "barrel": false, "final": true }
+  ]
+}

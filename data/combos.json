@@ -1,0 +1,7 @@
+{
+  "note": "Provisional recipes to exercise the generic matcher. Real recipes come from the Consolidated Game Brief.",
+  "combos": [
+    { "id": "turn_into_air", "status": "graybox", "sequenceFamilies": ["turn", "air"], "bonusMilli": 500 },
+    { "id": "three_distinct", "status": "graybox", "distinctMoves": 3, "bonusMilli": 700 }
+  ]
+}

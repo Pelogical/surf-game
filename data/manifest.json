@@ -1,0 +1,6 @@
+{
+  "dataVersion": "0.1.0",
+  "note": "First-draft content written from Production Kickoff 01 without the Consolidated Game Brief. Every gameplay number is provisional.",
+  "files": ["sim.json", "section_types.json", "moves.json", "move_modifiers.json", "combos.json", "breaks.json"],
+  "nonSimFiles": ["career_tours.json", "events.json", "equipment_classes.json", "cosmetic_categories.json"]
+}
