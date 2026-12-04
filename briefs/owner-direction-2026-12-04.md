@@ -88,3 +88,9 @@ Owner wants a spinnable globe for choosing surf spots, with some spots locked an
 locked spot is selected. Details in `art/style-target.md`. This belongs with the later menu/career phase the owner
 described ("load in and play" first); it also introduces the first stated monetisation model: a paid upgrade that
 unlocks spots.
+
+## Round 13 — packs, gear and stats
+
+Owner wants packs (surfboards rarest; boardshorts, rare hair and head accessories, fins that affect performance a bit),
+normal surf gear first and novelty items later, in-game coins eventually, and a clear model for surfer stats + board
+setup + fin setup + cosmetics. Recorded with a proposed model in `briefs/progression-and-gear.md` (not approved, not built).
