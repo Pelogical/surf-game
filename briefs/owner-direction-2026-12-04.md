@@ -45,3 +45,9 @@ Owner: every animation has its own completion time in seconds and distance cover
 Rules `free-0.6.0`: `data/free.json: animations.turn` (five placeholder top turns with durationMs, distanceMm, reachMm, minWaveHeightMm), `loadout.turn` (one per speed tier), and a 15 ft test wave `data/waves/big_wave_test.json` filed under the research break.
 
 Deviation to note for review: during a top-turn animation the board's position is driven by the animation (fixed time, distance and reach), not by speed. That is what makes an animation learnable, and it departs from the engineering addendum's rule that speed is the only source of displacement. Position stays continuous at entry and exit.
+
+## Seventh round — stop side-view testing; over-the-shoulder pixel view and the slot
+
+Owner: stop testing in the side view, it will feel too different from the 3/4 third-person over-the-shoulder camera. Should feel like ripping side to side, more connected, with a bounded movement space that does not feel restrictive (reference: a retro pixel-art arcade racer). Remove pumping for now. Turns and carves automatically return you to position in the slot; without enough space you end up in the white water or off the wave. Look: high-quality pixel graphics in that spirit, with visible spray on turns.
+
+Built as rules `free-0.7.0` (`data/free.json: slot`, tighter `assist`, `pump.enabled: false`) and `prototype/app/render_ots.js`, a procedural pixel-art over-the-shoulder renderer drawn at 384x216 and scaled with nearest-neighbour. The side view remains selectable (`?cam=side`, developer settings). All art is procedural placeholder, original to this project.

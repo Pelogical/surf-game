@@ -6,6 +6,7 @@ import { makeBot } from '../bots/bots.js';
 import { TouchInput, FreeInput, bindInput } from './input.js';
 import { createFree, stepFree, derivedFree, checksumFree } from '../sim/free.js';
 import { Renderer } from './render.js';
+import { PixelOTS } from './render_ots.js';
 
 const TICK_MS = 1000 / 60;
 const $ = id => document.getElementById(id);
@@ -19,7 +20,10 @@ const freeInput = new FreeInput();
 const inputRef = { current: freeInput };
 const surfer = { skill: 5, speed: 5, style: 5 };
 let scheme = params.get('scheme') === 'timed' ? 'timed' : 'free';   // 'free' = lean + swipe, 'timed' = hold-aim-release
-const renderer = new Renderer(canvas);
+const side = new Renderer(canvas), ots = new PixelOTS(canvas);
+let camera = params.get('cam') === 'side' ? 'side' : 'ots';   // free-carve view: over-the-shoulder pixel art, or the old side view
+let renderer = side;
+const pickRenderer = sim => { const r = sim.kind === 'free' && camera === 'ots' ? ots : side; r.opts = side.opts; if (r !== renderer) { renderer = r; r.resize(); } return r; };
 const settings = { controlMode: 'A', trackGenerosity: 100 };
 const app = { content: null, wave: null, sim: null, scene: 'newport', running: false, inputs: [], prevIn: [0, 0],
   acc: 0, last: 0, prev: null, hitStop: 0, timeScale: 1, source: null, replay: null, lastReplay: null };
@@ -38,6 +42,7 @@ function start(source) {
   app.sim = free ? createFree(app.content, app.wave, { surfer: Object.assign({}, surfer), loadout: { turn: loadout.turn.slice() } }) : createSim(app.content, app.wave, { settings: Object.assign({}, settings) });
   inputRef.current = free ? freeInput : input; freeInput.width = window.innerWidth; freeInput.releaseAll();
   app.inputs = []; app.prevIn = [0, 0]; app.acc = 0; app.hitStop = 0; app.source = source || null;
+  pickRenderer(app.sim);
   app.prev = snap(app.sim.st); app.running = true; app.replay = null;
   input.mode = settings.controlMode; input.releaseAll();
   renderer.reset(app.sim);
@@ -112,7 +117,7 @@ async function boot() {
   app.content = await fetchContent('../data/');
   loadout.turn = app.content.free.loadout.turn.slice();
   await loadScene(['tube', 'big'].includes(params.get('scene')) ? params.get('scene') : 'newport');
-  app.sim = scheme === 'free' ? createFree(app.content, app.wave, { loadout }) : createSim(app.content, app.wave, { settings }); app.prev = snap(app.sim.st); renderer.reset(app.sim);
+  app.sim = scheme === 'free' ? createFree(app.content, app.wave, { loadout }) : createSim(app.content, app.wave, { settings }); pickRenderer(app.sim); app.prev = snap(app.sim.st); renderer.reset(app.sim);
   bindInput(inputRef, canvas, e => {
     if (e.code === 'KeyR') restart();
     else if (e.code === 'KeyD') toggleDev();
@@ -130,7 +135,7 @@ async function boot() {
     $('verify').textContent = v.ok ? `replay verified: checksum ${v.checksum}` : `replay FAILED: ${v.reason}`;
   });
   const HOW = {
-    free: [['Hold \u2190 / \u2192', 'rotate the board: left climbs the face, right turns back down'], ['Double-tap \u2192', 'top turn: start it about two thirds up; you get control back at the top'], ['...and hold \u2192', 'drags the turn out, down and around. Needs room.'], ['Double-tap \u2190', 'commit a carve the other way, back up the face'], ['Double-tap \u2191', 'air, timed off the lip'], ['Tap \u2191 fast', 'pump'], ['Hold \u2193', 'hand drag to slow down'], ['Touch', 'hold a side to lean, swipe for tricks, tap to pump, two fingers to drag']],
+    free: [['Hold \u2190 / \u2192', 'rip side to side: left climbs the wave, right drops back down'], ['Double-tap \u2192', 'top turn. Start it about two thirds up. You are put back in the slot after.'], ['...and hold \u2192', 'drags the turn out, down and around. Needs room.'], ['Double-tap \u2190', 'carve back up the face'], ['Double-tap \u2191', 'air, right off the lip'], ['Hold \u2193', 'hand drag to slow down'], ['Run out of room', 'and you are in the white water, or off the back'], ['Touch', 'hold a side to lean, swipe for tricks, two fingers to drag']],
     timed: [['Tap', 'pump for speed'], ['Hold', 'load a turn, drag up or down to aim'], ['Release', 'as the ring closes on a section'], ['In the air', 'hold to spin, let go before you land'], ['In the tube', 'tap toward the mouth, hold to sit deeper'], ['Keyboard', 'Space is the thumb, Up/Down aim, R restarts']],
   };
   const showHow = () => { $('how').innerHTML = HOW[scheme].map(r => `<li><b>${r[0]}</b> ${r[1]}</li>`).join(''); $('optScheme').value = scheme; };
@@ -144,6 +149,7 @@ async function boot() {
     sel.addEventListener('change', e => { loadout.turn[i] = e.target.value; });
   });
   for (const k of ['skill', 'speed', 'style']) $('opt_' + k).addEventListener('input', e => { surfer[k] = +e.target.value; $('surferVal').textContent = `skill ${surfer.skill} · speed ${surfer.speed} · style ${surfer.style} (applies on restart)`; });
+  $('optCam').value = camera; $('optCam').addEventListener('change', e => { camera = e.target.value; });
   $('optScheme').addEventListener('change', e => { scheme = e.target.value; showHow(); });
   // developer panel
   const toggleDev = () => $('dev').classList.toggle('hidden');

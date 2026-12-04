@@ -11,13 +11,13 @@ function run(fn, wave = newport(), max = 8000, surfer) { return runOpts(fn, wave
 function runOpts(fn, wave, max, opts) {
   const sim = createFree(content, wave, opts), events = [], trace = [];
   while (sim.st.mode !== 4 && sim.st.tick < max) {
-    trace.push({ s: sim.st.s, hF: sim.st.hF, v: sim.st.v, ang: sim.st.ang, z: sim.st.z, mode: sim.st.mode });
+    trace.push({ s: sim.st.s, hF: sim.st.hF, v: sim.st.v, ang: sim.st.ang, z: sim.st.z, mode: sim.st.mode, foam: sim.st.foam });
     events.push(...stepFree(sim, fn(sim.st.tick, sim) || {}));
   }
   return { sim, events, trace, d: derivedFree(sim), of: t => events.filter(e => e.type === t) };
 }
 // bottom turn, climb, fire `swipe` once the board is above startH and heading up; optional quick taps
-const pilot = (swipe, pump, startH = swipe === 1 ? 960 : 640) => { let phase = 0; return (t, sim) => { const st = sim.st, a = normAng(st.ang), o = { lean: 0, tap: pump && t % 8 === 0 ? 1 : 0, swipe: 0 };
+const pilot = (swipe, pump, startH = swipe === 1 ? 900 : 640) => { let phase = 0; return (t, sim) => { const st = sim.st, a = normAng(st.ang), o = { lean: 0, tap: pump && t % 8 === 0 ? 1 : 0, swipe: 0 };
   if (st.mode !== 0) return o;
   if (phase === 0) { o.lean = a > -130 ? 1 : 0; if (st.h < 300) phase = 1; } else { o.lean = a < 170 ? -1 : 0; if (st.h > startH && a >= 60) { o.swipe = swipe; phase = 0; } }
   return o; }; };
@@ -40,11 +40,28 @@ test('free: lean left climbs and spends speed, lean right drops and gains it', (
   assert.ok(up.sim.st.hF > flat.sim.st.hF && down.sim.st.hF < flat.sim.st.hF);
   assert.ok(down.sim.st.v > flat.sim.st.v && up.sim.st.v < flat.sim.st.v);
 });
-test('free: you can fall — over the top with no trick, or by losing the wave', () => {
-  assert.equal(run(pilot(0, false, 99999)).d.outcome, 'fall_lip');
+test('free: riding freely you stay on the wave — the top edge is soft; losing the slot still costs you', () => {
+  const up = run(() => ({ lean: -1 }), newport(), 240);
+  assert.ok(Math.max(...up.trace.map(t => t.hF / 64)) <= content.free.slot.softTopLimitHQ10, 'leaning up never carries you over the lip');
+  assert.notEqual(up.d.outcome, 'fall_lip');
+  for (let i = 1; i < up.trace.length; i++) assert.ok(Math.abs(up.trace[i].hF - up.trace[i - 1].hF) < 65536 * 0.05, 'and the edge is smooth, not a wall');
   assert.equal(run(() => ({ drag: 1 })).d.outcome, 'foam');
 });
-const firstTurn = (h, surfer, hold = 0, wave = newport(), loadout) => { let fired = 0; const p = pilot(2, true, h);
+test('free: pumping is removed', () => {
+  const taps = run(t => ({ tap: t % 8 === 0 ? 1 : 0 }), newport(), 120), none = run(() => ({}), newport(), 120);
+  assert.equal(taps.sim.st.v, none.sim.st.v); assert.equal(taps.of('pump').length, 0);
+});
+test('free: you stay in the slot, and a finished turn puts you back in it', () => {
+  const idle = run(() => ({}), newport(), 1200);
+  const gaps = idle.trace.slice(200).map(t => (t.s - t.foam) / 65536);
+  assert.ok(Math.max(...gaps) < 12 && Math.min(...gaps) > 5, `idle gap ${Math.min(...gaps).toFixed(1)}..${Math.max(...gaps).toFixed(1)} m`);
+  const f = firstTurn(670), end = f.sc.tick + 1;
+  const after = f.r.trace[Math.min(f.r.trace.length - 1, end + 70)];
+  assert.ok(Math.abs(after.hF / 64 - content.free.slot.hQ10) < 140, 'height returns to the slot line with no input: ' + Math.round(after.hF / 64));
+  assert.ok(Math.abs(normAng(after.ang)) < 80, 'pointing down the line');
+  for (let i = end + 1; i < end + 70; i++) assert.ok(Math.abs(normAng(f.r.trace[i].ang - f.r.trace[i - 1].ang)) <= 16, 'the return is a smooth arc');
+});
+const firstTurn = (h, surfer, hold = 0, wave = newport(), loadout = { turn: ['snap', 'snap', 'snap'] }) => { let fired = 0; const p = pilot(2, true, h);
   const sim0 = { surfer, loadout };
   const r = runOpts((t, sim) => { const o = p(t, sim); if (fired) { o.swipe = 0; o.lean = 0; } if (o.swipe) fired = 1; o.hold = fired ? hold : 0; return o; }, wave, 420, sim0);
   const st = r.of('trick_started')[0], sc = r.of('trick_scored')[0], back = sc ? r.trace.findIndex((x, i) => i > sc.tick + (hold ? 5 : 0) && r.trace[i].mode === 0) : -1;
@@ -75,8 +92,8 @@ test('free: style widens the window; speed adds drive', () => {
 test('free: holding the second tap drags the turn out, down and around', () => {
   const tap = firstTurn(670, undefined, 0), held = firstTurn(670, undefined, 1);
   assert.equal(held.r.of('trick_extended').length, 1); assert.equal(tap.r.of('trick_extended').length, 0);
-  assert.ok(held.end.hF / 64 < 520, 'ends low, set up for the bottom turn');
-  assert.ok(Math.abs(normAng(held.end.ang)) > 256, 'heading back toward the pocket');
+  assert.ok(held.end.hF / 64 < 600 && held.end.hF < tap.end.hF - 65536 * 0.25, 'ends well down the face, set up for the bottom turn: ' + Math.round(held.end.hF / 64));
+  assert.ok(normAng(held.end.ang) < -60, 'heading down the face');
   assert.ok(held.r.sim.st.score > tap.r.sim.st.score, 'worth more');
   const gap = f => { const i = f.end ? f.r.trace.indexOf(f.end) : 0; return i; };
   assert.ok(gap(held) > gap(tap), 'and takes longer, so it needs the room');
@@ -109,13 +126,13 @@ test('free: massive turns need a big wave', () => {
   assert.equal(hawaii.st.animation, 'massive'); assert.equal(hawaii.st.ticks, 78);
   assert.ok(Math.abs(hawaii.travel - 6) < 0.05); assert.ok(hawaii.sc.pointsMilli > 3000);
 });
-test('free: airs are timed off the lip; an up double-tap lower down is just a pump', () => {
+test('free: airs are timed off the lip; an up double-tap lower down does nothing', () => {
   const air = run(pilot(1, true, 960), newport(), 400), rip = run(pilot(2, true), newport(), 400);
   assert.ok(air.of('air_started').length >= 1 && air.of('air_started').every(e => e.hQ10 >= content.free.air.minHQ10));
   assert.ok(rip.of('trick_started').length >= 1 && rip.of('air_started').length === 0);
   assert.ok(Math.max(...air.trace.map(t => t.z)) > 65536 * 0.3);
-  const low = run(t => ({ swipe: t === 20 ? 1 : 0, tap: t === 20 ? 1 : 0 }), newport(), 60);
-  assert.equal(low.of('air_started').length, 0); assert.equal(low.of('pump').length, 1);
+  const low = run(t => ({ swipe: t === 20 ? 1 : 0 }), newport(), 60);
+  assert.equal(low.of('air_started').length, 0);
   const lipPts = h => run(pilot(1, true, h), newport(), 200).of('trick_scored')[0].pointsMilli;
   assert.ok(lipPts(900) < lipPts(1000), 'launching right off the lip scores more than launching early');
 });
@@ -127,18 +144,14 @@ test('free: right trick is a top turn when climbing and a cutback when trimming 
   const low = run((t, sim) => ({ lean: t < 20 ? 1 : 0, swipe: sim.st.h < 380 && normAng(sim.st.ang) < 20 && !sim.st.nTricks ? 2 : 0 }), newport(), 60);
   assert.ok(low.of('swipe_missed').length >= 1); assert.equal(low.of('trick_started').length, 0);
 });
-test('free: roundhouse — climb, turn at the top, keep holding right around to the pocket, then left trick back out', () => {
+test('free: no room, no roundhouse — carving all the way back around from the slot ends in the white water', () => {
   let ph = 0;
-  const r = run((t, sim) => { const st = sim.st, a = normAng(st.ang), o = { lean: 0, tap: t % 8 === 0 ? 1 : 0, swipe: 0 }; if (st.mode !== 0) return o;
+  const r = run((t, sim) => { const st = sim.st, a = normAng(st.ang), o = { lean: 0, swipe: 0 }; if (st.mode !== 0) return o;
     if (ph === 0) { o.lean = a > -130 ? 1 : 0; if (st.h < 300) ph = 1; }
     else if (ph === 1) { o.lean = a < 150 ? -1 : 0; if (st.h > 600 && a >= 60) { o.swipe = 2; ph = 2; } }
-    else if (ph === 2) { o.lean = 1; if (Math.abs(a) > 400) { o.swipe = 4; o.lean = 0; ph = 3; } }
-    return o; }, newport(), 220);
-  assert.deepEqual(r.of('trick_started').map(e => e.trick).slice(0, 2), ['turn', 'carve']);
-  const carveStart = r.of('trick_started')[1], done = r.of('trick_scored')[1];
-  assert.ok(Math.abs(normAng(r.trace[carveStart.tick].ang)) > 400, 'holding right after the turn brought the board around toward the pocket');
-  assert.ok(done && Math.abs(normAng(r.trace[done.tick + 1].ang)) < 256, 'the left trick leaves the board heading down the line again');
-  assert.notEqual(r.d.outcome, 'foam');
+    else o.lean = 1;
+    return o; }, newport(), 400);
+  assert.equal(r.d.outcome, 'foam');
 });
 test('free: double-tap left carves back up the face; holding down hand-drags and slows', () => {
   const c = run(t => ({ swipe: t === 20 ? 4 : 0 }), newport(), 60);
@@ -154,11 +167,6 @@ test('free: carried speed decides the trick tier', () => {
   assert.ok(all.some(e => e.tier === 2), 'max speed unlocks the top tier');
   const tiers = new Set(run(pilot(2, true)).of('trick_started').map(e => e.name));
   assert.ok(tiers.has('layback hack'));
-});
-test('free: quick taps pump; slow taps are worth much less', () => {
-  const quick = run(t => ({ tap: t % 8 === 0 ? 1 : 0 }), newport(), 60), slow = run(t => ({ tap: t % 40 === 0 ? 1 : 0 }), newport(), 60), none = run(() => ({}), newport(), 60);
-  assert.ok(quick.sim.st.v > none.sim.st.v + 500);
-  assert.ok(quick.of('pump').slice(1).every(e => e.quick === 1) && slow.of('pump').every(e => e.quick === 0));
 });
 test('free: movement is continuous through turns, airs and landings', () => {
   for (const sw of [1, 2]) { const r = run(pilot(sw, true));

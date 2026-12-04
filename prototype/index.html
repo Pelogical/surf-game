@@ -9,7 +9,7 @@
   :root { --ink: #10222b; --paper: #f7efe2; --accent: #ff5d3a; --sun: #ffd23f; }
   html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; overscroll-behavior: none; }
   body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #game { image-rendering: pixelated; position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
   .hidden { display: none !important; }
   #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(16, 34, 43, 0.5); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   .card { background: var(--paper); border-radius: 6px; padding: 22px 26px; max-width: 520px; width: calc(100% - 48px); box-shadow: 8px 8px 0 var(--ink); max-height: calc(100% - 32px); overflow: auto; }
@@ -57,6 +57,7 @@
 </div>
 <div id="dev" class="hidden">
   <label>Control scheme <select id="optScheme"><option value="free">Free carve · lean + swipe</option><option value="timed">Timed release · hold + aim</option></select></label>
+  <label>Camera (free carve) <select id="optCam"><option value="ots">Over the shoulder · pixel</option><option value="side">Side view</option></select></label>
   <label>Turn at small speed <select id="optTurn0"></select></label>
   <label>Turn at solid speed <select id="optTurn1"></select></label>
   <label>Turn at max speed <select id="optTurn2"></select></label>

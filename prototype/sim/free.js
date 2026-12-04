@@ -21,7 +21,7 @@ export function createFree(content, wave, opts = {}) {
     tick: 0, s: base.st.s, hF: 36000, h: 562, z: 0, vz: 0, rot: 0, ang: 0, v: F.startMmps,
     foam: base.st.foam, fSec: 0, peelMmps: base.st.peelMmps,
     mode: MODE.RIDE, outcome: 0, lastTap: -1000,
-    trT: 0, trDur: 0, trFrom: 0, trTier: 0, trKind: 0, trExt: 0, trAnim: '', trS0: 0, trH0: 0, trReach: 0, trDist: 0, trApexT: 0, trBase: 0, trLeadT: 0, trLead: 0, trTo: 0, trPeak: 0, airAng1: 0, airLipQ: 1024, dragging: 0, airVs: 0, airRotRate: 0, airAng0: 0, airTicks: 0, airT: 0,
+    trT: 0, trDur: 0, trFrom: 0, trTier: 0, ret: 0, trKind: 0, trExt: 0, trAnim: '', trS0: 0, trH0: 0, trReach: 0, trDist: 0, trApexT: 0, trBase: 0, trLeadT: 0, trLead: 0, trTo: 0, trPeak: 0, airAng1: 0, airLipQ: 1024, dragging: 0, airVs: 0, airRotRate: 0, airAng0: 0, airTicks: 0, airT: 0,
     carry: F.startMmps, armed: 1, lastTrick: -1, inTube: 0, tubeAcc: 0, score: 0, nTricks: 0, nPumps: 0,
     // fields the shared renderer reads
     load: 0, down: 0, aim: 0, used: base.cfg.sections.map(() => 1), speedQ: 0, chain: 0, events: [],
@@ -63,7 +63,7 @@ export function derivedFree(sim) {
 
 export function checksumFree(sim) {
   const st = sim.st; let h = hashInit();
-  for (const v of [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.foam, st.mode, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc]) h = hashInt(h, v);
+  for (const v of [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc]) h = hashInt(h, v);
   return h;
 }
 
@@ -85,10 +85,19 @@ export function normAng(a) { return ((((a + 512) % 1024) + 1024) % 1024) - 512; 
 // travelQ scales displacement only: a pivoting board covers less ground than its speed suggests.
 function physics(sim, lean, drag, travelQ, climbQ) {
   const { st, F, cfg } = sim;
-  const a = normAng(st.ang);
-  if (lean) st.ang -= lean * F.turnRate;
+  const a = normAng(st.ang), SL = F.slot;
+  if (lean) { st.ang -= lean * F.turnRate; st.ret = 0; }
+  else if (st.ret > 0) {
+    // After a trick the board is steered back to the slot line; any lean hands control straight back.
+    st.ret--;
+    const want = clampi(idiv((SL.hQ10 - idiv(st.hF, 64)) * SL.returnGainQ10, Q10), -SL.returnMaxAng, SL.returnMaxAng);
+    const d = normAng(want - st.ang);
+    st.ang += clampi(d, -SL.returnTurnRate, SL.returnTurnRate);
+  }
   else if (a > 0 && a <= F.centerWithin) st.ang -= Math.min(F.centerRate, a);
   else if (a < 0 && a >= -F.centerWithin) st.ang += Math.min(F.centerRate, -a);
+  // Soft top edge: riding freely you are steered back under the lip rather than dropped over it.
+  if (lean !== -1 && idiv(st.hF, 64) > SL.softTopHQ10 && normAng(st.ang) > 0 && normAng(st.ang) < 400) st.ang -= Math.min(SL.softTopTurnRate, normAng(st.ang));
   const onFace = st.hF >= 0;
   if (!onFace) { const b = normAng(st.ang); if (b < 0) st.ang += b > -256 ? F.flatsTurnBack : -F.flatsTurnBack; }   // the flats curve you back toward the wave
   const sn = sinQ(sim, st.ang), cs = cosQ(sim, st.ang);
@@ -101,12 +110,16 @@ function physics(sim, lean, drag, travelQ, climbQ) {
   // Stay connected: too far out on the shoulder the board is eased back, too close to the foam it is driven clear.
   const gapMm = unitsToMm(st.s - st.foam), A = F.assist;
   if (gapMm > A.farMm) dv -= idiv((gapMm - A.farMm) * A.farDecelMmps2PerM, 1000 * cfg.hz);
-  else if (gapMm < A.nearMm && cs > 0) dv += idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * cfg.hz);
+  else if (!drag && gapMm < A.nearMm && cs > 0) dv += idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * cfg.hz);
   if (drag) dv -= idiv(st.v * F.handDragQ10, Q10);              // hand / butt drag
   st.v = clampi(st.v + dv, 0, F.vCapMmps);
   const vu = perTick(sim, st.v);
   st.s += idiv(idiv(vu * travelQ, Q10) * cs, Q10);            // skill tightens the ground covered along the line
-  st.hF += idiv(idiv(vu * climbQ, Q10) * sn * 64, sim.faceLen);  // the climb to the lip is the same for everyone
+  // Soft top edge, part two: the last stretch below the lip is climbed progressively slower, so free
+  // riding tops out under the lip instead of crossing it. A rate limit, not a clamp.
+  let room = Q10;
+  if (sn > 0) { const hq = idiv(st.hF, 64); if (hq > SL.softTopHQ10) room = clampi(idiv((SL.softTopLimitHQ10 - hq) * Q10, SL.softTopLimitHQ10 - SL.softTopHQ10), 0, Q10); }
+  st.hF += idiv(idiv(idiv(vu * climbQ, Q10) * sn * 64, sim.faceLen) * room, Q10);
 }
 
 // Equivalent of absolute heading `target` reached from `from` going in `dir` (-1 clockwise, +1 counter-clockwise).
@@ -156,13 +169,13 @@ export function stepFree(sim, inp) {
     st.rot += st.airRotRate;
     st.ang = st.airAng0 + idiv((st.airAng1 - st.airAng0) * smoothQ(idiv(st.airT * Q10, st.airTicks)), Q10);
     if (st.z <= 0 && st.vz < 0) {
-      st.z = 0; st.vz = 0; st.rot = 0; st.mode = MODE.RIDE;
+      st.z = 0; st.vz = 0; st.rot = 0; st.mode = MODE.RIDE; st.ret = F.slot.returnTicks;
       st.v = idiv(st.v * F.air.landSpeedQ10, Q10);
       ev.push({ type: 'air_landed', tick: st.tick, quality: 'clean', spins: F.air.spins[st.trTier], pointsMilli: 0 });
       award(sim, ev, 1, st.trTier, idiv(F.air.baseMilli[st.trTier] * st.airLipQ, Q10), F.air.names[st.trTier]);
     }
   } else {
-    if (inp && inp.tap && st.hF >= 0) {
+    if (F.pump.enabled && inp && inp.tap && st.hF >= 0) {
       const quick = st.tick - st.lastTap <= F.pump.quickTicks;
       st.lastTap = st.tick; st.nPumps++;
       let gain = idiv((quick ? F.pump.gainMmps : idiv(F.pump.gainMmps * F.pump.slowQ10, Q10)) * sim.mod.pumpQ, Q10);
@@ -179,7 +192,7 @@ export function stepFree(sim, inp) {
         st.ang = st.trFrom + idiv((st.trTo - st.trFrom) * smoothQ(idiv(st.trT * Q10, st.trDur)), Q10);
         physics(sim, 0, 0, Q10, Q10);
         if (st.trT >= st.trDur) {
-          st.mode = MODE.RIDE; st.armed = 1;
+          st.mode = MODE.RIDE; st.armed = 1; st.ret = F.slot.returnTicks;
           award(sim, ev, T.code + 10, st.trTier, idiv(st.trBase * (T.extend.bonusQ10 - Q10), Q10), T.extend.names[st.trTier]);
         }
       } else {
@@ -202,7 +215,7 @@ export function stepFree(sim, inp) {
           if (T.extend && inp && inp.hold) {
             st.trExt = 1; st.trT = 0; st.trDur = T.extend.ticks[st.trTier]; st.trFrom = st.ang; st.trTo = reach(st.ang, T.extend.target, T.dir);
             ev.push({ type: 'trick_extended', tick: st.tick, name: T.extend.names[st.trTier], ticks: st.trDur });
-          } else st.mode = MODE.RIDE;
+          } else { st.mode = MODE.RIDE; st.ret = F.slot.returnTicks; }
         }
       }
     } else {

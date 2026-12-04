@@ -1,5 +1,5 @@
 {
- "rulesVersion": "free-0.6.0",
+ "rulesVersion": "free-0.7.0",
  "note": "Free-carve control experiment requested by the project owner on 2026-12-04. Lean to steer, swipe for tricks, tap to pump. Every number is a first guess.",
  "faceLenQ10": 5120,
  "startMmps": 6500,
@@ -36,7 +36,8 @@
   "gainMmps": 420,
   "quickTicks": 24,
   "slowQ10": 400,
-  "capMmps": 11500
+  "capMmps": 11500,
+  "enabled": false
  },
  "lipFallQ10": 1085,
  "carryFadeMmpsPerTick": 25,
@@ -147,17 +148,17 @@
    "animationRef": null,
    "tight": true,
    "extend": {
-    "target": -300,
+    "target": -215,
     "ticks": [
-     30,
-     32,
-     34
+     54,
+     58,
+     62
     ],
     "bonusQ10": 1536,
     "names": [
      "wrap",
-     "roundhouse",
-     "power roundhouse"
+     "full wrap",
+     "power wrap"
     ]
    }
   },
@@ -244,10 +245,10 @@
  },
  "assist": {
   "note": "Soft along-the-line assist. Outside the band the wave eases your speed back toward it; it never moves the board directly.",
-  "nearMm": 4000,
-  "farMm": 11000,
-  "farDecelMmps2PerM": 700,
-  "nearAccelMmps2PerM": 1200
+  "nearMm": 5000,
+  "farMm": 8000,
+  "farDecelMmps2PerM": 1400,
+  "nearAccelMmps2PerM": 1600
  },
  "animations": {
   "note": "Top-turn animation catalogue. Each animation has a fixed completion time, a fixed distance covered along the line and a fixed reach up the face, so players can learn and choose them. Names, numbers and the set itself are placeholders; no animation assets exist (animationRef null).",
@@ -327,5 +328,16 @@
    "snap",
    "hack"
   ]
+ },
+ "slot": {
+  "note": "Where the board is returned to after a trick, and the soft edges of the riding space. The edges steer the board back; only a mistimed animation takes you off the wave.",
+  "hQ10": 520,
+  "returnTicks": 40,
+  "returnTurnRate": 10,
+  "returnGainQ10": 520,
+  "returnMaxAng": 150,
+  "softTopHQ10": 840,
+  "softTopTurnRate": 16,
+  "softTopLimitHQ10": 1040
  }
 }
