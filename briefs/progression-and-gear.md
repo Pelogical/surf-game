@@ -57,3 +57,23 @@ Packs, rarity, pity, duplicates, coins, pay-to-win rule, regulation and pacing e
 Headline proposals (not approved): packs earned only, never sold at launch; 3 items per pack; odds 68/24/6.5/1.5;
 board in 5% of packs; guarantees (Epic+ in 10 packs, Legendary in 40, board in 25, Legendary board by 12th board);
 no duplicates of Epic+ or boards; coins buy specific items from a rotating shop; rarity bonus off in competitive mode.
+
+## Update 2026-12-04 (round 15): skills, levels, boards
+
+Owner direction:
+- Going back and forth (linked turns) is the most fun way to build speed and should be the way big tricks are set up.
+- Level up -> one token, placed on a stat. Named by the owner: **technique** (turn tightness; also unlocks new
+  animations for purchase) and **stoke** (speed), "maybe a few more".
+- Stat differences can be small but must scale so an un-upgraded player struggles at the bigger breaks.
+- Wants animations for each of the four board classes.
+- **Fins are dropped for now.** The fin layer in the model above is on hold.
+- Board classes shortboard, midlength, gun, longboard; fish treated as a tail option, not a class (owner leaning this
+  way; Claude agreed when asked).
+- How much play a level takes is to be decided later.
+
+Design doc with research (proposals, not approved, nothing built):
+"SURF.EXE — Skills, levels and board performance": https://claude.ai/artifact/86UswuDThZAjC8VPxoBhZ7
+Headline proposals: five stats x ten ranks (Technique, Stoke, Style, Air, Nerve; the last three are Claude's
+suggestions); unlocks every second rank; level cap 40 with 50 ranks on offer; stats never sold; breaks in five size
+tiers each demanding ~6-28% more than Newport; linked-turn flow bonus; XP curve 3 x level^1.3 waves per level.
+Conflict recorded: the kickoff removed longboarding; the owner's current direction includes a longboard class.
