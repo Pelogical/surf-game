@@ -230,10 +230,11 @@ function addSpeed(cfg, st, ev, delta, reason) {
   if (st.speedQ !== before) ev.push({ type: 'speed_changed', tick: st.tick, reason, deltaQ8: st.speedQ - before, speedQ8: st.speedQ });
 }
 
+// A stalling surfer (over-held load) refuses the wave's push: only drag applies.
 function relaxSpeed(cfg, st) {
   const dMm = unitsToMm(st.s - st.foam);
   const tgt = keysAt(cfg.S.speed.targetByFoamDistanceMm, dMm) * 256;
-  if (st.speedQ < tgt) st.speedQ += idiv((tgt - st.speedQ) * cfg.S.speed.relaxUpQ10, Q10);
+  if (st.speedQ < tgt) { if (!st.stalling) st.speedQ += idiv((tgt - st.speedQ) * cfg.S.speed.relaxUpQ10, Q10); }
   else st.speedQ -= idiv((st.speedQ - tgt) * cfg.S.speed.relaxDownQ10, Q10);
 }
 
@@ -621,7 +622,9 @@ export function step(sim, input) {
   const down = input && input.down ? 1 : 0;
   const pressed = down && !st.down ? 1 : 0;
   const released = !down && st.down ? 1 : 0;
-  st.aim = clampi((input && input.aim) | 0, -127, 127);
+  // Aim is latched while held so the release tick uses the last held aim.
+  if (down) st.aim = clampi((input && input.aim) | 0, -127, 127);
+  else if (!released) st.aim = 0;
   advanceFoam(cfg, st);
   st.down = down;
   if (st.mode === MODE.RIDE) stepRide(sim, ev, pressed, released);
