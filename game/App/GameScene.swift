@@ -6,7 +6,12 @@ import SurfCore
 final class GameScene: SKScene {
     private let content: GameContent
     private var session: GameSession?
-    private var input = ThumbInput()
+    private var input: ThumbInput
+    #if DEBUG
+    private let debug = DebugOverlay()
+    private let debugButton = SKLabelNode(fontNamed: "Courier-Bold")
+    private var lastSample = FreeInput()
+    #endif
     private let renderer = WaveRenderer()
 
     private let scoreLabel = SKLabelNode(fontNamed: "Courier-Bold")
@@ -27,6 +32,7 @@ final class GameScene: SKScene {
 
     init(content: GameContent, size: CGSize) {
         self.content = content
+        input = ThumbInput(tuning: content.surf.free.input)
         super.init(size: size)
         scaleMode = .resizeFill
         backgroundColor = .black
@@ -55,6 +61,13 @@ final class GameScene: SKScene {
         scoreLabel.horizontalAlignmentMode = .left
         speedLabel.horizontalAlignmentMode = .left
         speedLabel.text = "SPEED"
+        #if DEBUG
+        addChild(debug)
+        debugButton.text = "DBG"
+        debugButton.fontSize = 18
+        debugButton.zPosition = 21
+        addChild(debugButton)
+        #endif
         view.isAccessibilityElement = true
         view.accessibilityIdentifier = "game"
         layout()
@@ -69,6 +82,10 @@ final class GameScene: SKScene {
 
     private func layout() {
         renderer.resize(size)
+        #if DEBUG
+        debug.layout(size: size, safeTop: safeArea.top)
+        debugButton.position = CGPoint(x: size.width - 36, y: size.height - safeArea.top - 40)
+        #endif
         scoreLabel.position = CGPoint(x: 20, y: size.height - safeArea.top - 44)
         speedLabel.position = CGPoint(x: meterRect.minX, y: meterRect.maxY + 12)
         popLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.68)
@@ -79,6 +96,10 @@ final class GameScene: SKScene {
     // MARK: - Touches (view points, y down)
 
     func touchDown(_ id: ObjectIdentifier, at p: CGPoint) {
+        #if DEBUG
+        // The DBG corner (view points, y down) toggles the overlay and never steers.
+        if p.x > size.width - 72 && p.y < safeArea.top + 56 { debug.toggle(); return }
+        #endif
         if let session = session, session.finished {
             // A short pause so the touch that was steering does not skip the result.
             if let ended = endedAt, let now = lastTime, now - ended > 0.45 { restart() }
@@ -88,7 +109,14 @@ final class GameScene: SKScene {
     }
     func touchMove(_ id: ObjectIdentifier, at p: CGPoint) { input.pointerMove(id, to: p) }
     func touchUp(_ id: ObjectIdentifier) { input.pointerUp(id) }
-    func releaseAllTouches() { input.releaseAll(); lastTime = nil }
+    func touchCancel(_ id: ObjectIdentifier) { input.pointerCancel(id) }
+    func releaseAllTouches() {
+        input.releaseAll()
+        lastTime = nil
+        #if DEBUG
+        debug.flush()
+        #endif
+    }
 
     private func restart() {
         try? session?.restart()
@@ -105,12 +133,17 @@ final class GameScene: SKScene {
         let dt = lastTime.map { min(0.1, currentTime - $0) } ?? 0
         lastTime = currentTime
 
-        let events = session.advance(dt) {
+        let events = session.advance(dt, input: {
             let sample = input.sample()
             seenSteerMin = min(seenSteerMin, sample.steer ?? 0)
             seenSteerMax = max(seenSteerMax, sample.steer ?? 0)
             return sample
-        }
+        }, observe: { sample, stepped in
+            #if DEBUG
+            lastSample = sample
+            debug.record(sample, input, session.sim, stepped)
+            #endif
+        })
         for e in events { show(e) }
         let st = session.sim.st
         seenAngMin = min(seenAngMin, normAng(st.ang))
@@ -119,6 +152,9 @@ final class GameScene: SKScene {
         if session.finished && endedAt == nil { endedAt = currentTime; input.releaseAll() }
         renderer.draw(session: session, dt: dt, time: currentTime)
         drawHUD(session, dt: dt)
+        #if DEBUG
+        debug.refresh(lastSample, input, session.sim)
+        #endif
 
         #if DEBUG
         view?.accessibilityValue = "tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax)"

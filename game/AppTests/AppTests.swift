@@ -5,8 +5,13 @@ import SurfCore
 @testable import SurfExe
 
 final class ThumbInputTests: XCTestCase {
-    private var input = ThumbInput()
+    private var input: ThumbInput!
     private var x: CGFloat = 300
+
+    override func setUpWithError() throws {
+        input = ThumbInput(tuning: try GameContent(bundle: .main).surf.free.input)
+        x = 300
+    }
 
     /// Drags slowly to `target`, holds, and returns the last sample.
     private func drag(to target: CGFloat) -> FreeInput {
@@ -24,7 +29,7 @@ final class ThumbInputTests: XCTestCase {
     private func flick(to p: CGPoint) -> Int {
         input.pointerMove(1, to: p)
         var got = 0
-        for _ in 0..<3 { let o = input.sample(); if o.swipe != 0 { got = o.swipe } }
+        for _ in 0..<(3 + input.tuning.leftWaitTicks) { let o = input.sample(); if o.swipe != 0 { got = o.swipe } }
         return got
     }
 
@@ -42,12 +47,44 @@ final class ThumbInputTests: XCTestCase {
     func testFlicksAreTricksAndReCentreTheThumb() {
         input.pointerDown(1, at: CGPoint(x: 300, y: 200))
         _ = input.sample()
-        XCTAssertEqual(flick(to: CGPoint(x: 390, y: 200)), 2, "flick right = turn")
+        XCTAssertEqual(flick(to: CGPoint(x: 450, y: 200)), 2, "flick right = turn")
         XCTAssertEqual(input.sample().steer, 0, "the end of the flick is the new neutral")
         for _ in 0..<20 { _ = input.sample() }
-        XCTAssertEqual(flick(to: CGPoint(x: 390, y: 110)), 1, "flick up = air")
+        XCTAssertEqual(flick(to: CGPoint(x: 450, y: 50)), 1, "flick up = air")
         for _ in 0..<20 { _ = input.sample() }
-        XCTAssertEqual(flick(to: CGPoint(x: 300, y: 110)), 4, "flick left = carve")
+        XCTAssertEqual(flick(to: CGPoint(x: 300, y: 50)), 4, "flick left = carve")
+    }
+
+    func testASteeringCorrectionIsNotAFlickButALiftEndingOneIs() {
+        input.pointerDown(1, at: CGPoint(x: 300, y: 200))
+        _ = input.sample()
+        XCTAssertEqual(flick(to: CGPoint(x: 395, y: 200)), 0, "neutral to full lock at once is steering")
+        for _ in 0..<20 { _ = input.sample() }
+        input.pointerMove(1, to: CGPoint(x: 150, y: 200))
+        input.pointerUp(1)
+        XCTAssertEqual(input.sample().swipe, 4, "the swipe ended by lifting")
+        XCTAssertEqual(input.sample().thumb, 0)
+        for _ in 0..<20 { _ = input.sample() }
+        input.pointerDown(2, at: CGPoint(x: 300, y: 200))
+        _ = input.sample()
+        input.pointerMove(2, to: CGPoint(x: 100, y: 200))
+        input.pointerCancel(2)
+        XCTAssertEqual(input.sample().swipe, 0, "a cancelled touch never fires")
+    }
+
+    func testASwipeLeftThatTurnsUpwardIsAnAir() {
+        input.pointerDown(1, at: CGPoint(x: 300, y: 400))
+        _ = input.sample()
+        var got: [Int] = []
+        func move(_ x: CGFloat, _ y: CGFloat) {
+            input.pointerMove(1, to: CGPoint(x: x, y: y))
+            let o = input.sample()
+            if o.swipe != 0 { got.append(o.swipe) }
+        }
+        for i in 1...5 { move(300 - 32 * CGFloat(i), 400) }
+        for i in 1...5 { move(140, 400 - 34 * CGFloat(i)) }
+        for _ in 0..<20 { move(140, 230) }
+        XCTAssertEqual(got, [1], "one air, no carve")
     }
 
     func testSecondFingerIsHandDragAndCancelReleasesEverything() {

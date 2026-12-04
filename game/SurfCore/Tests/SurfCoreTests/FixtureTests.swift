@@ -47,7 +47,7 @@ final class FixtureTests: XCTestCase {
             var ok = true
             for (t, rec) in inputs.enumerated() {
                 let steer: Int? = rec[1] is NSNull ? nil : int(rec[1])
-                let inp = FreeInput(lean: int(rec[0]), steer: steer, tap: int(rec[2]), swipe: int(rec[3]), drag: int(rec[4]), hold: int(rec[5]))
+                let inp = FreeInput(lean: int(rec[0]), steer: steer, tap: int(rec[2]), swipe: int(rec[3]), drag: int(rec[4]), hold: int(rec[5]), thumb: int(rec[6]))
                 for e in sim.step(inp) { events.append("\(e.tick) \(e.type) \(e.pointsMilli ?? -1)") }
                 if sim.checksum() != sums[t].uint32Value {
                     XCTFail("\(name): checksum differs after tick \(t). state: \(sim.st)")

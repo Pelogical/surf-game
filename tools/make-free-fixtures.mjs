@@ -21,7 +21,7 @@ const leanPilot = (swipe, startH) => { let ph = 0; return (t, sim) => { const st
   return o; }; };
 const fuzz = (seed, useLean) => { const r = prngSeed(seed); let steer = 0, lean = 0, until = 0, hold = 0; return t => {
   if (t >= until) { until = t + prngRange(r, 4, 50); steer = prngRange(r, -127, 127); lean = prngRange(r, -1, 1); hold = prngInt(r, 3) === 0 ? 1 : 0; }
-  const roll = prngInt(r, 40), o = { hold, drag: prngInt(r, 60) === 0 ? 1 : 0, tap: prngInt(r, 9) === 0 ? 1 : 0, swipe: roll === 0 ? 1 : roll === 1 ? 2 : roll === 2 ? 4 : 0 };
+  const roll = prngInt(r, 40), o = { hold, thumb: until % 3 === 0 ? 0 : 1, drag: prngInt(r, 60) === 0 ? 1 : 0, tap: prngInt(r, 9) === 0 ? 1 : 0, swipe: roll === 0 ? 1 : roll === 1 ? 2 : roll === 2 ? 4 : 0 };
   if (useLean) o.lean = lean; else o.steer = steer;
   return o; }; };
 
@@ -35,11 +35,18 @@ const cases = [
   ['lean_airs', 'newport_rep', {}, leanPilot(1, 900)],
   ['cutback_carve', 'newport_rep', {}, (t, sim) => ({ steer: sim.st.h > 600 ? 20 : -60, swipe: t % 97 === 40 ? 2 : t % 131 === 70 ? 4 : 0, drag: t % 300 > 280 ? 1 : 0 })],
   ['hand_drag_into_foam', 'newport_rep', {}, () => ({ steer: 0, drag: 1 })],
-  ['pump_back_and_forth', 'newport_rep', {}, t => ({ steer: Math.floor(t / 26) % 2 ? -75 : 60 })],
-  ['pump_slow_no_chain', 'newport_rep', { surfer: { skill: 5, speed: 9, style: 5 } }, t => ({ steer: Math.floor(t / 150) % 2 ? -75 : 60 })],
+  ['pump_back_and_forth', 'newport_rep', {}, t => ({ steer: Math.floor(t / 26) % 2 ? -75 : 60, thumb: 1 })],
+  ['pump_small_wiggle', 'newport_rep', {}, t => ({ steer: [0, 8, 15, 20, 21, 20, 15, 8, 0, -8, -15, -20, -21, -20, -15, -8][t % 16], thumb: 1 })],
+  ['pump_slow_no_chain', 'newport_rep', { surfer: { skill: 5, speed: 9, style: 5 } }, t => ({ steer: Math.floor(t / 150) % 2 ? -75 : 60, thumb: 1 })],
   ['flats_coast', 'newport_rep', {}, () => ({ steer: 90 })],
-  ['flats_pump', 'newport_rep', {}, (t, sim) => ({ steer: sim.st.h < 120 ? (Math.floor(t / 16) % 2 ? -70 : 70) : 90 })],
+  ['flats_pump', 'newport_rep', {}, (t, sim) => ({ steer: sim.st.h < 120 ? (Math.floor(t / 16) % 2 ? -70 : 70) : 90, thumb: 1 })],
   ['climb_only', 'newport_rep', {}, () => ({ lean: -1 })],
+  ['smooth_line_air', 'newport_rep', {}, (t, sim) => ({ steer: t < 20 ? 0 : sim.st.low ? -95 : sim.st.tick < 200 ? 80 : -95, thumb: 1 })],
+  ['release_low_and_high', 'newport_rep', {}, (t, sim) => (t % 90 < 45 ? { steer: sim.st.h > 600 ? 40 : -80, thumb: 1 } : { steer: 0 })],
+  ['pump_wide_slow', 'newport_rep', {}, t => ({ steer: Math.round(65 * Math.sin(2 * Math.PI * t / 66)), thumb: 1 })],
+  ['flick_air_early', 'newport_rep', {}, (t, sim) => ({ steer: t < 20 ? 0 : sim.st.low ? -95 : sim.st.tick < 200 ? 80 : -75, thumb: 1, swipe: sim.st.low && sim.st.mode === 0 && sim.st.h >= 780 && normAng(sim.st.ang) >= 40 && sim.st.airWait === 0 ? 1 : 0 })],
+  ['flick_air_expires', 'newport_rep', {}, t => ({ steer: t < 20 ? 0 : -60, thumb: 1, swipe: t === 30 || t === 60 ? 1 : 0 })],
+  ['combo_buffer', 'newport_rep', {}, (t, sim) => ({ steer: 0, thumb: 1, swipe: t === 20 || (sim.st.mode === 1 && sim.st.trDur - sim.st.trT === 8) ? 4 : sim.st.mode === 2 && sim.st.airTicks - sim.st.airT === 6 ? 2 : 0 })],
   ['tube_low_line', 'tube_lab', {}, (t, sim) => ({ steer: sim.st.h > 420 ? 60 : sim.st.h < 300 ? -40 : 0, drag: sim.st.s - sim.st.foam > 65536 * 5 ? 1 : 0 })],
   ['big_wave_gouges', 'big_wave_test', { surfer: { skill: 9, speed: 8, style: 2 }, loadout: { turn: ['hack', 'gouge', 'massive'] } }, thumb(2, 640, 1)],
   ['small_wave_big_loadout', 'newport_rep', { surfer: { skill: 1, speed: 10, style: 10 }, loadout: { turn: ['gouge', 'massive', 'massive'] } }, thumb(2, 640)],
@@ -55,9 +62,9 @@ for (const [name, waveId, opts, pilot] of cases) {
   const sim = createFree(content, wave, opts), inputs = [], checksums = [], events = [];
   while (sim.st.mode !== 4 && sim.st.tick < 6000) {
     const i = pilot(sim.st.tick, sim) || {};
-    const rec = [i.lean | 0, i.steer === undefined ? null : i.steer | 0, i.tap | 0, i.swipe | 0, i.drag | 0, i.hold | 0];
+    const rec = [i.lean | 0, i.steer === undefined ? null : i.steer | 0, i.tap | 0, i.swipe | 0, i.drag | 0, i.hold | 0, i.thumb | 0];
     inputs.push(rec);
-    const inp = { lean: rec[0], tap: rec[2], swipe: rec[3], drag: rec[4], hold: rec[5] }; if (rec[1] !== null) inp.steer = rec[1];
+    const inp = { lean: rec[0], tap: rec[2], swipe: rec[3], drag: rec[4], hold: rec[5], thumb: rec[6] }; if (rec[1] !== null) inp.steer = rec[1];
     for (const e of stepFree(sim, inp)) events.push([e.tick, e.type, e.pointsMilli === undefined ? -1 : e.pointsMilli]);
     checksums.push(checksumFree(sim));
   }

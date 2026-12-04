@@ -6,7 +6,7 @@ Owner decision 2026-12-04: the shipped game is a native iOS app (Swift + SpriteK
 | Path | What | Status |
 | --- | --- | --- |
 | `SurfCore/` | Swift package: the free-carve rules, integer-only, no graphics. Port of `prototype/sim/free.js`. | Written; verified only by the `swift-core` GitHub workflow and `swift test` |
-| `project.yml`, `App/` | The iPhone app: SpriteKit view, one-thumb input, 60 Hz driver, Newport wave | First cut. Placeholder drawing; simulator only so far |
+| `project.yml`, `App/` | The iPhone app: SpriteKit view, one-thumb input, 60 Hz driver, Newport wave | First cut. Placeholder drawing |
 | `AppTests/`, `AppUITests/` | Input and driver tests (synthetic pointers); simulator drag and restart tests | |
 | (not yet built) | Title screen, menus, art, sound, haptics, Game Center | Not started |
 
@@ -24,5 +24,14 @@ Needs Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen). The project f
     xcodebuild -project game/SurfExe.xcodeproj -scheme SURF.EXE \
       -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
 
-The app bundles its rules data straight from `/data`. The input numbers in `App/ThumbInput.swift` copy
-`FreeInput` in `prototype/app/input.js`; change both together.
+The app bundles its rules data straight from `/data`. Input tuning is `data/free.json` `input`;
+`App/ThumbInput.swift` ports the touch half of `FreeInput` in `prototype/app/input.js`, so change the logic in both.
+
+## Debug overlay (Debug builds)
+
+Tap `DBG` (top right) to show heading (with a three-second graph), speed, height, pump strokes and chain, thumb
+travel, recognised flicks and trick events. While it is on, every tick is also written to `Documents/trace-<time>.csv`.
+To copy the traces off a connected phone:
+
+    xcrun devicectl device copy from --device <device> --domain-type appDataContainer \
+      --domain-identifier com.pelogical.surfexe --source Documents --destination <folder>

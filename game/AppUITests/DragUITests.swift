@@ -19,6 +19,20 @@ final class DragUITests: XCTestCase {
         add(shot)
     }
 
+    func testTheDebugCornerTogglesTheOverlayWithoutSteering() {
+        let app = XCUIApplication()
+        app.launch()
+        let game = app.otherElements["game"]
+        XCTAssertTrue(game.waitForExistence(timeout: 20))
+        let corner = app.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.1))
+        corner.tap()
+        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        middle.press(forDuration: 0.1, thenDragTo: middle.withOffset(CGVector(dx: -60, dy: 0)),
+                     withVelocity: .slow, thenHoldForDuration: 0.7)
+        attach("debug-overlay")
+        XCTAssertEqual(state(game)["steerMax"], "0", "the corner tap did not steer")
+    }
+
     func testARideEndsAndATapStartsTheNextOne() {
         let app = XCUIApplication()
         app.launch()

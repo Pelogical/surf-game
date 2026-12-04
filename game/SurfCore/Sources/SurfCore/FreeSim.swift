@@ -11,6 +11,7 @@ public let freeOutcomes = ["riding", "completed", "closeout", "foam", "fall_lip"
 /// One tick of player input.
 /// steer: -127...127, nil when the lean scheme is used. steer < 0 heads up the face, > 0 heads down.
 /// swipe: 0 none, 1 air, 2 right trick (top turn / cutback), 4 left trick (carve).
+/// thumb: 1 while a finger is down. Pumping, the release hold and smooth airs need it.
 public struct FreeInput {
     public var lean = 0
     public var steer: Int? = nil
@@ -18,8 +19,9 @@ public struct FreeInput {
     public var swipe = 0
     public var drag = 0
     public var hold = 0
-    public init(lean: Int = 0, steer: Int? = nil, tap: Int = 0, swipe: Int = 0, drag: Int = 0, hold: Int = 0) {
-        self.lean = lean; self.steer = steer; self.tap = tap; self.swipe = swipe; self.drag = drag; self.hold = hold
+    public var thumb = 0
+    public init(lean: Int = 0, steer: Int? = nil, tap: Int = 0, swipe: Int = 0, drag: Int = 0, hold: Int = 0, thumb: Int = 0) {
+        self.lean = lean; self.steer = steer; self.tap = tap; self.swipe = swipe; self.drag = drag; self.hold = hold; self.thumb = thumb
     }
 }
 
@@ -57,6 +59,8 @@ public struct FreeState {
     public var airAng1 = 0, airLipQ = 1024, dragging = 0, airVs = 0, airRotRate = 0, airAng0 = 0, airTicks = 0, airT = 0
     public var carry = 0, armed = 1, lastTrick = -1, inTube = 0, tubeAcc = 0, score = 0, nTricks = 0, nPumps = 0
     public var flowSide = 0, flowN = 0, flowT = 0
+    public var flowDir = 0, flowExt = 0, flowFrom = 0, flowLo = 0, flowHi = 0
+    public var relT = 0, low = 0, bufSwipe = 0, bufT = 0, airWait = 0
     public var speedQ = 0
 }
 
@@ -154,7 +158,7 @@ public final class FreeSim {
 
     public func checksum() -> UInt32 {
         var h = hashInit()
-        for v in [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode.rawValue, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc, st.flowSide, st.flowN, st.flowT] {
+        for v in [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode.rawValue, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc, st.flowSide, st.flowN, st.flowT, st.flowDir, st.flowExt, st.flowFrom, st.flowLo, st.flowHi, st.relT, st.low, st.bufSwipe, st.bufT, st.airWait] {
             h = hashInt(h, v)
         }
         return h
@@ -224,10 +228,12 @@ public final class FreeSim {
     }
 
     // travelQ scales displacement only: a pivoting board covers less ground than its speed suggests.
-    func physics(_ leanIn: Int, _ drag: Int, _ travelQ: Int, _ climbQ: Int, _ steer: Int?) {
+    func physics(_ leanIn: Int, _ drag: Int, _ travelQ: Int, _ climbQ: Int, _ steer: Int?, _ keepHeading: Bool = false) {
         var lean = leanIn
         let a = normAng(st.ang), SL = F.slot, ang0 = st.ang
-        if let steer = steer, steer != 0 || st.ret == 0 {
+        if keepHeading {
+            // thumb just lifted: the board keeps its line (the soft top edge below still applies)
+        } else if let steer = steer, steer != 0 || st.ret == 0 {
             // One-thumb steering: the thumb's offset picks a heading; the board turns toward it at its turn rate.
             let d = normAng(idiv(-steer * F.steer.maxAng, 127) - st.ang)
             var stepA = clampi(idiv(d * F.steer.gainQ10, Q10), -F.turnRate, F.turnRate)
@@ -265,16 +271,17 @@ public final class FreeSim {
             dv += min(turned, C.wideCap) * C.perUnitMmps
         }
         if onFace {
-            dv -= idiv(F.gravityFaceMmps2 * sn, Q10 * hz)          // dropping gains speed, climbing spends it
+            // dropping gains speed, climbing spends it (climbGravityQ10 below 1024 spends less than the drop gave)
+            dv -= idiv((sn > 0 ? idiv(F.gravityFaceMmps2 * F.climbGravityQ10, Q10) : F.gravityFaceMmps2) * sn, Q10 * hz)
             dv += idiv(keysAt(F.pushByFoamDistanceMm, unitsToMm(st.s - st.foam)) * (410 + idiv((cs > 0 ? cs : 0) * 614, Q10)) * pushQ, Q10 * Q10 * hz)
         } else {
             dv -= idiv(st.v * F.flatsDragQ10, Q10)
         }
-        dv -= idiv(st.v * st.v * F.dragK, 1_000_000 * hz)
+        dv -= idiv(idiv(st.v * st.v * F.dragK, 1_000_000 * hz) * (onFace && sn > 0 ? F.climbDragQ10 : Q10), Q10)
         // Stay connected: too far out on the shoulder the board is eased back, too close to the foam it is driven clear.
         let gapMm = unitsToMm(st.s - st.foam), A = F.assist
         if gapMm > A.farMm {
-            dv -= idiv((gapMm - A.farMm) * A.farDecelMmps2PerM, 1000 * hz)
+            dv -= idiv(idiv((gapMm - A.farMm) * A.farDecelMmps2PerM, 1000 * hz) * (st.flowN > 0 ? A.pumpingFarQ10 : Q10), Q10)   // pumping earns room to run
         } else if drag == 0 && gapMm < A.nearMm && cs > 0 {
             dv += idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * hz)
         }
@@ -294,6 +301,7 @@ public final class FreeSim {
     func startTrick(_ ev: inout [FreeEvent], _ def: TrickDef) {
         let T = def.t
         let tier = tierFor(st.carry)
+        st.low = 0
         st.mode = .move; st.trKind = T.code; st.trExt = 0; st.trT = 0; st.trDur = T.ticks[tier]; st.trTier = tier; st.trPeak = st.hF
         st.trFrom = st.ang; st.trLeadT = idiv(st.trDur * T.leadQ10, Q10)
         st.trLead = st.trLeadT > 0 ? st.ang + normAng(T.leadAng - st.ang) : st.ang
@@ -323,6 +331,19 @@ public final class FreeSim {
         ev.append(FreeEvent(type: "trick_started", tick: st.tick, name: name, tier: tier, text: def.key, values: ["ticks": st.trDur, "hQ10": idiv(st.hF, 64)]))
     }
 
+    func launchAir(_ ev: inout [FreeEvent], _ hQ: Int, _ smooth: Int) {
+        let tier = tierFor(st.carry)
+        var vz = idiv(idiv(st.v * sinQ(st.ang), Q10) * F.air.vzQ10, Q10) + F.air.tierVzBonusMmps[tier]
+        if vz < F.air.minVzMmps { vz = F.air.minVzMmps }
+        st.vz = perTick(vz); st.z = 0; st.mode = .air; st.trTier = tier; st.airT = 0; st.airAng0 = st.ang; st.airAng1 = reach(st.ang, -170, -1)
+        st.airLipQ = keysAt(F.air.scoreByLaunchH, hQ)
+        st.airVs = idiv(perTick(st.v) * max(650, cosQ(st.ang)), Q10)
+        st.low = 0
+        st.airTicks = max(8, idiv(2 * vz * hz, F.air.gravityMmps2))
+        st.airRotRate = idiv(F.air.spins[tier] * 3600, st.airTicks)
+        ev.append(FreeEvent(type: "air_started", tick: st.tick, name: F.air.names[tier], tier: tier, values: ["vzMmps": vz, "speedMmps": st.v, "hQ10": hQ, "smooth": smooth]))
+    }
+
     // MARK: - Step
 
     /// Advances the simulation by one tick (1/60 s) and returns what happened.
@@ -333,6 +354,14 @@ public final class FreeSim {
         let lean = inp.lean != 0 ? (inp.lean < 0 ? -1 : 1) : 0
         st.dragging = inp.drag != 0 && st.mode == .ride ? 1 : 0
         advanceFoam()
+        // remember a flick made near the end of a trick or an air
+        if inp.swipe != 0 && (st.mode == .move || st.mode == .air) {
+            let left = st.mode == .air ? st.airTicks - st.airT : st.trDur - st.trT
+            if left <= F.combo.bufferTicks {
+                st.bufSwipe = inp.swipe; st.bufT = F.combo.keepTicks
+                ev.append(FreeEvent(type: "trick_buffered", tick: st.tick, values: ["swipe": st.bufSwipe]))
+            }
+        }
         if st.mode == .air {
             st.airT += 1; st.s += st.airVs; st.z += st.vz; st.vz -= idiv(F.air.gravityMmps2 * UNIT, 1000 * hz * hz)
             st.rot += st.airRotRate
@@ -400,50 +429,82 @@ public final class FreeSim {
                     }
                 }
             } else {
-                let hQ = idiv(st.hF, 64), swipe = inp.swipe, a = normAng(st.ang)
+                // A flick this tick wins; otherwise one remembered from the end of the last trick.
+                let live = inp.swipe, swipe = live != 0 ? live : (st.bufT > 0 ? st.bufSwipe : 0)
+                let hQ = idiv(st.hF, 64), a = normAng(st.ang), thumb = inp.thumb != 0
                 // Right trick (2) depends on context, like a half-pipe wall: climbing = top turn, trimming high = cutback.
                 // Left trick (4) is the counter-clockwise carve.
                 let up = a >= 30 && a <= 482
                 var T: TrickDef? = nil
                 if swipe == 2 { T = up ? tricks[2] : (hQ >= F.cutbackMinHQ10 ? tricks[3] : nil) }
                 else if swipe == 4 { T = tricks[4] }
-                if swipe == 1 && hQ >= F.air.minHQ10 && a >= F.air.minAng && a <= 512 - F.air.minAng {
-                    let tier = tierFor(st.carry)
-                    var vz = idiv(idiv(st.v * sinQ(st.ang), Q10) * F.air.vzQ10, Q10) + F.air.tierVzBonusMmps[tier]
-                    if vz < F.air.minVzMmps { vz = F.air.minVzMmps }
-                    st.vz = perTick(vz); st.z = 0; st.mode = .air; st.trTier = tier; st.airT = 0; st.airAng0 = st.ang; st.airAng1 = reach(st.ang, -170, -1)
-                    st.airLipQ = keysAt(F.air.scoreByLaunchH, hQ)
-                    st.airVs = idiv(perTick(st.v) * max(650, cosQ(st.ang)), Q10)
-                    st.airTicks = max(8, idiv(2 * vz * hz, F.air.gravityMmps2))
-                    st.airRotRate = idiv(F.air.spins[tier] * 3600, st.airTicks)
-                    ev.append(FreeEvent(type: "air_started", tick: st.tick, name: F.air.names[tier], tier: tier, values: ["vzMmps": vz, "speedMmps": st.v, "hQ10": hQ]))
+                let aimUp = a >= F.air.minAng && a <= 512 - F.air.minAng
+                // An up flick a little early is held: the board keeps climbing and launches when it gets to the lip.
+                if swipe == 1 && aimUp && hQ >= F.air.flickFromHQ10 && hQ < F.air.minHQ10 {
+                    if st.airWait == 0 { ev.append(FreeEvent(type: "air_queued", tick: st.tick, values: ["hQ10": hQ])) }
+                    st.airWait = F.air.flickWaitTicks; st.bufT = 0; st.bufSwipe = 0
+                }
+                let flickAir = (swipe == 1 || st.airWait > 0) && hQ >= F.air.minHQ10 && aimUp
+                // Arriving at the lip fast while pushing up launches too, once per drop.
+                var smoothAir = false
+                if let s = inp.steer {
+                    smoothAir = !flickAir && T == nil && thumb && s <= -F.autoAir.minPush && st.low == 1 && hQ >= F.autoAir.minHQ10 && st.v >= F.autoAir.minMmps && aimUp
+                }
+                if flickAir || T != nil { st.airWait = 0 }
+                if flickAir || smoothAir {
+                    st.airWait = 0
+                    launchAir(&ev, hQ, smoothAir ? 1 : 0)
                 } else if let T = T {
                     startTrick(&ev, T)
                     if !T.t.tight { physics(0, 0, Q10, Q10, nil) }
+                } else if st.airWait > 0 {
+                    // Waiting for the lip: the thumb is not steering, and the soft top edge stands aside.
+                    if thumb { st.relT = F.release.holdTicks }
+                    physics(-1, st.dragging, Q10, Q10, nil, true)
+                    st.airWait -= 1
+                    if st.airWait == 0 { ev.append(FreeEvent(type: "swipe_missed", tick: st.tick, values: ["swipe": 1, "hQ10": hQ, "ang": a])) }
                 } else {
-                    if swipe >= 2 { ev.append(FreeEvent(type: "swipe_missed", tick: st.tick, values: ["swipe": swipe, "hQ10": hQ, "ang": a])) }
-                    physics(lean, st.dragging, Q10, Q10, inp.steer)
-                }
-            }
-            // Pumping: going back and forth. Every reversal between heading up and heading down is a stroke that
-            // adds speed; strokes linked inside the window build a chain and each one is worth more.
-            if st.mode == .ride {
-                let FL = F.flow, a2 = normAng(st.ang)
-                st.flowT += 1
-                let side = a2 >= FL.upAng ? 1 : (a2 <= FL.downAng ? -1 : 0)
-                if side != 0 && side != st.flowSide {
-                    if st.flowSide != 0 {
-                        st.flowN = st.flowT <= FL.windowTicks ? min(st.flowN + 1, FL.maxLinks) : 1
-                        let gain = idiv((FL.baseMmps + (st.flowN - 1) * FL.perLinkMmps) * pushQ, Q10)
-                        st.v = clampi(st.v + gain, 0, F.vCapMmps); st.nPumps += 1
-                        ev.append(FreeEvent(type: "flow", tick: st.tick, values: ["links": st.flowN, "gainMmps": gain]))
+                    if live != 0 { ev.append(FreeEvent(type: "swipe_missed", tick: st.tick, values: ["swipe": live, "hQ10": hQ, "ang": a])) }
+                    var keep = false
+                    if thumb { st.relT = F.release.holdTicks }
+                    else if st.relT > 0 && (inp.steer ?? 0) == 0 && lean == 0 && st.ret == 0 {
+                        keep = true; st.relT -= 1
+                        if st.relT == 0 && hQ > F.release.returnAboveHQ10 { st.ret = F.slot.returnTicks }   // high on the face: come back down
                     }
-                    st.flowSide = side; st.flowT = 0
-                } else if st.flowT > FL.windowTicks {
-                    st.flowN = 0
+                    physics(lean, st.dragging, Q10, Q10, inp.steer, keep)
                 }
+                if st.mode != .ride { st.bufSwipe = 0; st.bufT = 0; st.relT = 0; st.airWait = 0 }
+                else if st.bufT > 0 { st.bufT -= 1; if st.bufT == 0 { st.bufSwipe = 0 } }
             }
-            if idiv(st.hF, 64) < F.rearmBelowHQ10 { st.armed = 1 }
+            // Pumping: going back and forth. Every time the heading swings back by minSwing is a stroke; a stroke
+            // that follows the last one in rhythm adds speed, and a longer chain makes each one worth more.
+            let FL = F.flow
+            if st.mode == .ride && inp.thumb != 0 {
+                st.flowT += 1
+                if st.flowT > FL.windowTicks { st.flowN = 0; st.flowSide = 0 }
+                let sv = inp.steer ?? 0                                      // what the thumb itself did since the last reversal
+                if sv < st.flowLo { st.flowLo = sv }
+                if sv > st.flowHi { st.flowHi = sv }
+                let d = normAng(st.ang - st.flowExt)
+                if st.flowDir == 0 {
+                    if d >= FL.minSwing || d <= -FL.minSwing { st.flowDir = d > 0 ? 1 : -1; st.flowFrom = st.flowExt; st.flowExt = st.ang }
+                } else if d * st.flowDir > 0 {
+                    st.flowExt = st.ang                                      // still swinging the same way
+                } else if -d * st.flowDir >= FL.minSwing {                   // swung back: a reversal
+                    if st.flowSide >= FL.warmupReversals && st.flowT >= FL.minTicks && st.flowHi - st.flowLo >= FL.minSteerSwing {
+                        st.flowN = min(st.flowN + 1, FL.maxLinks)
+                        let swing = abs(normAng(st.flowExt - st.flowFrom))   // how wide this stroke was
+                        let gain = idiv(idiv(keysAt(FL.gainBySwing, swing) * (Q10 + (st.flowN - 1) * FL.linkBonusQ10), Q10) * pushQ, Q10)
+                        st.v = clampi(st.v + gain, 0, F.vCapMmps); st.nPumps += 1
+                        ev.append(FreeEvent(type: "flow", tick: st.tick, values: ["links": st.flowN, "gainMmps": gain, "swing": swing]))
+                    }
+                    st.flowDir = -st.flowDir; st.flowFrom = st.flowExt; st.flowExt = st.ang; st.flowSide = min(st.flowSide + 1, FL.warmupReversals); st.flowT = 0; st.flowLo = sv; st.flowHi = sv
+                }
+            } else {
+                st.flowDir = 0; st.flowFrom = st.ang; st.flowExt = st.ang; st.flowSide = 0; st.flowN = 0; st.flowT = 0
+                st.flowLo = inp.steer ?? 0; st.flowHi = st.flowLo
+            }
+            if idiv(st.hF, 64) < F.rearmBelowHQ10 { st.armed = 1; if st.mode == .ride { st.low = 1 } }
             if st.mode != .air && idiv(st.hF, 64) > lipFall {
                 ev.append(FreeEvent(type: "fell", tick: st.tick, text: st.mode == .move ? "started the turn too late and went over the top" : "went over the top without a trick"))
                 finish(&ev, 4)

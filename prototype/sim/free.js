@@ -2,7 +2,8 @@
 // control model: the player steers the board's heading, physics decides speed, and the
 // speed carried into a swipe decides which tier of trick comes out.
 //
-// input: { lean: -1 | 0 | 1, steer: -127..127 (optional; overrides lean), tap, swipe: 0..4, drag: 0 | 1, hold: 0 | 1 }
+// input: { lean: -1 | 0 | 1, steer: -127..127 (optional; overrides lean), tap, swipe: 0..4, drag: 0 | 1, hold: 0 | 1, thumb: 0 | 1 }
+//   thumb = a finger (or steering key) is down. Pumping, the release hold and smooth airs need it.
 //   steer < 0 (thumb left of where it touched) heads up the face, steer > 0 heads down; 0 trims.   hold = the trick's key or finger is still down
 //   lean -1 (hold left) rotates the board counter-clockwise (nose up the face, then back toward the
 //   foam); lean +1 (hold right) rotates it clockwise. swipe: 1 air (up), 2 right trick (top turn when climbing, cutback when trimming high), 4 left trick (carve). drag: hand drag.
@@ -23,7 +24,7 @@ export function createFree(content, wave, opts = {}) {
     foam: base.st.foam, fSec: 0, peelMmps: base.st.peelMmps,
     mode: MODE.RIDE, outcome: 0, lastTap: -1000,
     trT: 0, trDur: 0, trFrom: 0, trTier: 0, ret: 0, trKind: 0, trExt: 0, trAnim: '', trS0: 0, trH0: 0, trReach: 0, trDist: 0, trApexT: 0, trBase: 0, trLeadT: 0, trLead: 0, trTo: 0, trPeak: 0, airAng1: 0, airLipQ: 1024, dragging: 0, airVs: 0, airRotRate: 0, airAng0: 0, airTicks: 0, airT: 0,
-    carry: F.startMmps, armed: 1, lastTrick: -1, inTube: 0, tubeAcc: 0, score: 0, nTricks: 0, nPumps: 0, flowSide: 0, flowN: 0, flowT: 0,
+    carry: F.startMmps, armed: 1, lastTrick: -1, inTube: 0, tubeAcc: 0, score: 0, nTricks: 0, nPumps: 0, flowSide: 0, flowN: 0, flowT: 0, flowDir: 0, flowExt: 0, flowFrom: 0, flowLo: 0, flowHi: 0, relT: 0, low: 0, bufSwipe: 0, bufT: 0, airWait: 0,
     // fields the shared renderer reads
     load: 0, down: 0, aim: 0, used: base.cfg.sections.map(() => 1), speedQ: 0, chain: 0, events: [],
   };
@@ -64,7 +65,7 @@ export function derivedFree(sim) {
 
 export function checksumFree(sim) {
   const st = sim.st; let h = hashInit();
-  for (const v of [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc, st.flowSide, st.flowN, st.flowT]) h = hashInt(h, v);
+  for (const v of [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc, st.flowSide, st.flowN, st.flowT, st.flowDir, st.flowExt, st.flowFrom, st.flowLo, st.flowHi, st.relT, st.low, st.bufSwipe, st.bufT, st.airWait]) h = hashInt(h, v);
   return h;
 }
 
@@ -84,10 +85,13 @@ function award(sim, ev, kind, tier, base, name) {
 export function normAng(a) { return ((((a + 512) % 1024) + 1024) % 1024) - 512; }
 
 // travelQ scales displacement only: a pivoting board covers less ground than its speed suggests.
-function physics(sim, lean, drag, travelQ, climbQ, steer) {
+function physics(sim, lean, drag, travelQ, climbQ, steer, keepHeading) {
   const { st, F, cfg } = sim;
   const a = normAng(st.ang), SL = F.slot, ang0 = st.ang;
-  if (steer !== undefined && steer !== null && (steer !== 0 || st.ret === 0)) {
+  if (keepHeading) {
+    // thumb just lifted: the board keeps its line (the soft top edge below still applies)
+  }
+  else if (steer !== undefined && steer !== null && (steer !== 0 || st.ret === 0)) {
     // One-thumb steering: the thumb's offset picks a heading; the board turns toward it at its turn rate.
     const d = normAng(idiv(-steer * F.steer.maxAng, 127) - st.ang);
     let stepA = clampi(idiv(d * F.steer.gainQ10, Q10), -F.turnRate, F.turnRate);   // eases in: small corrections turn gently
@@ -116,13 +120,14 @@ function physics(sim, lean, drag, travelQ, climbQ, steer) {
   const turned = st.ang - ang0, C = F.charge;
   if (onFace && turned > 0 && idiv(st.hF, 64) < C.maxHQ10 && normAng(st.ang) > -256 && normAng(st.ang) < 200) dv += Math.min(turned, C.wideCap) * C.perUnitMmps;
   if (onFace) {
-    dv -= idiv(F.gravityFaceMmps2 * sn, Q10 * cfg.hz);          // dropping gains speed, climbing spends it
+    // dropping gains speed, climbing spends it (climbGravityQ10 below 1024 spends less than the drop gave)
+    dv -= idiv((sn > 0 ? idiv(F.gravityFaceMmps2 * F.climbGravityQ10, Q10) : F.gravityFaceMmps2) * sn, Q10 * cfg.hz);
     dv += idiv(keysAt(F.pushByFoamDistanceMm, unitsToMm(st.s - st.foam)) * (410 + idiv((cs > 0 ? cs : 0) * 614, Q10)) * sim.mod.pushQ, Q10 * Q10 * cfg.hz);   // the wave drives you along the line and lifts you up the face
   } else dv -= idiv(st.v * F.flatsDragQ10, Q10);
-  dv -= idiv(st.v * st.v * F.dragK, 1000000 * cfg.hz);
+  dv -= idiv(idiv(st.v * st.v * F.dragK, 1000000 * cfg.hz) * (onFace && sn > 0 ? F.climbDragQ10 : Q10), Q10);
   // Stay connected: too far out on the shoulder the board is eased back, too close to the foam it is driven clear.
   const gapMm = unitsToMm(st.s - st.foam), A = F.assist;
-  if (gapMm > A.farMm) dv -= idiv((gapMm - A.farMm) * A.farDecelMmps2PerM, 1000 * cfg.hz);
+  if (gapMm > A.farMm) dv -= idiv(idiv((gapMm - A.farMm) * A.farDecelMmps2PerM, 1000 * cfg.hz) * (st.flowN > 0 ? A.pumpingFarQ10 : Q10), Q10);   // pumping earns room to run
   else if (!drag && gapMm < A.nearMm && cs > 0) dv += idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * cfg.hz);
   if (drag) dv -= idiv(st.v * F.handDragQ10, Q10);              // hand / butt drag
   st.v = clampi(st.v + dv, 0, F.vCapMmps);
@@ -146,6 +151,7 @@ function reach(from, target, dir) {
 function startTrick(sim, ev, T) {
   const { st, F } = sim;
   const tier = tierFor(F, st.carry);
+  st.low = 0;
   st.mode = MODE.MOVE; st.trKind = T.code; st.trExt = 0; st.trT = 0; st.trDur = T.ticks[tier]; st.trTier = tier; st.trPeak = st.hF;
   st.trFrom = st.ang; st.trLeadT = idiv(st.trDur * T.leadQ10, Q10);
   st.trLead = st.trLeadT > 0 ? st.ang + normAng(T.leadAng - st.ang) : st.ang;
@@ -170,6 +176,20 @@ function startTrick(sim, ev, T) {
   ev.push({ type: 'trick_started', tick: st.tick, trick: T.key, tier, name, animation: st.trAnim, ticks: st.trDur, hQ10: idiv(st.hF, 64) });
 }
 
+function launchAir(sim, ev, hQ, smooth) {
+  const { st, F, cfg } = sim;
+  const tier = tierFor(F, st.carry);
+  let vz = idiv(idiv(st.v * sinQ(sim, st.ang), Q10) * F.air.vzQ10, Q10) + F.air.tierVzBonusMmps[tier];
+  if (vz < F.air.minVzMmps) vz = F.air.minVzMmps;
+  st.vz = perTick(sim, vz); st.z = 0; st.mode = MODE.AIR; st.trTier = tier; st.airT = 0; st.airAng0 = st.ang; st.airAng1 = reach(st.ang, -170, -1);
+  st.airLipQ = keysAt(F.air.scoreByLaunchH, hQ);
+  st.airVs = idiv(perTick(sim, st.v) * Math.max(650, cosQ(sim, st.ang)), Q10);
+  st.low = 0;
+  st.airTicks = Math.max(8, idiv(2 * vz * cfg.hz, F.air.gravityMmps2));
+  st.airRotRate = idiv(F.air.spins[tier] * 3600, st.airTicks);
+  ev.push({ type: 'air_started', tick: st.tick, tier, name: F.air.names[tier], vzMmps: vz, speedMmps: st.v, hQ10: hQ, smooth });
+}
+
 export function stepFree(sim, inp) {
   const { st, F, cfg } = sim;
   const ev = st.events = [];
@@ -177,6 +197,10 @@ export function stepFree(sim, inp) {
   const lean = inp && inp.lean ? (inp.lean < 0 ? -1 : 1) : 0;
   st.dragging = inp && inp.drag && st.mode === MODE.RIDE ? 1 : 0;
   advanceFoam(cfg, st);
+  if (inp && inp.swipe && (st.mode === MODE.MOVE || st.mode === MODE.AIR)) {
+    const left = st.mode === MODE.AIR ? st.airTicks - st.airT : st.trDur - st.trT;
+    if (left <= F.combo.bufferTicks) { st.bufSwipe = inp.swipe | 0; st.bufT = F.combo.keepTicks; ev.push({ type: 'trick_buffered', tick: st.tick, swipe: st.bufSwipe }); }
+  }
   if (st.mode === MODE.AIR) {
     st.airT++; st.s += st.airVs; st.z += st.vz; st.vz -= idiv(F.air.gravityMmps2 * UNIT, 1000 * cfg.hz * cfg.hz);
     st.rot += st.airRotRate;
@@ -232,46 +256,72 @@ export function stepFree(sim, inp) {
         }
       }
     } else {
-      const hQ = idiv(st.hF, 64), swipe = inp ? inp.swipe | 0 : 0, a = normAng(st.ang);
+      // A flick this tick wins; otherwise one remembered from the end of the last trick.
+      const live = inp ? inp.swipe | 0 : 0, swipe = live || (st.bufT > 0 ? st.bufSwipe : 0);
+      const hQ = idiv(st.hF, 64), a = normAng(st.ang), thumb = inp && inp.thumb ? 1 : 0;
+      const steer = inp ? inp.steer : undefined;
       // Right trick (2) depends on context, like a half-pipe wall: climbing = top turn, trimming high = cutback.
       // Left trick (4) is the counter-clockwise carve.
       const up = a >= 30 && a <= 482;
       const T = swipe === 2 ? (up ? sim.tricks[2] : hQ >= F.cutbackMinHQ10 ? sim.tricks[3] : null) : swipe === 4 ? sim.tricks[4] : null;
-      if (swipe === 1 && hQ >= F.air.minHQ10 && a >= F.air.minAng && a <= 512 - F.air.minAng) {
-        const tier = tierFor(F, st.carry);
-        let vz = idiv(idiv(st.v * sinQ(sim, st.ang), Q10) * F.air.vzQ10, Q10) + F.air.tierVzBonusMmps[tier];
-        if (vz < F.air.minVzMmps) vz = F.air.minVzMmps;
-        st.vz = perTick(sim, vz); st.z = 0; st.mode = MODE.AIR; st.trTier = tier; st.airT = 0; st.airAng0 = st.ang; st.airAng1 = reach(st.ang, -170, -1);
-        st.airLipQ = keysAt(F.air.scoreByLaunchH, hQ);
-        st.airVs = idiv(perTick(sim, st.v) * Math.max(650, cosQ(sim, st.ang)), Q10);
-        st.airTicks = Math.max(8, idiv(2 * vz * cfg.hz, F.air.gravityMmps2));
-        st.airRotRate = idiv(F.air.spins[tier] * 3600, st.airTicks);
-        ev.push({ type: 'air_started', tick: st.tick, tier, name: F.air.names[tier], vzMmps: vz, speedMmps: st.v, hQ10: hQ });
-      } else if (T) {
+      const aimUp = a >= F.air.minAng && a <= 512 - F.air.minAng;
+      // An up flick a little early is held: the board keeps climbing and launches when it gets to the lip.
+      if (swipe === 1 && aimUp && hQ >= F.air.flickFromHQ10 && hQ < F.air.minHQ10) {
+        if (st.airWait === 0) ev.push({ type: 'air_queued', tick: st.tick, hQ10: hQ });
+        st.airWait = F.air.flickWaitTicks; st.bufT = 0; st.bufSwipe = 0;
+      }
+      const flickAir = (swipe === 1 || st.airWait > 0) && hQ >= F.air.minHQ10 && aimUp;
+      // Arriving at the lip fast while pushing up launches too, once per drop.
+      const smoothAir = !flickAir && !T && thumb && steer <= -F.autoAir.minPush && st.low === 1 && hQ >= F.autoAir.minHQ10 && st.v >= F.autoAir.minMmps && aimUp;
+      if (flickAir || T) st.airWait = 0;
+      if (flickAir || smoothAir) { st.airWait = 0; launchAir(sim, ev, hQ, smoothAir ? 1 : 0); }
+      else if (T) {
         startTrick(sim, ev, T);
         if (!T.tight) physics(sim, 0, 0, Q10, Q10);
+      } else if (st.airWait > 0) {
+        // Waiting for the lip: the thumb is not steering, and the soft top edge stands aside.
+        if (thumb) st.relT = F.release.holdTicks;
+        physics(sim, -1, st.dragging, Q10, Q10, undefined, true);
+        st.airWait--;
+        if (st.airWait === 0) ev.push({ type: 'swipe_missed', tick: st.tick, swipe: 1, hQ10: hQ, ang: a });
       } else {
-        if (swipe >= 2) ev.push({ type: 'swipe_missed', tick: st.tick, swipe, hQ10: hQ, ang: a });
-        physics(sim, lean, st.dragging, Q10, Q10, inp ? inp.steer : undefined);
-      }
-    }
-    // Pumping: going back and forth. Every reversal between heading up and heading down is a stroke that
-    // adds speed; strokes linked inside the window build a chain and each one is worth more.
-    if (st.mode === MODE.RIDE) {
-      const FL = F.flow, a2 = normAng(st.ang);
-      st.flowT++;
-      const side = a2 >= FL.upAng ? 1 : a2 <= FL.downAng ? -1 : 0;
-      if (side !== 0 && side !== st.flowSide) {
-        if (st.flowSide !== 0) {
-          st.flowN = st.flowT <= FL.windowTicks ? Math.min(st.flowN + 1, FL.maxLinks) : 1;
-          const gain = idiv((FL.baseMmps + (st.flowN - 1) * FL.perLinkMmps) * sim.mod.pushQ, Q10);
-          st.v = clampi(st.v + gain, 0, F.vCapMmps); st.nPumps++;
-          ev.push({ type: 'flow', tick: st.tick, links: st.flowN, gainMmps: gain });
+        if (live) ev.push({ type: 'swipe_missed', tick: st.tick, swipe: live, hQ10: hQ, ang: a });
+        let keep = false;
+        if (thumb) st.relT = F.release.holdTicks;
+        else if (st.relT > 0 && !steer && !lean && st.ret === 0) {
+          keep = true; st.relT--;
+          if (st.relT === 0 && hQ > F.release.returnAboveHQ10) st.ret = F.slot.returnTicks;   // high on the face: come back down
         }
-        st.flowSide = side; st.flowT = 0;
-      } else if (st.flowT > FL.windowTicks) st.flowN = 0;
+        physics(sim, lean, st.dragging, Q10, Q10, steer, keep);
+      }
+      if (st.mode !== MODE.RIDE) { st.bufSwipe = 0; st.bufT = 0; st.relT = 0; st.airWait = 0; }
+      else if (st.bufT > 0) { st.bufT--; if (st.bufT === 0) st.bufSwipe = 0; }
     }
-    if (idiv(st.hF, 64) < F.rearmBelowHQ10) st.armed = 1;
+    // Pumping: going back and forth. Every time the heading swings back by minSwing is a stroke; a stroke
+    // that follows the last one in rhythm adds speed, and a longer chain makes each one worth more.
+    const FL = F.flow;
+    if (st.mode === MODE.RIDE && inp && inp.thumb) {
+      st.flowT++;
+      if (st.flowT > FL.windowTicks) { st.flowN = 0; st.flowSide = 0; }
+      const sv = inp.steer | 0;                                       // what the thumb itself did since the last reversal
+      if (sv < st.flowLo) st.flowLo = sv;
+      if (sv > st.flowHi) st.flowHi = sv;
+      const d = normAng(st.ang - st.flowExt);
+      if (st.flowDir === 0) {
+        if (d >= FL.minSwing || d <= -FL.minSwing) { st.flowDir = d > 0 ? 1 : -1; st.flowFrom = st.flowExt; st.flowExt = st.ang; }
+      } else if (d * st.flowDir > 0) st.flowExt = st.ang;            // still swinging the same way
+      else if (-d * st.flowDir >= FL.minSwing) {                     // swung back: a reversal
+        if (st.flowSide >= FL.warmupReversals && st.flowT >= FL.minTicks && st.flowHi - st.flowLo >= FL.minSteerSwing) {
+          st.flowN = Math.min(st.flowN + 1, FL.maxLinks);
+          const swing = Math.abs(normAng(st.flowExt - st.flowFrom));   // how wide this stroke was
+          const gain = idiv(idiv(keysAt(FL.gainBySwing, swing) * (Q10 + (st.flowN - 1) * FL.linkBonusQ10), Q10) * sim.mod.pushQ, Q10);
+          st.v = clampi(st.v + gain, 0, F.vCapMmps); st.nPumps++;
+          ev.push({ type: 'flow', tick: st.tick, links: st.flowN, gainMmps: gain, swing });
+        }
+        st.flowDir = -st.flowDir; st.flowFrom = st.flowExt; st.flowExt = st.ang; st.flowSide = Math.min(st.flowSide + 1, FL.warmupReversals); st.flowT = 0; st.flowLo = sv; st.flowHi = sv;
+      }
+    } else { st.flowDir = 0; st.flowFrom = st.ang; st.flowExt = st.ang; st.flowSide = 0; st.flowN = 0; st.flowT = 0; st.flowLo = inp ? inp.steer | 0 : 0; st.flowHi = st.flowLo; }
+    if (idiv(st.hF, 64) < F.rearmBelowHQ10) { st.armed = 1; if (st.mode === MODE.RIDE) st.low = 1; }
     if (st.mode !== MODE.AIR && idiv(st.hF, 64) > sim.mod.lipFall) { ev.push({ type: 'fell', tick: st.tick, why: st.mode === MODE.MOVE ? 'started the turn too late and went over the top' : 'went over the top without a trick' }); finish(st, ev, 4); }
     // barrel: purely positional
     const barrel = barrelLen(cfg, st.foam, st.fSec);

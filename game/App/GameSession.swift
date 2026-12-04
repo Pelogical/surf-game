@@ -46,8 +46,8 @@ final class GameSession {
         accumulator = 0
     }
 
-    /// Runs the ticks that are due after `dt` seconds. `input` is asked once per tick.
-    func advance(_ dt: Double, input: () -> FreeInput) -> [FreeEvent] {
+    /// Runs the ticks that are due after `dt` seconds. `input` is asked once per tick; `observe` sees each step.
+    func advance(_ dt: Double, input: () -> FreeInput, observe: (FreeInput, [FreeEvent]) -> Void = { _, _ in }) -> [FreeEvent] {
         if finished { return [] }
         let tick = 1.0 / Double(sim.hz)
         accumulator += min(0.1, max(0, dt))
@@ -55,7 +55,10 @@ final class GameSession {
         var n = 0
         while accumulator >= tick && !finished && n < Self.maxTicksPerFrame {
             previous = Pose(sim.st)
-            events += sim.step(input())
+            let sample = input()
+            let stepped = sim.step(sample)
+            observe(sample, stepped)
+            events += stepped
             accumulator -= tick
             n += 1
         }

@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "free-0.9.0",
+  "rulesVersion": "free-0.12.0",
   "note": "Free-carve control experiment requested by the project owner on 2026-12-04. Lean to steer, swipe for tricks, tap to pump. Every number is a first guess.",
   "faceLenQ10": 5120,
   "startMmps": 6500,
@@ -7,6 +7,8 @@
   "turnRate": 9,
   "centerRate": 2,
   "gravityFaceMmps2": 5200,
+  "climbGravityQ10": 700,
+  "climbDragQ10": 450,
   "pushByFoamDistanceMm": [
     [
       0,
@@ -40,14 +42,16 @@
     "enabled": false
   },
   "lipFallQ10": 1085,
-  "carryFadeMmpsPerTick": 25,
+  "carryFadeMmpsPerTick": 45,
   "tierSpeedMmps": [
     0,
-    8000,
-    10500
+    8600,
+    11100
   ],
   "air": {
     "minHQ10": 880,
+    "flickFromHQ10": 700,
+    "flickWaitTicks": 20,
     "minAng": 40,
     "vzQ10": 820,
     "minVzMmps": 2600,
@@ -244,11 +248,12 @@
     "distanceQ10PerSkill": -64
   },
   "assist": {
-    "note": "Soft along-the-line assist. Outside the band the wave eases your speed back toward it; it never moves the board directly.",
+    "note": "Soft along-the-line assist. Outside the band the wave eases your speed back toward it; it never moves the board directly. While a pumping chain is alive the far brake is scaled by pumpingFarQ10.",
     "nearMm": 5000,
     "farMm": 8000,
     "farDecelMmps2PerM": 1400,
-    "nearAccelMmps2PerM": 1600
+    "nearAccelMmps2PerM": 1600,
+    "pumpingFarQ10": 250
   },
   "animations": {
     "note": "Top-turn animation catalogue. Each animation has a fixed completion time, a fixed distance covered along the line and a fixed reach up the face, so players can learn and choose them. Names, numbers and the set itself are placeholders; no animation assets exist (animationRef null).",
@@ -352,16 +357,45 @@
     "maxHQ10": 580
   },
   "flow": {
-    "note": "Pumping: each reversal between heading up the face and heading down it is one stroke. Strokes linked inside the window build a chain; every stroke adds speed, more with a longer chain. Works on the face and in the flats.",
-    "upAng": 50,
-    "downAng": -30,
-    "windowTicks": 80,
-    "baseMmps": 210,
-    "perLinkMmps": 90,
+    "note": "Pumping: every time the heading swings back the other way by at least minSwing, with the thumb on the screen and the steering itself moved by minSteerSwing, is a stroke. A stroke pays when it follows the previous one by minTicks..windowTicks, once warmupReversals have come in rhythm. What it pays is gainBySwing at the heading it swung through, plus linkBonusQ10 for each link already in the chain.",
+    "minSwing": 8,
+    "minSteerSwing": 8,
+    "minTicks": 5,
+    "windowTicks": 75,
+    "warmupReversals": 2,
+    "gainBySwing": [[8, 40], [30, 65], [70, 190], [100, 360], [140, 700], [200, 1000]],
+    "linkBonusQ10": 150,
     "maxLinks": 5
+  },
+  "input": {
+    "note": "One-thumb input, in screen points and 1/60 s ticks. A flick must travel flickPt within flickTicks, mostly along one axis. A left swipe waits up to leftWaitTicks (or until the lift) in case it turns upward into an air.",
+    "rangePt": 95,
+    "expoMilli": 1800,
+    "flickPt": 130,
+    "flickTicks": 6,
+    "flickAxisMilli": 1200,
+    "flickCooldownTicks": 14,
+    "leftWaitTicks": 10,
+    "holdSteer": 70
+  },
+  "release": {
+    "note": "Lifting the thumb holds the heading for holdTicks. Above returnAboveHQ10 the board is then steered back down to the slot.",
+    "holdTicks": 20,
+    "returnAboveHQ10": 760
+  },
+  "autoAir": {
+    "note": "An air without a flick: thumb pushing up at least minPush (0..127), at minHQ10 or higher, at minMmps or faster, after dropping since the last trick.",
+    "minHQ10": 900,
+    "minPush": 45,
+    "minMmps": 5800
+  },
+  "combo": {
+    "note": "A flick in the last bufferTicks of a trick or air is remembered, and tried for keepTicks once the board is back under control.",
+    "bufferTicks": 18,
+    "keepTicks": 20
   },
   "limit": {
     "note": "Furthest the surfer can get ahead of the white water. Set far enough out to leave room for big carves and cutbacks.",
-    "aheadMm": 16000
+    "aheadMm": 11000
   }
 }

@@ -86,19 +86,47 @@ export function bindInput(ref, el, onKey) {
 // trick in that direction, double-tap Up for an air, hold Down to drag.
 // sample(): { lean, steer: -127..127, tap, swipe: 0|1 air|2 right trick|4 left trick, drag, hold }
 export class FreeInput {
-  constructor() {
-    this.width = 800; this.range = 95; this.expo = 1.8; this.flickPx = 64; this.flickTicks = 5; this.doubleTicks = 17;
+  // tuning: data/free.json "input". It can be handed over later with configure().
+  constructor(tuning) {
+    this.width = 800; this.doubleTicks = 17;
+    if (tuning) this.configure(tuning);
     this.ptrs = new Map(); this.order = 0; this.qTap = 0; this.qSwipe = 0; this.n = 0; this.cool = 0;
     this.kL = 0; this.kR = 0; this.kD = 0; this.last = {}; this.holdKey = null;
   }
+  configure(c) {
+    this.range = c.rangePt; this.expo = c.expoMilli / 1000; this.flickPx = c.flickPt; this.flickTicks = c.flickTicks;
+    this.axis = c.flickAxisMilli / 1000; this.cooldownTicks = c.flickCooldownTicks; this.holdSteer = c.holdSteer; this.leftWait = c.leftWaitTicks;
+  }
+  // 0 none, 1 up, 2 right, 4 left, for a movement of (fx, fy) inside the flick window
+  classify(fx, fy) {
+    if (Math.abs(fx) >= this.flickPx && Math.abs(fx) > Math.abs(fy) * this.axis) return fx > 0 ? 2 : 4;
+    if (fy <= -this.flickPx && Math.abs(fy) > Math.abs(fx) * this.axis) return 1;
+    return 0;
+  }
   pointerDown(id, x, y) {
     if (this.ptrs.size >= 2) return false;
-    this.ptrs.set(id, { x0: x, y0: y, x, y, age: 0, hist: [], order: this.order++ });
+    this.ptrs.set(id, { x0: x, y0: y, x, y, age: 0, hist: [], left: 0, lx: 0, follow: 0, order: this.order++ });
     return true;
   }
   pointerMove(id, x, y) { const p = this.ptrs.get(id); if (p) { p.x = x; p.y = y; } }
-  pointerUp(id) { this.ptrs.delete(id); }
+  // A swipe that ends with the finger lifting still counts, so the lift position is checked too.
+  pointerUp(id) {
+    const p = this.ptrs.get(id);
+    if (!p) return;
+    if (!this.cool && p === this.thumb() && p.hist.length) {
+      const h0 = p.hist[Math.max(0, p.hist.length - this.flickTicks)], sw = this.classify(p.x - h0[0], p.y - h0[1]);
+      if (p.left) { this.qSwipe = sw === 1 ? 1 : 4; this.cool = this.cooldownTicks; }   // lifting ends the wait
+      else if (sw) { this.qSwipe = sw; this.cool = this.cooldownTicks; }
+    }
+    this.ptrs.delete(id);
+  }
   pointerCancel(id) { this.ptrs.delete(id); }
+  fire(p, sw) {
+    this.qSwipe = sw; this.cool = this.cooldownTicks; p.left = 0;
+    p.x0 = sw === 4 ? p.lx : p.x; p.y0 = p.y; p.hist = [[p.x, p.y]];   // new neutral: where the flick was recognised
+    p.follow = sw === 1 ? this.cooldownTicks : 0;           // and what follows an up flick is not steering
+  }
+  thumb() { let t = null; for (const p of this.ptrs.values()) if (!t || p.order < t.order) t = p; return t; }
   releaseAll() { this.ptrs.clear(); this.kL = 0; this.kR = 0; this.kD = 0; this.qTap = 0; this.qSwipe = 0; this.holdKey = null; }
   key(code, isDown) {
     const trick = { ArrowUp: 1, ArrowDown: 0, ArrowRight: 2, ArrowLeft: 4 }[code];
@@ -118,24 +146,26 @@ export class FreeInput {
   // Called once per simulation tick.
   sample() {
     this.n++; if (this.cool > 0) this.cool--;
-    let thumb = null;
-    for (const p of this.ptrs.values()) { p.age++; if (!thumb || p.order < thumb.order) thumb = p; }
+    for (const p of this.ptrs.values()) p.age++;
+    const thumb = this.thumb();
     let steer = (this.kR - this.kL) * 127, hold = this.holdKey !== null ? 1 : 0;
     if (thumb) {
       thumb.hist.push([thumb.x, thumb.y]); if (thumb.hist.length > this.flickTicks + 1) thumb.hist.shift();
-      const h0 = thumb.hist[0], fx = thumb.x - h0[0], fy = thumb.y - h0[1];
-      if (!this.cool && thumb.hist.length > 2) {
-        let sw = 0;
-        if (Math.abs(fx) >= this.flickPx && Math.abs(fx) > Math.abs(fy) * 1.2) sw = fx > 0 ? 2 : 4;
-        else if (fy <= -this.flickPx && Math.abs(fy) > Math.abs(fx) * 1.2) sw = 1;
-        if (sw) { this.qSwipe = sw; this.cool = 14; thumb.x0 = thumb.x; thumb.y0 = thumb.y; thumb.hist = []; }   // the flick's end is the new neutral
+      const h0 = thumb.hist[0];
+      if (!this.cool && thumb.hist.length > 1) {
+        const sw = this.classify(thumb.x - h0[0], thumb.y - h0[1]);
+        // A swipe left may be the start of "drag left, flick up", so it waits before it counts as a carve.
+        if (thumb.left) { if (sw === 1) this.fire(thumb, 1); else if (--thumb.left === 0) this.fire(thumb, 4); }
+        else if (sw === 4) { thumb.left = this.leftWait; thumb.lx = thumb.x; }
+        else if (sw) this.fire(thumb, sw);
       }
+      if (thumb.follow) { thumb.follow--; thumb.x0 = thumb.x; }
       const nrm = Math.max(-1, Math.min(1, (thumb.x - thumb.x0) / this.range));
       steer = Math.round(Math.sign(nrm) * Math.pow(Math.abs(nrm), this.expo) * 127);
-      if (steer >= 70) hold = 1;                         // still pushing right after a turn: drag it out
+      if (steer >= this.holdSteer) hold = 1;             // still pushing right after a turn: drag it out
     }
     const drag = this.kD || this.ptrs.size >= 2 ? 1 : 0;
-    const out = { lean: 0, steer, tap: this.qTap, swipe: this.qSwipe, drag, hold };
+    const out = { lean: 0, steer, tap: this.qTap, swipe: this.qSwipe, drag, hold, thumb: thumb || this.kL || this.kR ? 1 : 0 };
     this.qTap = 0; this.qSwipe = 0;
     return out;
   }

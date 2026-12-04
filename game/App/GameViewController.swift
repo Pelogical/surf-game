@@ -55,9 +55,12 @@ final class GameViewController: UIViewController {
         for t in touches { game?.touchMove(ObjectIdentifier(t), at: t.location(in: view)) }
     }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for t in touches { game?.touchUp(ObjectIdentifier(t)) }
+        for t in touches {
+            game?.touchMove(ObjectIdentifier(t), at: t.location(in: view))   // where the swipe ended
+            game?.touchUp(ObjectIdentifier(t))
+        }
     }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for t in touches { game?.touchUp(ObjectIdentifier(t)) }
+        for t in touches { game?.touchCancel(ObjectIdentifier(t)) }
     }
 }

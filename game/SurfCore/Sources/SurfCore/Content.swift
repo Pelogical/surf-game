@@ -39,15 +39,23 @@ public struct FreeData: Codable {
     public struct Tube: Codable { public let maxHQ10, scoreMilliPerSecond: Int }
     public struct Surfer: Codable { public let skill, speed, style: Int }
     public struct Stats: Codable { public let pushQ10PerSpeed, pumpQ10PerSpeed, peakFullHPerStyle, lipFallPerStyle, distanceQ10PerSkill: Int }
-    public struct Assist: Codable { public let nearMm, farMm, farDecelMmps2PerM, nearAccelMmps2PerM: Int }
+    public struct Assist: Codable { public let nearMm, farMm, farDecelMmps2PerM, nearAccelMmps2PerM, pumpingFarQ10: Int }
     public struct Loadout: Codable { public let turn: [String] }
     public struct Slot: Codable { public let hQ10, returnTicks, returnTurnRate, returnGainQ10, returnMaxAng, softTopHQ10, softTopLimitHQ10, softTopTurnRate: Int }
     public struct Steer: Codable { public let maxAng, gainQ10: Int }
     public struct Charge: Codable { public let perUnitMmps, wideCap, maxHQ10: Int }
-    public struct Flow: Codable { public let upAng, downAng, windowTicks, baseMmps, perLinkMmps, maxLinks: Int }
+    public struct Flow: Codable {
+        public let minSwing, minSteerSwing, minTicks, windowTicks, warmupReversals, linkBonusQ10, maxLinks: Int
+        public let gainBySwing: [[Int]]
+    }
+    /// Touch tuning for the app's one-thumb input; the rules never read it.
+    public struct Input: Codable { public let rangePt, expoMilli, flickPt, flickTicks, flickAxisMilli, flickCooldownTicks, leftWaitTicks, holdSteer: Int }
+    public struct Release: Codable { public let holdTicks, returnAboveHQ10: Int }
+    public struct AutoAir: Codable { public let minHQ10, minPush, minMmps: Int }
+    public struct Combo: Codable { public let bufferTicks, keepTicks: Int }
     public struct Limit: Codable { public let aheadMm: Int }
     public struct Air: Codable {
-        public let minHQ10, minAng, vzQ10, minVzMmps, gravityMmps2, landSpeedQ10: Int
+        public let minHQ10, flickFromHQ10, flickWaitTicks, minAng, vzQ10, minVzMmps, gravityMmps2, landSpeedQ10: Int
         public let tierVzBonusMmps, spins, baseMilli: [Int]
         public let names: [String]
         public let scoreByLaunchH: [[Int]]
@@ -70,7 +78,7 @@ public struct FreeData: Codable {
     public struct Animations: Codable { public let turn: [Animation]; public let endDropQ10: Int }
 
     public let rulesVersion: String
-    public let faceLenQ10, startMmps, vCapMmps, turnRate, centerRate, centerWithin, gravityFaceMmps2: Int
+    public let faceLenQ10, startMmps, vCapMmps, turnRate, centerRate, centerWithin, gravityFaceMmps2, climbGravityQ10, climbDragQ10: Int
     public let pushByFoamDistanceMm: [[Int]]
     public let dragK, flatsDragQ10, flatsTurnBack, handDragQ10: Int
     public let pump: Pump
@@ -88,6 +96,10 @@ public struct FreeData: Codable {
     public let steer: Steer
     public let charge: Charge
     public let flow: Flow
+    public let input: Input
+    public let release: Release
+    public let autoAir: AutoAir
+    public let combo: Combo
     public let limit: Limit
     public let air: Air
     public let tricks: [String: Trick]

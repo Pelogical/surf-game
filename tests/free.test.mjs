@@ -175,9 +175,9 @@ test('free: movement is continuous through turns, airs and landings', () => {
       assert.ok(Math.abs(c.s - p.s) <= 65536 * 0.25, 's jump'); assert.ok(Math.abs(c.hF - p.hF) <= 65536 * 0.06, 'h jump'); assert.ok(Math.abs(c.ang - p.ang) <= 60, 'heading jump ' + (c.ang - p.ang)); } }
 });
 test('free input (mocked): one thumb — touch point is neutral, drag steers on a curve, flicks are tricks', () => {
-  const inp = new FreeInput();
+  const inp = new FreeInput(content.free.input);
   inp.pointerDown(1, 300, 200);
-  assert.deepEqual(inp.sample(), { lean: 0, steer: 0, tap: 0, swipe: 0, drag: 0, hold: 0 }, 'wherever the thumb lands is neutral');
+  assert.deepEqual(inp.sample(), { lean: 0, steer: 0, tap: 0, swipe: 0, drag: 0, hold: 0, thumb: 1 }, 'wherever the thumb lands is neutral');
   let cur = 300;
   const at = x => { let o; while (cur !== x) { cur += Math.sign(x - cur) * Math.min(8, Math.abs(x - cur)); inp.pointerMove(1, cur, 200); o = inp.sample(); } for (let i = 0; i < 8; i++) o = inp.sample(); return o; };   // slow drag, then held
   const small = at(300 - 24), mid = at(300 - 48), full = at(300 - 200);
@@ -186,19 +186,19 @@ test('free input (mocked): one thumb — touch point is neutral, drag steers on 
   assert.equal(small.swipe + mid.swipe, 0, 'slow drags are never tricks');
   assert.ok(at(300 + 48).steer > 0, 'right of the start heads back down');
   // a fast flick right commits a turn and re-centres the thumb there
-  inp.sample(); cur = 300 + 48 + 90; inp.pointerMove(1, cur, 200);
+  inp.sample(); cur = 300 + 48 + 150; inp.pointerMove(1, cur, 200);
   let got = 0; for (let i = 0; i < 3; i++) { const o = inp.sample(); if (o.swipe) got = o.swipe; }
   assert.equal(got, 2);
   assert.equal(inp.sample().steer, 0, 'the end of the flick is the new neutral');
   for (let i = 0; i < 20; i++) inp.sample();
-  inp.pointerMove(1, 438, 200 - 90); got = 0; for (let i = 0; i < 3; i++) { const o = inp.sample(); if (o.swipe) got = o.swipe; }
+  inp.pointerMove(1, 498, 200 - 150); got = 0; for (let i = 0; i < 3; i++) { const o = inp.sample(); if (o.swipe) got = o.swipe; }
   assert.equal(got, 1, 'flick up = air');
   inp.pointerDown(2, 600, 200); assert.equal(inp.sample().drag, 1, 'second finger = hand drag');
   inp.pointerCancel(2); inp.pointerCancel(1);
-  assert.deepEqual(inp.sample(), { lean: 0, steer: 0, tap: 0, swipe: 0, drag: 0, hold: 0 }, 'lifting the thumb trims');
+  assert.deepEqual(inp.sample(), { lean: 0, steer: 0, tap: 0, swipe: 0, drag: 0, hold: 0, thumb: 0 }, 'lifting the thumb trims');
 });
 test('free input (mocked): Left/Right/Up double-taps are tricks, Down held drags', () => {
-  const k = new FreeInput(); const tapKey = c => { k.key(c, true); k.key(c, false); };
+  const k = new FreeInput(content.free.input); const tapKey = c => { k.key(c, true); k.key(c, false); };
   tapKey('ArrowUp'); assert.equal(k.sample().swipe, 0);
   for (let i = 0; i < 5; i++) k.sample();
   tapKey('ArrowUp'); assert.equal(k.sample().swipe, 1, 'second quick Up = air attempt');
@@ -242,31 +242,31 @@ test('free: speed makes sense — gained dropping in, charged through the bottom
   let ph = 0; const marks = {};
   const r = run((t, sim) => { const st = sim.st; if (ph === 0) { if (st.h < 280) { ph = 1; marks.bottom = st.v; marks.tb = t; } return { steer: 90 }; }
     if (ph === 1) { if (normAng(st.ang) >= 60) { ph = 2; marks.turned = st.v; } return { steer: -90 }; }
-    if (ph === 2 && st.h > 800) { ph = 3; marks.top = st.v; } return { steer: -90 }; }, newport(), 200);
+    if (ph === 2 && st.h > 800) { ph = 3; marks.top = st.v; marks.carry = st.carry; } return { steer: -90 }; }, newport(), 200);
   const start = content.free.startMmps;
   assert.ok(marks.bottom > start + 600, `dropping in gains speed: ${start} -> ${marks.bottom}`);
   assert.ok(marks.turned > marks.bottom + 600, `the bottom turn charges it further: ${marks.bottom} -> ${marks.turned}`);
   assert.ok(marks.top < marks.turned - 1000, `climbing spends it: ${marks.turned} -> ${marks.top}`);
-  assert.ok(r.sim.st.carry >= marks.top, 'the meter keeps what you carried into the top');
+  assert.ok(marks.carry > marks.top, 'the meter keeps what you carried into the top');
 });
 
 test('free: pumping back and forth builds speed, and linked strokes build a chain', () => {
   const FL = content.free.flow;
   const trim = run(() => ({ steer: 0 }), newport(), 600);
-  const pump = run(t => ({ steer: Math.floor(t / 28) % 2 ? -75 : 60 }), newport(), 600);
+  const pump = run(t => ({ steer: Math.floor(t / 28) % 2 ? -75 : 60, thumb: 1 }), newport(), 600);
   const vmax = r => Math.max(...r.trace.map(x => x.v));
   assert.ok(vmax(pump) > vmax(trim) + 1000, `pumping ${vmax(pump)} vs trimming ${vmax(trim)}`);
   const strokes = pump.of('flow');
   assert.ok(strokes.length > 10 && Math.max(...strokes.map(e => e.links)) === FL.maxLinks, 'the chain reaches its cap');
   assert.ok(strokes[3].gainMmps > strokes[0].gainMmps, 'a longer chain is worth more per stroke');
-  const slow = run(t => ({ steer: Math.floor(t / (FL.windowTicks + 60)) % 2 ? -75 : 60 }), newport(), 800).of('flow');
-  assert.ok(slow.length > 1 && slow.every(e => e.links === 1), 'strokes too far apart never link');
+  const slow = run(t => ({ steer: Math.floor(t / (FL.windowTicks + 60)) % 2 ? -75 : 60, thumb: 1 }), newport(), 800).of('flow');
+  assert.equal(slow.length, 0, 'swings too far apart are not pumping');
   assert.equal(trim.of('flow').length, 0);
 });
 test('free: in the flats you lose speed fast unless you pump', () => {
   const coast = run(() => ({ steer: 90 }), newport(), 400);
   assert.equal(coast.d.outcome, 'foam', 'dropping to the flats and coasting gets you caught');
-  const pump = run((t, sim) => ({ steer: sim.st.h < 120 ? (Math.floor(t / 16) % 2 ? -70 : 70) : 90 }), newport(), 400);
+  const pump = run((t, sim) => ({ steer: sim.st.h < 120 ? (Math.floor(t / 16) % 2 ? -70 : 70) : 90, thumb: 1 }), newport(), 400);
   assert.equal(pump.d.outcome, 'riding', 'pumping keeps you alive out there');
 });
 test('free: you cannot outrun the wave past the forward limit', () => {

@@ -62,7 +62,7 @@ function start(source) {
 
 function tickFree() {
   const sim = app.sim, inp = freeInput.sample();
-  if (inp.steer || inp.swipe || inp.drag || inp.hold) app.inputs.push([sim.st.tick, inp.steer, inp.swipe, inp.drag, inp.hold]);
+  if (inp.thumb || inp.steer || inp.swipe || inp.drag || inp.hold) app.inputs.push([sim.st.tick, inp.steer, inp.swipe, inp.drag, inp.hold, inp.thumb]);
   app.prev = snap(sim.st);
   const ev = stepFree(sim, inp);
   if (ev.length) {
@@ -131,6 +131,7 @@ function restart() { if (app.wave) { lastEnd = 0; start(null); } }
 
 async function boot() {
   app.content = await fetchContent('../data/');
+  freeInput.configure(app.content.free.input);
   loadout.turn = app.content.free.loadout.turn.slice();
   await loadScene(['tube', 'big'].includes(params.get('scene')) ? params.get('scene') : 'newport');
   app.sim = scheme === 'free' ? createFree(app.content, app.wave, { loadout }) : createSim(app.content, app.wave, { settings }); pickRenderer(app.sim); app.prev = snap(app.sim.st); renderer.reset(app.sim);
