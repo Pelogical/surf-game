@@ -1,0 +1,464 @@
+// Free-carve rules. A line-for-line port of prototype/sim/free.js (plus the wave/foam helpers it
+// borrows from sim.js). Integer-only, 60 ticks a second. tests/fixtures/free/*.json are the contract:
+// replaying their inputs must reproduce every per-tick checksum.
+//
+// heading `ang`: 1024 units per circle, 0 = straight down the line, +256 = straight up the face.
+
+public enum Mode: Int { case ride = 0, move = 1, air = 2, tube = 3, done = 4 }
+
+public let freeOutcomes = ["riding", "completed", "closeout", "foam", "fall_lip", "fall_tube"]
+
+/// One tick of player input.
+/// steer: -127...127, nil when the lean scheme is used. steer < 0 heads up the face, > 0 heads down.
+/// swipe: 0 none, 1 air, 2 right trick (top turn / cutback), 4 left trick (carve).
+public struct FreeInput {
+    public var lean = 0
+    public var steer: Int? = nil
+    public var tap = 0
+    public var swipe = 0
+    public var drag = 0
+    public var hold = 0
+    public init(lean: Int = 0, steer: Int? = nil, tap: Int = 0, swipe: Int = 0, drag: Int = 0, hold: Int = 0) {
+        self.lean = lean; self.steer = steer; self.tap = tap; self.swipe = swipe; self.drag = drag; self.hold = hold
+    }
+}
+
+public struct FreeEvent {
+    public var type: String
+    public var tick: Int
+    public var name = ""
+    public var tier = -1
+    public var pointsMilli: Int? = nil
+    public var text = ""
+    public var values: [String: Int] = [:]
+}
+
+public struct SurferStats {
+    public var skill: Int, speed: Int, style: Int
+    public init(skill: Int, speed: Int, style: Int) { self.skill = skill; self.speed = speed; self.style = style }
+}
+
+public struct FreeOptions {
+    public var surfer: SurferStats? = nil
+    public var turnLoadout: [String]? = nil
+    public init(surfer: SurferStats? = nil, turnLoadout: [String]? = nil) { self.surfer = surfer; self.turnLoadout = turnLoadout }
+}
+
+public enum FreeSimError: Error { case unknownSectionType(String), unknownAnimation(String) }
+
+public struct FreeState {
+    public var tick = 0, s = 0, hF = 36000, h = 562, z = 0, vz = 0, rot = 0, ang = 0, v = 0
+    public var foam = 0, fSec = 0, peelMmps = 0
+    public var mode = Mode.ride
+    public var outcome = 0, lastTap = -1000
+    public var trT = 0, trDur = 0, trFrom = 0, trTier = 0, ret = 0, trKind = 0, trExt = 0
+    public var trAnim = "", trName = ""
+    public var trS0 = 0, trH0 = 0, trReach = 0, trDist = 0, trApexT = 0, trBase = 0, trLeadT = 0, trLead = 0, trTo = 0, trPeak = 0
+    public var airAng1 = 0, airLipQ = 1024, dragging = 0, airVs = 0, airRotRate = 0, airAng0 = 0, airTicks = 0, airT = 0
+    public var carry = 0, armed = 1, lastTrick = -1, inTube = 0, tubeAcc = 0, score = 0, nTricks = 0, nPumps = 0
+    public var speedQ = 0
+}
+
+struct Section {
+    let start: Int, len: Int, end: Int, peelMmps: Int
+    let pace: [[Int]]
+    let barrel: Int
+    let isFinal: Bool
+}
+
+struct Anim {
+    let data: FreeData.Animation
+    let ticks: Int
+    let allowed: Bool
+}
+
+struct TrickDef {
+    let key: String
+    let t: FreeData.Trick
+}
+
+public final class FreeSim {
+    public let F: FreeData
+    public let wave: Wave
+    public let hz: Int
+    public let waveEnd: Int
+    public let faceLen: Int
+    public let surfer: SurferStats
+    public private(set) var st = FreeState()
+
+    let trig: [Int]
+    let sections: [Section]
+    let pocket: [[Int]]
+    let tricks: [Int: TrickDef]
+    let anims: [Anim]                 // in data order
+    let animIndex: [String: Int]
+    let loadoutTurn: [String]
+    let distQ: Int, pushQ: Int, pumpQ: Int, lipFall: Int
+    let peak: [[Int]]
+
+    public init(content: SurfContent, wave: Wave, options: FreeOptions = FreeOptions()) throws {
+        let F = content.free
+        self.F = F; self.wave = wave; self.trig = content.trig
+        hz = content.sim.tickHz
+        pocket = content.sim.scoreFactors.pocketByFoamDistanceMm
+        var typeById: [String: SectionType] = [:]
+        for t in content.sectionTypes { typeById[t.id] = t }
+        var secs: [Section] = []
+        for sec in wave.sections {
+            guard let t = typeById[sec.type] else { throw FreeSimError.unknownSectionType(sec.type) }
+            secs.append(Section(start: mmToUnits(sec.startMm), len: mmToUnits(sec.lengthMm), end: mmToUnits(sec.startMm + sec.lengthMm),
+                                peelMmps: sec.peelMmps, pace: sec.pace, barrel: t.barrel ? mmToUnits(sec.barrelMm ?? 0) : 0, isFinal: t.isFinal))
+        }
+        sections = secs
+        waveEnd = mmToUnits(wave.lengthMm)
+        faceLen = mmToUnits(idiv(wave.heightMm * F.faceLenQ10, Q10))
+
+        var tr: [Int: TrickDef] = [:]
+        for (key, t) in F.tricks { tr[t.code] = TrickDef(key: key, t: t) }
+        tricks = tr
+
+        let o = options.surfer ?? SurferStats(skill: F.surfer.skill, speed: F.surfer.speed, style: F.surfer.style)
+        let su = SurferStats(skill: clampi(o.skill, 1, 10), speed: clampi(o.speed, 1, 10), style: clampi(o.style, 1, 10))
+        surfer = su
+        let X = F.stats
+        var pk = F.scoreByPeakH
+        pk[2][0] = clampi(pk[2][0] + (su.style - 5) * X.peakFullHPerStyle, pk[1][0] + 10, pk[3][0] - 10)
+        peak = pk
+        distQ = Q10 + (su.skill - 5) * X.distanceQ10PerSkill
+        pushQ = Q10 + (su.speed - 5) * X.pushQ10PerSpeed
+        pumpQ = Q10 + (su.speed - 5) * X.pumpQ10PerSpeed
+        lipFall = F.lipFallQ10 + (su.style - 5) * X.lipFallPerStyle
+
+        var list: [Anim] = [], idx: [String: Int] = [:]
+        for a in F.animations.turn {
+            idx[a.id] = list.count
+            list.append(Anim(data: a, ticks: max(6, rdiv(a.durationMs * content.sim.tickHz, 1000)), allowed: wave.heightMm >= a.minWaveHeightMm))
+        }
+        anims = list; animIndex = idx
+        let lo = Array((options.turnLoadout ?? F.loadout.turn).prefix(F.tierSpeedMmps.count))
+        for id in lo where idx[id] == nil { throw FreeSimError.unknownAnimation(id) }
+        loadoutTurn = lo
+
+        st.s = mmToUnits(wave.startSurferMm)
+        st.foam = mmToUnits(wave.startFoamMm)
+        st.peelMmps = wave.sections[0].peelMmps
+        st.v = F.startMmps
+        st.carry = F.startMmps
+    }
+
+    // MARK: - Read-outs
+
+    public var outcome: String { freeOutcomes[st.outcome] }
+    public var tier: Int { tierFor(st.carry) }
+
+    public func checksum() -> UInt32 {
+        var h = hashInit()
+        for v in [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode.rawValue, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc] {
+            h = hashInt(h, v)
+        }
+        return h
+    }
+
+    public func tierFor(_ v: Int) -> Int {
+        var t = 0
+        for i in 0..<F.tierSpeedMmps.count where v >= F.tierSpeedMmps[i] { t = i }
+        return t
+    }
+
+    /// Length of the covered barrel ahead of the foam, in units.
+    public var barrelLength: Int { barrelLen(st.foam, st.fSec) }
+
+    // MARK: - Helpers
+
+    @inline(__always) func sinQ(_ a: Int) -> Int { trig[((a % 1024) + 1024) % 1024] }
+    @inline(__always) func cosQ(_ a: Int) -> Int { sinQ(a + 256) }
+    @inline(__always) func perTick(_ mmps: Int) -> Int { idiv(mmps * UNIT, 1000 * hz) }
+    func anim(_ id: String) -> Anim { anims[animIndex[id]!] }
+
+    func sectionAt(_ pos: Int, _ hint: Int) -> Int {
+        var i = clampi(hint, 0, sections.count - 1)
+        while i > 0 && pos < sections[i].start { i -= 1 }
+        while i < sections.count - 1 && pos >= sections[i].end { i += 1 }
+        return i
+    }
+
+    func barrelLen(_ foam: Int, _ fSec: Int) -> Int {
+        let sec = sections[fSec]
+        if sec.barrel == 0 || foam < sec.start || foam >= sec.end { return 0 }
+        let p = idiv((foam - sec.start) * Q10, sec.len)
+        var ramp = Q10
+        if p < 150 { ramp = smoothQ(idiv(p * Q10, 150)) }
+        else if p > 800 { ramp = smoothQ(idiv((Q10 - p) * Q10, 224)) }
+        return idiv(sec.barrel * ramp, Q10)
+    }
+
+    func advanceFoam() {
+        st.fSec = sectionAt(st.foam, st.fSec)
+        let sec = sections[st.fSec]
+        let p = clampi(idiv((st.foam - sec.start) * Q10, sec.len), 0, Q10)
+        st.peelMmps = idiv(sec.peelMmps * keysAt(sec.pace, p), Q10)
+        st.foam += idiv(st.peelMmps * UNIT, 1000 * hz)
+    }
+
+    func finish(_ ev: inout [FreeEvent], _ outcome: Int) {
+        st.mode = .done; st.outcome = outcome
+        ev.append(FreeEvent(type: "wave_finished", tick: st.tick, text: freeOutcomes[outcome], values: ["scoreMilli": st.score]))
+    }
+
+    func award(_ ev: inout [FreeEvent], _ kind: Int, _ tier: Int, _ base: Int, _ name: String) {
+        var pts = base
+        pts = idiv(pts * keysAt(pocket, unitsToMm(st.s - st.foam)), Q10)
+        if st.armed == 0 { pts = idiv(pts * F.unarmedQ10, Q10) }          // no bottom turn since the last trick
+        if st.lastTrick == kind * 10 + tier { pts = idiv(pts * F.repeatQ10, Q10) }
+        st.lastTrick = kind * 10 + tier; st.armed = 0; st.score += pts; st.nTricks += 1
+        ev.append(FreeEvent(type: "trick_scored", tick: st.tick, name: name, tier: tier, pointsMilli: pts))
+    }
+
+    /// Equivalent of absolute heading `target` reached from `from` going in `dir` (-1 clockwise, +1 counter-clockwise).
+    func reach(_ from: Int, _ target: Int, _ dir: Int) -> Int {
+        var t = from + normAng(target - from)
+        if dir < 0 && t > from { t -= 1024 }
+        if dir > 0 && t < from { t += 1024 }
+        return t
+    }
+
+    // travelQ scales displacement only: a pivoting board covers less ground than its speed suggests.
+    func physics(_ leanIn: Int, _ drag: Int, _ travelQ: Int, _ climbQ: Int, _ steer: Int?) {
+        var lean = leanIn
+        let a = normAng(st.ang), SL = F.slot, ang0 = st.ang
+        if let steer = steer, steer != 0 || st.ret == 0 {
+            // One-thumb steering: the thumb's offset picks a heading; the board turns toward it at its turn rate.
+            let d = normAng(idiv(-steer * F.steer.maxAng, 127) - st.ang)
+            var stepA = clampi(idiv(d * F.steer.gainQ10, Q10), -F.turnRate, F.turnRate)
+            if stepA == 0 && d != 0 { stepA = d > 0 ? 1 : -1 }
+            st.ang += stepA
+            if steer != 0 { st.ret = 0 }
+            lean = steer < -40 ? -1 : 0
+        } else if lean != 0 {
+            st.ang -= lean * F.turnRate; st.ret = 0
+        } else if st.ret > 0 {
+            // After a trick the board is steered back to the slot line; any lean hands control straight back.
+            st.ret -= 1
+            let want = clampi(idiv((SL.hQ10 - idiv(st.hF, 64)) * SL.returnGainQ10, Q10), -SL.returnMaxAng, SL.returnMaxAng)
+            let d = normAng(want - st.ang)
+            st.ang += clampi(d, -SL.returnTurnRate, SL.returnTurnRate)
+        } else if a > 0 && a <= F.centerWithin {
+            st.ang -= min(F.centerRate, a)
+        } else if a < 0 && a >= -F.centerWithin {
+            st.ang += min(F.centerRate, -a)
+        }
+        // Soft top edge: riding freely you are steered back under the lip rather than dropped over it.
+        if lean != -1 && idiv(st.hF, 64) > SL.softTopHQ10 && normAng(st.ang) > 0 && normAng(st.ang) < 400 {
+            st.ang -= min(SL.softTopTurnRate, normAng(st.ang))
+        }
+        let onFace = st.hF >= 0
+        if !onFace {
+            let b = normAng(st.ang)
+            if b < 0 { st.ang += b > -256 ? F.flatsTurnBack : -F.flatsTurnBack }   // the flats curve you back toward the wave
+        }
+        let sn = sinQ(st.ang), cs = cosQ(st.ang)
+        var dv = 0
+        // Bottom-turn charge: carving from pointing down toward pointing up, low on the face, builds speed.
+        let turned = st.ang - ang0, C = F.charge
+        if onFace && turned > 0 && idiv(st.hF, 64) < C.maxHQ10 && normAng(st.ang) > -256 && normAng(st.ang) < 200 {
+            dv += min(turned, C.wideCap) * C.perUnitMmps
+        }
+        if onFace {
+            dv -= idiv(F.gravityFaceMmps2 * sn, Q10 * hz)          // dropping gains speed, climbing spends it
+            dv += idiv(keysAt(F.pushByFoamDistanceMm, unitsToMm(st.s - st.foam)) * (410 + idiv((cs > 0 ? cs : 0) * 614, Q10)) * pushQ, Q10 * Q10 * hz)
+        } else {
+            dv -= idiv(st.v * F.flatsDragQ10, Q10)
+        }
+        dv -= idiv(st.v * st.v * F.dragK, 1_000_000 * hz)
+        // Stay connected: too far out on the shoulder the board is eased back, too close to the foam it is driven clear.
+        let gapMm = unitsToMm(st.s - st.foam), A = F.assist
+        if gapMm > A.farMm {
+            dv -= idiv((gapMm - A.farMm) * A.farDecelMmps2PerM, 1000 * hz)
+        } else if drag == 0 && gapMm < A.nearMm && cs > 0 {
+            dv += idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * hz)
+        }
+        if drag != 0 { dv -= idiv(st.v * F.handDragQ10, Q10) }              // hand / butt drag
+        st.v = clampi(st.v + dv, 0, F.vCapMmps)
+        let vu = perTick(st.v)
+        st.s += idiv(idiv(vu * travelQ, Q10) * cs, Q10)
+        // Soft top edge, part two: the last stretch below the lip is climbed progressively slower.
+        var room = Q10
+        if sn > 0 {
+            let hq = idiv(st.hF, 64)
+            if hq > SL.softTopHQ10 { room = clampi(idiv((SL.softTopLimitHQ10 - hq) * Q10, SL.softTopLimitHQ10 - SL.softTopHQ10), 0, Q10) }
+        }
+        st.hF += idiv(idiv(idiv(vu * climbQ, Q10) * sn * 64, faceLen) * room, Q10)
+    }
+
+    func startTrick(_ ev: inout [FreeEvent], _ def: TrickDef) {
+        let T = def.t
+        let tier = tierFor(st.carry)
+        st.mode = .move; st.trKind = T.code; st.trExt = 0; st.trT = 0; st.trDur = T.ticks[tier]; st.trTier = tier; st.trPeak = st.hF
+        st.trFrom = st.ang; st.trLeadT = idiv(st.trDur * T.leadQ10, Q10)
+        st.trLead = st.trLeadT > 0 ? st.ang + normAng(T.leadAng - st.ang) : st.ang
+        st.trTo = T.relative ? st.trLead + T.dir * T.target : reach(st.trLead, T.target, T.dir)
+        var keep = T.speedKeepQ10[tier], name = T.names[tier]
+        st.trBase = T.baseMilli[tier]; st.trAnim = ""
+        if T.tight {
+            // The loadout's animation for this speed tier; if the wave is too small for it, the biggest one that fits.
+            var A = anim(loadoutTurn[tier])
+            if !A.allowed {
+                ev.append(FreeEvent(type: "animation_too_big", tick: st.tick, name: A.data.name, values: ["needsWaveMm": A.data.minWaveHeightMm, "waveMm": wave.heightMm]))
+                var i = tier
+                while i >= 0 && !A.allowed { A = anim(loadoutTurn[i]); i -= 1 }
+                if !A.allowed {
+                    var best: Anim? = nil
+                    for x in anims where x.allowed { if best == nil || x.ticks > best!.ticks { best = x } }
+                    if let b = best { A = b }
+                }
+            }
+            st.trAnim = A.data.id; st.trDur = A.ticks; st.trLeadT = idiv(A.ticks * A.data.leadQ10, Q10); st.trApexT = max(1, idiv(A.ticks * A.data.apexQ10, Q10))
+            st.trS0 = st.s; st.trH0 = st.hF; st.trBase = A.data.baseMilli; keep = A.data.speedKeepQ10; name = A.data.name
+            st.trReach = idiv(mmToUnits(A.data.reachMm) * 65536, faceLen)
+            st.trDist = idiv(mmToUnits(A.data.distanceMm) * distQ, Q10)
+        }
+        st.trName = name
+        st.v = idiv(st.v * keep, Q10)
+        ev.append(FreeEvent(type: "trick_started", tick: st.tick, name: name, tier: tier, text: def.key, values: ["ticks": st.trDur, "hQ10": idiv(st.hF, 64)]))
+    }
+
+    // MARK: - Step
+
+    /// Advances the simulation by one tick (1/60 s) and returns what happened.
+    @discardableResult
+    public func step(_ inp: FreeInput) -> [FreeEvent] {
+        var ev: [FreeEvent] = []
+        if st.mode == .done { return ev }
+        let lean = inp.lean != 0 ? (inp.lean < 0 ? -1 : 1) : 0
+        st.dragging = inp.drag != 0 && st.mode == .ride ? 1 : 0
+        advanceFoam()
+        if st.mode == .air {
+            st.airT += 1; st.s += st.airVs; st.z += st.vz; st.vz -= idiv(F.air.gravityMmps2 * UNIT, 1000 * hz * hz)
+            st.rot += st.airRotRate
+            st.ang = st.airAng0 + idiv((st.airAng1 - st.airAng0) * smoothQ(idiv(st.airT * Q10, st.airTicks)), Q10)
+            if st.z <= 0 && st.vz < 0 {
+                st.z = 0; st.vz = 0; st.rot = 0; st.mode = .ride; st.ret = F.slot.returnTicks
+                st.v = idiv(st.v * F.air.landSpeedQ10, Q10)
+                ev.append(FreeEvent(type: "air_landed", tick: st.tick, pointsMilli: 0, text: "clean", values: ["spins": F.air.spins[st.trTier]]))
+                award(&ev, 1, st.trTier, idiv(F.air.baseMilli[st.trTier] * st.airLipQ, Q10), F.air.names[st.trTier])
+            }
+        } else {
+            if F.pump.enabled && inp.tap != 0 && st.hF >= 0 {
+                let quick = st.tick - st.lastTap <= F.pump.quickTicks
+                st.lastTap = st.tick; st.nPumps += 1
+                var gain = idiv((quick ? F.pump.gainMmps : idiv(F.pump.gainMmps * F.pump.slowQ10, Q10)) * pumpQ, Q10)
+                if st.v + gain > F.pump.capMmps { gain = max(0, F.pump.capMmps - st.v) }
+                st.v += gain
+                ev.append(FreeEvent(type: "pump", tick: st.tick, values: ["gainMmps": gain, "quick": quick ? 1 : 0]))
+            }
+            if st.mode == .move {
+                // A committed trick: the heading follows the animation's profile.
+                let def = tricks[st.trKind]!, T = def.t
+                st.trT += 1
+                if st.trExt != 0 {
+                    // Held second tap: the turn is dragged out, down and around, at full travel. It needs room.
+                    st.ang = st.trFrom + idiv((st.trTo - st.trFrom) * smoothQ(idiv(st.trT * Q10, st.trDur)), Q10)
+                    physics(0, 0, Q10, Q10, nil)
+                    if st.trT >= st.trDur {
+                        st.mode = .ride; st.armed = 1; st.ret = F.slot.returnTicks
+                        let X = T.extend!
+                        award(&ev, T.code + 10, st.trTier, idiv(st.trBase * (X.bonusQ10 - Q10), Q10), X.names[st.trTier])
+                    }
+                } else {
+                    if st.trT <= st.trLeadT {
+                        st.ang = st.trFrom + idiv((st.trLead - st.trFrom) * smoothQ(idiv(st.trT * Q10, st.trLeadT)), Q10)
+                    } else {
+                        st.ang = st.trLead + idiv((st.trTo - st.trLead) * smoothQ(idiv((st.trT - st.trLeadT) * Q10, st.trDur - st.trLeadT)), Q10)
+                    }
+                    if T.tight {
+                        // Animation-driven: fixed time, fixed distance along the line, fixed reach up the face.
+                        st.s = st.trS0 + idiv(st.trDist * st.trT, st.trDur)
+                        if st.trT <= st.trApexT {
+                            st.hF = st.trH0 + idiv(st.trReach * smoothQ(idiv(st.trT * Q10, st.trApexT)), Q10)
+                        } else {
+                            st.hF = st.trH0 + st.trReach - idiv(idiv(st.trReach * F.animations.endDropQ10, Q10) * smoothQ(idiv((st.trT - st.trApexT) * Q10, st.trDur - st.trApexT)), Q10)
+                        }
+                    } else {
+                        physics(0, 0, Q10, Q10, nil)
+                    }
+                    if st.hF > st.trPeak { st.trPeak = st.hF }
+                    if st.trT == st.trLeadT + ((st.trDur - st.trLeadT) >> 1) {
+                        ev.append(FreeEvent(type: "trick_hit", tick: st.tick, name: st.trName, tier: st.trTier))
+                    }
+                    if st.trT >= st.trDur {
+                        var base = st.trBase
+                        if T.peakScored { base = idiv(base * keysAt(peak, idiv(st.trPeak, 64)), Q10) }
+                        award(&ev, T.code, st.trTier, base, st.trName)
+                        ev[ev.count - 1].values["peakHQ10"] = idiv(st.trPeak, 64)
+                        if let X = T.extend, inp.hold != 0 {
+                            st.trExt = 1; st.trT = 0; st.trDur = X.ticks[st.trTier]; st.trFrom = st.ang; st.trTo = reach(st.ang, X.target, T.dir)
+                            ev.append(FreeEvent(type: "trick_extended", tick: st.tick, name: X.names[st.trTier], values: ["ticks": st.trDur]))
+                        } else {
+                            st.mode = .ride; st.ret = F.slot.returnTicks
+                        }
+                    }
+                }
+            } else {
+                let hQ = idiv(st.hF, 64), swipe = inp.swipe, a = normAng(st.ang)
+                // Right trick (2) depends on context, like a half-pipe wall: climbing = top turn, trimming high = cutback.
+                // Left trick (4) is the counter-clockwise carve.
+                let up = a >= 30 && a <= 482
+                var T: TrickDef? = nil
+                if swipe == 2 { T = up ? tricks[2] : (hQ >= F.cutbackMinHQ10 ? tricks[3] : nil) }
+                else if swipe == 4 { T = tricks[4] }
+                if swipe == 1 && hQ >= F.air.minHQ10 && a >= F.air.minAng && a <= 512 - F.air.minAng {
+                    let tier = tierFor(st.carry)
+                    var vz = idiv(idiv(st.v * sinQ(st.ang), Q10) * F.air.vzQ10, Q10) + F.air.tierVzBonusMmps[tier]
+                    if vz < F.air.minVzMmps { vz = F.air.minVzMmps }
+                    st.vz = perTick(vz); st.z = 0; st.mode = .air; st.trTier = tier; st.airT = 0; st.airAng0 = st.ang; st.airAng1 = reach(st.ang, -170, -1)
+                    st.airLipQ = keysAt(F.air.scoreByLaunchH, hQ)
+                    st.airVs = idiv(perTick(st.v) * max(650, cosQ(st.ang)), Q10)
+                    st.airTicks = max(8, idiv(2 * vz * hz, F.air.gravityMmps2))
+                    st.airRotRate = idiv(F.air.spins[tier] * 3600, st.airTicks)
+                    ev.append(FreeEvent(type: "air_started", tick: st.tick, name: F.air.names[tier], tier: tier, values: ["vzMmps": vz, "speedMmps": st.v, "hQ10": hQ]))
+                } else if let T = T {
+                    startTrick(&ev, T)
+                    if !T.t.tight { physics(0, 0, Q10, Q10, nil) }
+                } else {
+                    if swipe >= 2 { ev.append(FreeEvent(type: "swipe_missed", tick: st.tick, values: ["swipe": swipe, "hQ10": hQ, "ang": a])) }
+                    physics(lean, st.dragging, Q10, Q10, inp.steer)
+                }
+            }
+            if idiv(st.hF, 64) < F.rearmBelowHQ10 { st.armed = 1 }
+            if st.mode != .air && idiv(st.hF, 64) > lipFall {
+                ev.append(FreeEvent(type: "fell", tick: st.tick, text: st.mode == .move ? "started the turn too late and went over the top" : "went over the top without a trick"))
+                finish(&ev, 4)
+            }
+            // barrel: purely positional
+            let barrel = barrelLen(st.foam, st.fSec)
+            let covered = barrel > 0 && st.s < st.foam + barrel && st.s > st.foam
+            if covered && st.mode != .done {
+                if idiv(st.hF, 64) > F.tube.maxHQ10 {
+                    ev.append(FreeEvent(type: "fell", tick: st.tick, text: "hit by the lip"))
+                    finish(&ev, 5)
+                } else {
+                    if st.inTube == 0 { st.inTube = 1; st.tubeAcc = 0; ev.append(FreeEvent(type: "tube_entered", tick: st.tick, text: "free")) }
+                    st.tubeAcc += idiv((st.foam + barrel - st.s) * Q10, barrel)
+                }
+            } else if st.inTube != 0 && st.mode != .done {
+                st.inTube = 0
+                let pts = idiv(st.tubeAcc * F.tube.scoreMilliPerSecond, Q10 * hz)
+                st.score += pts
+                ev.append(FreeEvent(type: "tube_exited", tick: st.tick, pointsMilli: pts, values: ["clean": 1]))
+            }
+        }
+        // Carried speed: the recent peak, fading slowly, so the speed built in the bottom turn
+        // is what a trick at the top is judged on.
+        st.carry = max(st.v, st.carry - F.carryFadeMmpsPerTick)
+        st.h = idiv(st.hF, 64); st.speedQ = idiv(st.v * 25600, F.vCapMmps)
+        if st.mode != .done {
+            if st.mode != .air && st.s <= st.foam - mmToUnits(F.foamGraceMm) {
+                finish(&ev, sections[sectionAt(st.s, st.fSec)].isFinal ? 2 : 3)
+            } else if st.s >= waveEnd {
+                finish(&ev, 1)
+            }
+        }
+        st.tick += 1
+        return ev
+    }
+}

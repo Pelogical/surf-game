@@ -1,0 +1,114 @@
+// Data files, decoded as-is from the repo's /data folder. Field names match the JSON.
+import Foundation
+
+public struct WaveSection: Codable {
+    public let type: String
+    public let startMm: Int
+    public let lengthMm: Int
+    public let peelMmps: Int
+    public let pace: [[Int]]
+    public let barrelMm: Int?
+}
+
+public struct Wave: Codable {
+    public let breakId: String
+    public let heightMm: Int
+    public let lengthMm: Int
+    public let startSurferMm: Int
+    public let startFoamMm: Int
+    public let sections: [WaveSection]
+}
+
+public struct SectionType: Codable {
+    public let id: String
+    public let barrel: Bool
+    public let isFinal: Bool
+    enum CodingKeys: String, CodingKey { case id, barrel; case isFinal = "final" }
+}
+struct SectionTypesFile: Codable { let sectionTypes: [SectionType] }
+
+public struct SimData: Codable {
+    public struct ScoreFactors: Codable { public let pocketByFoamDistanceMm: [[Int]] }
+    public let tickHz: Int
+    public let scoreFactors: ScoreFactors
+}
+struct TrigFile: Codable { let sin: [Int] }
+
+public struct FreeData: Codable {
+    public struct Pump: Codable { public let gainMmps, quickTicks, slowQ10, capMmps: Int; public let enabled: Bool }
+    public struct Tube: Codable { public let maxHQ10, scoreMilliPerSecond: Int }
+    public struct Surfer: Codable { public let skill, speed, style: Int }
+    public struct Stats: Codable { public let pushQ10PerSpeed, pumpQ10PerSpeed, peakFullHPerStyle, lipFallPerStyle, distanceQ10PerSkill: Int }
+    public struct Assist: Codable { public let nearMm, farMm, farDecelMmps2PerM, nearAccelMmps2PerM: Int }
+    public struct Loadout: Codable { public let turn: [String] }
+    public struct Slot: Codable { public let hQ10, returnTicks, returnTurnRate, returnGainQ10, returnMaxAng, softTopHQ10, softTopLimitHQ10, softTopTurnRate: Int }
+    public struct Steer: Codable { public let maxAng, gainQ10: Int }
+    public struct Charge: Codable { public let perUnitMmps, wideCap, maxHQ10: Int }
+    public struct Air: Codable {
+        public let minHQ10, minAng, vzQ10, minVzMmps, gravityMmps2, landSpeedQ10: Int
+        public let tierVzBonusMmps, spins, baseMilli: [Int]
+        public let names: [String]
+        public let scoreByLaunchH: [[Int]]
+    }
+    public struct Extend: Codable { public let target: Int; public let ticks: [Int]; public let bonusQ10: Int; public let names: [String] }
+    public struct Trick: Codable {
+        public let code: Int
+        public let ticks: [Int]
+        public let leadQ10, leadAng, target, dir: Int
+        public let relative: Bool
+        public let speedKeepQ10, baseMilli: [Int]
+        public let names: [String]
+        public let peakScored, tight: Bool
+        public let extend: Extend?
+    }
+    public struct Animation: Codable {
+        public let id, name: String
+        public let durationMs, distanceMm, reachMm, apexQ10, leadQ10, minWaveHeightMm, baseMilli, speedKeepQ10: Int
+    }
+    public struct Animations: Codable { public let turn: [Animation]; public let endDropQ10: Int }
+
+    public let rulesVersion: String
+    public let faceLenQ10, startMmps, vCapMmps, turnRate, centerRate, centerWithin, gravityFaceMmps2: Int
+    public let pushByFoamDistanceMm: [[Int]]
+    public let dragK, flatsDragQ10, flatsTurnBack, handDragQ10: Int
+    public let pump: Pump
+    public let lipFallQ10, carryFadeMmpsPerTick: Int
+    public let tierSpeedMmps: [Int]
+    public let rearmBelowHQ10, unarmedQ10, repeatQ10: Int
+    public let tube: Tube
+    public let scoreByPeakH: [[Int]]
+    public let foamGraceMm, cutbackMinHQ10: Int
+    public let surfer: Surfer
+    public let stats: Stats
+    public let assist: Assist
+    public let loadout: Loadout
+    public let slot: Slot
+    public let steer: Steer
+    public let charge: Charge
+    public let air: Air
+    public let tricks: [String: Trick]
+    public let animations: Animations
+}
+
+public struct SurfContent {
+    public let sim: SimData
+    public let sectionTypes: [SectionType]
+    public let free: FreeData
+    public let trig: [Int]
+
+    /// Loads sim.json, section_types.json, free.json and trig_q10.json from a folder.
+    public init(dataDir: URL) throws {
+        let dec = JSONDecoder()
+        func load<T: Decodable>(_ name: String, _ t: T.Type) throws -> T {
+            try dec.decode(T.self, from: Data(contentsOf: dataDir.appendingPathComponent(name)))
+        }
+        sim = try load("sim.json", SimData.self)
+        sectionTypes = try load("section_types.json", SectionTypesFile.self).sectionTypes
+        free = try load("free.json", FreeData.self)
+        trig = try load("trig_q10.json", TrigFile.self).sin
+    }
+
+    public static func loadWave(_ url: URL) throws -> Wave {
+        try JSONDecoder().decode(Wave.self, from: Data(contentsOf: url))
+    }
+}

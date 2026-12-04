@@ -1,0 +1,66 @@
+// Golden fixtures for the free-carve rules: recorded inputs plus the state checksum after every tick.
+// A port (Swift, Godot, ...) replays the inputs and must reproduce every checksum.
+//   node tools/make-free-fixtures.mjs
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { loadContent, readJson } from './load-content.mjs';
+import { createFree, stepFree, checksumFree, normAng, FREE_OUTCOMES } from '../prototype/sim/free.js';
+import { prngSeed, prngInt, prngRange } from '../prototype/sim/prng.js';
+
+const content = loadContent();
+const out = new URL('../tests/fixtures/free/', import.meta.url).pathname;
+mkdirSync(out, { recursive: true });
+
+// drop to the bottom, carve up, fire `swipe` above `startH` while heading up
+const thumb = (swipe, startH, hold = 0) => { let ph = 0; return (t, sim) => { const st = sim.st, a = normAng(st.ang), o = { steer: 0, hold };
+  if (st.mode !== 0) return o;
+  if (ph === 0) { o.steer = 90; if (st.h < 300) ph = 1; } else { o.steer = -100; if (st.h > startH && a >= 60) { o.swipe = swipe; ph = 0; } }
+  return o; }; };
+const leanPilot = (swipe, startH) => { let ph = 0; return (t, sim) => { const st = sim.st, a = normAng(st.ang), o = { lean: 0 };
+  if (st.mode !== 0) return o;
+  if (ph === 0) { o.lean = a > -130 ? 1 : 0; if (st.h < 300) ph = 1; } else { o.lean = a < 170 ? -1 : 0; if (st.h > startH && a >= 60) { o.swipe = swipe; ph = 0; } }
+  return o; }; };
+const fuzz = (seed, useLean) => { const r = prngSeed(seed); let steer = 0, lean = 0, until = 0, hold = 0; return t => {
+  if (t >= until) { until = t + prngRange(r, 4, 50); steer = prngRange(r, -127, 127); lean = prngRange(r, -1, 1); hold = prngInt(r, 3) === 0 ? 1 : 0; }
+  const roll = prngInt(r, 40), o = { hold, drag: prngInt(r, 60) === 0 ? 1 : 0, tap: prngInt(r, 9) === 0 ? 1 : 0, swipe: roll === 0 ? 1 : roll === 1 ? 2 : roll === 2 ? 4 : 0 };
+  if (useLean) o.lean = lean; else o.steer = steer;
+  return o; }; };
+
+const cases = [
+  ['idle', 'newport_rep', {}, () => ({})],
+  ['thumb_turns', 'newport_rep', {}, thumb(2, 640)],
+  ['thumb_turns_held', 'newport_rep', {}, thumb(2, 640, 1)],
+  ['thumb_late_turn', 'newport_rep', {}, thumb(2, 990)],
+  ['thumb_airs', 'newport_rep', {}, thumb(1, 900)],
+  ['lean_turns', 'newport_rep', {}, leanPilot(2, 640)],
+  ['lean_airs', 'newport_rep', {}, leanPilot(1, 900)],
+  ['cutback_carve', 'newport_rep', {}, (t, sim) => ({ steer: sim.st.h > 600 ? 20 : -60, swipe: t % 97 === 40 ? 2 : t % 131 === 70 ? 4 : 0, drag: t % 300 > 280 ? 1 : 0 })],
+  ['hand_drag_into_foam', 'newport_rep', {}, () => ({ steer: 0, drag: 1 })],
+  ['climb_only', 'newport_rep', {}, () => ({ lean: -1 })],
+  ['tube_low_line', 'tube_lab', {}, (t, sim) => ({ steer: sim.st.h > 420 ? 60 : sim.st.h < 300 ? -40 : 0, drag: sim.st.s - sim.st.foam > 65536 * 5 ? 1 : 0 })],
+  ['big_wave_gouges', 'big_wave_test', { surfer: { skill: 9, speed: 8, style: 2 }, loadout: { turn: ['hack', 'gouge', 'massive'] } }, thumb(2, 640, 1)],
+  ['small_wave_big_loadout', 'newport_rep', { surfer: { skill: 1, speed: 10, style: 10 }, loadout: { turn: ['gouge', 'massive', 'massive'] } }, thumb(2, 640)],
+  ['fuzz_thumb_a', 'generated/newport-s1002', {}, fuzz(11, false)],
+  ['fuzz_thumb_b', 'tube_lab', { surfer: { skill: 8, speed: 3, style: 7 } }, fuzz(12, false)],
+  ['fuzz_lean', 'generated/newport-s1003', { surfer: { skill: 2, speed: 9, style: 4 } }, fuzz(13, true)],
+  ['fuzz_big', 'big_wave_test', { loadout: { turn: ['snap', 'gouge', 'massive'] } }, fuzz(14, false)],
+];
+
+const index = [];
+for (const [name, waveId, opts, pilot] of cases) {
+  const wavePath = `data/waves/${waveId}.json`, wave = readJson(wavePath);
+  const sim = createFree(content, wave, opts), inputs = [], checksums = [], events = [];
+  while (sim.st.mode !== 4 && sim.st.tick < 6000) {
+    const i = pilot(sim.st.tick, sim) || {};
+    const rec = [i.lean | 0, i.steer === undefined ? null : i.steer | 0, i.tap | 0, i.swipe | 0, i.drag | 0, i.hold | 0];
+    inputs.push(rec);
+    const inp = { lean: rec[0], tap: rec[2], swipe: rec[3], drag: rec[4], hold: rec[5] }; if (rec[1] !== null) inp.steer = rec[1];
+    for (const e of stepFree(sim, inp)) events.push([e.tick, e.type, e.pointsMilli === undefined ? -1 : e.pointsMilli]);
+    checksums.push(checksumFree(sim));
+  }
+  const st = sim.st;
+  writeFileSync(`${out}${name}.json`, JSON.stringify({ name, rulesVersion: content.free.rulesVersion, wave: wavePath, opts, inputs, checksums, events,
+    final: { tick: st.tick, outcome: FREE_OUTCOMES[st.outcome], score: st.score, nTricks: st.nTricks, s: st.s, hF: st.hF, v: st.v, ang: st.ang } }));
+  index.push(name);
+  console.log(name.padEnd(24), String(st.tick).padStart(5), FREE_OUTCOMES[st.outcome].padEnd(10), 'score', st.score, 'tricks', st.nTricks, [...new Set(events.map(e => e[1]))].join(','));
+}
+writeFileSync(`${out}index.json`, JSON.stringify({ rulesVersion: content.free.rulesVersion, cases: index }));

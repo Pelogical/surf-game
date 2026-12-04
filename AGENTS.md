@@ -2,6 +2,17 @@
 
 Read this before changing anything on the `production` branch.
 
+## Owner overrides (read first)
+
+The project owner has changed direction since the kickoff documents were written. These are recorded in
+`briefs/owner-direction-2026-12-04.md` and win over the constraints below where they conflict:
+
+- Free steering is back: the game is one-thumb free carving (`prototype/sim/free.js`, `data/free.json`).
+- The shipped game is a native iOS app in Swift + SpriteKit (`/game`), not Godot. The rules must stay
+  translatable line by line to Swift; `tests/fixtures/free/` is the cross-language contract.
+- A change to free-carve results must regenerate `tests/fixtures/free/` (`node tools/make-free-fixtures.mjs`)
+  and update `game/SurfCore` in the same commit.
+
 ## Authoritative documents (highest first)
 
 1. `briefs/surf-exe.md` — Consolidated Game Brief, December 4 2026, decisions D1–D15.
@@ -44,7 +55,7 @@ silently resolved.
 | `/briefs` | Authoritative product and engineering documents |
 | `/data` | Versioned gameplay content (JSON) |
 | `/tools/wavegen` | Deterministic wave generation and batch validation |
-| `/game` | Future native Godot project (empty until initialised) |
+| `/game` | Native iOS game: `SurfCore` Swift rules package; app target to come |
 | `/lab` | Archived copy of the historical browser prototype |
 | `/prototype` | Production gameplay experiments (sim, bots, browser graybox) |
 | `/tests` | Automated tests and portable fixtures |

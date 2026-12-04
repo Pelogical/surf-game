@@ -1,0 +1,14 @@
+name: swift-core
+# Builds the Swift rules core and replays the golden fixtures recorded from the JavaScript rules.
+on:
+  push:
+    branches: [production]
+    paths: ['game/SurfCore/**', 'data/**', 'tests/fixtures/free/**', '.github/workflows/swift-core.yml']
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: swift:6.0
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path game/SurfCore

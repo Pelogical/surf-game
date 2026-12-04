@@ -68,3 +68,10 @@ Done: one-thumb `FreeInput` (drag steers a target heading, power curve 1.8, flic
 second finger = hand drag); `steer` and `charge` blocks in `data/free.json`; face gravity 3200 -> 5200; meter shows
 live speed with a marker for carried speed; renderer adapts its buffer to portrait or landscape (rotate hint removed).
 Orientation is not decided; both work so the owner can compare.
+
+## Round 10 — native iOS, AI-built
+
+Owner: "im going full scale development all in on ios development", not a web wrapper; approved starting with the
+Swift rules core. Recorded conflict: kickoff and `briefs/godot-handoff.md` name Godot; the owner's decision replaces it.
+Done: `game/SurfCore` (Swift port of the free-carve rules), golden fixtures in `tests/fixtures/free/`, CI workflow
+`swift-core`. The Capacitor project in `ios-wrapper/` is a stopgap for personal device testing only.

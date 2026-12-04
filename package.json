@@ -7,6 +7,7 @@
     "fixtures": "node tools/make-fixtures.mjs",
     "wavegen": "node tools/wavegen/generate.mjs",
     "batch": "node tools/wavegen/batch.mjs",
-    "serve": "python3 -m http.server 8000"
+    "serve": "python3 -m http.server 8000",
+    "fixtures-free": "node tools/make-free-fixtures.mjs"
   }
 }
