@@ -21,7 +21,7 @@ function wavePlan(w,seed=1){
  const mix=w.risk<.4?["open","flat","crumble","reform","open"]:w.risk<.8?["fast","bowl","crumble","shortclose","open","hollow"]:["fast","bowl","hollow","double","hollow"];
  const plan=[];let x=0,t=0;const duration=w.shoreLimit/w.shoreSpeed;
  function add(type,len){const d=types[type],speed=w.peel*d.peel,seconds=len/speed;plan.push({...d,type,start:x,end:x+len,t0:t,t1:t+seconds,speed});x+=len;t+=seconds;}
- add(w.risk>.8?"fast":"open",w.peel*8);
+ add(w.risk>.8?"bowl":"open",w.peel*5);if(w.risk>=.4)add("fast",w.peel*6);
  while(t<duration-5){let type=mix[Math.floor(rnd()*mix.length)];let len=type==="shortclose"?8+rnd()*4:w.peel*(4+rnd()*4);add(type,len);}
  add("end",Math.max(10,w.peel*(duration-t+4)));return plan;
 }
