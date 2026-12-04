@@ -80,3 +80,5 @@ Conflict recorded: the kickoff removed longboarding; the owner's current directi
 - Owner addition (2026-12-04): Technique also gives **control back sooner after a manoeuvre**. Owner approved the
   five-stat design in principle ("i love what you've come up with here"). In the rules this maps to the hand-back
   delay after a trick (`slot.returnTicks` and the end of each animation).
+- Owner addition (2026-12-04): **Style also speeds up levelling and earns more coins.** Consequence to tune for: a
+  stat that raises XP and coin income pays for itself, so it will tend to be taken first unless its bonus is small.
