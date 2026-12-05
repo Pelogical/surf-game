@@ -63,3 +63,19 @@ the rules never see the difference. The debug overlay shows the move and frame o
 (`App/PixelCanvas.swift`) at 2 points per pixel, the sprite viewer's scale, with the sprite tool's scene palette
 (`tools/art/sprites/rig.mjs`, `SCN`). Spray and the wipeout foam go in a second buffer in front of the rider. The camera
 is unchanged.
+
+## Lineup
+
+Outside practice, the title opens the lineup (decisions brief 4a). `App/Lineup.swift` is the state machine:
+- **Seated:** waves keep coming, with no clock and no limit.
+- **Turn:** the TURN AROUND button turns you round.
+- **Paddling:** each touch is a stroke, and paddling power fades between strokes. Holding once the wave is close and
+  you have paddled enough pops you up. Bigger waves need more strokes.
+- **Miss:** a 3 s paddle-out seen from above, then back to the seated view.
+
+All the numbers are in `data/lineup.json` (provisional). The waves are Newport WaveRecords from `data/waves` in a
+fixed rotation, and the one caught is the one ridden. `App/LineupRenderer.swift` draws the three views in the riding
+view's pixel style. The top-down paddle-out is a second camera: its own drawing of the sea from above, with the sprite
+tool's top-down drawings. The rider's lineup drawings (`lineup_sit`, `lineup_turn`, `lineup_paddle`,
+`lineup_paddle_out`) are provisional. Practice, set on the title screen, skips the lineup. The simulator UI test runs
+the lineup clock at quarter speed (debug launch argument `-lineupTimeScale`), because synthesised touches arrive late.

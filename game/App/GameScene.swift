@@ -13,6 +13,16 @@ final class GameScene: SKScene {
     private var lastSample = FreeInput()
     #endif
     private let renderer = WaveRenderer()
+    private let lineupView = LineupRenderer()
+    private var lineup: Lineup?
+    private var lineupPose: LineupPose?
+    private var lineupFrame: (move: String, index: Int, column: String)?
+    /// Seconds left of the camera moving from the lineup into the riding view; the rules wait until it ends.
+    private var takeoffHold = 0.0
+    private var takeoffTotal = 1.0
+    private let turnButton = SKShapeNode(), turnLabel = SKLabelNode(fontNamed: "Courier-Bold")
+    private let lineupHint = SKLabelNode(fontNamed: "Courier-Bold")
+    private let strokeBack = SKShapeNode(), strokeFill = SKShapeNode()
     private let menus = MenuScreens()
     private var flow = GameFlow()
     private var menuTouches: [ObjectIdentifier: CGPoint] = [:]     // fingers that went down on a menu, and where
@@ -58,6 +68,23 @@ final class GameScene: SKScene {
             errorLabel.text = "Failed to start: \(error)"
         }
         addChild(renderer)
+        lineupView.zPosition = 5
+        lineupView.isHidden = true
+        addChild(lineupView)
+        for n in [turnButton, strokeBack, strokeFill] { n.zPosition = 12; addChild(n) }
+        turnButton.fillColor = SKColor(white: 0, alpha: 0.4)
+        turnButton.strokeColor = SKColor(white: 1, alpha: 0.8)
+        turnButton.lineWidth = 1.5
+        strokeBack.fillColor = SKColor(white: 0.08, alpha: 0.8); strokeBack.strokeColor = .clear
+        strokeFill.fillColor = .white; strokeFill.strokeColor = .clear
+        for (l, size) in [(turnLabel, 20.0), (lineupHint, 18.0)] {
+            l.fontSize = size
+            l.fontColor = .white
+            l.verticalAlignmentMode = .center
+            l.zPosition = 13
+            addChild(l)
+        }
+        turnLabel.text = "TURN AROUND"
         loadRider()
         for (node, color) in [(meterBack, SKColor(white: 0.08, alpha: 0.8)), (meterFill, .white), (meterTiers, .white), (meterCarry, .white)] {
             node.fillColor = color
@@ -98,6 +125,8 @@ final class GameScene: SKScene {
             guard let dir = Bundle.main.resourceURL else { return }
             let sprites = try RiderSprites(directory: dir, variant: look.variant, ramps: look.ramps)
             renderer.setRider(sprites, bodyHeightM: look.bodyHeightM)
+            lineupView.setRider(sprites)
+            lineupPose = LineupPose(moves: sprites.manifest.moves, timingMs: look.timingMs)
             var codes: [Int: String] = [:]
             for (name, t) in free.tricks { codes[t.code] = name == "turn" ? "snap" : name }
             animator = RiderAnimator(moves: sprites.manifest.moves, config: .init(
@@ -117,8 +146,14 @@ final class GameScene: SKScene {
         return CGRect(x: size.width - width - 20, y: safeArea.bottom + 24, width: width, height: 12)
     }
 
+    private var turnRect: CGRect { CGRect(x: size.width / 2 - 110, y: safeArea.bottom + 40, width: 220, height: 52) }
+
     private func layout() {
         renderer.resize(size)
+        lineupView.resize(size)
+        turnButton.path = CGPath(rect: turnRect, transform: nil)
+        turnLabel.position = CGPoint(x: turnRect.midX, y: turnRect.midY)
+        lineupHint.position = CGPoint(x: size.width / 2, y: size.height - safeArea.top - 90)
         #if DEBUG
         debug.layout(size: size, safeTop: safeArea.top)
         debugButton.position = CGPoint(x: size.width - 36, y: size.height - safeArea.top - 40)
@@ -138,35 +173,61 @@ final class GameScene: SKScene {
         // The DBG corner (view points, y down) toggles the overlay and never steers.
         if p.x > size.width - 72 && p.y < safeArea.top + 56 { debug.toggle(); return }
         #endif
+        if flow.screen == .lineup, var l = lineup {
+            // Seated: only the button acts. Turned round: every touch is a stroke, and holding it pops up.
+            if l.phase == .seated {
+                if turnRect.insetBy(dx: -10, dy: -10).contains(CGPoint(x: p.x, y: size.height - p.y)) { l.turn() }
+            } else {
+                l.touchDown()
+                lineupTouches.insert(id)
+            }
+            lineup = l
+            return
+        }
         if flow.screen != .riding { menuTouches[id] = p; return }
+        if takeoffHold > 0 { return }
         input.pointerDown(id, at: ridePoint(p))
     }
     func touchMove(_ id: ObjectIdentifier, at p: CGPoint) {
         if menuTouches[id] != nil { menuTouches[id] = p; return }
         input.pointerMove(id, to: ridePoint(p))
     }
+    private var lineupTouches = Set<ObjectIdentifier>()
+
     func touchUp(_ id: ObjectIdentifier) {
+        if lineupTouches.remove(id) != nil {
+            if lineupTouches.isEmpty { lineup?.touchUp() }
+            return
+        }
         // A menu acts on the lift, and only for a finger that went down on that menu.
         if let p = menuTouches.removeValue(forKey: id) {
             if flow.screen == .title, let b = menus.hit(CGPoint(x: p.x, y: size.height - p.y)) {
                 switch b {
                 case .stance: settings.stance = settings.stance == .regular ? .goofy : .regular
                 case .wave: settings.wave = settings.wave == .left ? .right : .left
+                case .practice: settings.practice.toggle()
                 }
                 settings.save()
                 return
             }
-            if flow.tap() == .startRide { startRide() }
+            switch flow.tap(practice: settings.practice) {
+            case .startRide: startRide()
+            case .showLineup: openLineup()
+            default: break
+            }
             return
         }
         input.pointerUp(id)
     }
     func touchCancel(_ id: ObjectIdentifier) {
         menuTouches.removeValue(forKey: id)
+        if lineupTouches.remove(id) != nil, lineupTouches.isEmpty { lineup?.touchUp() }
         input.pointerCancel(id)
     }
     func releaseAllTouches() {
         menuTouches = [:]
+        lineupTouches = []
+        lineup?.touchUp()
         input.releaseAll()
         lastTime = nil
         #if DEBUG
@@ -174,8 +235,23 @@ final class GameScene: SKScene {
         #endif
     }
 
-    private func startRide() {
-        try? session?.restart()
+    /// Sitting out the back, waves on their way in.
+    private func openLineup() {
+        lineup = Lineup(config: content.lineup, heightsMm: content.lineupWaves.map { $0.wave.heightMm })
+        lineupTouches = []
+        if let p = lineupPose { lineupPose = LineupPose(moves: p.moves, timingMs: p.timingMs) }
+    }
+
+    /// Lineup wave `k` caught: ride that WaveRecord, and move the camera into the riding view while the takeoff plays.
+    private func rideCaught(_ k: Int, record: Int) {
+        flow.caught()
+        startRide(content: content.riding(lineupWave: record), fromLineup: true)
+    }
+
+    private func startRide(content next: GameContent? = nil, fromLineup: Bool = false) {
+        try? session?.restart(content: next ?? content)
+        takeoffTotal = Double(content.lineup.popMs) / 1000
+        takeoffHold = fromLineup ? takeoffTotal : 0
         input = ThumbInput(tuning: content.surf.free.input)
         renderer.reset()
         popAge = 10
@@ -187,7 +263,7 @@ final class GameScene: SKScene {
         spray = Spray(tuning: content.presentation.spray)
         wipeLabel.text = ""
         haptics?.prepare()
-        animator?.startRide(popUp: true)
+        animator?.startRide(popUp: true, from: fromLineup ? 0 : 2)
     }
 
     // MARK: - Frame
@@ -197,8 +273,12 @@ final class GameScene: SKScene {
         let dt = lastTime.map { min(0.1, currentTime - $0) } ?? 0
         lastTime = currentTime
 
-        // The rules only run while a ride is on screen; behind the menus the wave stands still.
-        let events = flow.screen != .riding ? [] : session.advance(dt, input: {
+        updateLineup(dt, time: currentTime)
+        // The rules only run while a ride is on screen; behind the menus the wave stands still. Coming in from the
+        // lineup they also wait while the camera moves into the riding view.
+        takeoffHold = max(0, takeoffHold - (flow.screen == .riding ? dt : takeoffHold))
+        let ruling = flow.screen == .riding && takeoffHold == 0
+        let events = !ruling ? [] : session.advance(dt, input: {
             let sample = input.sample()
             seenSteerMin = min(seenSteerMin, sample.steer ?? 0)
             seenSteerMax = max(seenSteerMax, sample.steer ?? 0)
@@ -230,21 +310,27 @@ final class GameScene: SKScene {
         spray.advance(dt)
         flow.advance(dt, ended: session.finished ? RideResult(outcome: session.sim.outcome, scoreMilli: st.score, tricks: landed, ticks: st.tick) : nil,
                      delay: wipeout?.duration ?? GameFlow.resultsDelay)
-        menus.show(flow.screen, breakName: content.wave.breakId.uppercased(), settings: settings)
+        menus.show(flow.screen, breakName: session.content.wave.breakId.uppercased(), settings: settings)
         var look = WaveRenderer.RiderDraw(side: settings.side)
         if var a = animator {
             let f = flow.screen == .riding
                 ? a.update(RideSnapshot(session.sim), events: events, dt: dt, wipeProgress: wipeout?.progress)
                 : RiderFrame(move: "trim", index: 0, column: "trim", kind: "key", freeRide: true)
             animator = a
-            riderFrame = f
+            if flow.screen != .lineup { riderFrame = f }
             look.column = f.column
             // Plain riding: the drawing leans a little with the heading, so steering shows.
             if f.freeRide { look.lean = max(-40, min(40, Double(normAng(st.ang)) * 360 / 1024)) * 0.5 * .pi / 180 }
         }
         renderer.draw(session: session, dt: dt, time: currentTime, spray: spray, wipeout: wipeout, rider: look)
         // The kick zooms the drawing about the middle of the screen; the HUD stays put. A right is a left mirrored.
-        let zoom = CGFloat(kick.scale), mirror: CGFloat = settings.mirrored ? -1 : 1
+        // Coming in from the lineup the riding view starts pulled back and closes in.
+        let pull = takeoffHold > 0 ? 1 - takeoffHold / takeoffTotal : 1, settle = pull * pull * (3 - 2 * pull)
+        let zoom = CGFloat(kick.scale * (0.7 + 0.3 * settle)), mirror: CGFloat = settings.mirrored ? -1 : 1
+        lineupView.xScale = mirror
+        lineupView.position = CGPoint(x: settings.mirrored ? size.width : 0, y: 0)
+        lineupView.alpha = flow.screen == .lineup ? 1 : CGFloat(1 - settle)
+        lineupView.isHidden = !(flow.screen == .lineup || (flow.screen == .riding && takeoffHold > 0))
         renderer.xScale = zoom * mirror
         renderer.yScale = zoom
         renderer.position = CGPoint(x: size.width / 2 * (1 - zoom * mirror), y: size.height / 2 * (1 - zoom))
@@ -255,8 +341,50 @@ final class GameScene: SKScene {
         #endif
 
         #if DEBUG
-        view?.accessibilityValue = "screen=\(screenName);move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","))"
+        view?.accessibilityValue = "screen=\(screenName);lineup=\(lineupName);power=\(String(format: "%.2f", lineup?.power ?? 0));needed=\(lineup?.needed ?? 0);lclock=\(String(format: "%.1f", lineup?.clock ?? 0));move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","))"
         #endif
+    }
+
+    /// The lineup's clock, its drawing and its prompts. A caught wave starts the ride.
+    private func updateLineup(_ dt: Double, time: TimeInterval) {
+        let showing = flow.screen == .lineup
+        for n in [turnButton, turnLabel, lineupHint, strokeBack, strokeFill] as [SKNode] { n.isHidden = true }
+        guard showing, var l = lineup else { return }
+        var scale = 1.0
+        #if DEBUG
+        // Test hook: the simulator UI test runs the lineup slower, because synthesised touches arrive late.
+        let asked = UserDefaults.standard.double(forKey: "lineupTimeScale")
+        if asked > 0 { scale = asked }
+        #endif
+        let event = l.advance(dt * scale)
+        lineup = l
+        if case .caught(let k) = event { rideCaught(k, record: l.record(k)); return }
+        if var p = lineupPose {
+            let f = p.update(l, dt: dt)
+            lineupPose = p
+            lineupFrame = f
+            lineupView.draw(l, side: settings.side, column: f.column, time: time)
+            riderFrame = RiderFrame(move: f.move, index: f.index, column: f.column, kind: "", freeRide: false)
+        }
+        turnButton.isHidden = l.phase != .seated
+        turnLabel.isHidden = turnButton.isHidden
+        lineupHint.isHidden = false
+        switch l.phase {
+        case .seated: lineupHint.text = l.visible.isEmpty ? "WAITING FOR A SET" : "WAVE COMING"
+        case .turning: lineupHint.text = ""
+        case .paddling: lineupHint.text = l.ready ? "HOLD TO POP UP" : l.inWindow ? "PADDLE!" : "TAP TO PADDLE"
+        case .popping: lineupHint.text = ""
+        case .paddleOut: lineupHint.text = "MISSED IT"
+        }
+        // How hard you are paddling against what this wave needs.
+        if l.phase == .paddling, l.needed > 0 {
+            let r = CGRect(x: size.width / 2 - 90, y: safeArea.bottom + 56, width: 180, height: 10)
+            strokeBack.path = CGPath(rect: r.insetBy(dx: -6, dy: -6), transform: nil)
+            strokeFill.path = CGPath(rect: CGRect(x: r.minX, y: r.minY, width: r.width * CGFloat(min(1, l.power / Double(l.needed))), height: r.height), transform: nil)
+            strokeFill.fillColor = l.ready ? SKColor(red: 0.99, green: 0.82, blue: 0.40, alpha: 1) : .white
+            strokeBack.isHidden = false
+            strokeFill.isHidden = false
+        }
     }
 
     private func drawHUD(_ session: GameSession, dt: Double) {
@@ -282,15 +410,27 @@ final class GameScene: SKScene {
         popAge += dt
         popLabel.alpha = CGFloat(max(0, 1 - popAge / 1.2))
 
-        let riding = flow.screen == .riding
+        let riding = flow.screen == .riding && takeoffHold == 0
         wipeLabel.isHidden = !riding
         for node in [scoreLabel, speedLabel, popLabel, meterBack, meterFill, meterTiers, meterCarry] as [SKNode] { node.isHidden = !riding }
     }
 
     #if DEBUG
+    private var lineupName: String {
+        guard flow.screen == .lineup, let l = lineup else { return "" }
+        switch l.phase {
+        case .seated: return "seated"
+        case .turning: return "turning"
+        case .paddling: return l.ready ? "ready" : "paddling"
+        case .popping: return "popping"
+        case .paddleOut: return "paddleOut"
+        }
+    }
+
     private var screenName: String {
         switch flow.screen {
         case .title: return "title"
+        case .lineup: return "lineup"
         case .riding: return "riding"
         case .results: return "results"
         }

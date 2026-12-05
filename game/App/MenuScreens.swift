@@ -1,4 +1,4 @@
-// Placeholder title and results screens: text on a dimmed wave. No art yet.
+// Placeholder title and results screens: text on a dimmed wave. No art yet. Hidden in the lineup and on the wave.
 import SpriteKit
 
 final class MenuScreens: SKNode {
@@ -10,7 +10,7 @@ final class MenuScreens: SKNode {
     private let prompt = SKLabelNode(fontNamed: "Courier-Bold")
     private let list = SKNode()
     /// Title-screen settings. A tap on one changes it; a tap anywhere else starts the ride.
-    enum Button: CaseIterable { case stance, wave }
+    enum Button: CaseIterable { case stance, wave, practice }
     private var buttons: [Button: SKLabelNode] = [:]
     private let buttonBack = SKShapeNode()
     private var listed: [String] = []
@@ -45,7 +45,7 @@ final class MenuScreens: SKNode {
 
     private func buttonRect(_ b: Button) -> CGRect {
         let i = CGFloat(Button.allCases.firstIndex(of: b)!)
-        return CGRect(x: size.width / 2 - 130, y: size.height * 0.27 - i * 52 - 20, width: 260, height: 40)
+        return CGRect(x: size.width / 2 - 130, y: size.height * 0.31 - i * 52 - 20, width: 260, height: 40)
     }
 
     /// The title-screen button under `p` (scene points, y up), if any.
@@ -94,11 +94,13 @@ final class MenuScreens: SKNode {
     }
 
     func show(_ screen: GameFlow.Screen, breakName: String, settings: Settings = Settings()) {
-        isHidden = screen == .riding
+        isHidden = screen == .riding || screen == .lineup
         let title = screen == .title
         buttonBack.isHidden = !title
         buttons[.stance]?.text = "STANCE  " + settings.stance.rawValue.uppercased()
         buttons[.wave]?.text = "WAVE  " + (settings.wave == .left ? "LEFT" : "RIGHT")
+        buttons[.practice]?.text = settings.practice ? "PRACTICE  ON" : "PRACTICE  OFF"
+
         for l in buttons.values { l.isHidden = !title }
         switch screen {
         case .title:
@@ -107,7 +109,7 @@ final class MenuScreens: SKNode {
             sub.text = breakName
             big.text = ""
             detail.text = ""
-            prompt.text = "TAP TO SURF"
+            prompt.text = settings.practice ? "TAP TO SURF" : "TAP TO PADDLE OUT"
             fill([])
         case .results(let r):
             heading.fontSize = 30
@@ -122,7 +124,7 @@ final class MenuScreens: SKNode {
             detail.text = "\(r.tricks.count) TRICK\(r.tricks.count == 1 ? "" : "S")  \(r.ticks / 60) S"
             fill(TrickList.lines(r.tricks, limit: Self.rows * Self.columns))
             prompt.text = "TAP TO CONTINUE"
-        case .riding:
+        case .riding, .lineup:
             break
         }
     }

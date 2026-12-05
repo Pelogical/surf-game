@@ -9,9 +9,14 @@ struct GameContent {
     }
 
     let surf: SurfContent
-    let wave: Wave
-    let sections: [SectionLook]
+    /// The wave being ridden, and its sections as the drawing needs them.
+    private(set) var wave: Wave
+    private(set) var waveId: String
+    private(set) var sections: [SectionLook]
     let presentation: Presentation
+    /// The lineup's numbers and the Newport waves that come through it, in order.
+    let lineup: LineupConfig
+    let lineupWaves: [(id: String, wave: Wave, sections: [SectionLook])]
 
     enum LoadError: Error { case missing(String) }
 
@@ -21,24 +26,36 @@ struct GameContent {
     }
     private struct WaveLooks: Decodable {
         struct S: Decodable { let type: String; let startMm: Int; let lengthMm: Int; let sweetMm: Int }
+        let id: String
         let sections: [S]
     }
 
     init(bundle: Bundle) throws {
         guard let dir = bundle.resourceURL else { throw LoadError.missing("resources") }
         surf = try SurfContent(dataDir: dir)
-        let waveURL = dir.appendingPathComponent("newport_rep.json")
-        wave = try SurfContent.loadWave(waveURL)
-
         let dec = JSONDecoder()
         presentation = try dec.decode(Presentation.self, from: Data(contentsOf: dir.appendingPathComponent("presentation.json")))
         let types = try dec.decode(TypeLooks.self, from: Data(contentsOf: dir.appendingPathComponent("section_types.json")))
-        let looks = try dec.decode(WaveLooks.self, from: Data(contentsOf: waveURL))
-        sections = try looks.sections.map { s in
-            guard let t = types.sectionTypes.first(where: { $0.id == s.type }) else { throw LoadError.missing(s.type) }
-            return SectionLook(startM: Double(s.startMm) / 1000, lengthM: Double(s.lengthMm) / 1000,
-                               sweetM: Double(s.sweetMm) / 1000, lip: Double(t.lipQ10) / 1000, type: s.type)
+        func load(_ file: String) throws -> (id: String, wave: Wave, sections: [SectionLook]) {
+            let url = dir.appendingPathComponent(file)
+            let looks = try dec.decode(WaveLooks.self, from: Data(contentsOf: url))
+            return (looks.id, try SurfContent.loadWave(url), try looks.sections.map { s in
+                guard let t = types.sectionTypes.first(where: { $0.id == s.type }) else { throw LoadError.missing(s.type) }
+                return SectionLook(startM: Double(s.startMm) / 1000, lengthM: Double(s.lengthMm) / 1000,
+                                   sweetM: Double(s.sweetMm) / 1000, lip: Double(t.lipQ10) / 1000, type: s.type)
+            })
         }
+        // Practice and the title screen ride the representative Newport wave.
+        (waveId, wave, sections) = try load("newport_rep.json")
+        lineup = try dec.decode(LineupConfig.self, from: Data(contentsOf: dir.appendingPathComponent("lineup.json")))
+        lineupWaves = try lineup.waves.map(load)
+    }
+
+    /// The same content riding lineup wave `i` (the record the player caught, unchanged).
+    func riding(lineupWave i: Int) -> GameContent {
+        var c = self
+        (c.waveId, c.wave, c.sections) = lineupWaves[i]
+        return c
     }
 
     /// Lip height as a fraction of the wave's nominal height at `s` metres. Port of Renderer.lipFrac in

@@ -1,0 +1,17 @@
+{
+  "status": "provisional",
+  "note": "The lineup (decisions brief 4a). Every number is a first guess for the owner to tune on the phone. Not part of the rules data hash: the lineup only chooses which WaveRecord the ride starts on.",
+  "waves": ["newport_rep.json", "newport-s1001.json", "newport-s1003.json", "newport-s1002.json"],
+  "firstArrivalMs": 7000,
+  "intervalMs": 9000,
+  "approachMs": 8000,
+  "turnMs": 700,
+  "catchWindowMs": 2400,
+  "catchLateMs": 500,
+  "tapsBase": 3,
+  "tapsPerMetreOver1m": 2,
+  "decayMilliPerSec": 900,
+  "holdMs": 250,
+  "popMs": 900,
+  "missPaddleOutMs": 3000
+}

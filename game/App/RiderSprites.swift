@@ -24,6 +24,8 @@ struct SpriteManifest: Decodable {
     let defaultPalette: [String]
     let variants: [Variant]
     let moves: [String: Move]
+    /// Per row, the columns drawn by the tool rather than taken from the approved reference.
+    let provisional: [String: [String]]?
 }
 
 enum SpriteError: Error { case badPNG(String), missing(String) }

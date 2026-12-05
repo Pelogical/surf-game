@@ -1,5 +1,5 @@
 // Schema validation and cross-reference checks for /data. Exit code 1 on any error.
-import { readdirSync } from 'node:fs';
+import { readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, readJson } from './load-content.mjs';
 
@@ -110,6 +110,10 @@ export function validateAll() {
   // haptics and camera: presentation only, bundled by the app
   try { for (const e of validatePresentation(readJson('data/presentation.json'))) err('presentation.json', e); }
   catch (e) { err('presentation.json', 'cannot parse: ' + e.message); }
+
+  // the lineup: which Newport waves come through, and the paddling numbers
+  try { for (const e of validateLineup(readJson('data/lineup.json'), (f) => existsSync(join(ROOT, 'data/waves', f)) || existsSync(join(ROOT, 'data/waves/generated', f)))) err('lineup.json', e); }
+  catch (e) { err('lineup.json', 'cannot parse: ' + e.message); }
 
   // wave records
   const waveFiles = readdirSync(join(ROOT, 'data/waves'), { recursive: true }).map(String).filter(n => n.endsWith('.json')).sort();
@@ -224,7 +228,22 @@ export function validatePresentation(P) {
   if (typeof R?.variant !== 'string') out.push('rider.variant must name a sprite sheet variant');
   for (const [part, ramp] of Object.entries(R?.ramps || {})) if (!Array.isArray(ramp) || ramp.length !== 3 || !ramp.every(hex)) out.push(`rider.ramps.${part} needs 3 #RRGGBB colours`);
   if (!(R?.bodyHeightM > 0)) out.push('rider.bodyHeightM must be positive');
-  for (const k of ['trim', 'swing', 'regather', 'boost', 'pump', 'paddle', 'hold', 'fall', 'gone']) if (!int(R?.timingMs?.[k]) || R.timingMs[k] === 0) out.push(`rider.timingMs.${k} must be a positive whole number`);
+  for (const k of ['trim', 'swing', 'regather', 'boost', 'pump', 'paddle', 'hold', 'fall', 'gone', 'turn', 'stroke']) if (!int(R?.timingMs?.[k]) || R.timingMs[k] === 0) out.push(`rider.timingMs.${k} must be a positive whole number`);
+  return out;
+}
+
+// Shape of data/lineup.json. `waveExists(file)` says whether a named WaveRecord is in data/waves.
+export function validateLineup(L, waveExists = () => true) {
+  const out = [], pos = (v) => Number.isInteger(v) && v > 0, int = (v) => Number.isInteger(v) && v >= 0;
+  if (L?.status !== 'provisional') out.push('status must be "provisional" until the owner tunes it');
+  if (!Array.isArray(L?.waves) || !L.waves.length) out.push('waves must list at least one WaveRecord file');
+  else for (const f of L.waves) if (typeof f !== 'string' || !waveExists(f)) out.push(`waves: ${f} is not in data/waves`);
+  for (const k of ['firstArrivalMs', 'intervalMs', 'approachMs', 'turnMs', 'catchWindowMs', 'catchLateMs', 'tapsBase', 'holdMs', 'popMs', 'missPaddleOutMs', 'decayMilliPerSec'])
+    if (!pos(L?.[k])) out.push(`${k} must be a positive whole number`);
+  if (!int(L?.tapsPerMetreOver1m)) out.push('tapsPerMetreOver1m must be a whole number');
+  if (pos(L?.catchWindowMs) && pos(L?.approachMs) && L.catchWindowMs > L.approachMs) out.push('catchWindowMs cannot be longer than approachMs');
+  if (pos(L?.intervalMs) && pos(L?.catchWindowMs) && L.intervalMs <= L.catchWindowMs + (L.catchLateMs || 0)) out.push('intervalMs must leave a gap between catch windows');
+  if (L?.missPaddleOutMs !== 3000) out.push('missPaddleOutMs is 3000 (decisions brief 4a: a 3 second paddle-out)');
   return out;
 }
 

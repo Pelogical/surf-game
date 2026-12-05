@@ -66,9 +66,10 @@ struct RiderAnimator {
         frame = RiderFrame(move: "trim", index: 0, column: "trim", kind: "key", freeRide: true)
     }
 
-    /// The ride starts already up and riding: show the end of the takeoff (lunge, then the drive).
-    mutating func startRide(popUp: Bool) {
-        timed = popUp ? ("takeoff", 2, 0) : nil
+    /// The ride starts already up and riding: show the end of the takeoff (lunge, then the drive). From the lineup the
+    /// whole takeoff plays, prone first (`from: 0`), while the camera moves into the riding view.
+    mutating func startRide(popUp: Bool, from: Int = 2) {
+        timed = popUp ? ("takeoff", from, 0) : nil
         lastTrick = nil
         wasMode = .ride
         loopT = 0

@@ -1,4 +1,4 @@
-// The screen flow: title -> ride -> results -> title. No graphics, no touches.
+// The screen flow: title -> (lineup ->) ride -> results -> title. No graphics, no touches.
 import XCTest
 @testable import SurfExe
 
@@ -43,5 +43,16 @@ final class GameFlowTests: XCTestCase {
         XCTAssertEqual(flow.tap(), .none, "and one tap does not also start the next wave")
         wait(&flow, GameFlow.tapGuard)
         XCTAssertEqual(flow.tap(), .startRide)
+    }
+
+    func testWithoutPracticeTheTitleOpensTheLineupAndACatchStartsTheRide() {
+        var flow = GameFlow()
+        wait(&flow, GameFlow.tapGuard)
+        XCTAssertEqual(flow.tap(practice: false), .showLineup)
+        XCTAssertEqual(flow.screen, .lineup)
+        wait(&flow, 2)
+        XCTAssertEqual(flow.tap(practice: false), .none, "in the lineup a touch is a stroke, never a menu tap")
+        flow.caught()
+        XCTAssertEqual(flow.screen, .riding)
     }
 }

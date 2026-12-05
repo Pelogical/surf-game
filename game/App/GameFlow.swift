@@ -1,4 +1,4 @@
-// Which screen is up and what a tap does there: title -> ride -> results -> title.
+// Which screen is up and what a tap does there: title -> lineup -> ride -> results -> title (practice skips the lineup).
 // No graphics and no touches, so it can be tested on its own.
 
 struct LandedTrick: Equatable {
@@ -26,8 +26,8 @@ enum TrickList {
 }
 
 struct GameFlow {
-    enum Screen: Equatable { case title, riding, results(RideResult) }
-    enum Action: Equatable { case none, startRide, showTitle }
+    enum Screen: Equatable { case title, lineup, riding, results(RideResult) }
+    enum Action: Equatable { case none, startRide, showLineup, showTitle }
 
     /// Seconds the finished ride stays on screen before the results.
     static let resultsDelay = 1.1
@@ -46,12 +46,23 @@ struct GameFlow {
         if over >= delay { show(.results(result)) }
     }
 
-    /// A tap on a menu screen.
-    mutating func tap() -> Action {
-        guard screen != .riding, onScreen >= Self.tapGuard else { return .none }
-        if screen == .title { show(.riding); return .startRide }
+    /// A tap on a menu screen. From the title, a practice wave starts at once; otherwise the lineup opens.
+    /// In the lineup and on the wave, touches belong to the game, never to a menu.
+    mutating func tap(practice: Bool = true) -> Action {
+        guard screen != .riding, screen != .lineup, onScreen >= Self.tapGuard else { return .none }
+        if screen == .title {
+            if practice { show(.riding); return .startRide }
+            show(.lineup)
+            return .showLineup
+        }
         show(.title)
         return .showTitle
+    }
+
+    /// A wave caught in the lineup: the ride starts.
+    mutating func caught() {
+        guard screen == .lineup else { return }
+        show(.riding)
     }
 
     private mutating func show(_ next: Screen) {

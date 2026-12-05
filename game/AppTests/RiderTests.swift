@@ -24,8 +24,8 @@ final class RiderTests: XCTestCase {
         let s = try sprites()
         XCTAssertEqual([s.cellW, s.cellH], [175, 160])
         XCTAssertEqual(s.manifest.pivot, [88, 112])
-        XCTAssertEqual(s.manifest.columns.count, 55)
-        XCTAssertEqual(s.manifest.moves.count, 15)
+        XCTAssertEqual(s.manifest.columns.count, 67)  // 55 riding, then 12 lineup
+        XCTAssertEqual(s.manifest.moves.count, 19)  // 15 riding, 4 lineup
         // Every frame of every move is a column on the sheet and has pixels in both rows.
         for (_, m) in s.manifest.moves {
             XCTAssertEqual(m.frames.count, m.kinds.count)

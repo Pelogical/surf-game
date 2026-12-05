@@ -27,7 +27,7 @@ struct Pose {
 final class GameSession {
     static let maxTicksPerFrame = 5
 
-    let content: GameContent
+    private(set) var content: GameContent
     private(set) var sim: FreeSim
     private var previous: Pose
     private var accumulator = 0.0
@@ -40,7 +40,9 @@ final class GameSession {
 
     var finished: Bool { sim.st.mode == .done }
 
-    func restart() throws {
+    /// A new ride; with `content`, on another wave (the one caught in the lineup).
+    func restart(content next: GameContent? = nil) throws {
+        if let next = next { content = next }
         sim = try FreeSim(content: content.surf, wave: content.wave)
         previous = Pose(sim.st)
         accumulator = 0

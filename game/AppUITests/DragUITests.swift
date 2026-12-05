@@ -20,6 +20,7 @@ final class DragUITests: XCTestCase {
     /// Launches to the title and taps once to start the wave.
     private func startRiding() -> (XCUIApplication, XCUIElement) {
         let app = XCUIApplication()
+        app.launchArguments = ["-practice", "YES"]     // practice skips the lineup
         app.launch()
         let game = app.otherElements["game"]
         XCTAssertTrue(game.waitForExistence(timeout: 20))
@@ -50,6 +51,7 @@ final class DragUITests: XCTestCase {
 
     func testTitleRideResultsAndBackToTheTitle() {
         let app = XCUIApplication()
+        app.launchArguments = ["-practice", "YES"]     // practice skips the lineup
         app.launch()
         let game = app.otherElements["game"]
         XCTAssertTrue(game.waitForExistence(timeout: 20))

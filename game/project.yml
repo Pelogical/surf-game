@@ -34,6 +34,15 @@ targets:
         buildPhase: resources
       - path: ../data/waves/newport_rep.json
         buildPhase: resources
+      # The lineup and the other Newport waves that come through it.
+      - path: ../data/lineup.json
+        buildPhase: resources
+      - path: ../data/waves/generated/newport-s1001.json
+        buildPhase: resources
+      - path: ../data/waves/generated/newport-s1002.json
+        buildPhase: resources
+      - path: ../data/waves/generated/newport-s1003.json
+        buildPhase: resources
       # The rider: the sprite tool's manifest and the one sheet the default look uses.
       - path: ../art/sprites/manifest.json
         buildPhase: resources
