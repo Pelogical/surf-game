@@ -58,6 +58,14 @@ struct GameContent {
         return c
     }
 
+    /// The same content riding another WaveRecord (tests replay the recorded rides on their own waves). The drawing
+    /// keeps this content's sections.
+    func riding(wave other: Wave) -> GameContent {
+        var c = self
+        c.wave = other
+        return c
+    }
+
     /// Lip height as a fraction of the wave's nominal height at `s` metres. Port of Renderer.lipFrac in
     /// prototype/app/render.js. Drawing only: the rules never see it.
     func lipFraction(at s: Double, foam: Double) -> Double {

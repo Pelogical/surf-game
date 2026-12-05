@@ -49,5 +49,27 @@
     },
     "bodyHeightM": 1.7,
     "timingMs": { "trim": 1200, "swing": 420, "regather": 180, "boost": 300, "pump": 300, "paddle": 700, "hold": 1500, "fall": 300, "gone": 700, "turn": 700, "stroke": 500 }
+  },
+  "ridingCamera": {
+    "note": "Provisional. The riding camera pulled in behind the rider (owner 2026-12-04: the rider must be bigger). From the design round's framing study on a 390 x 844 screen; not yet tried on a device. distM and baseYM keep the wave-size terms in WaveRenderer; refDepthM is the depth drawn at the rider sprite's own scale.",
+    "distM": 7.28,
+    "refDepthM": 7.6,
+    "yaw": 0.26,
+    "centreX": 0.60,
+    "horizon": 0.20,
+    "followX": 0.72,
+    "baseX": 0.42,
+    "followY": 0.75,
+    "baseYM": 3.98
+  },
+  "foamWarning": {
+    "note": "Provisional, not yet seen by the owner. At the pulled-in camera the white water behind the rider is off screen; foam flecks creep up from the bottom edge as it closes in. Rows are art pixels.",
+    "startGapM": 8,
+    "fullGapM": 4,
+    "maxRows": 14
+  },
+  "finish": {
+    "note": "Provisional. How long the rider holds the end of a ride (the finish claim, or a closeout's crouch) before the results.",
+    "durationMs": 900
   }
 }

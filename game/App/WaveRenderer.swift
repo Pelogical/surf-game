@@ -1,7 +1,9 @@
 // Over-the-shoulder drawing in pixel art: the wave, water, spray and wake are drawn into low-resolution pixel
 // buffers in the style of the sprite tool's scene (tools/art/sprites/rig.mjs: its sky, bands, speed lines, foam and
-// lip), and the rider is the sprite tool's drawing. The camera is unchanged: the portrait camera of
-// prototype/app/render_ots.js that the owner has been playing with. Reads simulation state only.
+// lip), and the rider is the sprite tool's drawing. The camera is the portrait camera of prototype/app/render_ots.js,
+// pulled in behind the rider (`ridingCamera` in data/presentation.json) and scaled so the rider's depth is drawn at the
+// sprite's own 2 points per art pixel: the rider is shown pixel for pixel on the wave's pixel grid. Reads simulation
+// state only.
 import SpriteKit
 import SurfCore
 
@@ -40,12 +42,25 @@ final class WaveRenderer: SKNode {
 
     private var size = CGSize.zero
     private var camX = 0.0, camY = 3.0
+    /// The camera jumps to its place on the first frame of a ride instead of easing in from nowhere.
+    private var camPlaced = false
+    private let cam: Presentation.RidingCamera
+    private let foamWarning: Presentation.FoamWarning
 
     // Per-draw camera values.
     private var camS = 0.0, faceWidth = 1.0, faceHeight = 1.0
-    private var scale = 1.0, offsetX = 0.0, offsetY = 0.0, horizon = 0.0
+    private var scale = 1.0, offsetX = 0.0, offsetY = 0.0, horizon = 0.0, focal = 1.0
 
-    override init() {
+    /// For tests and the debug overlay: screen points per metre at the rider, and the foam-warning rows, last frame.
+    private(set) var riderUnit: CGFloat = 0
+    private(set) var foamRows = 0
+    /// Off: the camera, rider and wipeout are placed but nothing is painted into the canvases. Tests use it to check
+    /// placement on every frame of long recorded rides.
+    var paints = true
+
+    init(presentation: Presentation) {
+        cam = presentation.ridingCamera
+        foamWarning = presentation.foamWarning
         super.init()
         addChild(back.node)
         bodyHolder.addChild(rider)
@@ -58,7 +73,7 @@ final class WaveRenderer: SKNode {
 
     required init?(coder aDecoder: NSCoder) { fatalError("not used") }
 
-    func reset() { camX = 0; camY = 3; wake = [] }
+    func reset() { camX = 0; camY = 3; camPlaced = false; wake = [] }
 
     /// The rider's sheet. Cells are cut and coloured once and kept.
     func setRider(_ s: RiderSprites, bodyHeightM: Double) {
@@ -83,7 +98,7 @@ final class WaveRenderer: SKNode {
         scale = max(Double(size.width) / frameW, Double(size.height) / frameH)
         offsetX = (Double(size.width) - frameW * scale) / 2
         offsetY = (Double(size.height) - frameH * scale) / 2
-        horizon = frameH * 0.26
+        horizon = frameH * cam.horizon
         back.resize(newSize, pixel: Self.pixelPoints)
         front.resize(newSize, pixel: Self.pixelPoints)
     }
@@ -100,7 +115,7 @@ final class WaveRenderer: SKNode {
     }
 
     private func project(_ s: Double, _ x: Double, _ y: Double) -> Projected {
-        let yaw = 0.2, focal = frameW * 1.5, centerX = frameW * 0.56
+        let yaw = cam.yaw, centerX = frameW * cam.centreX
         let dx = x - camX, dz0 = s - camS
         let xr = dx * cos(yaw) + dz0 * sin(yaw)
         let dz = max(0.7, -dx * sin(yaw) + dz0 * cos(yaw))
@@ -112,22 +127,45 @@ final class WaveRenderer: SKNode {
         return project(s, w.x, w.y + lift)
     }
 
-    /// The rider drawing to show: sheet row, column, and a lean (radians) for plain riding.
-    struct RiderDraw { var side = "BS", column = "trim", lean = 0.0 }
+    /// Screen points per metre at which the rider sprite is drawn: 2 points per art pixel, `pixelsPerBodyHeight` art
+    /// pixels to a body of `bodyHeightM`.
+    var riderPointsPerMetre: Double {
+        Double(Self.pixelPoints) * Double(sprites?.pixelsPerBodyHeight ?? 76) / bodyHeightM
+    }
 
-    func draw(session: GameSession, dt: Double, time: Double, spray: Spray? = nil, wipeout: Wipeout? = nil, rider look: RiderDraw = RiderDraw()) {
-        let sim = session.sim, content = session.content, st = sim.st, view = session.pose
+    /// The rider drawing to show: sheet row and column. Steering shows through drawings; the sprite is never rotated.
+    struct RiderDraw { var side = "BS", column = "trim" }
+
+    /// The rider's sprite, for tests: its scale, rotation and frame.
+    var riderSprite: SKSpriteNode { rider }
+    /// The rider sprite's frame in this node's coordinates (where the pixel canvases sit).
+    var riderFrame: CGRect {
+        rider.frame.offsetBy(dx: bodyHolder.position.x + bodyPivot.position.x, dy: bodyHolder.position.y + bodyPivot.position.y)
+    }
+
+    /// `pose` replaces the session's blended pose (tests place the rider).
+    func draw(session: GameSession, pose: Pose? = nil, dt: Double, time: Double, spray: Spray? = nil, wipeout: Wipeout? = nil, rider look: RiderDraw = RiderDraw()) {
+        let sim = session.sim, content = session.content, st = sim.st, view = pose ?? session.pose
         let faceLen = Double(sim.faceLen) / Double(UNIT)
         faceWidth = faceLen * 0.85
         faceHeight = faceLen * 0.5
         let big = min(1, max(0, Double(sim.wave.heightMm - 1400) / 3200))
 
+        // The world is drawn at the sprite's scale at `refDepthM` in front of the camera, on every phone size: a
+        // taller screen sees more water, not a bigger world.
+        focal = riderPointsPerMetre * cam.refDepthM / scale
         let surferAt = wavePoint(view.s, view.h, content, view.foam)
-        let follow = min(1, dt * 5)
-        camX += (surferAt.x * 0.5 + faceWidth * 0.62 - camX) * follow
-        camY += (surferAt.y * 0.55 + 5.6 + 3 * big + 3.2 - camY) * follow
-        camS = view.s - (15 + 6 * big + 5)
+        let follow = camPlaced ? min(1, dt * 5) : 1
+        camPlaced = true
+        camX += (surferAt.x * cam.followX + faceWidth * cam.baseX - camX) * follow
+        camY += (surferAt.y * cam.followY + cam.baseYM + 3 * big - camY) * follow
+        camS = view.s - (cam.distM + 6 * big)
         let on = { (s: Double, hq: Double) in self.back.at(self.onWave(s, hq, content, view.foam).point) }
+        guard paints else {
+            drawSurfer(st, view, content, look)
+            drawWipeout(wipeout, view, content, time)
+            return
+        }
 
         // Sky in seven bands down to the horizon, sea below it.
         let hy = Int(back.at(screen(0, horizon)).y.rounded())
@@ -183,6 +221,7 @@ final class WaveRenderer: SKNode {
 
         front.clear()
         drawSurfer(st, view, content, look)
+        drawFoamWarning(gapM: view.s - view.foam, time: time)
         drawSpray(spray, content, view.foam)
         drawWipeout(wipeout, view, content, time)
         back.commit()
@@ -201,6 +240,26 @@ final class WaveRenderer: SKNode {
             for side in [-0.03, 0.03] {
                 let spread = side * (1 + b.age * 2)
                 back.line(on(a.s, a.h + spread), on(b.s, b.h + spread), c, dither: b.age > 0.8)
+            }
+        }
+    }
+
+    /// The white water closing in behind, off screen at this camera: foam flecks creep up from the bottom edge, densest
+    /// on the bottom row, in the foam and puff colours.
+    private func drawFoamWarning(gapM: Double, time: Double) {
+        let rows = foamWarning.rows(gapM: gapM)
+        foamRows = rows
+        guard rows > 0 else { return }
+        let drift = Int(time * 6)
+        for r in 0..<rows {
+            let y = front.h - 1 - r
+            // Out of 16: nearly solid at the bottom, thinning to a sparse speckle at the top row.
+            let density = 2 + 14 * (rows - r) / rows
+            for x in 0..<front.w {
+                let n = ((x &+ drift) &* 73856093) ^ (y &* 19349663) ^ (x &* 83492791)
+                let k = (n >> 4) & 15
+                guard k < density, (x + y) & 1 == 0 || r < rows / 3 else { continue }
+                front.set(x, y, (n >> 9) & 3 == 0 ? Palette.puff : Palette.foam)
             }
         }
     }
@@ -224,8 +283,9 @@ final class WaveRenderer: SKNode {
         let g = onWave(view.s, view.h, content, view.foam)
         let u = g.unit, o = g.point
         func pose(_ pivot: SKNode, _ holder: SKNode, dx: CGFloat, dy: CGFloat, turn: CGFloat, alpha: CGFloat) {
-            let centre = CGPoint(x: o.x, y: o.y + 0.5 * u)
-            pivot.position = CGPoint(x: centre.x + dx * u, y: centre.y + dy * u)
+            let centre = CGPoint(x: o.x, y: o.y + 0.5 * u), p = Self.pixelPoints
+            // Thrown in whole art pixels, so the drawing stays on the canvases' pixel grid.
+            pivot.position = CGPoint(x: centre.x + ((dx * u) / p).rounded() * p, y: centre.y + ((dy * u) / p).rounded() * p)
             holder.position = CGPoint(x: -centre.x, y: -centre.y)
             pivot.zRotation = turn
             pivot.alpha = alpha
@@ -278,12 +338,18 @@ final class WaveRenderer: SKNode {
             } }
         }
 
-        // The drawing's pivot (the board's centre) sits on the wave; it is scaled so the body is bodyHeightM tall.
-        guard let t = texture(side: look.side, column: look.column), let s = sprites else { rider.isHidden = true; return }
+        riderUnit = g.unit
+        // The drawing's pivot (the board's centre) sits on the wave, drawn pixel for pixel: exactly 2 points per art
+        // pixel, never rotated. The anchor is the pivot pixel's centre, so putting the position on a canvas pixel's
+        // centre puts every sprite pixel on the canvases' grid.
+        guard let t = texture(side: look.side, column: look.column) else { rider.isHidden = true; return }
         rider.isHidden = false
         if rider.texture !== t { rider.texture = t; rider.size = t.size() }
-        rider.position = g.point
-        rider.setScale(g.unit * CGFloat(bodyHeightM) / CGFloat(s.pixelsPerBodyHeight))
-        rider.zRotation = CGFloat(look.lean)
+        let p = Self.pixelPoints
+        rider.setScale(p)
+        rider.zRotation = 0
+        if g.point.x.isFinite && g.point.y.isFinite {
+            rider.position = CGPoint(x: ((g.point.x / p).rounded(.down) + 0.5) * p, y: ((g.point.y / p).rounded(.down) + 0.5) * p)
+        }
     }
 }

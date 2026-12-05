@@ -60,6 +60,10 @@ struct RiderAnimator {
     private var sinceDown = 99.0                // seconds since the heading last pointed down the face
     private var loopMove = ""
 
+    init(manifest: SpriteManifest, config: Config) {
+        self.init(moves: manifest.moves, config: config)
+    }
+
     init(moves: [String: SpriteManifest.Move], config: Config) {
         self.moves = moves
         self.config = config
@@ -203,5 +207,17 @@ struct RiderAnimator {
         var t = progress * w.reduce(0, +), i = 0
         while i < w.count - 1 && t >= w[i] { t -= w[i]; i += 1 }
         return make(move, i)
+    }
+}
+
+extension RiderAnimator.Config {
+    /// From the bundled data: presentation timing and the rules' trick codes and counters.
+    init(_ content: GameContent) {
+        let free = content.surf.free
+        var codes: [Int: String] = [:]
+        for (name, t) in free.tricks { codes[t.code] = name == "turn" ? "snap" : name }
+        self.init(timingMs: content.presentation.rider.timingMs, trickCodes: codes,
+                  boostTicks: free.animations.boostMs * 60 / 1000,
+                  floaterRideTicks: free.floater.rideTicks, floaterDropTicks: free.floater.dropTicks)
     }
 }

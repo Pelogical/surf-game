@@ -11,8 +11,9 @@ final class GameScene: SKScene {
     private let debug = DebugOverlay()
     private let debugButton = SKLabelNode(fontNamed: "Courier-Bold")
     private var lastSample = FreeInput()
+    private var lastFrameInterval = 0.0
     #endif
-    private let renderer = WaveRenderer()
+    private let renderer: WaveRenderer
     private let lineupView = LineupRenderer()
     private var lineup: Lineup?
     private var lineupPose: LineupPose?
@@ -53,6 +54,7 @@ final class GameScene: SKScene {
 
     init(content: GameContent, size: CGSize) {
         self.content = content
+        renderer = WaveRenderer(presentation: content.presentation)
         input = ThumbInput(tuning: content.surf.free.input)
         spray = Spray(tuning: content.presentation.spray)
         super.init(size: size)
@@ -120,19 +122,14 @@ final class GameScene: SKScene {
 
     /// The rider's sprite sheet, recoloured, and the animator that picks its drawings.
     private func loadRider() {
-        let look = content.presentation.rider, free = content.surf.free
+        let look = content.presentation.rider
         do {
             guard let dir = Bundle.main.resourceURL else { return }
             let sprites = try RiderSprites(directory: dir, variant: look.variant, ramps: look.ramps)
             renderer.setRider(sprites, bodyHeightM: look.bodyHeightM)
             lineupView.setRider(sprites)
             lineupPose = LineupPose(moves: sprites.manifest.moves, timingMs: look.timingMs)
-            var codes: [Int: String] = [:]
-            for (name, t) in free.tricks { codes[t.code] = name == "turn" ? "snap" : name }
-            animator = RiderAnimator(moves: sprites.manifest.moves, config: .init(
-                timingMs: look.timingMs, trickCodes: codes,
-                boostTicks: free.animations.boostMs * 60 / 1000,
-                floaterRideTicks: free.floater.rideTicks, floaterDropTicks: free.floater.dropTicks))
+            animator = RiderAnimator(manifest: sprites.manifest, config: .init(content))
         } catch {
             errorLabel.text = "Rider: \(error)"
         }
@@ -270,6 +267,11 @@ final class GameScene: SKScene {
 
     override func update(_ currentTime: TimeInterval) {
         guard let session = session else { return }
+        #if DEBUG
+        let workStart = CACurrentMediaTime()
+        defer { debug.frameTime(interval: lastFrameInterval, work: CACurrentMediaTime() - workStart) }
+        lastFrameInterval = lastTime.map { currentTime - $0 } ?? 0
+        #endif
         let dt = lastTime.map { min(0.1, currentTime - $0) } ?? 0
         lastTime = currentTime
 
@@ -319,12 +321,11 @@ final class GameScene: SKScene {
             animator = a
             if flow.screen != .lineup { riderFrame = f }
             look.column = f.column
-            // Plain riding: the drawing leans a little with the heading, so steering shows.
-            if f.freeRide { look.lean = max(-40, min(40, Double(normAng(st.ang)) * 360 / 1024)) * 0.5 * .pi / 180 }
         }
         renderer.draw(session: session, dt: dt, time: currentTime, spray: spray, wipeout: wipeout, rider: look)
         // The kick zooms the drawing about the middle of the screen; the HUD stays put. A right is a left mirrored.
-        // Coming in from the lineup the riding view starts pulled back and closes in.
+        // Coming in from the lineup the riding view starts pulled back and closes in. At rest the scale is exactly 1
+        // (exactly -1 across when mirrored), so the rider's art pixels sit on the screen's 2-point grid.
         let pull = takeoffHold > 0 ? 1 - takeoffHold / takeoffTotal : 1, settle = pull * pull * (3 - 2 * pull)
         let zoom = CGFloat(kick.scale * (0.7 + 0.3 * settle)), mirror: CGFloat = settings.mirrored ? -1 : 1
         lineupView.xScale = mirror

@@ -13,6 +13,8 @@ struct SpriteManifest: Decodable {
         let kinds: [String]
         let phases: [String]
         let held: Held?
+        /// More held keys after the first (steer holds up and down).
+        let alsoHeld: [Held]?
         let shared: [String]?
     }
     let cell: [Int]
@@ -24,6 +26,8 @@ struct SpriteManifest: Decodable {
     let defaultPalette: [String]
     let variants: [Variant]
     let moves: [String: Move]
+    /// A move's first key -> the in-between that leads into it from trim.
+    let bridges: [String: String]?
     /// Per row, the columns drawn by the tool rather than taken from the approved reference.
     let provisional: [String: [String]]?
 }

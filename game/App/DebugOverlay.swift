@@ -5,7 +5,7 @@ import SpriteKit
 import SurfCore
 
 final class DebugOverlay: SKNode {
-    private let text = (0..<12).map { _ in SKLabelNode(fontNamed: "Menlo-Bold") }
+    private let text = (0..<13).map { _ in SKLabelNode(fontNamed: "Menlo-Bold") }
     private let box = SKShapeNode(), zero = SKShapeNode(), trace = SKShapeNode()
     private var headings: [Int] = []
     private var flicks: [String] = []
@@ -72,6 +72,19 @@ final class DebugOverlay: SKNode {
     /// The rider drawing on screen: move, frame number in the move, column, and whether it is a key.
     var riderLine = ""
 
+    /// The last 120 frames: time between frames, and time spent in the scene's update (rules, animator, drawing).
+    private var frames: [(interval: Double, work: Double)] = []
+    func frameTime(interval: Double, work: Double) {
+        frames.append((interval, work))
+        if frames.count > 120 { frames.removeFirst() }
+    }
+    var frameLine: String {
+        guard !frames.isEmpty else { return "" }
+        let n = Double(frames.count), i = frames.map(\.interval), w = frames.map(\.work)
+        return String(format: "frame avg %.1f worst %.1f ms  work %.1f / %.1f (120)", i.reduce(0, +) / n * 1000, (i.max() ?? 0) * 1000,
+                      w.reduce(0, +) / n * 1000, (w.max() ?? 0) * 1000)
+    }
+
     func refresh(_ input: FreeInput, _ thumb: ThumbInput, _ sim: FreeSim) {
         guard !isHidden else { return }
         let st = sim.st, heading = normAng(st.ang)
@@ -83,6 +96,7 @@ final class DebugOverlay: SKNode {
             String(format: "thumb travel %4.0f,%4.0f  (flick %d)", thumb.travel.dx, thumb.travel.dy, thumb.tuning.flickPt),
             "flicks: " + (flicks.last ?? "none"),
             riderLine,
+            frameLine,
         ]
         lines += flicks.dropLast().reversed().map { "        " + $0 }
         lines += notes.reversed()

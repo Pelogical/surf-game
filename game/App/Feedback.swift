@@ -27,11 +27,30 @@ struct Presentation: Decodable {
         let bodyHeightM: Double
         let timingMs: [String: Int]
     }
+    /// The riding camera (WaveRenderer). Fractions of the 216 x 384 camera frame, metres and radians.
+    struct RidingCamera: Decodable {
+        let distM, refDepthM, yaw, centreX, horizon, followX, baseX, followY, baseYM: Double
+    }
+    /// Foam flecks at the bottom edge while the white water closes in off screen.
+    struct FoamWarning: Decodable {
+        let startGapM, fullGapM: Double
+        let maxRows: Int
+
+        /// Art-pixel rows of flecks for a gap (metres from the rider back to the foam front).
+        func rows(gapM: Double) -> Int {
+            let r = (Double(maxRows) * (startGapM - gapM) / (startGapM - fullGapM)).rounded()
+            return Int(min(Double(maxRows), max(0, r)))
+        }
+    }
     let haptics: Haptics
     let camera: Camera
     let wipeout: Wipeouts
     let spray: Spray
     let rider: Rider
+    let ridingCamera: RidingCamera
+    let foamWarning: FoamWarning
+    struct Finish: Decodable { let durationMs: Int }
+    let finish: Finish
 }
 
 enum Feedback {

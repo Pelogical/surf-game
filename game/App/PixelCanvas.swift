@@ -27,12 +27,22 @@ final class PixelCanvas {
     /// Scene point (y up) to pixel coordinates (y down).
     func at(_ p: CGPoint) -> (x: Double, y: Double) { (Double(p.x / pixel), Double(h) - Double(p.y / pixel)) }
 
-    func fill(_ c: UInt32) { for i in 0..<px.count { px[i] = c } }
+    // Spans are written through the buffer's pointer: the same pixels, without a bounds check per pixel (which made a
+    // Debug build several times slower once the pulled-in camera filled most of the screen with the face).
+    func fill(_ c: UInt32) { px.withUnsafeMutableBufferPointer { $0.update(repeating: c) } }
 
     func rows(_ y0: Int, _ y1: Int, _ c: UInt32) {
         let a = max(0, y0), b = min(h, y1)
         guard a < b else { return }
-        for i in (a * w)..<(b * w) { px[i] = c }
+        span(a * w, b * w, c)
+    }
+
+    /// Pixels i0..<i1 (row-major) set to `c`.
+    @inline(__always) private func span(_ i0: Int, _ i1: Int, _ c: UInt32) {
+        px.withUnsafeMutableBufferPointer { b in
+            guard let base = b.baseAddress else { return }
+            (base + i0).update(repeating: c, count: i1 - i0)
+        }
     }
 
     @inline(__always) func set(_ x: Int, _ y: Int, _ c: UInt32) {
@@ -65,7 +75,7 @@ final class PixelCanvas {
             var k = 0
             while k + 1 < xs.count {
                 let x0 = max(0, Int((xs[k] - 0.5).rounded(.up))), x1 = min(w - 1, Int((xs[k + 1] - 0.5).rounded(.down)))
-                if x0 <= x1 { let r = y * w; for x in x0...x1 { px[r + x] = c } }
+                if x0 <= x1 { span(y * w + x0, y * w + x1 + 1, c) }
                 k += 2
             }
         }
