@@ -3,3 +3,5 @@ game/SurfCore/.build/
 game/SurfCore/.swiftpm/
 # generated from game/project.yml by XcodeGen
 game/*.xcodeproj/
+research_notes/
+reports/SURF EXE*
