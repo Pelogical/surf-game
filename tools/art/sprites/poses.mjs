@@ -13,13 +13,16 @@ const clone = (p) => JSON.parse(JSON.stringify(p));
 const noFx = (p) => { const o = clone(p); delete o.fx; delete o.lift; return o; };
 const edit = (base, changes) => Object.assign(noFx(base), changes);
 
-// ---------- approved at M2: do not change (tests/approved.json guards the pixels) ----------
+// ---------- approved at M2: do not change without the owner (tests/approved.json guards the pixels) ----------
+// BS C: approved at M2, deepened at the owner's request after review so the drive frame differs from trim
+// (recorded in tests/approved.json "changes").
 const C_BS = (() => {
   const p = clone(POSES.trimBS);
-  p.P = [p.P[0], p.P[1], 0.28];
-  p.sp = [0.25, p.sp[1], p.sp[2]];
-  p.hf = [0.46, -0.05, 0.38];
-  p.hb = [-0.20, 0.12, 0.32];
+  p.th = -10; p.pi = -12;
+  p.P = [0.02, -0.04, 0.22];
+  p.sp = [0.45, 0.05, 0.85];
+  p.hf = [0.5, -0.12, 0.3];
+  p.hb = [-0.18, 0.2, 0.24];
   delete p.fx;
   return p;
 })();
@@ -90,7 +93,23 @@ const FLOAT_FLAT_BS = { th: -5, pi: 10, ro: -5, P: [0, -0.03, 0.27], hy: -8, sp:
   hf: [0.42, -0.3, 0.45], hb: [-0.1, 0.35, 0.45], lk: [1, -0.25, 0] };
 
 // ---------- 11 air (tuck = reference; pop = tuck extended) ----------
-const airPop = (base) => { const p = clone(base); p.P = [p.P[0], p.P[1], 0.38]; p.lift = 0.2; return p; };
+const airPop = (base, side) => {
+  const p = clone(base); p.P = [p.P[0], p.P[1], 0.38]; p.lift = 0.2;
+  if (side === 'FS') p.hf = [0.42, -0.18, 0.42]; // owner: lower the arm that pointed straight up
+  return p;
+};
+// A real tuck: hips dropped to the board so the knees come up to the chest, the board drawn up under the feet
+// (higher lift), the spine folded over the knees, hands in by the knees.
+const airTuck = (base, side) => {
+  const p = noFx(base);
+  p.th = 18; p.pi = 10; p.ro = -30; // board levelled and pulled up under the feet
+  p.P = [0.02, 0.05, 0.13]; p.lift = 0.55;
+  p.kf = [0.2, 0.5, 1]; p.kb = [0.2, 0.5, 1]; // knees bend up, toward the chest
+  p.sp = [0.6, 0.15, 0.75];
+  p.hf = side === 'FS' ? [0.22, 0.12, 0.22] : [0.2, -0.05, 0.22];
+  p.hb = side === 'FS' ? [-0.1, 0.18, 0.2] : [-0.12, 0.05, 0.22];
+  return p;
+};
 
 // ---------- 13 hand drag (FS trailing hand in the wall; BS butt and thigh into the wall) ----------
 const DRAG_FS = { th: 5, pi: 0, ro: 25, P: [-0.02, 0.1, 0.3], hy: -10, sp: [0.1, 0.45, 0.88], sw: -25, st: 0,
@@ -129,8 +148,8 @@ export const DRAWINGS = {
   snap_pause:    { FS: SNAP[3][1], BS: POSES.topBS, src: 'SNAP[3] / POSES.topBS', approved: true, video: ['BS'] },
   bottom_lean:   { FS: BOTTOM_LEAN_FS, BS: BOTTOM_LEAN_BS, src: 'mixPose(trim, bottom, 0.5)', prov: ['FS', 'BS'] },
   bottom_hold:   { FS: noFx(POSES.bottomFS), BS: noFx(POSES.bottomBS), src: 'POSES.bottomFS / POSES.bottomBS' },
-  air_pop:       { FS: airPop(POSES.airFS), BS: airPop(POSES.airBS), src: 'POSES.air* with P[2] 0.38, lift 0.2', prov: ['FS', 'BS'], video: ['FS', 'BS'] },
-  air_tuck:      { FS: POSES.airFS, BS: POSES.airBS, src: 'POSES.airFS / POSES.airBS', video: ['FS', 'BS'] },
+  air_pop:       { FS: airPop(POSES.airFS, 'FS'), BS: airPop(POSES.airBS, 'BS'), src: 'POSES.air* with P[2] 0.38, lift 0.2, FS arm lowered', prov: ['FS', 'BS'], video: ['FS', 'BS'] },
+  air_tuck:      { FS: airTuck(POSES.airFS, 'FS'), BS: airTuck(POSES.airBS, 'BS'), src: 'authored: tuck from POSES.air*', prov: ['FS', 'BS'], video: ['FS', 'BS'] },
   prone:         { shared: PRONE, src: 'authored', prov: ['shared'], video: ['shared'] },
   lunge:         { FS: LUNGE_FS, BS: LUNGE_BS, src: 'authored', prov: ['FS', 'BS'], video: ['FS', 'BS'] },
   pump_tall:     { FS: PUMP_TALL_FS, BS: PUMP_TALL_BS, src: 'authored', prov: ['FS', 'BS'], video: ['FS', 'BS'] },

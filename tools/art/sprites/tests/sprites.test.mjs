@@ -11,8 +11,10 @@ import { DRAWINGS, COLUMNS, KEY_COLUMNS, IB_COLUMNS, MOVES, PROVISIONAL, SIDES, 
 test('every key drawing the owner reviewed renders pixel-identical (except recorded changes)', () => {
   const { cells, changes } = JSON.parse(fs.readFileSync(new URL('./approved.json', import.meta.url), 'utf8'));
   assert.equal(Object.keys(cells).length, 12 * 2 * KEY_COLUMNS.length);
-  // The only recorded change is short shorts; long shorts and suits were never re-frozen.
-  assert.deepEqual(changes.flatMap((c) => c.variants), ['crop_shorts-short', 'mop_shorts-short', 'long_shorts-short']);
+  // Recorded changes: short shorts (those three sheets only), then owner-requested poses (named cells only).
+  assert.deepEqual(changes[0].variants, ['crop_shorts-short', 'mop_shorts-short', 'long_shorts-short']);
+  assert.deepEqual(changes[1].cells, ['FS air_pop', 'FS air_tuck', 'BS C', 'BS air_tuck']);
+  assert.equal(changes.length, 2);
   for (const [key, sha] of Object.entries(cells)) {
     const [id, side, col] = key.split(' '), v = VARIANTS.find((x) => x.id === id);
     const idx = toIndices(renderCell(v, col, side), key);

@@ -16,7 +16,7 @@ drawing; the times at the bottom are for the whole build. Shared drawings are on
 | 5 | bottom_lean | provisional | provisional | halfway trim to bottom (`mixPose` 0.5) | 0 | 0 |
 | 6 | bottom_hold | reference | reference | `POSES.bottomFS/BS` | 0 | 0 |
 | 7 | air_pop | provisional | provisional | `POSES.air*`, hips 0.38, lift 0.2 | 0 | 0 |
-| 8 | air_tuck | reference | reference | `POSES.airFS/BS` | 0 | 0 |
+| 8 | air_tuck | provisional | provisional | authored tuck (owner review) | 1 | 1 |
 | 9 | lunge | provisional | provisional | authored | 0 | 0 |
 | 10 | pump_tall | provisional | provisional | authored | 0 | 0 |
 | 11 | cutback_whip | provisional | provisional | authored | 0 | 0 |
@@ -89,3 +89,16 @@ new cell (9888 checks).
 
 The blended headings were checked pair by pair: none crosses more than 90 degrees, and every one turns the way the
 turn turns (the cutback's return to C turns back the other way, as the figure-8 does).
+
+## Third pass: owner review of the air and the BS C
+
+- **air_tuck, both sides:** was the reference air pose with the hips lowered, so pop, in-between and tuck looked alike.
+  Now authored as a real tuck: hips down at 0.13 so the knees come up toward the chest (knee hints point up), board
+  levelled (pitch 30 to 10) and drawn up under the feet (lift 0.55), spine folded forward, hands in by the knees.
+  Tries: 2. Provisional, still needs video reference.
+- **air_pop FS:** the front arm that pointed straight up is lowered to shoulder height. BS pop unchanged.
+- **C BS (approved at M2, changed at the owner's request):** hips 0.28 to 0.22, spine further forward, hands lower,
+  and the board turned down the line (heading 8 to -10, pitch -12) so the drive frame no longer reads as trim. Every
+  in-between that blends with BS C follows automatically. Tries: 1.
+
+Only these 48 key cells changed (4 drawings x 12 variants), recorded in `tests/approved.json`.

@@ -610,6 +610,7 @@
     "FS": [
       "bottom_lean",
       "air_pop",
+      "air_tuck",
       "prone",
       "lunge",
       "pump_tall",
@@ -662,6 +663,7 @@
       "snap_whip",
       "bottom_lean",
       "air_pop",
+      "air_tuck",
       "prone",
       "lunge",
       "pump_tall",
