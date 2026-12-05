@@ -148,7 +148,7 @@ export function validateFree(F) {
     slot: 'hQ10 returnTicks returnTurnRate returnGainQ10 returnMaxAng softTopHQ10 softTopLimitHQ10 softTopTurnRate', steer: 'maxAng gainQ10', charge: 'perUnitMmps wideCap maxHQ10',
     flow: 'minSwing minSteerSwing minTicks windowTicks warmupReversals linkBonusQ10 maxLinks',
     input: 'rangePt expoMilli flickPt flickTicks flickAxisMilli flickCooldownTicks leftWaitTicks holdSteer recentreMilli',
-    floater: 'code enterHQ10 minPush minAng minMmps dwellTicks rideTicks dropTicks rideHQ10 dropAng dragQ10 endSteer baseMilli',
+    floater: 'code enterHQ10 minPush minAng minMmps dwellTicks rideTicks dropTicks riseTicks rideHQ10 dropAng dragQ10 endSteer baseMilli',
     release: 'holdTicks returnAboveHQ10', autoAir: 'minHQ10 minPush minMmps', combo: 'bufferTicks keepTicks', limit: 'aheadMm',
     air: 'minHQ10 flickFromHQ10 flickWaitTicks minAng vzQ10 minVzMmps gravityMmps2 landSpeedQ10',
   };
@@ -165,14 +165,14 @@ export function validateFree(F) {
   if (!Array.isArray(F.air.names) || F.air.names.length !== 3) out.push('$.air.names must name 3 tiers');
   for (const k of ['turn', 'cutback', 'carve']) {
     const t = obj(F.tricks) && F.tricks[k];
-    need('$.tricks.' + k, t, 'code leadQ10 leadAng target dir');
+    need('$.tricks.' + k, t, 'code target dir');
     if (!t) continue;
-    for (const a of ['ticks', 'speedKeepQ10', 'baseMilli']) ints(`$.tricks.${k}.${a}`, t[a], 3);
+    for (const a of ['ticks', 'speedKeepQ10', 'baseMilli', ...(t.tight ? [] : ['regather', 'boost'])]) ints(`$.tricks.${k}.${a}`, t[a], 3);
     if (!Array.isArray(t.names) || t.names.length !== 3) out.push(`$.tricks.${k}.names must name 3 tiers`);
     for (const b of ['relative', 'peakScored', 'tight']) if (typeof t[b] !== 'boolean') out.push(`$.tricks.${k}.${b} must be boolean`);
-    if (t.extend) { need(`$.tricks.${k}.extend`, t.extend, 'target bonusQ10'); ints(`$.tricks.${k}.extend.ticks`, t.extend.ticks, 3); }
+    if (t.extend) { need(`$.tricks.${k}.extend`, t.extend, 'target bonusQ10 decideQ10 driveAng'); for (const a of ['ticks', 'regather', 'boost']) ints(`$.tricks.${k}.extend.${a}`, t.extend[a], 3); }
   }
-  need('$.animations', F.animations, 'endDropQ10 boostMs takeoverSteer');
+  need('$.animations', F.animations, 'endDropQ10 boostMs takeoverSteer driveTurnRate keepLineWithin');
   const anims = (obj(F.animations) && Array.isArray(F.animations.turn)) ? F.animations.turn : [];
   if (!anims.length) out.push('$.animations.turn must list animations');
   for (const a of anims) {
@@ -212,6 +212,14 @@ export function validatePresentation(P) {
   for (const k of ['airExtraMilli', 'floaterStrengthMilli']) if (!int(P?.haptics?.[k])) out.push(`haptics.${k} must be a whole number`);
   if (!three(P?.camera?.tierZoomMilli) || P.camera.tierZoomMilli.some(v => v > 200)) out.push('camera.tierZoomMilli needs 3 values 0..200');
   if (!int(P?.camera?.durationMs)) out.push('camera.durationMs must be a whole number');
+  for (const k of ['overTop', 'whiteWater']) {
+    const W = P?.wipeout?.[k];
+    const ok = W && int(W.durationMs) && Array.isArray(W.beats) && W.beats.every((b, i) => int(b.atMs) && b.atMs <= W.durationMs
+      && int(b.strengthMilli) && b.strengthMilli <= 1000 && ['light', 'medium', 'heavy'].includes(b.style) && (i === 0 || b.atMs >= W.beats[i - 1].atMs));
+    if (!ok) out.push(`wipeout.${k} needs durationMs and beats in time order`);
+  }
+  for (const k of ['tierCount', 'tierSpeedMmps', 'tierSizeMm']) if (!three(P?.spray?.[k])) out.push(`spray.${k} needs 3 values`);
+  for (const k of ['minPeakHQ10', 'lifeMs', 'floaterCount', 'floaterEveryTicks']) if (!int(P?.spray?.[k])) out.push(`spray.${k} must be a whole number`);
   return out;
 }
 

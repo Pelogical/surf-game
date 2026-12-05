@@ -60,11 +60,13 @@ public struct FreeData: Codable {
         public let names: [String]
         public let scoreByLaunchH: [[Int]]
     }
-    public struct Extend: Codable { public let target: Int; public let ticks: [Int]; public let bonusQ10: Int; public let names: [String] }
+    public struct Extend: Codable { public let target, decideQ10, driveAng: Int; public let ticks, regather, boost: [Int]; public let bonusQ10: Int; public let names: [String] }
     public struct Trick: Codable {
         public let code: Int
         public let ticks: [Int]
-        public let leadQ10, leadAng, target, dir: Int
+        public let target, dir: Int
+        public let regather, boost: [Int]?              // carve and cutback; a top turn takes these from its animation
+        public let driveAng: Int?                       // set when the drive should come round to this heading
         public let relative: Bool
         public let speedKeepQ10, baseMilli: [Int]
         public let names: [String]
@@ -75,8 +77,8 @@ public struct FreeData: Codable {
         public let id, name: String
         public let durationMs, regatherMs, boostMmps, distanceMm, reachMm, apexQ10, minWaveHeightMm, baseMilli, speedKeepQ10: Int
     }
-    public struct Animations: Codable { public let turn: [Animation]; public let endDropQ10, boostMs, takeoverSteer: Int }
-    public struct Floater: Codable { public let code, enterHQ10, minPush, minAng, minMmps, dwellTicks, rideTicks, dropTicks, rideHQ10, dropAng, dragQ10, endSteer, baseMilli: Int }
+    public struct Animations: Codable { public let turn: [Animation]; public let endDropQ10, boostMs, takeoverSteer, driveTurnRate, keepLineWithin: Int }
+    public struct Floater: Codable { public let code, enterHQ10, minPush, minAng, minMmps, dwellTicks, rideTicks, dropTicks, riseTicks, rideHQ10, dropAng, dragQ10, endSteer, baseMilli: Int }
 
     public let rulesVersion: String
     public let faceLenQ10, startMmps, vCapMmps, turnRate, centerRate, centerWithin, gravityFaceMmps2, climbGravityQ10, climbDragQ10: Int

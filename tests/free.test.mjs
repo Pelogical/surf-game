@@ -140,7 +140,7 @@ test('free: right trick is a top turn when climbing and a cutback when trimming 
   assert.equal(run(pilot(2, true, 640), newport(), 200).of('trick_started')[0].trick, 'turn');
   const cut = run(t => ({ swipe: t === 20 ? 2 : 0 }), newport(), 80);       // start height is 56% up, heading down the line
   assert.equal(cut.of('trick_started')[0].trick, 'cutback');
-  assert.ok(Math.abs(normAng(cut.trace[70].ang)) > 380, 'the cutback ends heading back toward the pocket');
+  assert.ok(Math.abs(normAng(cut.trace[cut.of('trick_scored')[0].tick + 1].ang)) > 380, 'the cutback ends heading back toward the pocket');
   const low = run((t, sim) => ({ lean: t < 20 ? 1 : 0, swipe: sim.st.h < 380 && normAng(sim.st.ang) < 20 && !sim.st.nTricks ? 2 : 0 }), newport(), 60);
   assert.ok(low.of('swipe_missed').length >= 1); assert.equal(low.of('trick_started').length, 0);
 });

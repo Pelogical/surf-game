@@ -39,11 +39,11 @@ struct GameFlow {
     private var over = 0.0
 
     /// Once per frame. `ended` is the finished ride's result, nil while it is still going.
-    mutating func advance(_ dt: Double, ended: RideResult?) {
+    mutating func advance(_ dt: Double, ended: RideResult?, delay: Double = GameFlow.resultsDelay) {
         onScreen += dt
         guard screen == .riding, let result = ended else { return }
         over += dt
-        if over >= Self.resultsDelay { show(.results(result)) }
+        if over >= delay { show(.results(result)) }
     }
 
     /// A tap on a menu screen.

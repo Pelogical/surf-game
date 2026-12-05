@@ -23,9 +23,9 @@ export function createFree(content, wave, opts = {}) {
     tick: 0, s: base.st.s, hF: 36000, h: 562, z: 0, vz: 0, rot: 0, ang: 0, v: F.startMmps,
     foam: base.st.foam, fSec: 0, peelMmps: base.st.peelMmps,
     mode: MODE.RIDE, outcome: 0, lastTap: -1000,
-    trT: 0, trDur: 0, trFrom: 0, trTier: 0, ret: 0, trKind: 0, trExt: 0, trAnim: '', trS0: 0, trH0: 0, trReach: 0, trDist: 0, trApexT: 0, trBase: 0, trLeadT: 0, trLead: 0, trTo: 0, trPeak: 0, airAng1: 0, airLipQ: 1024, dragging: 0, airVs: 0, airRotRate: 0, airAng0: 0, airTicks: 0, airT: 0,
+    trT: 0, trDur: 0, trFrom: 0, trTier: 0, ret: 0, trKind: 0, trExt: 0, trAnim: '', trS0: 0, trH0: 0, trReach: 0, trDist: 0, trApexT: 0, trBase: 0, trTo: 0, trPeak: 0, airAng1: 0, airLipQ: 1024, dragging: 0, airVs: 0, airRotRate: 0, airAng0: 0, airTicks: 0, airT: 0,
     carry: F.startMmps, armed: 1, lastTrick: -1, inTube: 0, tubeAcc: 0, score: 0, nTricks: 0, nPumps: 0, flowSide: 0, flowN: 0, flowT: 0, flowDir: 0, flowExt: 0, flowFrom: 0, flowLo: 0, flowHi: 0, relT: 0, low: 0, bufSwipe: 0, bufT: 0, airWait: 0,
-    dA: 0, dH: 0, trSwing: 0, trM0: 0, trM0H: 0, trBoost: 0, driveT: 0, driveV: 0, floatT: 0, floatDwell: 0, floatReady: 1,
+    dA: 0, dH: 0, trSwing: 0, trM0: 0, trM0H: 0, trBoost: 0, driveT: 0, driveV: 0, driveTurn: 0, driveAng: 0, floatT: 0, floatDwell: 0, floatReady: 1,
     // fields the shared renderer reads
     load: 0, down: 0, aim: 0, used: base.cfg.sections.map(() => 1), speedQ: 0, chain: 0, events: [],
   };
@@ -66,7 +66,7 @@ export function derivedFree(sim) {
 
 export function checksumFree(sim) {
   const st = sim.st; let h = hashInit();
-  for (const v of [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc, st.flowSide, st.flowN, st.flowT, st.flowDir, st.flowExt, st.flowFrom, st.flowLo, st.flowHi, st.relT, st.low, st.bufSwipe, st.bufT, st.airWait, st.dA, st.dH, st.trSwing, st.driveT, st.floatT, st.floatDwell, st.floatReady]) h = hashInt(h, v);
+  for (const v of [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc, st.flowSide, st.flowN, st.flowT, st.flowDir, st.flowExt, st.flowFrom, st.flowLo, st.flowHi, st.relT, st.low, st.bufSwipe, st.bufT, st.airWait, st.dA, st.dH, st.trSwing, st.driveT, st.driveTurn, st.driveAng, st.floatT, st.floatDwell, st.floatReady]) h = hashInt(h, v);
   return h;
 }
 
@@ -157,13 +157,18 @@ const along = (m0, delta) => delta >= 0 ? clampi(m0, 0, 3 * delta) : clampi(m0, 
 function startTrick(sim, ev, T) {
   const { st, F } = sim;
   const tier = tierFor(F, st.carry);
-  st.low = 0; st.driveT = 0; st.floatT = 0; st.floatDwell = 0; st.trBoost = 0;
+  st.low = 0; st.driveT = 0; st.floatT = 0; st.floatDwell = 0; st.trBoost = 0; st.driveTurn = 0;
   st.mode = MODE.MOVE; st.trKind = T.code; st.trExt = 0; st.trT = 0; st.trDur = T.ticks[tier]; st.trTier = tier; st.trPeak = st.hF;
-  st.trFrom = st.ang; st.trLeadT = idiv(st.trDur * T.leadQ10, Q10);
-  st.trLead = st.trLeadT > 0 ? st.ang + normAng(T.leadAng - st.ang) : st.ang;
-  st.trTo = T.relative ? st.trLead + T.dir * T.target : reach(st.trLead, T.target, T.dir);
+  st.trFrom = st.ang; st.ret = 0;
+  st.trTo = T.relative ? st.ang + T.dir * T.target : reach(st.ang, T.target, T.dir);
   let keep = T.speedKeepQ10[tier], name = T.names[tier];
   st.trBase = T.baseMilli[tier]; st.trAnim = ''; st.trSwing = st.trDur;
+  if (T.driveAng !== undefined) { st.driveTurn = 1; st.driveAng = T.driveAng; }
+  if (!T.tight) {
+    // Carve and cutback: the same swing, hold and drive as a top turn, but the board travels on its own speed.
+    st.trDur = st.trSwing + T.regather[tier]; st.trBoost = T.boost[tier];
+    st.trM0 = along(st.dA * st.trSwing, st.trTo - st.trFrom);
+  }
   if (T.tight) {
     // The loadout's animation for this speed tier; if the wave is too small for it, the biggest one that fits.
     let A = sim.anims[sim.loadout.turn[tier]];
@@ -172,9 +177,8 @@ function startTrick(sim, ev, T) {
       for (let i = tier; i >= 0 && !A.allowed; i--) A = sim.anims[sim.loadout.turn[i]];
       if (!A.allowed) A = Object.values(sim.anims).filter(x => x.allowed).sort((x, y) => y.ticks - x.ticks)[0];
     }
-    st.trAnim = A.id; st.trSwing = A.ticks; st.trDur = A.ticks + A.regTicks; st.trLeadT = 0; st.trApexT = Math.max(1, idiv(A.ticks * A.apexQ10, Q10));
+    st.trAnim = A.id; st.trSwing = A.ticks; st.trDur = A.ticks + A.regTicks; st.trApexT = Math.max(1, idiv(A.ticks * A.apexQ10, Q10));
     st.trBoost = A.boostMmps;
-    st.trTo = reach(st.ang, T.target, T.dir);
     st.trS0 = st.s; st.trH0 = st.hF; st.trBase = A.baseMilli; keep = A.speedKeepQ10; name = A.name;
     st.trReach = idiv(mmToUnits(A.reachMm) * 65536, sim.faceLen);
     st.trDist = idiv(mmToUnits(A.distanceMm) * sim.mod.distQ, Q10);
@@ -186,55 +190,54 @@ function startTrick(sim, ev, T) {
   ev.push({ type: 'trick_started', tick: st.tick, trick: T.key, tier, name, animation: st.trAnim, ticks: st.trDur, hQ10: idiv(st.hF, 64) });
 }
 
-// One tick of a committed trick: the heading follows the animation's profile, physics still moves the
-// board, so where the arc peaks depends on where it was started and how fast you were going.
+// One tick of a committed trick. Every turn has the same shape: one swing carried on from how the board was
+// already turning, a short hold once it has redirected, then a drive along the new line. A top turn is
+// animation-driven (fixed distance and reach); carve, cutback and a wrap travel on the board's own speed.
 function moveStep(sim, ev, inp) {
-  const { st, F } = sim;
-  const T = sim.tricks[st.trKind];
+  const { st, F, cfg } = sim;
+  const T = sim.tricks[st.trKind], was = st.ang;
   st.trT++;
-  if (st.trExt) {
-    // Held second tap: the turn is dragged out, down and around, at full travel. It needs room.
-    st.ang = st.trFrom + idiv((st.trTo - st.trFrom) * smoothQ(idiv(st.trT * Q10, st.trDur)), Q10);
-    physics(sim, 0, 0, Q10, Q10);
-    if (st.trT >= st.trDur) {
-      st.mode = MODE.RIDE; st.armed = 1; st.ret = F.slot.returnTicks;
-      award(sim, ev, T.code + 10, st.trTier, idiv(st.trBase * (T.extend.bonusQ10 - Q10), Q10), T.extend.names[st.trTier]);
-    }
-    return;
-  }
-  const swinging = st.trT <= st.trSwing;
-  if (T.tight) {
-    // Animation-driven: fixed time, fixed distance along the line, fixed reach up the face. One swing, then
-    // the regather holds the new heading and height.
-    const A = sim.anims[st.trAnim];
+  const swinging = st.trT <= st.trSwing, scripted = T.tight && !st.trExt;
+  if (scripted) {
+    // Fixed time, fixed distance along the line, fixed reach up the face. The hold keeps heading and height.
     st.s = st.trS0 + idiv(st.trDist * st.trT, st.trDur);
     if (swinging) {
       st.ang = st.trFrom + swingTo(st.trTo - st.trFrom, st.trM0, idiv(st.trT * Q10, st.trSwing));
       if (st.trT <= st.trApexT) st.hF = st.trH0 + swingTo(st.trReach, st.trM0H, idiv(st.trT * Q10, st.trApexT));
       else st.hF = st.trH0 + st.trReach - idiv(idiv(st.trReach * F.animations.endDropQ10, Q10) * smoothQ(idiv((st.trT - st.trApexT) * Q10, st.trSwing - st.trApexT)), Q10);
     }
-  } else {
-    if (st.trT <= st.trLeadT) st.ang = st.trFrom + idiv((st.trLead - st.trFrom) * smoothQ(idiv(st.trT * Q10, st.trLeadT)), Q10);
-    else st.ang = st.trLead + idiv((st.trTo - st.trLead) * smoothQ(idiv((st.trT - st.trLeadT) * Q10, st.trDur - st.trLeadT)), Q10);
-    physics(sim, 0, 0, Q10, Q10);
-  }
+  } else if (swinging) {
+    st.ang = st.trFrom + swingTo(st.trTo - st.trFrom, st.trM0, idiv(st.trT * Q10, st.trSwing));
+    physics(sim, 0, 0, Q10, Q10, undefined, true);
+    st.ang = st.trFrom + swingTo(st.trTo - st.trFrom, st.trM0, idiv(st.trT * Q10, st.trSwing));   // the swing owns the heading
+  } else st.s += idiv(perTick(sim, st.v) * cosQ(sim, st.ang), Q10);
   if (st.hF > st.trPeak) st.trPeak = st.hF;
-  if (st.trT === st.trLeadT + ((st.trSwing - st.trLeadT) >> 1)) ev.push({ type: 'trick_hit', tick: st.tick, name: st.trName, tier: st.trTier });
-  // The trick lands when the board has redirected: the end of the swing.
+  if (!st.trExt && st.trT === (st.trSwing >> 1)) ev.push({ type: 'trick_hit', tick: st.tick, name: st.trName, tier: st.trTier });
+  // Still holding while the board is still rotating: the swing carries on and round instead of stopping.
+  if (T.extend && !st.trExt && inp && inp.hold && st.trT === Math.max(1, idiv(st.trSwing * T.extend.decideQ10, Q10))) {
+    const X = T.extend, tier = st.trTier;
+    st.trExt = 1; st.trT = 0; st.trSwing = X.ticks[tier]; st.trDur = st.trSwing + X.regather[tier]; st.trBoost = X.boost[tier];
+    if (X.driveAng !== undefined) { st.driveTurn = 1; st.driveAng = X.driveAng; }
+    st.trFrom = st.ang; st.trTo = reach(st.ang, X.target, T.dir); st.trM0 = along((st.ang - was) * st.trSwing, st.trTo - st.trFrom);
+    ev.push({ type: 'trick_extended', tick: st.tick, name: X.names[tier], ticks: st.trDur });
+    return;
+  }
+  // The trick lands when the board has redirected: the end of the swing. A wrap lands the turn and the wrap together.
   if (st.trT === st.trSwing) {
     let base = st.trBase;
     if (T.peakScored) base = idiv(base * keysAt(sim.mod.peak, idiv(st.trPeak, 64)), Q10);
     award(sim, ev, T.code, st.trTier, base, st.trName);
     ev[ev.length - 1].peakHQ10 = idiv(st.trPeak, 64);
-    if (T.extend && inp && inp.hold) {
-      st.trExt = 1; st.trT = 0; st.trDur = T.extend.ticks[st.trTier]; st.trFrom = st.ang; st.trTo = reach(st.ang, T.extend.target, T.dir);
-      ev.push({ type: 'trick_extended', tick: st.tick, name: T.extend.names[st.trTier], ticks: st.trDur });
-      return;
+    if (st.trExt) {
+      st.armed = 1;
+      award(sim, ev, T.code + 10, st.trTier, idiv(st.trBase * (T.extend.bonusQ10 - Q10), Q10), T.extend.names[st.trTier]);
+      st.armed = 1;
     }
   }
   if (st.trT >= st.trDur) {
     st.mode = MODE.RIDE;
-    if (st.trBoost > 0) { st.driveT = rdiv(F.animations.boostMs * sim.cfg.hz, 1000); st.driveV = st.trBoost; }
+    if (Math.abs(normAng(st.ang)) <= F.animations.keepLineWithin) st.driveTurn = 0;     // facing forward enough: hold the line
+    if (st.trBoost > 0) { st.driveT = rdiv(F.animations.boostMs * cfg.hz, 1000); st.driveV = st.trBoost; }
     else st.ret = F.slot.returnTicks;
   }
 }
@@ -246,7 +249,7 @@ function floaterStep(sim, ev, inp) {
   if (st.floatT <= L.rideTicks && inp && inp.thumb && (inp.steer | 0) >= L.endSteer) st.floatT = L.rideTicks + 1;
   if (st.floatT <= L.rideTicks) {
     st.ang -= clampi(normAng(st.ang), -F.turnRate, F.turnRate);        // level out along the lip
-    st.hF += idiv(L.rideHQ10 * 64 - st.hF, 6);
+    st.hF += idiv(L.rideHQ10 * 64 - st.hF, L.riseTicks);
     st.v -= idiv(st.v * L.dragQ10, Q10);
     st.s += idiv(perTick(sim, st.v) * cosQ(sim, st.ang), Q10);
   } else {
@@ -328,8 +331,7 @@ export function stepFree(sim, inp) {
       if (flickAir || smoothAir) { st.airWait = 0; launchAir(sim, ev, hQ, smoothAir ? 1 : 0); }
       else if (T) {
         startTrick(sim, ev, T);
-        if (T.tight) moveStep(sim, ev, inp);        // no frozen tick: the swing starts at once
-        else physics(sim, 0, 0, Q10, Q10);
+        moveStep(sim, ev, inp);                     // no frozen tick: the swing starts at once
       } else if (floating) {
         if (live) ev.push({ type: 'swipe_missed', tick: st.tick, swipe: live, hQ10: hQ, ang: a });
         if (thumb) st.relT = F.release.holdTicks;
@@ -349,7 +351,11 @@ export function stepFree(sim, inp) {
           st.v = clampi(st.v + idiv(st.driveV, n), 0, F.vCapMmps);
           st.driveT--;
           if (thumb && Math.abs(steer | 0) >= F.animations.takeoverSteer) driving = false;
-          else { keep = true; if (st.driveT === 0) st.ret = F.slot.returnTicks; }
+          else {
+            keep = true; if (st.driveT === 0) st.ret = F.slot.returnTicks;
+            // A turn that finished facing back comes round down the line as it drives.
+            if (st.driveTurn) st.ang += clampi(normAng(st.driveAng - st.ang), -F.animations.driveTurnRate, F.animations.driveTurnRate);
+          }
         }
         if (thumb) st.relT = F.release.holdTicks;
         else if (!driving && st.relT > 0 && !steer && !lean && st.ret === 0) {

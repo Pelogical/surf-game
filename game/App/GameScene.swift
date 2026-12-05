@@ -31,6 +31,9 @@ final class GameScene: SKScene {
     private var airLanded = false           // the next scored trick is an air
     private var kick = CameraKick()
     private var haptics: Haptics?
+    private var wipeout: Wipeout?
+    private var spray: Spray
+    private let wipeLabel = SKLabelNode(fontNamed: "Courier-Bold")
 
     // What the thumb has done since launch, for the simulator UI test.
     private var seenSteerMin = 0, seenSteerMax = 0, seenAngMin = 0, seenAngMax = 0
@@ -38,6 +41,7 @@ final class GameScene: SKScene {
     init(content: GameContent, size: CGSize) {
         self.content = content
         input = ThumbInput(tuning: content.surf.free.input)
+        spray = Spray(tuning: content.presentation.spray)
         super.init(size: size)
         scaleMode = .resizeFill
         backgroundColor = .black
@@ -57,7 +61,7 @@ final class GameScene: SKScene {
             node.zPosition = 10
             addChild(node)
         }
-        for (label, size) in [(scoreLabel, 30.0), (speedLabel, 13), (popLabel, 22), (errorLabel, 14)] {
+        for (label, size) in [(scoreLabel, 30.0), (speedLabel, 13), (popLabel, 22), (errorLabel, 14), (wipeLabel, 24)] {
             label.fontSize = size
             label.fontColor = .white
             label.zPosition = 11
@@ -98,6 +102,7 @@ final class GameScene: SKScene {
         speedLabel.position = CGPoint(x: meterRect.minX, y: meterRect.maxY + 12)
         popLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.68)
         errorLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.5)
+        wipeLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.76)
         menus.layout(size: size)
     }
 
@@ -142,6 +147,9 @@ final class GameScene: SKScene {
         landed = []
         airLanded = false
         kick = CameraKick()
+        wipeout = nil
+        spray = Spray(tuning: content.presentation.spray)
+        wipeLabel.text = ""
         haptics?.prepare()
     }
 
@@ -171,9 +179,22 @@ final class GameScene: SKScene {
         seenAngMax = max(seenAngMax, normAng(st.ang))
 
         if flow.screen == .riding && session.finished { input.releaseAll() }
-        flow.advance(dt, ended: session.finished ? RideResult(outcome: session.sim.outcome, scoreMilli: st.score, tricks: landed, ticks: st.tick) : nil)
+        if flow.screen == .riding && session.finished && wipeout == nil, let kind = Wipeout.kind(for: session.sim.outcome) {
+            wipeout = Wipeout(kind: kind, tuning: content.presentation)
+            wipeLabel.text = session.sim.outcome == "fall_lip" ? "OVER THE TOP" : session.sim.outcome == "foam" ? "CAUGHT INSIDE" : "HIT BY THE LIP"
+            popLabel.text = ""
+            // A splash off the lip as they go over.
+            if kind == .overTop { spray.burst(at: session.pose.s, tier: 2, power: 1) }
+        }
+        for cue in wipeout?.advance(dt) ?? [] { haptics?.play(cue) }
+        if flow.screen == .riding {
+            spray.follow(st, turnCode: content.surf.free.tricks["turn"]!.code, s: session.pose.s, floaterRideTicks: content.surf.free.floater.rideTicks)
+        }
+        spray.advance(dt)
+        flow.advance(dt, ended: session.finished ? RideResult(outcome: session.sim.outcome, scoreMilli: st.score, tricks: landed, ticks: st.tick) : nil,
+                     delay: wipeout?.duration ?? GameFlow.resultsDelay)
         menus.show(flow.screen, breakName: content.wave.breakId.uppercased())
-        renderer.draw(session: session, dt: dt, time: currentTime)
+        renderer.draw(session: session, dt: dt, time: currentTime, spray: spray, wipeout: wipeout)
         // The kick zooms the drawing about the middle of the screen; the HUD stays put.
         let zoom = CGFloat(kick.scale)
         renderer.setScale(zoom)
@@ -212,6 +233,7 @@ final class GameScene: SKScene {
         popLabel.alpha = CGFloat(max(0, 1 - popAge / 1.2))
 
         let riding = flow.screen == .riding
+        wipeLabel.isHidden = !riding
         for node in [scoreLabel, speedLabel, popLabel, meterBack, meterFill, meterTiers, meterCarry] as [SKNode] { node.isHidden = !riding }
     }
 

@@ -13,8 +13,18 @@ struct Presentation: Decodable {
         let tierZoomMilli: [Int]
         let durationMs: Int
     }
+    struct Beat: Decodable { let atMs, strengthMilli: Int; let style: String }
+    struct Fall: Decodable { let durationMs: Int; let beats: [Beat] }
+    struct Wipeouts: Decodable { let overTop, whiteWater: Fall }
+    struct Spray: Decodable {
+        let minPeakHQ10, lifeMs: Int
+        let tierCount, tierSpeedMmps, tierSizeMm: [Int]
+        let floaterCount, floaterEveryTicks: Int
+    }
     let haptics: Haptics
     let camera: Camera
+    let wipeout: Wipeouts
+    let spray: Spray
 }
 
 enum Feedback {

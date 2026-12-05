@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "free-0.13.0",
+  "rulesVersion": "free-0.14.0",
   "note": "Free-carve control experiment requested by the project owner on 2026-12-04. Lean to steer, swipe for tricks, tap to pump. Every number is a first guess.",
   "faceLenQ10": 5120,
   "startMmps": 6500,
@@ -128,8 +128,6 @@
         40,
         46
       ],
-      "leadQ10": 0,
-      "leadAng": 0,
       "target": -130,
       "dir": -1,
       "relative": false,
@@ -153,11 +151,11 @@
       "tight": true,
       "extend": {
         "target": -300,
-        "ticks": [
-          54,
-          58,
-          62
-        ],
+        "decideQ10": 600,
+        "driveAng": 0,
+        "ticks": [34, 38, 42],
+        "regather": [9, 11, 13],
+        "boost": [900, 1300, 1700],
         "bonusQ10": 1536,
         "names": [
           "wrap",
@@ -169,14 +167,11 @@
     "cutback": {
       "code": 3,
       "need": "any",
-      "ticks": [
-        38,
-        42,
-        46
-      ],
-      "leadQ10": 0,
-      "leadAng": 0,
+      "ticks": [32, 36, 40],
+      "regather": [9, 11, 13],
+      "boost": [900, 1300, 1700],
       "target": -470,
+      "driveAng": 0,
       "dir": -1,
       "relative": false,
       "speedKeepQ10": [
@@ -201,16 +196,13 @@
     "carve": {
       "code": 4,
       "need": "any",
-      "ticks": [
-        30,
-        32,
-        34
-      ],
-      "leadQ10": 0,
-      "leadAng": 0,
+      "ticks": [24, 26, 28],
+      "regather": [7, 8, 10],
+      "boost": [900, 1100, 1500],
       "target": 280,
       "dir": 1,
       "relative": true,
+      "driveAng": 200,
       "speedKeepQ10": [
         960,
         950,
@@ -331,7 +323,9 @@
     ],
     "endDropQ10": 60,
     "boostMs": 350,
-    "takeoverSteer": 40
+    "takeoverSteer": 40,
+    "driveTurnRate": 30,
+    "keepLineWithin": 280
   },
   "loadout": {
     "note": "One top-turn animation per speed tier (small, solid, max).",
@@ -411,9 +405,10 @@
     "minMmps": 3000,
     "dwellTicks": 10,
     "rideTicks": 30,
-    "dropTicks": 18,
-    "rideHQ10": 930,
-    "dropAng": -130,
+    "dropTicks": 24,
+    "riseTicks": 4,
+    "rideHQ10": 1024,
+    "dropAng": -190,
     "dragQ10": 4,
     "endSteer": 70,
     "baseMilli": 250

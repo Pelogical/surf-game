@@ -101,7 +101,7 @@ test('combos: a flick near the end of a trick starts the next one', () => {
   const late = run(C.bufferTicks - 2);
   assert.ok(late.sent);
   assert.equal(late.starts.length, 2);
-  assert.ok(late.starts[1].tick - late.scores[0].tick <= 2, 'starts straight after the first finishes');
+  assert.ok(late.starts[1].tick - late.scores[0].tick <= F.tricks.carve.regather[late.starts[0].tier] + 2, 'starts as soon as the first one\'s hold ends');
   assert.equal(run(C.bufferTicks + 6).starts.length, 1, 'too early is ignored');
 });
 

@@ -24,7 +24,7 @@ mechanical measurement, not a judgement of feel.
 
 ## Presentation
 
-Haptics and the camera push are tuned in `data/presentation.json`, which the rules never read. The simulator has
+Haptics, the camera push, the two wipeouts and the lip spray are tuned in `data/presentation.json`, which the rules never read. The simulator has
 no haptics: they can only be judged on a phone.
 
 ## Running the app

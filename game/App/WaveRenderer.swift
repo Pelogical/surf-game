@@ -7,6 +7,43 @@ private func rgb(_ hex: Int) -> SKColor {
     SKColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1)
 }
 
+/// Overlapping circles in one path cancel each other out, so each gets its own node, kept and reused.
+private final class Circles: SKNode {
+    private static let radius: CGFloat = 50
+    private var pool: [SKShapeNode] = []
+    private var used = 0
+    private let fills: [Int], edge: Int?
+
+    init(fills: [Int], edge: Int? = nil) {
+        self.fills = fills
+        self.edge = edge
+        super.init()
+    }
+
+    required init?(coder aDecoder: NSCoder) { fatalError("not used") }
+
+    func clear() {
+        pool.prefix(used).forEach { $0.isHidden = true }
+        used = 0
+    }
+
+    func add(_ centre: CGPoint, _ r: CGFloat) {
+        if used == pool.count {
+            let n = SKShapeNode(circleOfRadius: Self.radius)
+            n.fillColor = rgb(fills[used % fills.count])
+            n.strokeColor = edge.map(rgb) ?? .clear
+            n.lineWidth = edge == nil ? 0 : 5
+            pool.append(n)
+            addChild(n)
+        }
+        let n = pool[used]
+        n.position = centre
+        n.setScale(r / Self.radius)
+        n.isHidden = false
+        used += 1
+    }
+}
+
 final class WaveRenderer: SKNode {
     private struct Projected { let point: CGPoint; let unit: CGFloat }
 
@@ -19,7 +56,10 @@ final class WaveRenderer: SKNode {
     private let sky = SKShapeNode(), sea = SKShapeNode()
     private var bands: [SKShapeNode] = []
     private let stripes = SKShapeNode(), foamFace = SKShapeNode(), foamPuffs = SKShapeNode(), lip = SKShapeNode()
-    private let spray = SKShapeNode()
+    private let water = Circles(fills: [0xFFFFFF, 0xE4F7F1])
+    private let wash = Circles(fills: [0xFFFFFF, 0xCDEDE6, 0xA9D8D2], edge: 0x3F8F96)
+    // The board and the body hang from their own pivots, so a wipeout can throw them separately.
+    private let boardPivot = SKNode(), boardHolder = SKNode(), bodyPivot = SKNode(), bodyHolder = SKNode()
     private let shadow = SKShapeNode(), board = SKShapeNode(), legs = SKShapeNode(), torso = SKShapeNode(), arms = SKShapeNode(), head = SKShapeNode()
 
     private var size = CGSize.zero
@@ -46,13 +86,20 @@ final class WaveRenderer: SKNode {
         add(foamPuffs, fill: 0xBFE6DC)
         add(lip, stroke: 0xF4FFF9)
         add(shadow, fill: 0x0A1E32); shadow.alpha = 0.45
-        add(spray, fill: 0xF4FFF9); spray.alpha = 0.8
+        water.alpha = 0.9
+        addChild(water)
         add(board, fill: 0xFFD23F, stroke: 0xC9951F)
         add(legs, stroke: 0x1A1F3A)
         add(torso, stroke: 0x1A1F3A)
         add(arms, stroke: 0xF0B890)
         add(head, fill: 0xF0B890, stroke: 0x3A2416)
         for n in [legs, torso, arms] { n.lineCap = .round }
+        addChild(wash)
+        for (pivot, holder, parts) in [(boardPivot, boardHolder, [board]), (bodyPivot, bodyHolder, [legs, torso, arms, head])] {
+            for n in parts { n.removeFromParent(); holder.addChild(n) }
+            pivot.addChild(holder)
+            insertChild(pivot, at: children.firstIndex(of: wash)!)
+        }
     }
 
     required init?(coder aDecoder: NSCoder) { fatalError("not used") }
@@ -96,7 +143,7 @@ final class WaveRenderer: SKNode {
         path.closeSubpath()
     }
 
-    func draw(session: GameSession, dt: Double, time: Double) {
+    func draw(session: GameSession, dt: Double, time: Double, spray: Spray? = nil, wipeout: Wipeout? = nil) {
         let sim = session.sim, content = session.content, st = sim.st, view = session.pose
         let faceLen = Double(sim.faceLen) / Double(UNIT)
         faceWidth = faceLen * 0.85
@@ -155,10 +202,70 @@ final class WaveRenderer: SKNode {
         lip.path = lipPath
         lip.lineWidth = CGFloat(1.6 * scale)
 
-        drawSurfer(st, view, content, time)
+        drawSurfer(st, view, content)
+        drawSpray(spray, content, view.foam)
+        drawWipeout(wipeout, view, content, time)
     }
 
-    private func drawSurfer(_ st: FreeState, _ view: Pose, _ content: GameContent, _ time: Double) {
+    private func drawSpray(_ spray: Spray?, _ content: GameContent, _ foam: Double) {
+        water.clear()
+        if let spray = spray {
+            for d in spray.drops {
+                let lip = wavePoint(d.s, 1.0, content, foam)
+                let p = project(d.s, lip.x + d.x, lip.y + d.y)
+                let r = p.unit * CGFloat(d.size * (1 - 0.7 * d.age / spray.life))
+                water.add(p.point, r)
+            }
+        }
+    }
+
+    /// Placeholder wipeouts, posed from how far through they are.
+    /// Over the top: thrown up and out the back, board and surfer parting, then gone behind the wave.
+    /// White water: a wall of foam rolls over the surfer, who tumbles under as the board pops up.
+    private func drawWipeout(_ wipeout: Wipeout?, _ view: Pose, _ content: GameContent, _ time: Double) {
+        let g = onWave(view.s, view.h, content, view.foam)
+        let u = g.unit, o = g.point
+        func pose(_ pivot: SKNode, _ holder: SKNode, dx: CGFloat, dy: CGFloat, turn: CGFloat, alpha: CGFloat) {
+            let centre = CGPoint(x: o.x, y: o.y + 0.5 * u)
+            pivot.position = CGPoint(x: centre.x + dx * u, y: centre.y + dy * u)
+            holder.position = CGPoint(x: -centre.x, y: -centre.y)
+            pivot.zRotation = turn
+            pivot.alpha = alpha
+        }
+        wash.clear()
+        guard let w = wipeout else {
+            pose(boardPivot, boardHolder, dx: 0, dy: 0, turn: 0, alpha: 1)
+            pose(bodyPivot, bodyHolder, dx: 0, dy: 0, turn: 0, alpha: 1)
+            return
+        }
+        shadow.path = nil
+        let p = CGFloat(w.progress)
+        switch w.kind {
+        case .overTop:
+            // Up for the first 45%, then down behind the lip and out of sight by 80%.
+            let rise = sin(min(1, p / 0.45) * .pi / 2), fall = max(0, (p - 0.45) / 0.35)
+            let gone = max(0, 1 - max(0, p - 0.65) / 0.15)
+            pose(bodyPivot, bodyHolder, dx: -2.2 * p, dy: 3.2 * rise - 4.5 * fall * fall, turn: 7 * p, alpha: gone)
+            pose(boardPivot, boardHolder, dx: 1.4 * p, dy: 4.4 * rise - 5.5 * fall * fall, turn: -11 * p, alpha: gone)
+        case .whiteWater:
+            let under = min(1, p / 0.4)
+            pose(bodyPivot, bodyHolder, dx: 0.8 * under, dy: -0.6 * under, turn: -5 * under, alpha: max(0, 1 - max(0, p - 0.25) / 0.2))
+            let pop = max(0, min(1, (p - 0.2) / 0.55))
+            pose(boardPivot, boardHolder, dx: -1.2 * pop, dy: 3.4 * sin(pop * .pi), turn: 10 * pop, alpha: max(0, 1 - max(0, p - 0.7) / 0.15))
+            // The foam swells over the spot, then thins so the end of it is readable.
+            let swell = min(1, p / 0.35)
+            for i in 0..<14 {
+                let a = CGFloat(i) * 2.4, ring = CGFloat(i % 3) * 0.75
+                let churn = CGFloat(sin(time * 14 + Double(i) * 1.9)) * 0.12
+                let r = u * (0.35 + 0.85 * swell + churn)
+                let x = o.x + u * (cos(a) * ring * swell * 1.5), y = o.y + u * (sin(a) * ring * swell * 0.8 + 0.5 * swell)
+                wash.add(CGPoint(x: x, y: y), r)
+            }
+            wash.alpha = p < 0.75 ? 1 : 1 - (p - 0.75) / 0.25 * 0.6
+        }
+    }
+
+    private func drawSurfer(_ st: FreeState, _ view: Pose, _ content: GameContent) {
         let g = onWave(view.s, view.h, content, view.foam, lift: view.z * 1.4)
         let u = g.unit, o = g.point
         let air = st.mode == .air
@@ -171,19 +278,9 @@ final class WaveRenderer: SKNode {
         shadow.path = shadowPath
 
         // Heading 0 points into the screen; positive turns left, up the face. rot is in tenths of a degree.
-        // Floater placeholder: the board turned across the lip, a low stance, and droplets thrown off under it.
+        // Floater placeholder: the board turned across the lip and a low stance (the spray is drawn separately).
         let floating = st.floatT > 0
-        let regather = st.mode == .move && st.trExt == 0 && st.trT > st.trSwing
-        let sprayPath = CGMutablePath()
-        if floating {
-            for i in 0..<7 {
-                let phase = (time * 3 + Double(i) / 7).truncatingRemainder(dividingBy: 1)
-                let r = u * CGFloat(0.14 * (1 - phase))
-                let x = o.x + u * CGFloat(Double(i - 3) * 0.28), y = o.y - u * CGFloat(0.2 + phase * 0.9)
-                sprayPath.addEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
-            }
-        }
-        spray.path = sprayPath
+        let regather = st.mode == .move && st.trT > st.trSwing
 
         let a = CGFloat(floating ? 150 : normAng(st.ang)) / 1024 * 2 * .pi + (air ? CGFloat(view.rot) / 10 * .pi / 180 : 0)
         let bx = -sin(a), by = cos(a) * 0.5

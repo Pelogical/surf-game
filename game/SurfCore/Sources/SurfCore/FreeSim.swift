@@ -53,19 +53,20 @@ public struct FreeOptions {
 public enum FreeSimError: Error { case unknownSectionType(String), unknownAnimation(String) }
 
 public struct FreeState {
+    public init() {}
     public var tick = 0, s = 0, hF = 36000, h = 562, z = 0, vz = 0, rot = 0, ang = 0, v = 0
     public var foam = 0, fSec = 0, peelMmps = 0
     public var mode = Mode.ride
     public var outcome = 0, lastTap = -1000
     public var trT = 0, trDur = 0, trFrom = 0, trTier = 0, ret = 0, trKind = 0, trExt = 0
     public var trAnim = "", trName = ""
-    public var trS0 = 0, trH0 = 0, trReach = 0, trDist = 0, trApexT = 0, trBase = 0, trLeadT = 0, trLead = 0, trTo = 0, trPeak = 0
+    public var trS0 = 0, trH0 = 0, trReach = 0, trDist = 0, trApexT = 0, trBase = 0, trTo = 0, trPeak = 0
     public var airAng1 = 0, airLipQ = 1024, dragging = 0, airVs = 0, airRotRate = 0, airAng0 = 0, airTicks = 0, airT = 0
     public var carry = 0, armed = 1, lastTrick = -1, inTube = 0, tubeAcc = 0, score = 0, nTricks = 0, nPumps = 0
     public var flowSide = 0, flowN = 0, flowT = 0
     public var flowDir = 0, flowExt = 0, flowFrom = 0, flowLo = 0, flowHi = 0
     public var relT = 0, low = 0, bufSwipe = 0, bufT = 0, airWait = 0
-    public var dA = 0, dH = 0, trSwing = 0, trM0 = 0, trM0H = 0, trBoost = 0, driveT = 0, driveV = 0
+    public var dA = 0, dH = 0, trSwing = 0, trM0 = 0, trM0H = 0, trBoost = 0, driveT = 0, driveV = 0, driveTurn = 0, driveAng = 0
     public var floatT = 0, floatDwell = 0, floatReady = 1
     public var speedQ = 0
 }
@@ -164,7 +165,7 @@ public final class FreeSim {
 
     public func checksum() -> UInt32 {
         var h = hashInit()
-        for v in [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode.rawValue, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc, st.flowSide, st.flowN, st.flowT, st.flowDir, st.flowExt, st.flowFrom, st.flowLo, st.flowHi, st.relT, st.low, st.bufSwipe, st.bufT, st.airWait, st.dA, st.dH, st.trSwing, st.driveT, st.floatT, st.floatDwell, st.floatReady] {
+        for v in [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode.rawValue, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc, st.flowSide, st.flowN, st.flowT, st.flowDir, st.flowExt, st.flowFrom, st.flowLo, st.flowHi, st.relT, st.low, st.bufSwipe, st.bufT, st.airWait, st.dA, st.dH, st.trSwing, st.driveT, st.driveTurn, st.driveAng, st.floatT, st.floatDwell, st.floatReady] {
             h = hashInt(h, v)
         }
         return h
@@ -314,13 +315,18 @@ public final class FreeSim {
     func startTrick(_ ev: inout [FreeEvent], _ def: TrickDef) {
         let T = def.t
         let tier = tierFor(st.carry)
-        st.low = 0; st.driveT = 0; st.floatT = 0; st.floatDwell = 0; st.trBoost = 0
+        st.low = 0; st.driveT = 0; st.floatT = 0; st.floatDwell = 0; st.trBoost = 0; st.driveTurn = 0
         st.mode = .move; st.trKind = T.code; st.trExt = 0; st.trT = 0; st.trDur = T.ticks[tier]; st.trTier = tier; st.trPeak = st.hF
-        st.trFrom = st.ang; st.trLeadT = idiv(st.trDur * T.leadQ10, Q10)
-        st.trLead = st.trLeadT > 0 ? st.ang + normAng(T.leadAng - st.ang) : st.ang
-        st.trTo = T.relative ? st.trLead + T.dir * T.target : reach(st.trLead, T.target, T.dir)
+        st.trFrom = st.ang; st.ret = 0
+        st.trTo = T.relative ? st.ang + T.dir * T.target : reach(st.ang, T.target, T.dir)
         var keep = T.speedKeepQ10[tier], name = T.names[tier]
         st.trBase = T.baseMilli[tier]; st.trAnim = ""; st.trSwing = st.trDur
+        if let d = T.driveAng { st.driveTurn = 1; st.driveAng = d }
+        if !T.tight {
+            // Carve and cutback: the same swing, hold and drive as a top turn, but the board travels on its own speed.
+            st.trDur = st.trSwing + T.regather![tier]; st.trBoost = T.boost![tier]
+            st.trM0 = along(st.dA * st.trSwing, st.trTo - st.trFrom)
+        }
         if T.tight {
             // The loadout's animation for this speed tier; if the wave is too small for it, the biggest one that fits.
             var A = anim(loadoutTurn[tier])
@@ -334,9 +340,8 @@ public final class FreeSim {
                     if let b = best { A = b }
                 }
             }
-            st.trAnim = A.data.id; st.trSwing = A.ticks; st.trDur = A.ticks + A.regTicks; st.trLeadT = 0; st.trApexT = max(1, idiv(A.ticks * A.data.apexQ10, Q10))
+            st.trAnim = A.data.id; st.trSwing = A.ticks; st.trDur = A.ticks + A.regTicks; st.trApexT = max(1, idiv(A.ticks * A.data.apexQ10, Q10))
             st.trBoost = A.data.boostMmps
-            st.trTo = reach(st.ang, T.target, T.dir)
             st.trS0 = st.s; st.trH0 = st.hF; st.trBase = A.data.baseMilli; keep = A.data.speedKeepQ10; name = A.data.name
             st.trReach = idiv(mmToUnits(A.data.reachMm) * 65536, faceLen)
             st.trDist = idiv(mmToUnits(A.data.distanceMm) * distQ, Q10)
@@ -348,25 +353,15 @@ public final class FreeSim {
         ev.append(FreeEvent(type: "trick_started", tick: st.tick, name: name, tier: tier, text: def.key, values: ["ticks": st.trDur, "hQ10": idiv(st.hF, 64)]))
     }
 
-    /// One tick of a committed trick: the heading follows the animation's profile.
+    /// One tick of a committed trick. Every turn has the same shape: one swing carried on from how the board was
+    /// already turning, a short hold once it has redirected, then a drive along the new line. A top turn is
+    /// animation-driven (fixed distance and reach); carve, cutback and a wrap travel on the board's own speed.
     func moveStep(_ ev: inout [FreeEvent], _ inp: FreeInput) {
-        let def = tricks[st.trKind]!, T = def.t
+        let def = tricks[st.trKind]!, T = def.t, was = st.ang
         st.trT += 1
-        if st.trExt != 0 {
-            // Held second tap: the turn is dragged out, down and around, at full travel. It needs room.
-            st.ang = st.trFrom + idiv((st.trTo - st.trFrom) * smoothQ(idiv(st.trT * Q10, st.trDur)), Q10)
-            physics(0, 0, Q10, Q10, nil)
-            if st.trT >= st.trDur {
-                st.mode = .ride; st.armed = 1; st.ret = F.slot.returnTicks
-                let X = T.extend!
-                award(&ev, T.code + 10, st.trTier, idiv(st.trBase * (X.bonusQ10 - Q10), Q10), X.names[st.trTier])
-            }
-            return
-        }
-        let swinging = st.trT <= st.trSwing
-        if T.tight {
-            // Animation-driven: fixed time, fixed distance along the line, fixed reach up the face. One swing, then
-            // the regather holds the new heading and height.
+        let swinging = st.trT <= st.trSwing, scripted = T.tight && st.trExt == 0
+        if scripted {
+            // Fixed time, fixed distance along the line, fixed reach up the face. The hold keeps heading and height.
             st.s = st.trS0 + idiv(st.trDist * st.trT, st.trDur)
             if swinging {
                 st.ang = st.trFrom + swingTo(st.trTo - st.trFrom, st.trM0, idiv(st.trT * Q10, st.trSwing))
@@ -376,32 +371,41 @@ public final class FreeSim {
                     st.hF = st.trH0 + st.trReach - idiv(idiv(st.trReach * F.animations.endDropQ10, Q10) * smoothQ(idiv((st.trT - st.trApexT) * Q10, st.trSwing - st.trApexT)), Q10)
                 }
             }
+        } else if swinging {
+            st.ang = st.trFrom + swingTo(st.trTo - st.trFrom, st.trM0, idiv(st.trT * Q10, st.trSwing))
+            physics(0, 0, Q10, Q10, nil, true)
+            st.ang = st.trFrom + swingTo(st.trTo - st.trFrom, st.trM0, idiv(st.trT * Q10, st.trSwing))   // the swing owns the heading
         } else {
-            if st.trT <= st.trLeadT {
-                st.ang = st.trFrom + idiv((st.trLead - st.trFrom) * smoothQ(idiv(st.trT * Q10, st.trLeadT)), Q10)
-            } else {
-                st.ang = st.trLead + idiv((st.trTo - st.trLead) * smoothQ(idiv((st.trT - st.trLeadT) * Q10, st.trDur - st.trLeadT)), Q10)
-            }
-            physics(0, 0, Q10, Q10, nil)
+            st.s += idiv(perTick(st.v) * cosQ(st.ang), Q10)
         }
         if st.hF > st.trPeak { st.trPeak = st.hF }
-        if st.trT == st.trLeadT + ((st.trSwing - st.trLeadT) >> 1) {
+        if st.trExt == 0 && st.trT == (st.trSwing >> 1) {
             ev.append(FreeEvent(type: "trick_hit", tick: st.tick, name: st.trName, tier: st.trTier))
         }
-        // The trick lands when the board has redirected: the end of the swing.
+        // Still holding while the board is still rotating: the swing carries on and round instead of stopping.
+        if let X = T.extend, st.trExt == 0, inp.hold != 0, st.trT == max(1, idiv(st.trSwing * X.decideQ10, Q10)) {
+            let tier = st.trTier
+            st.trExt = 1; st.trT = 0; st.trSwing = X.ticks[tier]; st.trDur = st.trSwing + X.regather[tier]; st.trBoost = X.boost[tier]
+            st.driveTurn = 1; st.driveAng = X.driveAng
+            st.trFrom = st.ang; st.trTo = reach(st.ang, X.target, T.dir); st.trM0 = along((st.ang - was) * st.trSwing, st.trTo - st.trFrom)
+            ev.append(FreeEvent(type: "trick_extended", tick: st.tick, name: X.names[tier], values: ["ticks": st.trDur]))
+            return
+        }
+        // The trick lands when the board has redirected: the end of the swing. A wrap lands the turn and the wrap together.
         if st.trT == st.trSwing {
             var base = st.trBase
             if T.peakScored { base = idiv(base * keysAt(peak, idiv(st.trPeak, 64)), Q10) }
             award(&ev, T.code, st.trTier, base, st.trName)
             ev[ev.count - 1].values["peakHQ10"] = idiv(st.trPeak, 64)
-            if let X = T.extend, inp.hold != 0 {
-                st.trExt = 1; st.trT = 0; st.trDur = X.ticks[st.trTier]; st.trFrom = st.ang; st.trTo = reach(st.ang, X.target, T.dir)
-                ev.append(FreeEvent(type: "trick_extended", tick: st.tick, name: X.names[st.trTier], values: ["ticks": st.trDur]))
-                return
+            if st.trExt != 0, let X = T.extend {
+                st.armed = 1
+                award(&ev, T.code + 10, st.trTier, idiv(st.trBase * (X.bonusQ10 - Q10), Q10), X.names[st.trTier])
+                st.armed = 1
             }
         }
         if st.trT >= st.trDur {
             st.mode = .ride
+            if abs(normAng(st.ang)) <= F.animations.keepLineWithin { st.driveTurn = 0 }     // facing forward enough: hold the line
             if st.trBoost > 0 { st.driveT = rdiv(F.animations.boostMs * hz, 1000); st.driveV = st.trBoost }
             else { st.ret = F.slot.returnTicks }
         }
@@ -414,7 +418,7 @@ public final class FreeSim {
         if st.floatT <= L.rideTicks && inp.thumb != 0 && (inp.steer ?? 0) >= L.endSteer { st.floatT = L.rideTicks + 1 }
         if st.floatT <= L.rideTicks {
             st.ang -= clampi(normAng(st.ang), -F.turnRate, F.turnRate)        // level out along the lip
-            st.hF += idiv(L.rideHQ10 * 64 - st.hF, 6)
+            st.hF += idiv(L.rideHQ10 * 64 - st.hF, L.riseTicks)
             st.v -= idiv(st.v * L.dragQ10, Q10)
             st.s += idiv(perTick(st.v) * cosQ(st.ang), Q10)
         } else {
@@ -509,8 +513,7 @@ public final class FreeSim {
                     launchAir(&ev, hQ, smoothAir ? 1 : 0)
                 } else if let T = T {
                     startTrick(&ev, T)
-                    if T.t.tight { moveStep(&ev, inp) }          // no frozen tick: the swing starts at once
-                    else { physics(0, 0, Q10, Q10, nil) }
+                    moveStep(&ev, inp)                           // no frozen tick: the swing starts at once
                 } else if floating {
                     if live != 0 { ev.append(FreeEvent(type: "swipe_missed", tick: st.tick, values: ["swipe": live, "hQ10": hQ, "ang": a])) }
                     if thumb { st.relT = F.release.holdTicks }
@@ -530,7 +533,11 @@ public final class FreeSim {
                         st.v = clampi(st.v + idiv(st.driveV, n), 0, F.vCapMmps)
                         st.driveT -= 1
                         if thumb && abs(inp.steer ?? 0) >= F.animations.takeoverSteer { driving = false }
-                        else { keep = true; if st.driveT == 0 { st.ret = F.slot.returnTicks } }
+                        else {
+                            keep = true; if st.driveT == 0 { st.ret = F.slot.returnTicks }
+                            // A turn that finished facing back comes round down the line as it drives.
+                            if st.driveTurn != 0 { st.ang += clampi(normAng(st.driveAng - st.ang), -F.animations.driveTurnRate, F.animations.driveTurnRate) }
+                        }
                     }
                     if thumb { st.relT = F.release.holdTicks }
                     else if !driving && st.relT > 0 && (inp.steer ?? 0) == 0 && lean == 0 && st.ret == 0 {

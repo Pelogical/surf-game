@@ -9,5 +9,35 @@
   "camera": {
     "tierZoomMilli": [25, 45, 70],
     "durationMs": 220
+  },
+  "wipeout": {
+    "note": "How long each wipeout plays before the results, and its haptic beats.",
+    "overTop": {
+      "durationMs": 1700,
+      "beats": [
+        { "atMs": 0, "strengthMilli": 600, "style": "medium" },
+        { "atMs": 750, "strengthMilli": 1000, "style": "heavy" }
+      ]
+    },
+    "whiteWater": {
+      "durationMs": 1800,
+      "beats": [
+        { "atMs": 0, "strengthMilli": 1000, "style": "heavy" },
+        { "atMs": 130, "strengthMilli": 850, "style": "heavy" },
+        { "atMs": 260, "strengthMilli": 700, "style": "medium" },
+        { "atMs": 400, "strengthMilli": 550, "style": "medium" },
+        { "atMs": 560, "strengthMilli": 400, "style": "light" }
+      ]
+    }
+  },
+  "spray": {
+    "note": "Water thrown off the lip. Tier is the speed tier of the move.",
+    "minPeakHQ10": 800,
+    "lifeMs": 700,
+    "tierCount": [16, 28, 44],
+    "tierSpeedMmps": [3600, 5000, 6600],
+    "tierSizeMm": [220, 300, 400],
+    "floaterCount": 6,
+    "floaterEveryTicks": 5
   }
 }

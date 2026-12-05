@@ -25,8 +25,8 @@ test('validate-data checks free.json: the real file passes, damage is named', ()
 test('validate-data checks the presentation file', () => {
   const P = JSON.parse(readFileSync(new URL('../data/presentation.json', import.meta.url)));
   assert.deepEqual(validatePresentation(P), []);
-  P.camera.tierZoomMilli = [1, 2]; P.haptics.tierStyle[0] = 'huge';
-  assert.equal(validatePresentation(P).length, 2);
+  P.camera.tierZoomMilli = [1, 2]; P.haptics.tierStyle[0] = 'huge'; P.wipeout.overTop.beats[1].atMs = 99999; delete P.spray.lifeMs;
+  assert.equal(validatePresentation(P).length, 4);
 });
 test('traces load, and the recorded rides are there', () => {
   assert.deepEqual(traceNames(), ['owner-a', 'owner-b']);
