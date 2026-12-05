@@ -78,10 +78,15 @@ function sprite(p,look,S,opt){opt=opt||{};look=Object.assign({},LOOK,look);const
   C(k,a,.04,.028,'skin',g,'body');if(full)C(k,V.mix(k,a,.92),.041,.03,'suit',g,'suit',{zb:-.001});
   C(V.s(a,[toe[0]*.4,toe[1]*.4,.012]),V.a(a,[toe[0],toe[1],-.012]),.026,.022,'skin',g,'body',{zb:-.002});
   C(h,k,.058,.044,'skin',g,'body',{root:1});if(suit)C(h,full?k:V.mix(h,k,.62),.059,full?.045:.05,'suit',g,'suit',{root:1,sq:!full,zb:-.001});
-  if(!suit&&look.shorts){const lg=look.shorts==='long';C(h,V.mix(h,k,lg?1.1:.52),lg?.07:.066,lg?.074:.064,'shorts',g,'shorts',{root:1,sq:1,zb:-.003})}}
+  if(!suit&&look.shorts){const lg=look.shorts==='long';C(h,V.mix(h,k,lg?1.1:.9),lg?.07:.07,lg?.074:.066,'shorts',g,'shorts',{root:1,sq:1,zb:-.003})}}
  C(J.hF,J.hB,.08,.08,suit?'suit':look.shorts?'shorts':'skin','torso',suit?'suit':'shorts',{zb:-.002});
  const w0=V.a(J.P,V.m(J.sd,.07)),n0=V.s(J.N,V.m(J.sd,.05));C(w0,n0,.074,.09,bp,'torso',bs);C(J.sF,J.sB,.045,.045,bp,'torso',bs,{zb:-.001});
  if(!suit&&look.shorts)C(V.a(J.hF,V.m(J.sd,.05)),V.a(J.hB,V.m(J.sd,.05)),.078,.078,'shorts','torso','shorts',{zb:-.004,band:1});
+ // short shorts only: a waist raised above the hips with a waistband, drawn straight after the torso (over its skin,
+ // under anything nearer the camera). Seen from behind and above, the torso otherwise hides the whole waist.
+ if(!suit&&look.shorts==='short'){const zT=(dep(w0)+dep(n0))/2,at=(a,b,z)=>({zb:z-(dep(a)+dep(b))/2}),
+  bA=V.a(J.hF,V.m(J.sd,.08)),bB=V.a(J.hB,V.m(J.sd,.08)),wA=V.a(J.hF,V.m(J.sd,.05)),wB=V.a(J.hB,V.m(J.sd,.05));
+  C(bA,bB,.079,.079,'shorts','torso','shorts',Object.assign(at(bA,bB,zT-.0004),{band:1}));C(wA,wB,.08,.08,'shorts','torso','shorts',at(wA,wB,zT-.0006))}
  for(const s of['F','B']){const sh=J['s'+s],e=J['e'+s],w=J['w'+s],g='arm'+s,hd=V.a(w,V.m(V.n(V.s(w,e)),.03));
   C(sh,e,.038,.03,'skin',g,'body',{root:1});C(e,w,.03,.023,'skin',g,'body',{zb:-.001});C(w,hd,.027,.025,'skin',g,'body',{zb:-.002});
   if(suit){C(sh,e,.04,.032,'panel',g,'suit',{root:1,zb:-.003});if(full)C(e,V.mix(e,w,.95),.031,.025,'suit',g,'suit',{zb:-.004})}}

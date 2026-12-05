@@ -1,6 +1,6 @@
 # Sprite tool effort log
 
-Status: **full shortboard set built (45 drawings), waiting on the owner's review in the viewer.**
+Status: **45 key drawings plus one in-between after every key (29 new columns), waiting on the owner's review in the viewer.**
 
 "Adjusted" counts how many times a pose's numbers were changed after its first render. Minutes were not timed per
 drawing; the times at the bottom are for the whole build. Shared drawings are one drawing used in both rows.
@@ -62,3 +62,30 @@ video reference. Second, anything where the body leaves the board or disappears 
 gun bail and hold-down) needed rig extensions and several tries each, and still depends on the game drawing foam,
 spray and the leash around it. Other board classes will need new board shapes in the rig before their poses can be
 drawn, which this build did not attempt.
+
+## Second pass: short shorts and in-betweens
+
+**Short shorts.** Measured from the camera: on BS trim only 33 shorts pixels were visible (long shorts: 234). The legs
+stopped at 52% of the thigh, and the torso, which is drawn after the hips, covered the waist from behind and above, so
+only a sliver of colour showed between skin. Fix in `rig.mjs`, short shorts only: legs now reach 90% of the thigh, and a
+raised waist with a waistband is drawn straight after the torso. BS trim now shows 289 shorts pixels. The long-shorts and
+suit cells are unchanged, byte for byte (checked against `tests/approved.json`); the 144 short-shorts key cells were re-frozen
+and the change is recorded there. Before/after: `review/shorts_before_after.png` (top before, bottom after; FS trim,
+FS snap pause, BS trim, BS snap pause). Tries: 3 (waist height once, leg length once).
+
+**In-betweens.** Each starts as `blend(from, to, 0.5)`, numbers and arrays mixed, a detached board blended as its
+own pose, missing fields filled with the rig defaults. After a move's last key the in-between leads into trim. Held keys
+(trim, tube, hand drag, wrap) get a breathing drawing instead. The skeleton, outline, cell and size checks pass on every
+new cell (9888 checks).
+
+| In-between | What was wrong with the blend | Correction |
+| --- | --- | --- |
+| FS snap_whip > snap_pause | none, but the reference timeline has the real frame | replaced with the reference `snapAt(6)` |
+| FS snap_pause > C | none, but the reference timeline has the real frame | replaced with the reference `SNAP[4]` |
+| wipe_ww_bucked > swallowed | whole body standing up in clear water between "bucked" and "under" | legs clipped at the foam line |
+| wipe_ww_swallowed > popout | the rider came back up whole between two frames where they are under | board and one arm only, clipped |
+| wrap breathe | (authored) | a quarter of the way toward cutback_pause, so it also leads out of the hold |
+| wipe_top_gone > after, wipe_ww_popout > after | nothing follows these | authored: the board keeps tumbling or settling |
+
+The blended headings were checked pair by pair: none crosses more than 90 degrees, and every one turns the way the
+turn turns (the cutback's return to C turns back the other way, as the figure-8 does).

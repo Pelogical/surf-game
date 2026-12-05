@@ -40,7 +40,36 @@
     "wipe_top_gone",
     "wipe_ww_bucked",
     "wipe_ww_swallowed",
-    "wipe_ww_popout"
+    "wipe_ww_popout",
+    "prone__lunge",
+    "lunge__C",
+    "C__trim",
+    "pump_tall__C",
+    "bottom_lean__bottom_hold",
+    "bottom_hold__pump_tall",
+    "pump_tall__trim",
+    "snap_whip__snap_pause",
+    "snap_pause__C",
+    "cutback_whip__wrap",
+    "cutback_whip__cutback_pause",
+    "cutback_pause__C",
+    "carve_whip__carve_pause",
+    "carve_pause__C",
+    "C__pump_tall",
+    "floater_climb__floater_flat",
+    "floater_flat__C",
+    "air_pop__air_tuck",
+    "air_tuck__C",
+    "wipe_top_stranded__wipe_top_separate",
+    "wipe_top_separate__wipe_top_gone",
+    "wipe_ww_bucked__wipe_ww_swallowed",
+    "wipe_ww_swallowed__wipe_ww_popout",
+    "trim__breathe",
+    "wrap__breathe",
+    "tube__breathe",
+    "drag__breathe",
+    "wipe_top_gone__after",
+    "wipe_ww_popout__after"
   ],
   "partOrder": [
     "skin",
@@ -170,12 +199,26 @@
       "opportunity": 1,
       "frames": [
         "prone",
+        "prone__lunge",
         "lunge",
-        "C"
+        "lunge__C",
+        "C",
+        "C__trim"
+      ],
+      "kinds": [
+        "key",
+        "inbetween",
+        "key",
+        "inbetween",
+        "key",
+        "inbetween"
       ],
       "phases": [
         "paddle",
+        "paddle",
         "regather",
+        "regather",
+        "boost",
         "boost"
       ],
       "shared": [
@@ -185,16 +228,42 @@
     "trim": {
       "opportunity": 2,
       "frames": [
+        "trim",
+        "trim__breathe"
+      ],
+      "kinds": [
+        "key",
+        "breathe"
+      ],
+      "phases": [
+        "trim",
         "trim"
-      ]
+      ],
+      "held": {
+        "key": "trim",
+        "loop": [
+          "trim",
+          "trim__breathe"
+        ]
+      }
     },
     "pump": {
       "opportunity": 3,
       "frames": [
         "pump_tall",
-        "C"
+        "pump_tall__C",
+        "C",
+        "C__trim"
+      ],
+      "kinds": [
+        "key",
+        "inbetween",
+        "key",
+        "inbetween"
       ],
       "phases": [
+        "pump",
+        "pump",
         "pump",
         "pump"
       ]
@@ -203,12 +272,26 @@
       "opportunity": 4,
       "frames": [
         "bottom_lean",
+        "bottom_lean__bottom_hold",
         "bottom_hold",
-        "pump_tall"
+        "bottom_hold__pump_tall",
+        "pump_tall",
+        "pump_tall__trim"
+      ],
+      "kinds": [
+        "key",
+        "inbetween",
+        "key",
+        "inbetween",
+        "key",
+        "inbetween"
       ],
       "phases": [
         "swing",
+        "swing",
         "regather",
+        "regather",
+        "boost",
         "boost"
       ]
     },
@@ -216,12 +299,26 @@
       "opportunity": 5,
       "frames": [
         "snap_whip",
+        "snap_whip__snap_pause",
         "snap_pause",
-        "C"
+        "snap_pause__C",
+        "C",
+        "C__trim"
+      ],
+      "kinds": [
+        "key",
+        "inbetween",
+        "key",
+        "inbetween",
+        "key",
+        "inbetween"
       ],
       "phases": [
         "swing",
+        "swing",
         "regather",
+        "regather",
+        "boost",
         "boost"
       ]
     },
@@ -229,28 +326,66 @@
       "opportunity": 6,
       "frames": [
         "cutback_whip",
+        "cutback_whip__wrap",
         "wrap",
+        "wrap__breathe",
         "cutback_pause",
-        "C"
+        "cutback_pause__C",
+        "C",
+        "C__trim"
+      ],
+      "kinds": [
+        "key",
+        "inbetween",
+        "key",
+        "breathe",
+        "key",
+        "inbetween",
+        "key",
+        "inbetween"
       ],
       "phases": [
         "swing",
+        "swing",
+        "hold",
         "hold",
         "regather",
+        "regather",
+        "boost",
         "boost"
       ],
-      "held": "wrap"
+      "held": {
+        "key": "wrap",
+        "loop": [
+          "wrap",
+          "wrap__breathe"
+        ]
+      }
     },
     "cutback": {
       "opportunity": 7,
       "frames": [
         "cutback_whip",
+        "cutback_whip__cutback_pause",
         "cutback_pause",
-        "C"
+        "cutback_pause__C",
+        "C",
+        "C__trim"
+      ],
+      "kinds": [
+        "key",
+        "inbetween",
+        "key",
+        "inbetween",
+        "key",
+        "inbetween"
       ],
       "phases": [
         "swing",
+        "swing",
         "regather",
+        "regather",
+        "boost",
         "boost"
       ]
     },
@@ -258,12 +393,26 @@
       "opportunity": 8,
       "frames": [
         "carve_whip",
+        "carve_whip__carve_pause",
         "carve_pause",
-        "C"
+        "carve_pause__C",
+        "C",
+        "C__trim"
+      ],
+      "kinds": [
+        "key",
+        "inbetween",
+        "key",
+        "inbetween",
+        "key",
+        "inbetween"
       ],
       "phases": [
         "swing",
+        "swing",
         "regather",
+        "regather",
+        "boost",
         "boost"
       ]
     },
@@ -271,10 +420,20 @@
       "opportunity": 9,
       "frames": [
         "C",
-        "pump_tall"
+        "C__pump_tall",
+        "pump_tall",
+        "pump_tall__trim"
+      ],
+      "kinds": [
+        "key",
+        "inbetween",
+        "key",
+        "inbetween"
       ],
       "phases": [
         "boost",
+        "boost",
+        "pump",
         "pump"
       ]
     },
@@ -282,12 +441,26 @@
       "opportunity": 10,
       "frames": [
         "floater_climb",
+        "floater_climb__floater_flat",
         "floater_flat",
-        "C"
+        "floater_flat__C",
+        "C",
+        "C__trim"
+      ],
+      "kinds": [
+        "key",
+        "inbetween",
+        "key",
+        "inbetween",
+        "key",
+        "inbetween"
       ],
       "phases": [
         "swing",
+        "swing",
         "regather",
+        "regather",
+        "boost",
         "boost"
       ]
     },
@@ -295,69 +468,141 @@
       "opportunity": 11,
       "frames": [
         "air_pop",
+        "air_pop__air_tuck",
         "air_tuck",
-        "C"
+        "air_tuck__C",
+        "C",
+        "C__trim"
+      ],
+      "kinds": [
+        "key",
+        "inbetween",
+        "key",
+        "inbetween",
+        "key",
+        "inbetween"
       ],
       "phases": [
         "swing",
+        "swing",
         "regather",
+        "regather",
+        "boost",
         "boost"
       ]
     },
     "tube": {
       "opportunity": 12,
       "frames": [
-        "tube"
+        "tube",
+        "tube__breathe"
+      ],
+      "kinds": [
+        "key",
+        "breathe"
       ],
       "phases": [
+        "hold",
         "hold"
       ],
-      "held": "tube"
+      "held": {
+        "key": "tube",
+        "loop": [
+          "tube",
+          "tube__breathe"
+        ]
+      }
     },
     "hand_drag": {
       "opportunity": 13,
       "frames": [
-        "drag"
+        "drag",
+        "drag__breathe"
+      ],
+      "kinds": [
+        "key",
+        "breathe"
       ],
       "phases": [
+        "hold",
         "hold"
       ],
-      "held": "drag"
+      "held": {
+        "key": "drag",
+        "loop": [
+          "drag",
+          "drag__breathe"
+        ]
+      }
     },
     "wipeout_over_top": {
       "opportunity": 14,
       "frames": [
         "wipe_top_stranded",
+        "wipe_top_stranded__wipe_top_separate",
         "wipe_top_separate",
-        "wipe_top_gone"
+        "wipe_top_separate__wipe_top_gone",
+        "wipe_top_gone",
+        "wipe_top_gone__after"
+      ],
+      "kinds": [
+        "key",
+        "inbetween",
+        "key",
+        "inbetween",
+        "key",
+        "inbetween"
       ],
       "phases": [
         "fall",
         "fall",
+        "fall",
+        "fall",
+        "gone",
         "gone"
       ],
       "shared": [
         "wipe_top_stranded",
+        "wipe_top_stranded__wipe_top_separate",
         "wipe_top_separate",
-        "wipe_top_gone"
+        "wipe_top_separate__wipe_top_gone",
+        "wipe_top_gone",
+        "wipe_top_gone__after"
       ]
     },
     "wipeout_whitewater": {
       "opportunity": 15,
       "frames": [
         "wipe_ww_bucked",
+        "wipe_ww_bucked__wipe_ww_swallowed",
         "wipe_ww_swallowed",
-        "wipe_ww_popout"
+        "wipe_ww_swallowed__wipe_ww_popout",
+        "wipe_ww_popout",
+        "wipe_ww_popout__after"
+      ],
+      "kinds": [
+        "key",
+        "inbetween",
+        "key",
+        "inbetween",
+        "key",
+        "inbetween"
       ],
       "phases": [
         "fall",
         "fall",
+        "fall",
+        "fall",
+        "gone",
         "gone"
       ],
       "shared": [
         "wipe_ww_bucked",
+        "wipe_ww_bucked__wipe_ww_swallowed",
         "wipe_ww_swallowed",
-        "wipe_ww_popout"
+        "wipe_ww_swallowed__wipe_ww_popout",
+        "wipe_ww_popout",
+        "wipe_ww_popout__after"
       ]
     }
   },
@@ -381,7 +626,36 @@
       "wipe_top_gone",
       "wipe_ww_bucked",
       "wipe_ww_swallowed",
-      "wipe_ww_popout"
+      "wipe_ww_popout",
+      "prone__lunge",
+      "lunge__C",
+      "C__trim",
+      "pump_tall__C",
+      "bottom_lean__bottom_hold",
+      "bottom_hold__pump_tall",
+      "pump_tall__trim",
+      "snap_whip__snap_pause",
+      "snap_pause__C",
+      "cutback_whip__wrap",
+      "cutback_whip__cutback_pause",
+      "cutback_pause__C",
+      "carve_whip__carve_pause",
+      "carve_pause__C",
+      "C__pump_tall",
+      "floater_climb__floater_flat",
+      "floater_flat__C",
+      "air_pop__air_tuck",
+      "air_tuck__C",
+      "wipe_top_stranded__wipe_top_separate",
+      "wipe_top_separate__wipe_top_gone",
+      "wipe_ww_bucked__wipe_ww_swallowed",
+      "wipe_ww_swallowed__wipe_ww_popout",
+      "trim__breathe",
+      "wrap__breathe",
+      "tube__breathe",
+      "drag__breathe",
+      "wipe_top_gone__after",
+      "wipe_ww_popout__after"
     ],
     "BS": [
       "C",
@@ -404,7 +678,36 @@
       "wipe_top_gone",
       "wipe_ww_bucked",
       "wipe_ww_swallowed",
-      "wipe_ww_popout"
+      "wipe_ww_popout",
+      "prone__lunge",
+      "lunge__C",
+      "C__trim",
+      "pump_tall__C",
+      "bottom_lean__bottom_hold",
+      "bottom_hold__pump_tall",
+      "pump_tall__trim",
+      "snap_whip__snap_pause",
+      "snap_pause__C",
+      "cutback_whip__wrap",
+      "cutback_whip__cutback_pause",
+      "cutback_pause__C",
+      "carve_whip__carve_pause",
+      "carve_pause__C",
+      "C__pump_tall",
+      "floater_climb__floater_flat",
+      "floater_flat__C",
+      "air_pop__air_tuck",
+      "air_tuck__C",
+      "wipe_top_stranded__wipe_top_separate",
+      "wipe_top_separate__wipe_top_gone",
+      "wipe_ww_bucked__wipe_ww_swallowed",
+      "wipe_ww_swallowed__wipe_ww_popout",
+      "trim__breathe",
+      "wrap__breathe",
+      "tube__breathe",
+      "drag__breathe",
+      "wipe_top_gone__after",
+      "wipe_ww_popout__after"
     ]
   },
   "mirrorRule": "rights are the lefts flipped horizontally; FS on a left is goofy, BS on a left is regular"

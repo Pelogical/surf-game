@@ -42,6 +42,7 @@ if (!D) document.body.textContent = 'sheets.js is missing. Run: npm run sprites'
 const M = D.manifest, [CW, CH] = M.cell, [PX, PY] = M.pivot, SHEET_W = CW * M.columns.length;
 
 const OPTIONS = {
+  frames: [['all', 'all frames (in-betweens, double rate)'], ['keys', 'keys only']],
   move:   Object.entries(M.moves).map(([id, mv]) => [id, `${mv.opportunity} ${id === 'snap' ? 'top turn (snap)' : id.replace(/_/g, ' ')}`]),
   stance: [['regular', 'regular'], ['goofy', 'goofy']],
   wave:   [['left', 'left'], ['right', 'right']],
@@ -50,8 +51,8 @@ const OPTIONS = {
   skin:   [['skinLight', 'light'], ['skinTan', 'tan'], ['skinDeep', 'deep']],
   cloth:  [['pink', 'pink'], ['violet', 'violet'], ['teal', 'teal'], ['navy', 'navy']],
 };
-const LEGEND = { move: 'Move', stance: 'Stance', wave: 'Wave', hair: 'Hair', lower: 'Lower body', skin: 'Skin colour', cloth: 'Shorts or suit colour' };
-const state = { move: 'snap', stance: 'goofy', wave: 'left', hair: 'mop', lower: 'shorts:long', skin: 'skinLight', cloth: 'pink' };
+const LEGEND = { frames: 'Frames', move: 'Move', stance: 'Stance', wave: 'Wave', hair: 'Hair', lower: 'Lower body', skin: 'Skin colour', cloth: 'Shorts or suit colour' };
+const state = { frames: 'all', move: 'snap', stance: 'goofy', wave: 'left', hair: 'mop', lower: 'shorts:long', skin: 'skinLight', cloth: 'pink' };
 
 const controls = document.getElementById('controls');
 for (const [key, opts] of Object.entries(OPTIONS)) {
@@ -94,7 +95,7 @@ ctx.imageSmoothingEnabled = false;
 const cell = document.createElement('canvas'); cell.width = CW; cell.height = CH;
 const cctx = cell.getContext('2d');
 
-function draw(column) {
+function draw(column, kind) {
   const c = caseOf(state.stance, state.wave), variant = `${state.hair}_${state.lower.replace(':', '-')}`;
   const sheet = INDICES[variant], row = M.sides.indexOf(c.side), col = M.columns.indexOf(column), pal = palette();
   if (!sheet) return; // still decoding
@@ -117,21 +118,35 @@ function draw(column) {
   ctx.restore();
   document.getElementById('case').textContent = c.text;
   const mv = M.moves[state.move], shared = ((mv && mv.shared) || []).includes(column) ? ' (shared by both sides)' : '';
-  document.getElementById('frame').textContent = `${c.side} ${column}${shared}${(M.provisional[c.side] || []).includes(column) ? ' (provisional)' : ''}`;
+  const label = kind === 'key' ? 'key' : kind === 'breathe' ? 'breathing' : 'in-between';
+  document.getElementById('frame').textContent = `${c.side} ${column} · ${label}${shared}${(M.provisional[c.side] || []).includes(column) ? ' (provisional)' : ''}`;
 }
 
-// Loop: trim, then each frame of the move, then back to trim. A held frame stays while Hold is pressed.
+// Loop: trim, then each frame of the move, then back to trim. "keys only" plays the key drawings at their phase times;
+// "all frames" plays every frame for half that time, so a move lasts as long either way. While Hold is pressed a held
+// key stays: with keys only it waits on the key, with all frames it alternates the key and its breathing drawing.
 let steps = [], stepIdx = 0, timer = null, playing = true, holding = false;
 function sequence() {
-  const mv = M.moves[state.move], out = [{ col: 'trim', ms: TIMING.trim }];
-  if (state.move !== 'trim') mv.frames.forEach((f, i) => out.push({ col: f, ms: TIMING[mv.phases[i]], held: mv.held === f }));
+  const all = state.frames === 'all', mv = M.moves[state.move], out = [];
+  const add = (m) => m.frames.forEach((f, i) => {
+    if (!all && m.kinds[i] !== 'key') return;
+    const held = !!m.held && (f === m.held.key || f === m.held.loop[1]);
+    out.push({ col: f, kind: m.kinds[i], ms: TIMING[m.phases[i]] / (all ? 2 : 1), held,
+      back: held && m.kinds[i] === 'breathe' ? out.length - 1 : null });
+  });
+  add(M.moves.trim);
+  out.forEach((s) => { s.held = false; });
+  if (state.move !== 'trim') add(mv);
   return out;
 }
 function tick() {
   const s = steps[stepIdx];
-  draw(s.col);
+  draw(s.col, s.kind);
   if (playing) timer = setTimeout(function next() {
-    if (holding && s.held) { timer = setTimeout(next, 50); return; }
+    if (holding && s.held) {
+      if (state.frames === 'keys') { timer = setTimeout(next, 50); return; }
+      stepIdx = s.back != null ? s.back : stepIdx + 1; tick(); return;
+    }
     stepIdx = (stepIdx + 1) % steps.length; tick();
   }, s.ms);
 }

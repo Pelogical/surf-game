@@ -7,7 +7,7 @@
 // tilt; hf/hb front and back hand targets; lk look; kb/kf knee hints; fa/ba ankle targets (default: on the deck);
 // board {at,th,pi,ro} board apart from the body; show groups to keep; clip hide below a line. Units: body heights,
 // X toward the nose, Y toward the toes, Z up.
-import { POSES, SNAP, mixPose } from './rig.mjs';
+import { POSES, SNAP, mixPose, snapAt } from './rig.mjs';
 
 const clone = (p) => JSON.parse(JSON.stringify(p));
 const noFx = (p) => { const o = clone(p); delete o.fx; delete o.lift; return o; };
@@ -152,16 +152,17 @@ export const DRAWINGS = {
 };
 
 export const SIDES = ['FS', 'BS'];
-// Brief order first, then the rest of the set.
-export const COLUMNS = ['trim', 'C', 'snap_whip', 'snap_pause', 'bottom_lean', 'bottom_hold', 'air_pop', 'air_tuck',
+// Key drawings: brief order first, then the rest of the set. In-betweens are appended after these (see below), so
+// no key drawing ever moves on the sheet.
+export const KEY_COLUMNS = ['trim', 'C', 'snap_whip', 'snap_pause', 'bottom_lean', 'bottom_hold', 'air_pop', 'air_tuck',
   'prone', 'lunge', 'pump_tall', 'cutback_whip', 'cutback_pause', 'carve_whip', 'carve_pause', 'wrap',
   'floater_climb', 'floater_flat', 'tube', 'drag',
   'wipe_top_stranded', 'wipe_top_separate', 'wipe_top_gone', 'wipe_ww_bucked', 'wipe_ww_swallowed', 'wipe_ww_popout'];
 
-// Moves in the order of the report's table. Phases name the viewer timing for each frame.
-export const MOVES = {
+// Key moves in the order of the report's table. Phases name the viewer timing for each frame.
+const KEY_MOVES = {
   takeoff:        { opportunity: 1, frames: ['prone', 'lunge', 'C'], phases: ['paddle', 'regather', 'boost'], shared: ['prone'] },
-  trim:           { opportunity: 2, frames: ['trim'] },
+  trim:           { opportunity: 2, frames: ['trim'], phases: ['trim'], held: 'trim' },
   pump:           { opportunity: 3, frames: ['pump_tall', 'C'], phases: ['pump', 'pump'] },
   bottom_turn:    { opportunity: 4, frames: ['bottom_lean', 'bottom_hold', 'pump_tall'], phases: ['swing', 'regather', 'boost'] },
   snap:           { opportunity: 5, frames: ['snap_whip', 'snap_pause', 'C'], phases: ['swing', 'regather', 'boost'] },
@@ -178,6 +179,118 @@ export const MOVES = {
   wipeout_whitewater: { opportunity: 15, frames: ['wipe_ww_bucked', 'wipe_ww_swallowed', 'wipe_ww_popout'], phases: ['fall', 'fall', 'gone'],
     shared: ['wipe_ww_bucked', 'wipe_ww_swallowed', 'wipe_ww_popout'] },
 };
+
+// ---------- in-betweens: one after every key drawing ----------
+// Each starts as a blend of its two neighbours (t = 0.5) and is then corrected by hand where the blend looks wrong
+// (FIX below). A move's last key leads into trim. A held key gets a "breathing" drawing instead: a small shift that
+// the game can alternate with the key while the thumb holds. All in-betweens are provisional.
+const DEF = { fa: [0.23, 0, 0.035], ba: [-0.27, 0, 0.035], kf: [0.35, 1, 0.25], kb: [-0.35, 1, 0.25], lift: 0, st: 0 };
+const lerp = (a, b, t) => a + (b - a) * t;
+export function blend(a, b, t = 0.5) {
+  const o = {};
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    if (k === 'fx' || k === 'show' || k === 'clip') continue; // never blended; set by hand where needed
+    if (k === 'board') {
+      const at = (p) => p.board || { at: [0, 0, 0], th: p.th, pi: p.pi, ro: p.ro };
+      o.board = blend(at(a), at(b), t);
+      continue;
+    }
+    const x = a[k] ?? DEF[k], y = b[k] ?? DEF[k];
+    if (x === undefined || y === undefined) { o[k] = x ?? y; continue; }
+    o[k] = Array.isArray(x) ? x.map((v, i) => lerp(v, y[i], t)) : lerp(x, y, t);
+  }
+  return o;
+}
+// A shared pose is rendered regular. To blend it with a frontside (goofy) pose, mirror its body across the board first.
+function yFlip(p) {
+  const o = clone(p);
+  for (const k of ['P', 'sp', 'hf', 'hb', 'lk', 'fa', 'ba', 'kf', 'kb']) if (o[k]) o[k][1] = -o[k][1];
+  for (const k of ['hy', 'sw']) if (o[k] != null) o[k] = -o[k];
+  return o;
+}
+const keyPose = (col, side) => DRAWINGS[col].shared || DRAWINGS[col][side];
+const bump = (p, f) => { const o = clone(p); delete o.fx; f(o); return o; };
+
+// [from, to]: blended in-betweens, in sheet order.
+const IB_PAIRS = [
+  ['prone', 'lunge'], ['lunge', 'C'], ['C', 'trim'], ['pump_tall', 'C'],
+  ['bottom_lean', 'bottom_hold'], ['bottom_hold', 'pump_tall'], ['pump_tall', 'trim'],
+  ['snap_whip', 'snap_pause'], ['snap_pause', 'C'],
+  ['cutback_whip', 'wrap'], ['cutback_whip', 'cutback_pause'], ['cutback_pause', 'C'],
+  ['carve_whip', 'carve_pause'], ['carve_pause', 'C'], ['C', 'pump_tall'],
+  ['floater_climb', 'floater_flat'], ['floater_flat', 'C'], ['air_pop', 'air_tuck'], ['air_tuck', 'C'],
+  ['wipe_top_stranded', 'wipe_top_separate'], ['wipe_top_separate', 'wipe_top_gone'],
+  ['wipe_ww_bucked', 'wipe_ww_swallowed'], ['wipe_ww_swallowed', 'wipe_ww_popout'],
+];
+// Poses that replace the blend outright (taken from the reference rig's own timeline, or authored).
+const REPLACE = {
+  // The reference SNAP timeline already has these frames between the FS keys.
+  'snap_whip__snap_pause': { FS: snapAt(6).pose },
+  'snap_pause__C': { FS: SNAP[4][1] },
+};
+// Hand corrections applied on top of the blend: { id: { FS|BS|shared: { field: value } } }.
+const FIX = {
+  // The blend shows the whole body, head included, between a rider standing and one already under the foam: sink the
+  // legs first so the in-between reads as going in, not as a third pose.
+  'wipe_ww_bucked__wipe_ww_swallowed': { shared: { clip: -0.15 } },
+  // The blend brings the whole rider back up between "swallowed" (head already under) and "pop-out" (board only).
+  // Keep them under: the board and one arm, clipped at the foam line.
+  'wipe_ww_swallowed__wipe_ww_popout': { shared: { show: ['board', 'armF'], clip: -0.1 } },
+};
+// Breathing drawings for held keys, and what follows the last frame of each wipeout.
+const EXTRA = {
+  'trim__breathe': (side) => bump(keyPose('trim', side), (p) => { p.P[2] -= 0.015; p.hf[2] -= 0.015; p.hb[2] -= 0.015; p.sp[0] += 0.03; }),
+  'wrap__breathe': (side) => blend(keyPose('wrap', side), keyPose('cutback_pause', side), 0.25),
+  'tube__breathe': (side) => bump(keyPose('tube', side), (p) => { p.P[2] -= 0.012; p.sp[0] += 0.04; p.hf[2] -= 0.01; }),
+  'drag__breathe': (side) => bump(keyPose('drag', side), (p) => { p.P[2] -= 0.012; p.hb[0] -= 0.05; }),
+  'wipe_top_gone__after': () => ({ ...WIPE_TOP_GONE, show: ['board'], clip: 0.12,
+    board: { at: [0, 0, -0.05], th: 140, pi: -5, ro: 215 } }),
+  'wipe_ww_popout__after': () => ({ ...WIPE_WW_POPOUT, clip: 0.05, board: { at: [0, 0, 0.05], th: -80, pi: 20, ro: 10 } }),
+};
+const SHARED_EXTRA = new Set(['wipe_top_gone__after', 'wipe_ww_popout__after']);
+
+for (const [from, to] of IB_PAIRS) {
+  const id = `${from}__${to}`, A = DRAWINGS[from], B = DRAWINGS[to];
+  const make = (side) => {
+    const rep = REPLACE[id] && REPLACE[id][side];
+    let a = keyPose(from, side), b = keyPose(to, side);
+    if (side === 'FS' && A.shared && !B.shared) a = yFlip(a);
+    const p = rep ? clone(rep) : blend(a, b, 0.5);
+    delete p.fx;
+    return Object.assign(p, (FIX[id] || {})[A.shared && B.shared ? 'shared' : side] || {});
+  };
+  DRAWINGS[id] = A.shared && B.shared
+    ? { shared: make('FS'), src: `in-between ${from} > ${to}`, prov: ['shared'], kind: 'inbetween', from, to }
+    : { FS: make('FS'), BS: make('BS'), src: `in-between ${from} > ${to}`, prov: ['FS', 'BS'], kind: 'inbetween', from, to };
+}
+for (const [id, f] of Object.entries(EXTRA)) {
+  const kind = id.endsWith('__breathe') ? 'breathe' : 'inbetween', from = id.split('__')[0];
+  DRAWINGS[id] = SHARED_EXTRA.has(id)
+    ? { shared: Object.assign(f(), (FIX[id] || {}).shared || {}), src: `authored: after ${from}`, prov: ['shared'], kind, from }
+    : { FS: Object.assign(f('FS'), (FIX[id] || {}).FS || {}), BS: Object.assign(f('BS'), (FIX[id] || {}).BS || {}),
+        src: `${kind} of ${from}`, prov: ['FS', 'BS'], kind, from };
+}
+export const IB_COLUMNS = [...IB_PAIRS.map(([a, b]) => `${a}__${b}`), ...Object.keys(EXTRA)];
+export const COLUMNS = [...KEY_COLUMNS, ...IB_COLUMNS];
+export const FIXED = FIX;
+
+// Moves with every frame in order. kinds: 'key' (the drawings the owner reviewed), 'inbetween' (after a key, leading
+// into the next frame; after a move's last key it leads into trim), 'breathe' (alternates with a held key).
+// The game can play keys only (filter kinds === 'key') or all frames.
+export const MOVES = Object.fromEntries(Object.entries(KEY_MOVES).map(([id, mv]) => {
+  const frames = [], kinds = [], phases = [];
+  mv.frames.forEach((f, i) => {
+    const next = mv.frames[i + 1] || 'trim';
+    const ib = mv.held === f ? `${f}__breathe` : DRAWINGS[`${f}__${next}`] ? `${f}__${next}` : `${f}__after`;
+    if (!DRAWINGS[ib]) throw new Error(`${id}: no in-between after ${f} (${ib})`);
+    frames.push(f, ib); kinds.push('key', DRAWINGS[ib].kind); phases.push(mv.phases[i], mv.phases[i]);
+  });
+  const out = { opportunity: mv.opportunity, frames, kinds, phases };
+  if (mv.held) out.held = { key: mv.held, loop: [mv.held, `${mv.held}__breathe`] };
+  const shared = frames.filter((f) => DRAWINGS[f].shared);
+  if (shared.length) out.shared = shared;
+  return [id, out];
+}));
 
 export const poseFor = (col, side) => DRAWINGS[col].shared || DRAWINGS[col][side];
 // Shared drawings are rendered regular (goofy 0) and copied into both rows.
