@@ -1,6 +1,6 @@
 # SURF.EXE — Decisions brief
 
-As of 2026-12-04, updated the same day after round 19. Written from the full working conversation with the owner (Jack). This is the single place to read
+As of 2026-12-04, last updated that evening after the first day of play on a real iPhone. Written from the full working conversation with the owner (Jack). This is the single place to read
 what has been settled. Detail and history live in the files listed at the end.
 
 **How to read the labels**
@@ -52,13 +52,15 @@ Capacitor wrapper exists only as a stopgap for putting a build on the owner's ow
 
 - **One thumb.** Wherever the thumb lands is neutral. Drag one way to climb the wave, the other to drop. The further
   the drag, the harder the turn, on a curve.
-- **Tricks are flicks**: a turn at the top, a carve the other way, an air. The mental model is a skate or snowboard
+- **Tricks are flicks**, and the flick has to be a clearly larger swipe than a steering correction, so turns do
+  not fire by accident. A turn at the top, a carve the other way, an air. The mental model is a skate or snowboard
   half-pipe with the wave face as the wall.
 - **Top turn**: carve up, start it about two thirds of the way up, the surfer finishes the turn and you get control
   back at the top. Too late and you go over the top and fall. Too early and you turn under the lip for fewer points.
 - **Holding through the turn** drags it out, down and around (the classic cutback / roundhouse). It needs room; without
   room you end in the white water.
-- **Airs are timed off the lip.**
+- **Airs are timed off the lip.** A leftward (climbing) swipe that ends in an upward flick is an air. Smoother
+  movement into an air should also work, not only a sharp flick.
 - **After a trick you are returned to the slot** automatically.
 - **Stay connected to the wave.** A soft assist keeps you from getting too far ahead or detached. The movement space
   has a boundary that should not feel restrictive.
@@ -66,13 +68,46 @@ Capacitor wrapper exists only as a stopgap for putting a build on the owner's ow
   linking turns, is the most fun way to build speed and is how big tricks get set up.
 - **Speed decides trick size.** The speed you carry sets which tier of move you get; top speed gives the rarest.
 - **Pumping is going back and forth.** Each change of direction gives a little boost, and linked changes give more.
-  Tapping to pump is removed.
+  The owner's natural pump (a gentle side-to-side of the thumb) must count. A **wider, slower pump earns more** than
+  short quick wiggles. Tapping to pump is removed from the ride.
 - **The flats punish you.** Out in the flats you lose speed fast unless you pump. If the white water catches you, the
   ride is over.
-- **Forward limit.** You cannot outrun the wave past a set distance ahead of the white water. The limit sits far
-  enough out to leave room for big carves and cutbacks.
+- **Forward limit.** You cannot outrun the wave past a set distance ahead of the white water. First built at 16 m;
+  the owner asked for it closer, and it is 11 m as of rules 0.12.0.
 - **Hand or butt drag** to slow down exists (second finger today).
 - Turns should stay tight and in one spot, with the animation really shown.
+- **Turn rhythm, on every turn: whip, pause, drive.** One fast uninterrupted swing, then a brief regather right
+  after the turn ends, then a boost down the face. The pause never sits in the middle of the swing.
+- **Haptics** hit at the end of a turn, harder the more powerful the trick, with a small camera effect.
+- **After letting go, the board holds its heading briefly** instead of stopping.
+- **Linking tricks** should be smooth: input for the next trick is accepted as the current one ends.
+- **Floater**: steering up onto the lip and holding rides along it, with a small animation, a vibration and a few
+  points, then you come down. It rides on the lip itself. A nice touch, not a big-score trick.
+- **Wipeouts**: two distinct ones, going over the top and being caught in the white water.
+- **Lip spray** is thrown on floaters and top turns.
+- **Trick names** show on screen as tricks land and are listed on the results screen.
+
+**Status.** The owner played the native build on his iPhone on 2026-12-04 and called the feel "amazing", then
+"really really good" after the turn rhythm and haptics went in. All numbers remain provisional.
+
+## 4a. The lineup (before each wave, non-practice play)
+
+**Decided.**
+
+- Before a ride you sit in the lineup and watch waves come in. The camera looks over the surfer's shoulder toward
+  the horizon (turned about 120 degrees from the riding view, over the opposite shoulder).
+- You press a button to turn around. The camera zooms out as you paddle by tapping. You hold to pop up. The camera
+  then moves into the riding view.
+- It is "a very very easy process for the most part".
+- **No limit.** No clock and no wave count. Waves keep coming and you choose one. You can wait for a bigger one.
+- **If you miss a wave**: a top-down animation of paddling back out for 3 seconds, then back to the seated view.
+- Wave sizes are **fairly consistent**. (Earlier the owner said sizes are random and a big one is rare. Claude reads
+  the two together as small variation with an occasional bigger wave; confirm before building rare big waves.)
+- Bigger waves should take harder paddling to catch.
+
+**Floated by the owner, not confirmed.** Paddle power as an attribute.
+
+**Practice waves** skip the lineup.
 
 ## 5. Camera and look
 
@@ -93,10 +128,19 @@ Capacitor wrapper exists only as a stopgap for putting a build on the owner's ow
 
 - Every animation has a fixed completion time and a fixed distance covered. Players learn them and pick their own set
   to build a personal style.
-- One turn animation is chosen per speed tier.
+- **Maneuver loadouts.** Every trick family has three speed tiers, and the player equips a different animation for
+  each tier. Speed decides which tier plays; the equipped animation decides the style and how much room and
+  preparation the move needs (a drawn-out bottom carve needs earlier setup and more space than a quick top turn).
+- **Simple pixel animation.** "Just a few frames of pixelated graphics." The owner then asked for a drawing on every
+  half beat, so each move has key drawings plus an in-between after each.
+- **Regular and goofy on both lefts and rights.** Frontside and backside are drawn separately and mirrored to cover
+  all four cases; frontside and backside keep their distinct mechanics.
+- **How the rider is drawn.** A code-driven rig renders the rider as pixel art (`tools/art/sprites/`). The owner
+  approved the look and the full shortboard set of 15 moves on 2026-12-04 ("looks great"). It is on the branch
+  `art/sprite-tool` and not yet in the game. AI image tools are not used for the rider.
 - The biggest turns need big waves. No massive carves on a 3 ft wave.
 - Stance and style are inspired by how real surfers ride.
-- Each of the four board classes gets its own animations.
+- Each of the four board classes gets its own animations. Shortboard is first.
 
 **Proposed.** Signature sets: shortboard (check turn, snap, layback hack, air), midlength (drawn carve, roundhouse,
 floater), gun (big-drop stance, drawn bottom turn, power gouge, massive carve), longboard (cross-step, nose ride,
@@ -131,10 +175,17 @@ drop-knee turn). Build order: shortboard, gun, longboard, midlength.
 - Each board also has a **tail** and a **nose**, chosen from the standard surf shapes. **Fish is a tail**, not a class.
 - **Only the board class changes how it rides.** Tails and noses are looks only.
 - The aim is a practically unlimited number of boards.
-- **Epic and Legendary boards are randomly generated.** The game tells you when you are the first to get a combination.
+- **Epic and Legendary boards are randomly generated.** Telling a player they are the first to get a combination
+  waits for a backend (see below).
 - The **graphic on a board is fixed**. Colour follows the rule in section 9.
 - **Fins are dropped for now.**
-- Surfboards are the main prize in packs and the hardest thing to get.
+- Surfboards are the main prize in packs and the hardest thing to get. What is collected is the **design**.
+- **All four classes are available to every player from the start.** Board designs do not change performance within
+  their class.
+- **Quiver screen.** The player equips one owned design per class. Before surfing they choose a class and ride its
+  equipped design.
+- Collectible boards keep their acquisition date and history. Prepare stable instance identifiers and room for
+  serial numbers and discovery records. **Do not claim global uniqueness before a backend exists.**
 
 **Current state.** A script draws any class, nose, tail and graphic as pixel art (4 x 4 x 8 x 10 = 1,280 boards
 before colour). Seven concept sheets are in the owner's Penpot file. The in-game board under the surfer is not drawn.
@@ -226,19 +277,23 @@ for breaks. Styles and stances can be inspired by real surfing.
 
 Ask before building on any of these.
 
-1. **What breaks cost, if anything.** Deferred by the owner. (Coins being sold is now decided.)
-2. **Is every board class obtainable without paying?** Needed for packs to stay clear of pay-to-win. Not stated.
-3. **Air and Nerve**: approved in principle, but the names and the level cap of 40 were never confirmed one by one.
-4. **Common, Uncommon and Rare boards**: fixed designs, or generated like Epic and Legendary?
-5. **"First to get that combo"** needs an online service. The game has none and backend work was out of scope.
-6. **Wave direction.** Real breaks go left or right; the game rides one way today.
-7. **Barrels.** Several chosen breaks are barrel waves. Barrel riding is only a test scene.
-8. **Campaign**: how it is structured and what unlocks a break. **Competitive mode**: what it is.
-9. **Which cosmetic categories ship first**, and when Legendary sci-fi outfits arrive given "normal surf gear first".
-10. **The Consolidated Game Brief (D1–D15)** named in the original kickoff was never supplied. Unknown whether it still governs anything.
-11. **Midlength**: the owner was leaning toward keeping it; Claude agreed. Not stated as final.
-12. **Real-surfer details** such as a specific pro's haircut: the owner floated it; it runs into the licence rule.
-13. **Selling to younger players and in countries that restrict paid random items**: not discussed.
+1. **What breaks cost, if anything.** Deferred by the owner.
+2. **Air and Nerve**: approved in principle, but the names and the level cap of 40 were never confirmed one by one.
+   **Paddle** was floated as an attribute for the lineup and overlaps with Nerve's job of gating bigger waves.
+3. **Common, Uncommon and Rare boards**: fixed designs, or generated like Epic and Legendary?
+4. **Rare big waves in the lineup**: see section 4a.
+5. **Barrels.** Several chosen breaks are barrel waves. Barrel riding is only a test scene.
+6. **Campaign**: how it is structured and what unlocks a break. **Competitive mode**: what it is, and how random
+   lineup waves stay fair in it.
+7. **Which cosmetic categories ship first**, and when Legendary sci-fi outfits arrive given "normal surf gear first".
+8. **The Consolidated Game Brief (D1–D15)** named in the original kickoff was never supplied.
+9. **Midlength**: listed by the owner among the four free classes on 2026-12-04; not separately stated as final.
+10. **Real-surfer details** such as a specific pro's haircut: the owner floated it; it runs into the licence rule.
+11. **Selling to younger players and in countries that restrict paid random items**: not discussed.
+12. **Smooth airs versus "tricks are flicks"**: the build lets an air launch without a flick. Keep both, or only the
+    left-then-up gesture?
+13. **Motion capture.** The owner asked for research into capture tools and a Blender pipeline. The code rig he then
+    approved does not use either. Whether capture is still wanted is open.
 
 ## 15. Ideas that were replaced
 
@@ -251,6 +306,9 @@ Do not revive these without asking.
 - Fins as gear.
 - Four rarities; colour free on everything; rare hairstyles in packs.
 - Landscape play; tails and noses changing performance; packs that are earned only.
+- A forward limit of 16 m; pumping judged by steep heading swings; a pause in the middle of the turn's swing.
+- Board classes as something to unlock or buy (all four are free from the start).
+- AI image generators or a Blender rebuild for the rider sprites (the code rig is used instead).
 - Locked spots on the globe selling a paid version (now deferred, with breaks unlocking through the campaign).
 
 ## 16. Where the detail lives
@@ -267,3 +325,5 @@ Do not revive these without asking.
 | Skills, levels and board performance doc | https://claude.ai/artifact/86UswuDThZAjC8VPxoBhZ7 |
 | Market evaluation | `reports/2026-12-04-eval-surf-exe-v2.md` |
 | Rules and data | `prototype/sim/free.js`, `data/free.json`, `game/SurfCore` |
+| Rider sprite tool and its brief | `briefs/sprite-pipeline-brief.md`, `tools/art/sprites/` (branch `art/sprite-tool`) |
+| Surfing moves and animation research | `reports/surf-moves-and-animation.md` |
