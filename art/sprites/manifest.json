@@ -69,7 +69,19 @@
     "tube__breathe",
     "drag__breathe",
     "wipe_top_gone__after",
-    "wipe_ww_popout__after"
+    "wipe_ww_popout__after",
+    "sit",
+    "turn",
+    "paddle_a",
+    "paddle_b",
+    "top_a",
+    "top_b",
+    "sit__breathe",
+    "turn__paddle_a",
+    "paddle_a__paddle_b",
+    "paddle_b__paddle_a",
+    "top_a__top_b",
+    "top_b__top_a"
   ],
   "partOrder": [
     "skin",
@@ -604,6 +616,105 @@
         "wipe_ww_popout",
         "wipe_ww_popout__after"
       ]
+    },
+    "lineup_sit": {
+      "opportunity": 16,
+      "frames": [
+        "sit",
+        "sit__breathe"
+      ],
+      "kinds": [
+        "key",
+        "breathe"
+      ],
+      "phases": [
+        "hold",
+        "hold"
+      ],
+      "held": {
+        "key": "sit",
+        "loop": [
+          "sit",
+          "sit__breathe"
+        ]
+      },
+      "shared": [
+        "sit",
+        "sit__breathe"
+      ]
+    },
+    "lineup_turn": {
+      "opportunity": 17,
+      "frames": [
+        "turn",
+        "turn__paddle_a"
+      ],
+      "kinds": [
+        "key",
+        "inbetween"
+      ],
+      "phases": [
+        "turn",
+        "turn"
+      ],
+      "shared": [
+        "turn",
+        "turn__paddle_a"
+      ]
+    },
+    "lineup_paddle": {
+      "opportunity": 18,
+      "frames": [
+        "paddle_a",
+        "paddle_a__paddle_b",
+        "paddle_b",
+        "paddle_b__paddle_a"
+      ],
+      "kinds": [
+        "key",
+        "inbetween",
+        "key",
+        "inbetween"
+      ],
+      "phases": [
+        "stroke",
+        "stroke",
+        "stroke",
+        "stroke"
+      ],
+      "shared": [
+        "paddle_a",
+        "paddle_a__paddle_b",
+        "paddle_b",
+        "paddle_b__paddle_a"
+      ]
+    },
+    "lineup_paddle_out": {
+      "opportunity": 19,
+      "frames": [
+        "top_a",
+        "top_a__top_b",
+        "top_b",
+        "top_b__top_a"
+      ],
+      "kinds": [
+        "key",
+        "inbetween",
+        "key",
+        "inbetween"
+      ],
+      "phases": [
+        "stroke",
+        "stroke",
+        "stroke",
+        "stroke"
+      ],
+      "shared": [
+        "top_a",
+        "top_a__top_b",
+        "top_b",
+        "top_b__top_a"
+      ]
     }
   },
   "provisional": {
@@ -656,7 +767,19 @@
       "tube__breathe",
       "drag__breathe",
       "wipe_top_gone__after",
-      "wipe_ww_popout__after"
+      "wipe_ww_popout__after",
+      "sit",
+      "turn",
+      "paddle_a",
+      "paddle_b",
+      "top_a",
+      "top_b",
+      "sit__breathe",
+      "turn__paddle_a",
+      "paddle_a__paddle_b",
+      "paddle_b__paddle_a",
+      "top_a__top_b",
+      "top_b__top_a"
     ],
     "BS": [
       "C",
@@ -709,7 +832,19 @@
       "tube__breathe",
       "drag__breathe",
       "wipe_top_gone__after",
-      "wipe_ww_popout__after"
+      "wipe_ww_popout__after",
+      "sit",
+      "turn",
+      "paddle_a",
+      "paddle_b",
+      "top_a",
+      "top_b",
+      "sit__breathe",
+      "turn__paddle_a",
+      "paddle_a__paddle_b",
+      "paddle_b__paddle_a",
+      "top_a__top_b",
+      "top_b__top_a"
     ]
   },
   "mirrorRule": "rights are the lefts flipped horizontally; FS on a left is goofy, BS on a left is regular"

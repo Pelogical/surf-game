@@ -6,7 +6,7 @@ import G from '../rig.mjs';
 import { encodeIndexed, encodeRGB, decode, crc32, crc32Table } from '../png.mjs';
 import crypto from 'node:crypto';
 import { paletteIndex, PART_ORDER, N_INDICES, defaultPalette, OUT, VARIANTS, renderCell, toIndices } from '../build.mjs';
-import { DRAWINGS, COLUMNS, KEY_COLUMNS, IB_COLUMNS, MOVES, PROVISIONAL, SIDES, blend } from '../poses.mjs';
+import { DRAWINGS, COLUMNS, KEY_COLUMNS, IB_COLUMNS, LINEUP_COLUMNS, MOVES, PROVISIONAL, SIDES, blend } from '../poses.mjs';
 
 test('every key drawing the owner reviewed renders pixel-identical (except recorded changes)', () => {
   const { cells, changes } = JSON.parse(fs.readFileSync(new URL('./approved.json', import.meta.url), 'utf8'));
@@ -28,14 +28,16 @@ test('the set: 45 key drawings, one in-between after every key, kinds and phases
     'wipe_ww_swallowed', 'wipe_ww_popout']);
   assert.equal((KEY_COLUMNS.length - sharedKeys.length) * 2 + sharedKeys.length, 45);
   assert.deepEqual(COLUMNS.slice(0, KEY_COLUMNS.length), KEY_COLUMNS, 'key columns keep their sheet positions');
-  assert.equal(Object.keys(MOVES).length, 15);
+  assert.deepEqual(COLUMNS.slice(KEY_COLUMNS.length, KEY_COLUMNS.length + IB_COLUMNS.length), IB_COLUMNS,
+    'riding in-betweens keep their sheet positions; the lineup drawings come after them');
+  assert.equal(Object.keys(MOVES).length, 19);
   for (const [id, mv] of Object.entries(MOVES)) {
     assert.equal(mv.kinds.length, mv.frames.length, `${id}: kinds`);
     assert.equal(mv.phases.length, mv.frames.length, `${id}: phases`);
     mv.frames.forEach((f, i) => {
       assert.ok(COLUMNS.includes(f), `${id}: unknown frame ${f}`);
       assert.equal(mv.kinds[i], i % 2 ? DRAWINGS[f].kind : 'key', `${id}: frame ${i} kind`);
-      if (i % 2 === 0) assert.ok(KEY_COLUMNS.includes(f), `${id}: frame ${i} should be a key`);
+      if (i % 2 === 0) assert.ok(KEY_COLUMNS.includes(f) || (DRAWINGS[f].lineup && !DRAWINGS[f].kind), `${id}: frame ${i} should be a key`);
     });
     const keys = mv.frames.filter((_, i) => mv.kinds[i] === 'key');
     assert.equal(mv.frames.length, 2 * keys.length, `${id}: N keys must give 2N frames`);
@@ -53,6 +55,20 @@ test('the set: 45 key drawings, one in-between after every key, kinds and phases
     const d = DRAWINGS[c], authored = d.src.includes('authored') || d.src.includes('mixPose') || d.src.includes('with P[2]');
     if (authored && (d.shared || (d.prov || []).includes(s) || !d.src.includes(' / '))) assert.ok(PROVISIONAL[s].includes(c), `${s} ${c} should be provisional`);
   }
+});
+
+test('the lineup set: seated, turning, paddling and the top-down paddle-out, all shared and provisional, after the riding set', () => {
+  assert.deepEqual(LINEUP_COLUMNS, ['sit', 'turn', 'paddle_a', 'paddle_b', 'top_a', 'top_b',
+    'sit__breathe', 'turn__paddle_a', 'paddle_a__paddle_b', 'paddle_b__paddle_a', 'top_a__top_b', 'top_b__top_a']);
+  assert.deepEqual(COLUMNS.slice(-LINEUP_COLUMNS.length), LINEUP_COLUMNS);
+  for (const c of LINEUP_COLUMNS) {
+    assert.ok(DRAWINGS[c].shared, `${c} is one drawing for both rows`);
+    for (const s of SIDES) assert.ok(PROVISIONAL[s].includes(c), `${s} ${c} should be provisional`);
+  }
+  assert.deepEqual(MOVES.lineup_sit.held, { key: 'sit', loop: ['sit', 'sit__breathe'] });
+  assert.deepEqual(MOVES.lineup_turn.frames, ['turn', 'turn__paddle_a']);
+  assert.deepEqual(MOVES.lineup_paddle.frames, ['paddle_a', 'paddle_a__paddle_b', 'paddle_b', 'paddle_b__paddle_a']);
+  assert.deepEqual(MOVES.lineup_paddle_out.frames, ['top_a', 'top_a__top_b', 'top_b', 'top_b__top_a']);
 });
 
 test('blend: halfway between two poses, board objects recursed, missing fields take rig defaults', () => {

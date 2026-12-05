@@ -290,16 +290,81 @@ for (const [id, f] of Object.entries(EXTRA)) {
         src: `${kind} of ${from}`, prov: ['FS', 'BS'], kind, from };
 }
 export const IB_COLUMNS = [...IB_PAIRS.map(([a, b]) => `${a}__${b}`), ...Object.keys(EXTRA)];
-export const COLUMNS = [...KEY_COLUMNS, ...IB_COLUMNS];
+
+// ---------- the lineup (decisions brief 4a): all authored here, provisional, shared by both rows ----------
+// Seated, turning and paddling are seen from behind with the nose straight away from the camera (heading = the rig's
+// camera azimuth). The paddle-out is the second camera, top-down: the board and body are tipped as one so the deck
+// faces the rig's fixed camera (pitch = 90 degrees less its elevation); nothing in the rig changes.
+const AWAY = 14.3;                 // rig AZ 0.25 rad in degrees: nose straight up the screen
+const TOP_PITCH = 57.9;            // 90 - rig EL (0.56 rad)
+const SIT = {
+  th: AWAY + 18, pi: -4, ro: 0, P: [-0.06, 0, 0.09], hy: 90, sp: [0.08, 0, 1], sw: 90, st: 0,
+  hf: [0.12, 0.17, 0.03], hb: [0.12, -0.17, 0.03], lk: [1, 0.1, 0.12],
+  fa: [0.08, 0.24, -0.3], ba: [0.08, -0.24, -0.3], kf: [1, 0.4, 0], kb: [1, -0.4, 0], clip: 0.2,
+};
+// Mid-way round: the board side-on, sitting back on the tail, one hand sweeping the water, looking toward the shore.
+const TURN = {
+  th: AWAY + 95, pi: -12, ro: 6, P: [-0.16, 0, 0.09], hy: 90, sp: [-0.12, 0.05, 1], sw: 70, st: 0,
+  hf: [-0.02, 0.32, -0.12], hb: [-0.02, -0.18, 0.02], lk: [-0.2, 1, 0.1],
+  fa: [-0.02, 0.24, -0.3], ba: [-0.02, -0.24, -0.3], kf: [1, 0.4, 0], kb: [1, -0.4, 0], clip: 0.2,
+};
+// Three-quarters from behind: straight from behind the body hides the board and the strokes.
+const PRONE_AWAY = { ...PRONE, th: AWAY + 45, P: [-0.14, 0, 0.1], lk: [1, 0, 0.4] };
+// Arm strokes: one hand reaching ahead into the water while the other pulls back under the chest.
+const PADDLE_A = { ...PRONE_AWAY, hf: [0.42, 0.21, -0.06], hb: [0.0, -0.2, -0.12] };
+const PADDLE_B = { ...PRONE_AWAY, hf: [0.0, 0.2, -0.12], hb: [0.42, -0.21, -0.06] };
+// Seen from above the legs reach past the tail, so the drawing is moved toward the nose (all of it: body and board)
+// to keep the feet inside the cell.
+const ahead = (p, dx) => {
+  const o = clone(p);
+  for (const k of ['P', 'hf', 'hb', 'fa', 'ba']) o[k][0] += dx;
+  o.board = { at: [dx, 0, 0], th: o.th, pi: o.pi, ro: o.ro };
+  return o;
+};
+const TOP_A = ahead({ ...PADDLE_A, th: AWAY, pi: TOP_PITCH, lk: [1, 0, 0.3] }, 0.14);
+const TOP_B = ahead({ ...PADDLE_B, th: AWAY, pi: TOP_PITCH, lk: [1, 0, 0.3] }, 0.14);
+const LINEUP_DRAWINGS = {
+  sit:      { shared: SIT, src: 'authored: lineup, seated look-out from behind' },
+  turn:     { shared: TURN, src: 'authored: lineup, turning round to the shore' },
+  paddle_a: { shared: PADDLE_A, src: 'authored: lineup, prone paddle from behind, front arm reaching' },
+  paddle_b: { shared: PADDLE_B, src: 'authored: lineup, prone paddle from behind, back arm reaching' },
+  top_a:    { shared: TOP_A, src: 'authored: lineup, top-down paddle-out, front arm reaching' },
+  top_b:    { shared: TOP_B, src: 'authored: lineup, top-down paddle-out, back arm reaching' },
+};
+// Lineup moves: like the riding set, every key is followed by an in-between (or a breathing drawing on a held key);
+// `after` names the frame the last key leads into (a stroke loops back to the first).
+const LINEUP_MOVES = {
+  lineup_sit:        { opportunity: 16, frames: ['sit'], phases: ['hold'], held: 'sit' },
+  lineup_turn:       { opportunity: 17, frames: ['turn'], phases: ['turn'], after: 'paddle_a' },
+  lineup_paddle:     { opportunity: 18, frames: ['paddle_a', 'paddle_b'], phases: ['stroke', 'stroke'], after: 'paddle_a' },
+  lineup_paddle_out: { opportunity: 19, frames: ['top_a', 'top_b'], phases: ['stroke', 'stroke'], after: 'top_a' },
+};
+for (const [id, d] of Object.entries(LINEUP_DRAWINGS)) DRAWINGS[id] = { ...d, prov: ['shared'], lineup: true };
+const LINEUP_IB = {
+  'sit__breathe': () => bump(SIT, (p) => { p.P[2] -= 0.012; p.sp[0] += 0.03; p.lk[1] = -0.05; }),
+  'turn__paddle_a': () => ({ ...blend(TURN, PADDLE_A, 0.5), clip: 0.2 }),
+  'paddle_a__paddle_b': () => blend(PADDLE_A, PADDLE_B, 0.5),
+  'paddle_b__paddle_a': () => bump(blend(PADDLE_B, PADDLE_A, 0.5), (p) => { p.hf[2] += 0.08; p.hb[2] += 0.08; }),
+  'top_a__top_b': () => blend(TOP_A, TOP_B, 0.5),
+  'top_b__top_a': () => bump(blend(TOP_B, TOP_A, 0.5), (p) => { p.hf[2] += 0.08; p.hb[2] += 0.08; }),
+};
+for (const [id, f] of Object.entries(LINEUP_IB)) {
+  const p = f(); delete p.fx;
+  DRAWINGS[id] = { shared: p, src: `authored: lineup ${id.endsWith('__breathe') ? 'breathe' : 'in-between'}`, prov: ['shared'],
+    kind: id.endsWith('__breathe') ? 'breathe' : 'inbetween', lineup: true };
+}
+export const LINEUP_COLUMNS = [...Object.keys(LINEUP_DRAWINGS), ...Object.keys(LINEUP_IB)];
+// Appended after every riding column, so no riding drawing moves on the sheet.
+export const COLUMNS = [...KEY_COLUMNS, ...IB_COLUMNS, ...LINEUP_COLUMNS];
 export const FIXED = FIX;
 
 // Moves with every frame in order. kinds: 'key' (the drawings the owner reviewed), 'inbetween' (after a key, leading
 // into the next frame; after a move's last key it leads into trim), 'breathe' (alternates with a held key).
 // The game can play keys only (filter kinds === 'key') or all frames.
-export const MOVES = Object.fromEntries(Object.entries(KEY_MOVES).map(([id, mv]) => {
+export const MOVES = Object.fromEntries(Object.entries({ ...KEY_MOVES, ...LINEUP_MOVES }).map(([id, mv]) => {
   const frames = [], kinds = [], phases = [];
   mv.frames.forEach((f, i) => {
-    const next = mv.frames[i + 1] || 'trim';
+    const next = mv.frames[i + 1] || mv.after || 'trim';
     const ib = mv.held === f ? `${f}__breathe` : DRAWINGS[`${f}__${next}`] ? `${f}__${next}` : `${f}__after`;
     if (!DRAWINGS[ib]) throw new Error(`${id}: no in-between after ${f} (${ib})`);
     frames.push(f, ib); kinds.push('key', DRAWINGS[ib].kind); phases.push(mv.phases[i], mv.phases[i]);
