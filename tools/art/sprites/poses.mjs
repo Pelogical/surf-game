@@ -1,0 +1,322 @@
+// The shortboard move table: reports/surf-moves-and-animation.md, "The 15 opportunities", built with the rules of
+// briefs/sprite-pipeline-brief.md. Every pose is authored on a LEFT-hand wave. FS = frontside pose rendered goofy;
+// BS = backside pose rendered regular. Rights are the lefts mirrored at run time. A BS pose is never a mirrored FS pose.
+// Shared drawings (prone paddle, both wipeouts) are one pose drawn into both rows.
+//
+// Pose fields: th heading, pi pitch, ro bank toward the wave (deg); P hips; hy hip yaw; sp spine; sw/st shoulder yaw and
+// tilt; hf/hb front and back hand targets; lk look; kb/kf knee hints; fa/ba ankle targets (default: on the deck);
+// board {at,th,pi,ro} board apart from the body; show groups to keep; clip hide below a line. Units: body heights,
+// X toward the nose, Y toward the toes, Z up.
+import { POSES, SNAP, mixPose, snapAt } from './rig.mjs';
+
+const clone = (p) => JSON.parse(JSON.stringify(p));
+const noFx = (p) => { const o = clone(p); delete o.fx; delete o.lift; return o; };
+const edit = (base, changes) => Object.assign(noFx(base), changes);
+
+// ---------- approved at M2: do not change without the owner (tests/approved.json guards the pixels) ----------
+// BS C: approved at M2, deepened at the owner's request after review so the drive frame differs from trim
+// (recorded in tests/approved.json "changes").
+const C_BS = (() => {
+  const p = clone(POSES.trimBS);
+  p.th = -10; p.pi = -12;
+  p.P = [0.02, -0.04, 0.22];
+  p.sp = [0.45, 0.05, 0.85];
+  p.hf = [0.5, -0.12, 0.3];
+  p.hb = [-0.18, 0.2, 0.24];
+  delete p.fx;
+  return p;
+})();
+const SNAP_WHIP_BS = (() => {
+  const p = mixPose(POSES.bottomBS, POSES.topBS, 0.5);
+  p.th = 80;
+  p.pi = 48;
+  p.hf = [0.40, -0.06, 0.74];
+  delete p.fx;
+  return p;
+})();
+
+// ---------- 1 takeoff ----------
+const PRONE = {
+  th: 35, pi: 0, ro: 0, P: [-0.14, 0, 0.1], hy: 90, sp: [1, 0, 0.1], sw: 90, st: 0,
+  hf: [0.36, 0.2, -0.02], hb: [0.02, -0.22, 0.06], lk: [1, 0, 0.35],
+  fa: [-0.58, 0.06, 0.07], ba: [-0.58, -0.06, 0.07], kf: [0, 0, 1], kb: [0, 0, 1],
+};
+const LUNGE_FS = { th: -30, pi: -16, ro: 4, P: [0.06, 0.05, 0.27], hy: -10, sp: [0.32, 0.18, 0.93], sw: -20, st: 0,
+  hf: [0.52, 0.18, 0.55], hb: [-0.24, 0.3, 0.36], lk: [1, 0.3, 0.1] };
+const LUNGE_BS = { th: -30, pi: -16, ro: 4, P: [0.04, -0.02, 0.26], hy: -10, sp: [0.42, 0.25, 0.87], sw: -25, st: 0,
+  hf: [0.46, -0.15, 0.5], hb: [0.02, 0.15, 0.05], lk: [1, -0.25, 0.1] };
+
+// ---------- 3 pump ----------
+const PUMP_TALL_FS = { th: 30, pi: 12, ro: 8, P: [-0.02, 0.05, 0.43], hy: -10, sp: [0.1, 0.12, 1], sw: -15, st: 0,
+  hf: [0.5, 0.2, 0.66], hb: [0.08, 0.3, 0.6], lk: [1, 0.35, 0.15] };
+const PUMP_TALL_BS = { th: 30, pi: 12, ro: 8, P: [-0.02, -0.04, 0.42], hy: -8, sp: [0.08, 0.05, 1], sw: -28, st: 0,
+  hf: [0.42, -0.05, 0.56], hb: [-0.18, 0.1, 0.5], lk: [1, -0.3, 0.1] };
+
+// ---------- 4 bottom turn (hold = reference; lean = halfway between trim and hold) ----------
+const BOTTOM_LEAN_FS = noFx(mixPose(POSES.trimFS, POSES.bottomFS, 0.5));
+const BOTTOM_LEAN_BS = noFx(mixPose(POSES.trimBS, POSES.bottomBS, 0.5));
+
+// ---------- 7 cutback (FS heel rail, looking back; BS toe rail, facing the foam) ----------
+const CUT_WHIP_FS = { th: -50, pi: -8, ro: -25, P: [0, -0.03, 0.34], hy: -15, sp: [0.1, -0.2, 0.95], sw: -40, st: 0,
+  hf: [0.4, -0.35, 0.5], hb: [-0.35, 0, 0.55], lk: [0.7, -0.6, 0] };
+const CUT_PAUSE_FS = { th: -110, pi: -5, ro: -32, P: [0, -0.05, 0.3], hy: -20, sp: [0.1, -0.35, 0.9], sw: -55, st: 0,
+  hf: [0.45, -0.3, 0.35], hb: [-0.3, -0.1, 0.5], lk: [0.8, -0.4, 0] };
+const CUT_WHIP_BS = { th: -50, pi: -8, ro: -22, P: [0, 0.05, 0.32], hy: -10, sp: [0.2, 0.2, 0.95], sw: -15, st: 0,
+  hf: [0.42, 0.2, 0.45], hb: [-0.3, -0.2, 0.5], lk: [0.8, 0.4, 0.1] };
+const CUT_PAUSE_BS = { th: -110, pi: -5, ro: -30, P: [-0.02, 0.08, 0.28], hy: -10, sp: [0.25, 0.3, 0.9], sw: -10, st: 0,
+  hf: [0.45, 0.3, 0.3], hb: [-0.25, -0.1, 0.5], lk: [0.9, 0.3, 0] };
+
+// ---------- 6 held wrap (middle of a roundhouse) ----------
+const WRAP_FS = { th: -150, pi: -5, ro: -38, P: [0, -0.06, 0.28], hy: -20, sp: [0.1, -0.35, 0.9], sw: -60, st: 0,
+  hf: [0.1, -0.45, 0.4], hb: [-0.35, 0.1, 0.45], lk: [0.2, -0.9, 0] };
+const WRAP_BS = { th: -150, pi: -5, ro: -36, P: [-0.02, 0.08, 0.27], hy: -10, sp: [0.25, 0.35, 0.9], sw: -10, st: 0,
+  hf: [0.45, 0.25, 0.35], hb: [-0.3, -0.1, 0.45], lk: [0.9, 0.35, 0] };
+
+// ---------- 8 carve (whole body over the rail, front hand pointing down the face) ----------
+const CARVE_WHIP_FS = { th: 10, pi: 15, ro: -25, P: [0, -0.03, 0.33], hy: -15, sp: [0.1, -0.25, 0.95], sw: -35, st: 0,
+  hf: [0.45, -0.3, 0.4], hb: [-0.3, 0.1, 0.5], lk: [0.8, -0.4, 0] };
+const CARVE_PAUSE_FS = { th: -60, pi: -10, ro: -45, P: [0, -0.06, 0.27], hy: -15, sp: [0.15, -0.45, 0.85], sw: -40, st: 0,
+  hf: [0.5, -0.35, 0.15], hb: [-0.3, 0.15, 0.55], lk: [0.8, -0.5, -0.3] };
+const CARVE_WHIP_BS = { th: 10, pi: 15, ro: -25, P: [0, 0.05, 0.33], hy: -10, sp: [0.2, 0.25, 0.95], sw: -15, st: 0,
+  hf: [0.45, 0.25, 0.35], hb: [-0.3, -0.15, 0.5], lk: [0.8, 0.3, 0] };
+const CARVE_PAUSE_BS = { th: -60, pi: -10, ro: -45, P: [0, 0.08, 0.26], hy: -10, sp: [0.3, 0.4, 0.85], sw: -10, st: 0,
+  hf: [0.5, 0.3, 0.12], hb: [-0.3, -0.15, 0.5], lk: [0.8, 0.4, -0.3] };
+
+// ---------- 10 floater (nose-up climb, flat on top; BS tail drops more) ----------
+const FLOAT_CLIMB_FS = { th: 60, pi: 35, ro: 0, P: [0, 0.05, 0.33], hy: -10, sp: [0.2, 0.1, 0.97], sw: -20, st: 0,
+  hf: [0.45, 0.15, 0.55], hb: [-0.2, 0.2, 0.5], lk: [0.8, 0.2, 0.1] };
+const FLOAT_FLAT_FS = { th: -5, pi: 0, ro: -5, P: [0, 0.04, 0.27], hy: -10, sp: [0.3, 0.05, 0.95], sw: -20, st: 0,
+  hf: [0.5, 0.25, 0.4], hb: [0.12, 0.38, 0.36], lk: [1, 0.25, 0] };
+const FLOAT_CLIMB_BS = { th: 60, pi: 35, ro: 0, P: [0, -0.03, 0.33], hy: -8, sp: [0.2, 0.05, 0.97], sw: -25, st: 0,
+  hf: [0.45, -0.1, 0.55], hb: [-0.2, 0.15, 0.5], lk: [0.8, -0.25, 0.1] };
+const FLOAT_FLAT_BS = { th: -5, pi: 10, ro: -5, P: [0, -0.03, 0.27], hy: -8, sp: [0.3, 0.02, 0.95], sw: -25, st: 0,
+  hf: [0.42, -0.3, 0.45], hb: [-0.1, 0.35, 0.45], lk: [1, -0.25, 0] };
+
+// ---------- 11 air (tuck = reference; pop = tuck extended) ----------
+const airPop = (base, side) => {
+  const p = clone(base); p.P = [p.P[0], p.P[1], 0.38]; p.lift = 0.2;
+  if (side === 'FS') p.hf = [0.42, -0.18, 0.42]; // owner: lower the arm that pointed straight up
+  return p;
+};
+// A real tuck: hips dropped to the board so the knees come up to the chest, the board drawn up under the feet
+// (higher lift), the spine folded over the knees, hands in by the knees.
+const airTuck = (base, side) => {
+  const p = noFx(base);
+  p.th = 18; p.pi = 10; p.ro = -30; // board levelled and pulled up under the feet
+  p.P = [0.02, 0.05, 0.13]; p.lift = 0.55;
+  p.kf = [0.2, 0.5, 1]; p.kb = [0.2, 0.5, 1]; // knees bend up, toward the chest
+  p.sp = [0.6, 0.15, 0.75];
+  p.hf = side === 'FS' ? [0.22, 0.12, 0.22] : [0.2, -0.05, 0.22];
+  p.hb = side === 'FS' ? [-0.1, 0.18, 0.2] : [-0.12, 0.05, 0.22];
+  return p;
+};
+
+// ---------- 13 hand drag (FS trailing hand in the wall; BS butt and thigh into the wall) ----------
+const DRAG_FS = { th: 5, pi: 0, ro: 25, P: [-0.02, 0.1, 0.3], hy: -10, sp: [0.1, 0.45, 0.88], sw: -25, st: 0,
+  hf: [0.4, 0.1, 0.5], hb: [-0.08, 0.48, 0.0], lk: [1, 0.3, 0] };
+const DRAG_BS = { th: 5, pi: 0, ro: 20, P: [-0.04, -0.1, 0.21], hy: -10, sp: [0.3, 0.15, 0.9], sw: -20, st: 0,
+  hf: [0.45, 0.05, 0.4], hb: [-0.25, -0.25, 0.15], lk: [1, -0.2, 0.05] };
+
+// ---------- 14 wipeout over the top (shared) ----------
+const WIPE_TOP_STRANDED = { th: 70, pi: 50, ro: -25, P: [0.02, 0, 0.4], hy: -10, sp: [-0.15, 0, 1], sw: -20, st: 0,
+  hf: [0.3, -0.4, 0.7], hb: [-0.35, 0.35, 0.75], lk: [0.5, 0, 0.3] };
+const WIPE_TOP_SEPARATE = { th: 40, pi: 20, ro: -40, P: [0, 0, 0.42], hy: 20, sp: [-0.3, 0.1, 0.95], sw: 10, st: 0.2,
+  hf: [0.2, -0.45, 0.65], hb: [-0.25, 0.4, 0.7], lk: [0.3, 0, 0.6], fa: [0.12, 0.08, 0.12], ba: [-0.15, -0.05, 0.2],
+  board: { at: [0.1, -0.35, -0.25], th: 90, pi: 60, ro: -60 } };
+const WIPE_TOP_GONE = { th: 0, pi: 0, ro: 0, P: [0, 0, 0.4], hy: 0, sp: [0, 0, 1], sw: 0, st: 0,
+  hf: [0.3, 0, 0.5], hb: [-0.3, 0, 0.5], lk: [1, 0, 0], show: ['board'],
+  board: { at: [0, 0, 0], th: 100, pi: 15, ro: 180 } };
+
+// ---------- 15 wipeout in white water (shared) ----------
+const WIPE_WW_BUCKED = { th: -45, pi: -25, ro: 0, P: [0.12, 0, 0.4], hy: -10, sp: [0.6, 0.15, 0.75], sw: -10, st: 0,
+  hf: [0.32, 0.12, 0.72], hb: [0.18, -0.14, 0.75], lk: [1, 0, -0.2] };
+const WIPE_WW_SWALLOWED = { th: -45, pi: 0, ro: 0, P: [0.1, 0, 0.15], hy: -10, sp: [0.8, 0, 0.3], sw: -10, st: 0,
+  hf: [0.1, 0.1, 0.95], hb: [0.2, -0.1, 0.05], lk: [1, 0, -0.3], clip: -0.3,
+  show: ['armF', 'armB', 'torso', 'legF', 'legB', 'board'],
+  board: { at: [0.45, -0.3, 0.3], th: -45, pi: 45, ro: 0 } };
+const WIPE_WW_POPOUT = { th: 0, pi: 0, ro: 0, P: [0, 0, 0.4], hy: 0, sp: [0, 0, 1], sw: 0, st: 0,
+  hf: [0.3, 0, 0.5], hb: [-0.3, 0, 0.5], lk: [1, 0, 0], show: ['board'], clip: 0.05,
+  board: { at: [0, 0, 0.15], th: -70, pi: 40, ro: 10 } };
+
+// ---------- drawings: column id -> { FS, BS } or { shared } ----------
+// src: where the pose comes from. prov: authored here (provisional). video: the report lists it under
+// "What could not be verified and needs video reference".
+export const DRAWINGS = {
+  trim:          { FS: POSES.trimFS, BS: POSES.trimBS, src: 'POSES.trimFS / POSES.trimBS', approved: true },
+  C:             { FS: SNAP[5][1], BS: C_BS, src: 'SNAP[5] / authored at M2', approved: true, prov: ['BS'] },
+  snap_whip:     { FS: SNAP[2][1], BS: SNAP_WHIP_BS, src: 'SNAP[2] / authored at M2', approved: true, prov: ['BS'], video: ['BS'] },
+  snap_pause:    { FS: SNAP[3][1], BS: POSES.topBS, src: 'SNAP[3] / POSES.topBS', approved: true, video: ['BS'] },
+  bottom_lean:   { FS: BOTTOM_LEAN_FS, BS: BOTTOM_LEAN_BS, src: 'mixPose(trim, bottom, 0.5)', prov: ['FS', 'BS'] },
+  bottom_hold:   { FS: noFx(POSES.bottomFS), BS: noFx(POSES.bottomBS), src: 'POSES.bottomFS / POSES.bottomBS' },
+  air_pop:       { FS: airPop(POSES.airFS, 'FS'), BS: airPop(POSES.airBS, 'BS'), src: 'POSES.air* with P[2] 0.38, lift 0.2, FS arm lowered', prov: ['FS', 'BS'], video: ['FS', 'BS'] },
+  air_tuck:      { FS: airTuck(POSES.airFS, 'FS'), BS: airTuck(POSES.airBS, 'BS'), src: 'authored: tuck from POSES.air*', prov: ['FS', 'BS'], video: ['FS', 'BS'] },
+  prone:         { shared: PRONE, src: 'authored', prov: ['shared'], video: ['shared'] },
+  lunge:         { FS: LUNGE_FS, BS: LUNGE_BS, src: 'authored', prov: ['FS', 'BS'], video: ['FS', 'BS'] },
+  pump_tall:     { FS: PUMP_TALL_FS, BS: PUMP_TALL_BS, src: 'authored', prov: ['FS', 'BS'], video: ['FS', 'BS'] },
+  cutback_whip:  { FS: CUT_WHIP_FS, BS: CUT_WHIP_BS, src: 'authored', prov: ['FS', 'BS'] },
+  cutback_pause: { FS: CUT_PAUSE_FS, BS: CUT_PAUSE_BS, src: 'authored', prov: ['FS', 'BS'] },
+  carve_whip:    { FS: CARVE_WHIP_FS, BS: CARVE_WHIP_BS, src: 'authored', prov: ['FS', 'BS'], video: ['BS'] },
+  carve_pause:   { FS: CARVE_PAUSE_FS, BS: CARVE_PAUSE_BS, src: 'authored', prov: ['FS', 'BS'], video: ['BS'] },
+  wrap:          { FS: WRAP_FS, BS: WRAP_BS, src: 'authored', prov: ['FS', 'BS'] },
+  floater_climb: { FS: FLOAT_CLIMB_FS, BS: FLOAT_CLIMB_BS, src: 'authored', prov: ['FS', 'BS'] },
+  floater_flat:  { FS: FLOAT_FLAT_FS, BS: FLOAT_FLAT_BS, src: 'authored', prov: ['FS', 'BS'] },
+  tube:          { FS: noFx(POSES.barrelFS), BS: noFx(POSES.barrelBS), src: 'POSES.barrelFS / POSES.barrelBS', video: ['BS'] },
+  drag:          { FS: DRAG_FS, BS: DRAG_BS, src: 'authored', prov: ['FS', 'BS'], video: ['FS', 'BS'] },
+  wipe_top_stranded: { shared: WIPE_TOP_STRANDED, src: 'authored', prov: ['shared'], video: ['shared'] },
+  wipe_top_separate: { shared: WIPE_TOP_SEPARATE, src: 'authored', prov: ['shared'], video: ['shared'] },
+  wipe_top_gone:     { shared: WIPE_TOP_GONE, src: 'authored', prov: ['shared'], video: ['shared'] },
+  wipe_ww_bucked:    { shared: WIPE_WW_BUCKED, src: 'authored', prov: ['shared'], video: ['shared'] },
+  wipe_ww_swallowed: { shared: WIPE_WW_SWALLOWED, src: 'authored', prov: ['shared'], video: ['shared'] },
+  wipe_ww_popout:    { shared: WIPE_WW_POPOUT, src: 'authored', prov: ['shared'], video: ['shared'] },
+};
+
+export const SIDES = ['FS', 'BS'];
+// Key drawings: brief order first, then the rest of the set. In-betweens are appended after these (see below), so
+// no key drawing ever moves on the sheet.
+export const KEY_COLUMNS = ['trim', 'C', 'snap_whip', 'snap_pause', 'bottom_lean', 'bottom_hold', 'air_pop', 'air_tuck',
+  'prone', 'lunge', 'pump_tall', 'cutback_whip', 'cutback_pause', 'carve_whip', 'carve_pause', 'wrap',
+  'floater_climb', 'floater_flat', 'tube', 'drag',
+  'wipe_top_stranded', 'wipe_top_separate', 'wipe_top_gone', 'wipe_ww_bucked', 'wipe_ww_swallowed', 'wipe_ww_popout'];
+
+// Key moves in the order of the report's table. Phases name the viewer timing for each frame.
+const KEY_MOVES = {
+  takeoff:        { opportunity: 1, frames: ['prone', 'lunge', 'C'], phases: ['paddle', 'regather', 'boost'], shared: ['prone'] },
+  trim:           { opportunity: 2, frames: ['trim'], phases: ['trim'], held: 'trim' },
+  pump:           { opportunity: 3, frames: ['pump_tall', 'C'], phases: ['pump', 'pump'] },
+  bottom_turn:    { opportunity: 4, frames: ['bottom_lean', 'bottom_hold', 'pump_tall'], phases: ['swing', 'regather', 'boost'] },
+  snap:           { opportunity: 5, frames: ['snap_whip', 'snap_pause', 'C'], phases: ['swing', 'regather', 'boost'] },
+  held_wrap:      { opportunity: 6, frames: ['cutback_whip', 'wrap', 'cutback_pause', 'C'], phases: ['swing', 'hold', 'regather', 'boost'], held: 'wrap' },
+  cutback:        { opportunity: 7, frames: ['cutback_whip', 'cutback_pause', 'C'], phases: ['swing', 'regather', 'boost'] },
+  carve:          { opportunity: 8, frames: ['carve_whip', 'carve_pause', 'C'], phases: ['swing', 'regather', 'boost'] },
+  regather_drive: { opportunity: 9, frames: ['C', 'pump_tall'], phases: ['boost', 'pump'] },
+  floater:        { opportunity: 10, frames: ['floater_climb', 'floater_flat', 'C'], phases: ['swing', 'regather', 'boost'] },
+  air:            { opportunity: 11, frames: ['air_pop', 'air_tuck', 'C'], phases: ['swing', 'regather', 'boost'] },
+  tube:           { opportunity: 12, frames: ['tube'], phases: ['hold'], held: 'tube' },
+  hand_drag:      { opportunity: 13, frames: ['drag'], phases: ['hold'], held: 'drag' },
+  wipeout_over_top:   { opportunity: 14, frames: ['wipe_top_stranded', 'wipe_top_separate', 'wipe_top_gone'], phases: ['fall', 'fall', 'gone'],
+    shared: ['wipe_top_stranded', 'wipe_top_separate', 'wipe_top_gone'] },
+  wipeout_whitewater: { opportunity: 15, frames: ['wipe_ww_bucked', 'wipe_ww_swallowed', 'wipe_ww_popout'], phases: ['fall', 'fall', 'gone'],
+    shared: ['wipe_ww_bucked', 'wipe_ww_swallowed', 'wipe_ww_popout'] },
+};
+
+// ---------- in-betweens: one after every key drawing ----------
+// Each starts as a blend of its two neighbours (t = 0.5) and is then corrected by hand where the blend looks wrong
+// (FIX below). A move's last key leads into trim. A held key gets a "breathing" drawing instead: a small shift that
+// the game can alternate with the key while the thumb holds. All in-betweens are provisional.
+const DEF = { fa: [0.23, 0, 0.035], ba: [-0.27, 0, 0.035], kf: [0.35, 1, 0.25], kb: [-0.35, 1, 0.25], lift: 0, st: 0 };
+const lerp = (a, b, t) => a + (b - a) * t;
+export function blend(a, b, t = 0.5) {
+  const o = {};
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    if (k === 'fx' || k === 'show' || k === 'clip') continue; // never blended; set by hand where needed
+    if (k === 'board') {
+      const at = (p) => p.board || { at: [0, 0, 0], th: p.th, pi: p.pi, ro: p.ro };
+      o.board = blend(at(a), at(b), t);
+      continue;
+    }
+    const x = a[k] ?? DEF[k], y = b[k] ?? DEF[k];
+    if (x === undefined || y === undefined) { o[k] = x ?? y; continue; }
+    o[k] = Array.isArray(x) ? x.map((v, i) => lerp(v, y[i], t)) : lerp(x, y, t);
+  }
+  return o;
+}
+// A shared pose is rendered regular. To blend it with a frontside (goofy) pose, mirror its body across the board first.
+function yFlip(p) {
+  const o = clone(p);
+  for (const k of ['P', 'sp', 'hf', 'hb', 'lk', 'fa', 'ba', 'kf', 'kb']) if (o[k]) o[k][1] = -o[k][1];
+  for (const k of ['hy', 'sw']) if (o[k] != null) o[k] = -o[k];
+  return o;
+}
+const keyPose = (col, side) => DRAWINGS[col].shared || DRAWINGS[col][side];
+const bump = (p, f) => { const o = clone(p); delete o.fx; f(o); return o; };
+
+// [from, to]: blended in-betweens, in sheet order.
+const IB_PAIRS = [
+  ['prone', 'lunge'], ['lunge', 'C'], ['C', 'trim'], ['pump_tall', 'C'],
+  ['bottom_lean', 'bottom_hold'], ['bottom_hold', 'pump_tall'], ['pump_tall', 'trim'],
+  ['snap_whip', 'snap_pause'], ['snap_pause', 'C'],
+  ['cutback_whip', 'wrap'], ['cutback_whip', 'cutback_pause'], ['cutback_pause', 'C'],
+  ['carve_whip', 'carve_pause'], ['carve_pause', 'C'], ['C', 'pump_tall'],
+  ['floater_climb', 'floater_flat'], ['floater_flat', 'C'], ['air_pop', 'air_tuck'], ['air_tuck', 'C'],
+  ['wipe_top_stranded', 'wipe_top_separate'], ['wipe_top_separate', 'wipe_top_gone'],
+  ['wipe_ww_bucked', 'wipe_ww_swallowed'], ['wipe_ww_swallowed', 'wipe_ww_popout'],
+];
+// Poses that replace the blend outright (taken from the reference rig's own timeline, or authored).
+const REPLACE = {
+  // The reference SNAP timeline already has these frames between the FS keys.
+  'snap_whip__snap_pause': { FS: snapAt(6).pose },
+  'snap_pause__C': { FS: SNAP[4][1] },
+};
+// Hand corrections applied on top of the blend: { id: { FS|BS|shared: { field: value } } }.
+const FIX = {
+  // The blend shows the whole body, head included, between a rider standing and one already under the foam: sink the
+  // legs first so the in-between reads as going in, not as a third pose.
+  'wipe_ww_bucked__wipe_ww_swallowed': { shared: { clip: -0.15 } },
+  // The blend brings the whole rider back up between "swallowed" (head already under) and "pop-out" (board only).
+  // Keep them under: the board and one arm, clipped at the foam line.
+  'wipe_ww_swallowed__wipe_ww_popout': { shared: { show: ['board', 'armF'], clip: -0.1 } },
+};
+// Breathing drawings for held keys, and what follows the last frame of each wipeout.
+const EXTRA = {
+  'trim__breathe': (side) => bump(keyPose('trim', side), (p) => { p.P[2] -= 0.015; p.hf[2] -= 0.015; p.hb[2] -= 0.015; p.sp[0] += 0.03; }),
+  'wrap__breathe': (side) => blend(keyPose('wrap', side), keyPose('cutback_pause', side), 0.25),
+  'tube__breathe': (side) => bump(keyPose('tube', side), (p) => { p.P[2] -= 0.012; p.sp[0] += 0.04; p.hf[2] -= 0.01; }),
+  'drag__breathe': (side) => bump(keyPose('drag', side), (p) => { p.P[2] -= 0.012; p.hb[0] -= 0.05; }),
+  'wipe_top_gone__after': () => ({ ...WIPE_TOP_GONE, show: ['board'], clip: 0.12,
+    board: { at: [0, 0, -0.05], th: 140, pi: -5, ro: 215 } }),
+  'wipe_ww_popout__after': () => ({ ...WIPE_WW_POPOUT, clip: 0.05, board: { at: [0, 0, 0.05], th: -80, pi: 20, ro: 10 } }),
+};
+const SHARED_EXTRA = new Set(['wipe_top_gone__after', 'wipe_ww_popout__after']);
+
+for (const [from, to] of IB_PAIRS) {
+  const id = `${from}__${to}`, A = DRAWINGS[from], B = DRAWINGS[to];
+  const make = (side) => {
+    const rep = REPLACE[id] && REPLACE[id][side];
+    let a = keyPose(from, side), b = keyPose(to, side);
+    if (side === 'FS' && A.shared && !B.shared) a = yFlip(a);
+    const p = rep ? clone(rep) : blend(a, b, 0.5);
+    delete p.fx;
+    return Object.assign(p, (FIX[id] || {})[A.shared && B.shared ? 'shared' : side] || {});
+  };
+  DRAWINGS[id] = A.shared && B.shared
+    ? { shared: make('FS'), src: `in-between ${from} > ${to}`, prov: ['shared'], kind: 'inbetween', from, to }
+    : { FS: make('FS'), BS: make('BS'), src: `in-between ${from} > ${to}`, prov: ['FS', 'BS'], kind: 'inbetween', from, to };
+}
+for (const [id, f] of Object.entries(EXTRA)) {
+  const kind = id.endsWith('__breathe') ? 'breathe' : 'inbetween', from = id.split('__')[0];
+  DRAWINGS[id] = SHARED_EXTRA.has(id)
+    ? { shared: Object.assign(f(), (FIX[id] || {}).shared || {}), src: `authored: after ${from}`, prov: ['shared'], kind, from }
+    : { FS: Object.assign(f('FS'), (FIX[id] || {}).FS || {}), BS: Object.assign(f('BS'), (FIX[id] || {}).BS || {}),
+        src: `${kind} of ${from}`, prov: ['FS', 'BS'], kind, from };
+}
+export const IB_COLUMNS = [...IB_PAIRS.map(([a, b]) => `${a}__${b}`), ...Object.keys(EXTRA)];
+export const COLUMNS = [...KEY_COLUMNS, ...IB_COLUMNS];
+export const FIXED = FIX;
+
+// Moves with every frame in order. kinds: 'key' (the drawings the owner reviewed), 'inbetween' (after a key, leading
+// into the next frame; after a move's last key it leads into trim), 'breathe' (alternates with a held key).
+// The game can play keys only (filter kinds === 'key') or all frames.
+export const MOVES = Object.fromEntries(Object.entries(KEY_MOVES).map(([id, mv]) => {
+  const frames = [], kinds = [], phases = [];
+  mv.frames.forEach((f, i) => {
+    const next = mv.frames[i + 1] || 'trim';
+    const ib = mv.held === f ? `${f}__breathe` : DRAWINGS[`${f}__${next}`] ? `${f}__${next}` : `${f}__after`;
+    if (!DRAWINGS[ib]) throw new Error(`${id}: no in-between after ${f} (${ib})`);
+    frames.push(f, ib); kinds.push('key', DRAWINGS[ib].kind); phases.push(mv.phases[i], mv.phases[i]);
+  });
+  const out = { opportunity: mv.opportunity, frames, kinds, phases };
+  if (mv.held) out.held = { key: mv.held, loop: [mv.held, `${mv.held}__breathe`] };
+  const shared = frames.filter((f) => DRAWINGS[f].shared);
+  if (shared.length) out.shared = shared;
+  return [id, out];
+}));
+
+export const poseFor = (col, side) => DRAWINGS[col].shared || DRAWINGS[col][side];
+// Shared drawings are rendered regular (goofy 0) and copied into both rows.
+export const renderOpts = (col, side) => ({ goofy: DRAWINGS[col].shared ? 0 : side === 'FS' ? 1 : 0, noFx: 1, noShadow: 1 });
+
+// manifest "provisional": per side, every column whose drawing in that row was authored here.
+export const PROVISIONAL = Object.fromEntries(SIDES.map((s) => [s,
+  COLUMNS.filter((c) => (DRAWINGS[c].prov || []).some((x) => x === s || x === 'shared'))]));
+export const NEEDS_VIDEO = Object.fromEntries(SIDES.map((s) => [s,
+  COLUMNS.filter((c) => (DRAWINGS[c].video || []).some((x) => x === s || x === 'shared'))]));

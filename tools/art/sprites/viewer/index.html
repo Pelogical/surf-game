@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SURF.EXE rider sprite viewer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; background: #0E1024; color: #F7EFE2; font: 15px/1.4 -apple-system, system-ui, sans-serif;
+         display: flex; gap: 28px; padding: 24px; align-items: flex-start; flex-wrap: wrap; }
+  #phone { width: 390px; height: 844px; border: 10px solid #000; border-radius: 48px; overflow: hidden;
+           box-shadow: 0 0 0 2px #333; flex: none; }
+  canvas { display: block; width: 390px; height: 844px; image-rendering: pixelated; }
+  #panel { min-width: 260px; max-width: 340px; }
+  h1 { font-size: 24px; margin: 0 0 12px; }
+  fieldset { border: 1px solid #2C324E; border-radius: 6px; margin: 0 0 10px; padding: 6px 10px 8px; }
+  legend { color: #ACA8A9; font-size: 12px; padding: 0 4px; }
+  label { display: inline-block; margin: 2px 10px 2px 0; cursor: pointer; }
+  #case { font-size: 19px; font-weight: 600; margin: 14px 0 4px; color: #FCD265; }
+  #frame { color: #ACA8A9; min-height: 1.4em; }
+  button { font: inherit; padding: 6px 16px; border-radius: 6px; border: 1px solid #48506F; background: #2C324E; color: #F7EFE2; cursor: pointer; }
+  .note { color: #ACA8A9; font-size: 12px; margin-top: 14px; }
+</style>
+</head>
+<body>
+<div id="phone"><canvas id="screen" width="195" height="422"></canvas></div>
+<div id="panel">
+  <h1>Rider sprite viewer</h1>
+  <div id="controls"></div>
+  <button id="play">Pause</button>
+  <button id="hold" title="Press and hold: a held move stays on its held drawing, like the thumb in the game">Hold</button>
+  <div id="case"></div>
+  <div id="frame"></div>
+  <p class="note">2 screen points per art pixel on a 390 x 844 phone. Spray, shadow, the leash and the foam are drawn by the game and are not shown. "provisional" marks drawings authored for this set and not yet approved.</p>
+</div>
+<script src="sheets.js"></script>
+<script>
+// Viewer-only timing (ms). The game owns real timing.
+const TIMING = { trim: 600, swing: 420, regather: 180, boost: 300, pump: 300, paddle: 700, hold: 1500, fall: 300, gone: 700 };
+
+const D = window.SHEETS;
+if (!D) document.body.textContent = 'sheets.js is missing. Run: npm run sprites';
+const M = D.manifest, [CW, CH] = M.cell, [PX, PY] = M.pivot, SHEET_W = CW * M.columns.length;
+
+const OPTIONS = {
+  frames: [['all', 'all frames (in-betweens, double rate)'], ['keys', 'keys only']],
+  move:   Object.entries(M.moves).map(([id, mv]) => [id, `${mv.opportunity} ${id === 'snap' ? 'top turn (snap)' : id.replace(/_/g, ' ')}`]),
+  stance: [['regular', 'regular'], ['goofy', 'goofy']],
+  wave:   [['left', 'left'], ['right', 'right']],
+  hair:   [['crop', 'crop'], ['mop', 'mop'], ['long', 'long']],
+  lower:  [['shorts:long', 'long shorts'], ['shorts:short', 'short shorts'], ['suit:spring', 'spring suit'], ['suit:full', 'full suit']],
+  skin:   [['skinLight', 'light'], ['skinTan', 'tan'], ['skinDeep', 'deep']],
+  cloth:  [['pink', 'pink'], ['violet', 'violet'], ['teal', 'teal'], ['navy', 'navy']],
+};
+const LEGEND = { frames: 'Frames', move: 'Move', stance: 'Stance', wave: 'Wave', hair: 'Hair', lower: 'Lower body', skin: 'Skin colour', cloth: 'Shorts or suit colour' };
+const state = { frames: 'all', move: 'snap', stance: 'goofy', wave: 'left', hair: 'mop', lower: 'shorts:long', skin: 'skinLight', cloth: 'pink' };
+
+const controls = document.getElementById('controls');
+for (const [key, opts] of Object.entries(OPTIONS)) {
+  const fs = document.createElement('fieldset');
+  fs.innerHTML = `<legend>${LEGEND[key]}</legend>` + opts.map(([v, t]) =>
+    `<label><input type="radio" name="${key}" value="${v}"${state[key] === v ? ' checked' : ''}> ${t}</label>`).join('');
+  fs.addEventListener('change', (e) => { state[key] = e.target.value; restart(); });
+  controls.appendChild(fs);
+}
+
+// Section 4: stance + wave -> side and flip.
+function caseOf(stance, wave) {
+  const side = (stance === 'goofy') === (wave === 'left') ? 'FS' : 'BS';
+  return { side, flip: wave === 'right', text: `${stance} on a ${wave} = ${side === 'FS' ? 'frontside' : 'backside'}` };
+}
+
+// Palette swap: default palette with skin and clothing ramps replaced.
+const hexRGB = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+function palette() {
+  const pal = M.defaultPalette.slice(), set = (part, ramp) => {
+    const pi = M.partOrder.indexOf(part);
+    for (let t = 0; t < 3; t++) pal[1 + pi * 3 + t] = ramp[t];
+  };
+  set('skin', D.ramps[state.skin]);
+  set('shorts', D.ramps[state.cloth]);
+  set('suit', D.ramps[state.cloth]);
+  return pal.map(hexRGB);
+}
+
+// Backdrop images, built once per wave direction.
+const backdrops = {};
+for (const dir of ['left', 'right']) {
+  const s = D.scene[dir], img = new ImageData(s.w, s.h), cols = s.colors.map(hexRGB);
+  s.data.forEach((k, i) => { img.data.set(cols[k], i * 4); img.data[i * 4 + 3] = 255; });
+  backdrops[dir] = img;
+}
+
+const screen = document.getElementById('screen'), ctx = screen.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const cell = document.createElement('canvas'); cell.width = CW; cell.height = CH;
+const cctx = cell.getContext('2d');
+
+function draw(column, kind) {
+  const c = caseOf(state.stance, state.wave), variant = `${state.hair}_${state.lower.replace(':', '-')}`;
+  const sheet = INDICES[variant], row = M.sides.indexOf(c.side), col = M.columns.indexOf(column), pal = palette();
+  if (!sheet) return; // still decoding
+  const img = cctx.createImageData(CW, CH);
+  for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+    const k = sheet[(row * CH + y) * SHEET_W + col * CW + x];
+    if (!k) continue;
+    const o = (y * CW + x) * 4;
+    img.data.set(pal[k], o); img.data[o + 3] = 255;
+  }
+  cctx.putImageData(img, 0, 0);
+  const bg = D.scene[state.wave];
+  ctx.putImageData(backdrops[state.wave], 0, 0);
+  // Flip about the pivot, not the cell centre: a mirrored cell's pivot is at x = w - 1 - ox.
+  const px = c.flip ? CW - 1 - PX : PX;
+  const x0 = Math.round(bg.rider[0]) - px, y0 = Math.round(bg.rider[1]) - PY;
+  ctx.save();
+  if (c.flip) { ctx.translate(x0 + CW, y0); ctx.scale(-1, 1); ctx.drawImage(cell, 0, 0); }
+  else ctx.drawImage(cell, x0, y0);
+  ctx.restore();
+  document.getElementById('case').textContent = c.text;
+  const mv = M.moves[state.move], shared = ((mv && mv.shared) || []).includes(column) ? ' (shared by both sides)' : '';
+  const label = kind === 'key' ? 'key' : kind === 'breathe' ? 'breathing' : 'in-between';
+  document.getElementById('frame').textContent = `${c.side} ${column} · ${label}${shared}${(M.provisional[c.side] || []).includes(column) ? ' (provisional)' : ''}`;
+}
+
+// Loop: trim, then each frame of the move, then back to trim. "keys only" plays the key drawings at their phase times;
+// "all frames" plays every frame for half that time, so a move lasts as long either way. While Hold is pressed a held
+// key stays: with keys only it waits on the key, with all frames it alternates the key and its breathing drawing.
+let steps = [], stepIdx = 0, timer = null, playing = true, holding = false;
+function sequence() {
+  const all = state.frames === 'all', mv = M.moves[state.move], out = [];
+  const add = (m) => m.frames.forEach((f, i) => {
+    if (!all && m.kinds[i] !== 'key') return;
+    const held = !!m.held && (f === m.held.key || f === m.held.loop[1]);
+    out.push({ col: f, kind: m.kinds[i], ms: TIMING[m.phases[i]] / (all ? 2 : 1), held,
+      back: held && m.kinds[i] === 'breathe' ? out.length - 1 : null });
+  });
+  add(M.moves.trim);
+  out.forEach((s) => { s.held = false; });
+  if (state.move !== 'trim') add(mv);
+  return out;
+}
+function tick() {
+  const s = steps[stepIdx];
+  draw(s.col, s.kind);
+  if (playing) timer = setTimeout(function next() {
+    if (holding && s.held) {
+      if (state.frames === 'keys') { timer = setTimeout(next, 50); return; }
+      stepIdx = s.back != null ? s.back : stepIdx + 1; tick(); return;
+    }
+    stepIdx = (stepIdx + 1) % steps.length; tick();
+  }, s.ms);
+}
+const holdBtn = document.getElementById('hold');
+holdBtn.addEventListener('pointerdown', () => { holding = true; });
+for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) holdBtn.addEventListener(ev, () => { holding = false; });
+function restart() { clearTimeout(timer); steps = sequence(); stepIdx = Math.min(stepIdx, steps.length - 1); tick(); }
+document.getElementById('play').onclick = (e) => {
+  playing = !playing; e.target.textContent = playing ? 'Pause' : 'Play'; restart();
+};
+// Optional URL hash to open a still, e.g. #stance=goofy&wave=right&move=snap&frame=snap_pause
+const q = new URLSearchParams(location.hash.slice(1));
+for (const k of Object.keys(state)) if (q.has(k)) { state[k] = q.get(k); const r = document.querySelector(`input[name="${k}"][value="${q.get(k)}"]`); if (r) r.checked = true; }
+steps = sequence();
+if (q.has('frame')) { playing = false; document.getElementById('play').textContent = 'Play'; stepIdx = Math.max(0, steps.findIndex((s) => s.col === q.get('frame'))); }
+
+// Sheets arrive as PNG data URLs whose red channel is the palette index; decode each once.
+const INDICES = {};
+Promise.all(Object.entries(D.sheets).map(([id, url]) => new Promise((ok, fail) => {
+  const im = new Image();
+  im.onload = () => {
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    const rgba = x.getImageData(0, 0, im.width, im.height).data, out = new Uint8Array(im.width * im.height);
+    for (let i = 0; i < out.length; i++) out[i] = rgba[i * 4 + 3] ? rgba[i * 4] : 0;
+    INDICES[id] = out; ok();
+  };
+  im.onerror = () => fail(new Error('could not decode sheet ' + id));
+  im.src = url;
+}))).then(tick, (e) => { document.getElementById('frame').textContent = e.message; });
+</script>
+</body>
+</html>
