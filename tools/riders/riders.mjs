@@ -61,7 +61,7 @@ export const RIDERS = {
 export function rideWave(content, wave, makeRider, seed) {
   const sim = createFree(content, wave), inp = new FreeInput(content.free.input), rider = makeRider(prngSeed(seed));
   const limit = mmToUnits(content.free.limit.aheadMm);
-  const m = { ticks: 0, vSum: 0, vPeak: 0, atLimit: 0, gaps: [], tricks: 0, airs: 0, pumps: 0, outcome: 0, score: 0 };
+  const m = { ticks: 0, vSum: 0, vPeak: 0, atLimit: 0, gaps: [], tricks: 0, airs: 0, floaters: 0, pumps: 0, outcome: 0, score: 0 };
   let down = false;
   while (sim.st.mode !== 4 && sim.st.tick < 6000) {
     const p = rider(sim.st.tick, sim);
@@ -69,7 +69,7 @@ export function rideWave(content, wave, makeRider, seed) {
     else if (p) inp.pointerMove(1, p[0], p[1]);
     else if (down) { inp.pointerUp(1); down = false; }
     for (const e of stepFree(sim, inp.sample())) {
-      if (e.type === 'trick_scored') m.tricks++;
+      if (e.type === 'trick_scored') { m.tricks++; if (e.name === 'floater') m.floaters++; }
       else if (e.type === 'air_landed') m.airs++;
       else if (e.type === 'flow') m.pumps++;
     }
@@ -96,7 +96,7 @@ export function runRiders(content, waves = 300) {
       speedMean: sum(r => r.vSum) / ticks / 1000, speedPeak: sum(r => r.vPeak) / rides.length / 1000,
       finishedPct: share(['completed', 'closeout']), fellPct: share(['fall_lip', 'fall_tube']), caughtPct: share(['foam']),
       secondsPerRide: ticks / rides.length / 60,
-      tricksPerRide: sum(r => r.tricks) / rides.length, airsPerRide: sum(r => r.airs) / rides.length, pumpsPerRide: sum(r => r.pumps) / rides.length,
+      tricksPerRide: sum(r => r.tricks) / rides.length, airsPerRide: sum(r => r.airs) / rides.length, floatersPerRide: sum(r => r.floaters) / rides.length, pumpsPerRide: sum(r => r.pumps) / rides.length,
       atLimitPct: 100 * sum(r => r.atLimit) / ticks, ridesTouchingLimitPct: 100 * rides.filter(r => r.atLimit).length / rides.length,
       aheadP10: q(0.1), aheadMedian: q(0.5), aheadP90: q(0.9),
       scoreMean: sum(r => r.score) / rides.length / 1000,
@@ -109,7 +109,7 @@ export function report(rows, content) {
     ['speed m/s (mean)', r => r.speedMean.toFixed(1)], ['speed m/s (peak, per ride)', r => r.speedPeak.toFixed(1)],
     ['seconds per ride', r => r.secondsPerRide.toFixed(1)], ['finished the wave %', r => r.finishedPct.toFixed(0)],
     ['fell %', r => r.fellPct.toFixed(0)], ['caught by white water %', r => r.caughtPct.toFixed(0)],
-    ['tricks landed per ride', r => r.tricksPerRide.toFixed(1)], ['of which airs', r => r.airsPerRide.toFixed(1)],
+    ['tricks landed per ride', r => r.tricksPerRide.toFixed(1)], ['of which airs', r => r.airsPerRide.toFixed(1)], ['of which floaters', r => r.floatersPerRide.toFixed(1)],
     ['pump strokes per ride', r => r.pumpsPerRide.toFixed(0)], ['score per ride', r => r.scoreMean.toFixed(1)],
     ['time at forward limit %', r => r.atLimitPct.toFixed(1)], ['rides that touch it %', r => r.ridesTouchingLimitPct.toFixed(0)],
     ['m ahead of foam, 10th pct', r => r.aheadP10.toFixed(1)], ['m ahead of foam, median', r => r.aheadMedian.toFixed(1)], ['m ahead of foam, 90th pct', r => r.aheadP90.toFixed(1)],

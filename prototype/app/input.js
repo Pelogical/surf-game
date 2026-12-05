@@ -95,7 +95,7 @@ export class FreeInput {
   }
   configure(c) {
     this.range = c.rangePt; this.expo = c.expoMilli / 1000; this.flickPx = c.flickPt; this.flickTicks = c.flickTicks;
-    this.axis = c.flickAxisMilli / 1000; this.cooldownTicks = c.flickCooldownTicks; this.holdSteer = c.holdSteer; this.leftWait = c.leftWaitTicks;
+    this.axis = c.flickAxisMilli / 1000; this.cooldownTicks = c.flickCooldownTicks; this.holdSteer = c.holdSteer; this.leftWait = c.leftWaitTicks; this.recentre = c.recentreMilli / 1000;
   }
   // 0 none, 1 up, 2 right, 4 left, for a movement of (fx, fy) inside the flick window
   classify(fx, fy) {
@@ -105,7 +105,7 @@ export class FreeInput {
   }
   pointerDown(id, x, y) {
     if (this.ptrs.size >= 2) return false;
-    this.ptrs.set(id, { x0: x, y0: y, x, y, age: 0, hist: [], left: 0, lx: 0, follow: 0, order: this.order++ });
+    this.ptrs.set(id, { x0: x, y0: y, x, y, age: 0, hist: [], left: 0, lx: 0, follow: 0, home: x, px: x, order: this.order++ });
     return true;
   }
   pointerMove(id, x, y) { const p = this.ptrs.get(id); if (p) { p.x = x; p.y = y; } }
@@ -123,7 +123,7 @@ export class FreeInput {
   pointerCancel(id) { this.ptrs.delete(id); }
   fire(p, sw) {
     this.qSwipe = sw; this.cool = this.cooldownTicks; p.left = 0;
-    p.x0 = sw === 4 ? p.lx : p.x; p.y0 = p.y; p.hist = [[p.x, p.y]];   // new neutral: where the flick was recognised
+    p.x0 = sw === 4 ? p.lx : p.x; p.y0 = p.y; p.px = p.x; p.hist = [[p.x, p.y]];   // new neutral: where the flick was recognised
     p.follow = sw === 1 ? this.cooldownTicks : 0;           // and what follows an up flick is not steering
   }
   thumb() { let t = null; for (const p of this.ptrs.values()) if (!t || p.order < t.order) t = p; return t; }
@@ -160,6 +160,16 @@ export class FreeInput {
         else if (sw) this.fire(thumb, sw);
       }
       if (thumb.follow) { thumb.follow--; thumb.x0 = thumb.x; }
+      else if (thumb.x0 !== thumb.home) {
+        // A flick leaves the neutral far from where the thumb landed. Moving back toward that point
+        // carries the neutral part of the way, so both directions have room again without lifting.
+        const moved = thumb.x - thumb.px, toHome = thumb.home - thumb.x0;
+        if (moved * toHome > 0) {
+          thumb.x0 += moved * this.recentre;
+          if ((thumb.home - thumb.x0) * toHome <= 0) thumb.x0 = thumb.home;
+        }
+      }
+      thumb.px = thumb.x;
       const nrm = Math.max(-1, Math.min(1, (thumb.x - thumb.x0) / this.range));
       steer = Math.round(Math.sign(nrm) * Math.pow(Math.abs(nrm), this.expo) * 127);
       if (steer >= this.holdSteer) hold = 1;             // still pushing right after a turn: drag it out

@@ -137,7 +137,7 @@ export class PixelOTS {
     poly([[gx + bx * L * 0.9, gy + by * L * 0.9 - 1], [gx + bx * L * 0.45 + nx * W2 * 1.5, gy + by * L * 0.45 + ny * W2 * 1.5 - 1], [gx - bx * L * 0.9 + nx * W2 * 1.2, gy - by * L * 0.9 + ny * W2 * 1.2 - 1], [gx - bx * L * 0.9 - nx * W2 * 1.2, gy - by * L * 0.9 - ny * W2 * 1.2 - 1], [gx + bx * L * 0.45 - nx * W2 * 1.5, gy + by * L * 0.45 - ny * W2 * 1.5 - 1]], PAL.board);
     const turnRate = normAng(st.ang - this.lastAng); this.lastAng = st.ang;
     const lean = Math.max(-1, Math.min(1, Math.sin(a) * 0.9 + turnRate * 0.05));
-    const crouch = st.dragging ? 0.5 : st.inTube ? 0.55 : st.mode === MODE.MOVE ? 0.68 : 0.88;
+    const crouch = st.dragging ? 0.5 : st.inTube || st.floatT > 0 ? 0.55 : st.mode === MODE.MOVE ? 0.68 : 0.88;
     const px = Math.max(1, Math.round(0.2 * u));
     const pline = (x0, y0, x1, y1, w, col) => { b.fillStyle = col; const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let i = 0; i <= n; i++) b.fillRect(Math.round(lerp(x0, x1, i / n) - w / 2), Math.round(lerp(y0, y1, i / n) - w / 2), w, w); };
     // surf stance: feet along the board, hips above its middle, upper body leaning into the turn
@@ -184,7 +184,7 @@ export class PixelOTS {
   onEvents(events) {
     for (const e of events) {
       if (e.type === 'trick_hit') { this.fan(130 + e.tier * 70, 120 + e.tier * 35, -1); this.fan(30, 70, 1); this.pop(e.name.toUpperCase(), ['#bff3e0', '#fcd265', '#ff5d7a'][e.tier], 1.1); this.shake = 2 + e.tier * 2; }
-      else if (e.type === 'trick_scored') this.pop('+' + (e.pointsMilli / 1000).toFixed(1), '#f4fff9', 0.9);
+      else if (e.type === 'trick_scored') this.pop(e.name.toUpperCase() + ' +' + (e.pointsMilli / 1000).toFixed(1), '#f4fff9', 0.9);
       else if (e.type === 'trick_extended') this.pop(e.name.toUpperCase(), '#ff5d7a', 1);
       else if (e.type === 'air_started') { this.fan(60, 110, -1); this.pop(e.name.toUpperCase(), ['#bff3e0', '#fcd265', '#ff5d7a'][e.tier], 1.1); }
       else if (e.type === 'air_landed') { this.fan(50, 80, 1); this.fan(50, 80, -1); this.shake = 4; }

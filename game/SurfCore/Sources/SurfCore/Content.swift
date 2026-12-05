@@ -49,7 +49,7 @@ public struct FreeData: Codable {
         public let gainBySwing: [[Int]]
     }
     /// Touch tuning for the app's one-thumb input; the rules never read it.
-    public struct Input: Codable { public let rangePt, expoMilli, flickPt, flickTicks, flickAxisMilli, flickCooldownTicks, leftWaitTicks, holdSteer: Int }
+    public struct Input: Codable { public let rangePt, expoMilli, flickPt, flickTicks, flickAxisMilli, flickCooldownTicks, leftWaitTicks, holdSteer, recentreMilli: Int }
     public struct Release: Codable { public let holdTicks, returnAboveHQ10: Int }
     public struct AutoAir: Codable { public let minHQ10, minPush, minMmps: Int }
     public struct Combo: Codable { public let bufferTicks, keepTicks: Int }
@@ -73,9 +73,10 @@ public struct FreeData: Codable {
     }
     public struct Animation: Codable {
         public let id, name: String
-        public let durationMs, distanceMm, reachMm, apexQ10, leadQ10, minWaveHeightMm, baseMilli, speedKeepQ10: Int
+        public let durationMs, regatherMs, boostMmps, distanceMm, reachMm, apexQ10, minWaveHeightMm, baseMilli, speedKeepQ10: Int
     }
-    public struct Animations: Codable { public let turn: [Animation]; public let endDropQ10: Int }
+    public struct Animations: Codable { public let turn: [Animation]; public let endDropQ10, boostMs, takeoverSteer: Int }
+    public struct Floater: Codable { public let code, enterHQ10, minPush, minAng, minMmps, dwellTicks, rideTicks, dropTicks, rideHQ10, dropAng, dragQ10, endSteer, baseMilli: Int }
 
     public let rulesVersion: String
     public let faceLenQ10, startMmps, vCapMmps, turnRate, centerRate, centerWithin, gravityFaceMmps2, climbGravityQ10, climbDragQ10: Int
@@ -101,6 +102,7 @@ public struct FreeData: Codable {
     public let autoAir: AutoAir
     public let combo: Combo
     public let limit: Limit
+    public let floater: Floater
     public let air: Air
     public let tricks: [String: Trick]
     public let animations: Animations

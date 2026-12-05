@@ -107,6 +107,10 @@ export function validateAll() {
   try { for (const e of validateFree(readJson('data/free.json'))) err('free.json', e); }
   catch (e) { err('free.json', 'cannot parse: ' + e.message); }
 
+  // haptics and camera: presentation only, bundled by the app
+  try { for (const e of validatePresentation(readJson('data/presentation.json'))) err('presentation.json', e); }
+  catch (e) { err('presentation.json', 'cannot parse: ' + e.message); }
+
   // wave records
   const waveFiles = readdirSync(join(ROOT, 'data/waves'), { recursive: true }).map(String).filter(n => n.endsWith('.json')).sort();
   for (const f of waveFiles) {
@@ -143,7 +147,8 @@ export function validateFree(F) {
     stats: 'pushQ10PerSpeed pumpQ10PerSpeed peakFullHPerStyle lipFallPerStyle distanceQ10PerSkill', assist: 'nearMm farMm farDecelMmps2PerM nearAccelMmps2PerM pumpingFarQ10',
     slot: 'hQ10 returnTicks returnTurnRate returnGainQ10 returnMaxAng softTopHQ10 softTopLimitHQ10 softTopTurnRate', steer: 'maxAng gainQ10', charge: 'perUnitMmps wideCap maxHQ10',
     flow: 'minSwing minSteerSwing minTicks windowTicks warmupReversals linkBonusQ10 maxLinks',
-    input: 'rangePt expoMilli flickPt flickTicks flickAxisMilli flickCooldownTicks leftWaitTicks holdSteer',
+    input: 'rangePt expoMilli flickPt flickTicks flickAxisMilli flickCooldownTicks leftWaitTicks holdSteer recentreMilli',
+    floater: 'code enterHQ10 minPush minAng minMmps dwellTicks rideTicks dropTicks rideHQ10 dropAng dragQ10 endSteer baseMilli',
     release: 'holdTicks returnAboveHQ10', autoAir: 'minHQ10 minPush minMmps', combo: 'bufferTicks keepTicks', limit: 'aheadMm',
     air: 'minHQ10 flickFromHQ10 flickWaitTicks minAng vzQ10 minVzMmps gravityMmps2 landSpeedQ10',
   };
@@ -167,11 +172,11 @@ export function validateFree(F) {
     for (const b of ['relative', 'peakScored', 'tight']) if (typeof t[b] !== 'boolean') out.push(`$.tricks.${k}.${b} must be boolean`);
     if (t.extend) { need(`$.tricks.${k}.extend`, t.extend, 'target bonusQ10'); ints(`$.tricks.${k}.extend.ticks`, t.extend.ticks, 3); }
   }
-  need('$.animations', F.animations, 'endDropQ10');
+  need('$.animations', F.animations, 'endDropQ10 boostMs takeoverSteer');
   const anims = (obj(F.animations) && Array.isArray(F.animations.turn)) ? F.animations.turn : [];
   if (!anims.length) out.push('$.animations.turn must list animations');
   for (const a of anims) {
-    need(`$.animations.turn.${a.id}`, a, 'durationMs distanceMm reachMm apexQ10 leadQ10 minWaveHeightMm baseMilli speedKeepQ10');
+    need(`$.animations.turn.${a.id}`, a, 'durationMs regatherMs boostMmps distanceMm reachMm apexQ10 minWaveHeightMm baseMilli speedKeepQ10');
     if (typeof a.id !== 'string' || typeof a.name !== 'string') out.push('$.animations.turn entries need an id and a name');
   }
   if ((F.loadout?.turn || []).length !== 3) out.push('$.loadout.turn must pick 3 animations');
@@ -185,6 +190,10 @@ export function validateFree(F) {
   atMost(F.air.flickFromHQ10, F.air.minHQ10, 'air.flickFromHQ10 must not be above air.minHQ10');
   less(F.air.minHQ10, F.lipFallQ10, 'air.minHQ10 must be below lipFallQ10');
   less(F.slot.softTopHQ10, F.slot.softTopLimitHQ10, 'slot.softTopHQ10 must be below softTopLimitHQ10');
+  less(F.floater.enterHQ10, F.floater.rideHQ10, 'floater.enterHQ10 must be below rideHQ10');
+  less(F.floater.rideHQ10, F.lipFallQ10, 'floater.rideHQ10 must be below lipFallQ10');
+  less(0, F.floater.dwellTicks, 'floater.dwellTicks must be positive');
+  less(F.input.recentreMilli, 1001, 'input.recentreMilli must be 0..1000');
   less(F.assist.nearMm, F.assist.farMm, 'assist.nearMm must be below assist.farMm');
   less(F.assist.farMm, F.limit.aheadMm, 'limit.aheadMm must be beyond assist.farMm');
   less(F.flow.minTicks, F.flow.windowTicks, 'flow.minTicks must be below flow.windowTicks');
@@ -193,6 +202,16 @@ export function validateFree(F) {
   less(1, F.input.flickTicks, 'input.flickTicks must be at least 2');
   less(0, F.input.flickPt, 'input.flickPt must be positive');
   atMost(F.combo.bufferTicks, 120, 'combo.bufferTicks must be at most 120');
+  return out;
+}
+
+export function validatePresentation(P) {
+  const out = [], int = v => Number.isInteger(v) && v >= 0, three = v => Array.isArray(v) && v.length === 3 && v.every(int);
+  if (!three(P?.haptics?.tierStrengthMilli) || P.haptics.tierStrengthMilli.some(v => v > 1000)) out.push('haptics.tierStrengthMilli needs 3 values 0..1000');
+  if (!Array.isArray(P?.haptics?.tierStyle) || P.haptics.tierStyle.length !== 3 || !P.haptics.tierStyle.every(s => ['light', 'medium', 'heavy'].includes(s))) out.push('haptics.tierStyle needs 3 of light, medium, heavy');
+  for (const k of ['airExtraMilli', 'floaterStrengthMilli']) if (!int(P?.haptics?.[k])) out.push(`haptics.${k} must be a whole number`);
+  if (!three(P?.camera?.tierZoomMilli) || P.camera.tierZoomMilli.some(v => v > 200)) out.push('camera.tierZoomMilli needs 3 values 0..200');
+  if (!int(P?.camera?.durationMs)) out.push('camera.durationMs must be a whole number');
   return out;
 }
 

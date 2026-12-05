@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "free-0.12.0",
+  "rulesVersion": "free-0.13.0",
   "note": "Free-carve control experiment requested by the project owner on 2026-12-04. Lean to steer, swipe for tricks, tap to pump. Every number is a first guess.",
   "faceLenQ10": 5120,
   "startMmps": 6500,
@@ -128,9 +128,9 @@
         40,
         46
       ],
-      "leadQ10": 450,
-      "leadAng": 150,
-      "target": -40,
+      "leadQ10": 0,
+      "leadAng": 0,
+      "target": -130,
       "dir": -1,
       "relative": false,
       "speedKeepQ10": [
@@ -152,7 +152,7 @@
       "animationRef": null,
       "tight": true,
       "extend": {
-        "target": -215,
+        "target": -300,
         "ticks": [
           54,
           58,
@@ -256,16 +256,17 @@
     "pumpingFarQ10": 250
   },
   "animations": {
-    "note": "Top-turn animation catalogue. Each animation has a fixed completion time, a fixed distance covered along the line and a fixed reach up the face, so players can learn and choose them. Names, numbers and the set itself are placeholders; no animation assets exist (animationRef null).",
+    "note": "Top-turn animation catalogue. Each animation is one swing (durationMs), a regather (regatherMs) with the line held, then a boost (boostMmps over boostMs) down the face. It has a fixed completion time, a fixed distance covered along the line and a fixed reach up the face, so players can learn and choose them. Names, numbers and the set itself are placeholders; no animation assets exist (animationRef null).",
     "turn": [
       {
         "id": "check",
         "name": "check turn",
-        "durationMs": 400,
+        "durationMs": 350,
+        "regatherMs": 130,
+        "boostMmps": 900,
         "distanceMm": 1000,
         "reachMm": 1400,
-        "apexQ10": 560,
-        "leadQ10": 420,
+        "apexQ10": 500,
         "minWaveHeightMm": 0,
         "baseMilli": 300,
         "speedKeepQ10": 920,
@@ -274,11 +275,12 @@
       {
         "id": "snap",
         "name": "snap",
-        "durationMs": 550,
+        "durationMs": 420,
+        "regatherMs": 180,
+        "boostMmps": 1300,
         "distanceMm": 1600,
         "reachMm": 2000,
-        "apexQ10": 560,
-        "leadQ10": 440,
+        "apexQ10": 500,
         "minWaveHeightMm": 0,
         "baseMilli": 900,
         "speedKeepQ10": 880,
@@ -287,11 +289,12 @@
       {
         "id": "hack",
         "name": "layback hack",
-        "durationMs": 750,
+        "durationMs": 550,
+        "regatherMs": 220,
+        "boostMmps": 1800,
         "distanceMm": 2400,
         "reachMm": 2600,
-        "apexQ10": 560,
-        "leadQ10": 460,
+        "apexQ10": 500,
         "minWaveHeightMm": 0,
         "baseMilli": 1800,
         "speedKeepQ10": 840,
@@ -300,11 +303,12 @@
       {
         "id": "gouge",
         "name": "power gouge",
-        "durationMs": 950,
+        "durationMs": 750,
+        "regatherMs": 260,
+        "boostMmps": 2200,
         "distanceMm": 3500,
         "reachMm": 3400,
-        "apexQ10": 560,
-        "leadQ10": 470,
+        "apexQ10": 500,
         "minWaveHeightMm": 2400,
         "baseMilli": 2600,
         "speedKeepQ10": 820,
@@ -313,18 +317,21 @@
       {
         "id": "massive",
         "name": "massive carve",
-        "durationMs": 1300,
+        "durationMs": 1100,
+        "regatherMs": 320,
+        "boostMmps": 2800,
         "distanceMm": 6000,
         "reachMm": 5500,
-        "apexQ10": 560,
-        "leadQ10": 480,
+        "apexQ10": 500,
         "minWaveHeightMm": 4500,
         "baseMilli": 4200,
         "speedKeepQ10": 800,
         "animationRef": null
       }
     ],
-    "endDropQ10": 60
+    "endDropQ10": 60,
+    "boostMs": 350,
+    "takeoverSteer": 40
   },
   "loadout": {
     "note": "One top-turn animation per speed tier (small, solid, max).",
@@ -376,7 +383,8 @@
     "flickAxisMilli": 1200,
     "flickCooldownTicks": 14,
     "leftWaitTicks": 10,
-    "holdSteer": 70
+    "holdSteer": 70,
+    "recentreMilli": 500
   },
   "release": {
     "note": "Lifting the thumb holds the heading for holdTicks. Above returnAboveHQ10 the board is then steered back down to the slot.",
@@ -393,6 +401,22 @@
     "note": "A flick in the last bufferTicks of a trick or air is remembered, and tried for keepTicks once the board is back under control.",
     "bufferTicks": 18,
     "keepTicks": 20
+  },
+  "floater": {
+    "note": "Ride along the top. Starts after dwellTicks at enterHQ10 or higher with the thumb pushing up; rides rideTicks, drops for dropTicks, then scores. Once per drop. Steering down by endSteer ends the ride early; a flick takes over. Provisional.",
+    "code": 5,
+    "enterHQ10": 840,
+    "minPush": 15,
+    "minAng": -60,
+    "minMmps": 3000,
+    "dwellTicks": 10,
+    "rideTicks": 30,
+    "dropTicks": 18,
+    "rideHQ10": 930,
+    "dropAng": -130,
+    "dragQ10": 4,
+    "endSteer": 70,
+    "baseMilli": 250
   },
   "limit": {
     "note": "Furthest the surfer can get ahead of the white water. Set far enough out to leave room for big carves and cutbacks.",

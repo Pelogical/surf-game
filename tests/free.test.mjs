@@ -65,16 +65,16 @@ const firstTurn = (h, surfer, hold = 0, wave = newport(), loadout = { turn: ['sn
   const sim0 = { surfer, loadout };
   const r = runOpts((t, sim) => { const o = p(t, sim); if (fired) { o.swipe = 0; o.lean = 0; } if (o.swipe) fired = 1; o.hold = fired ? hold : 0; return o; }, wave, 420, sim0);
   const st = r.of('trick_started')[0], sc = r.of('trick_scored')[0], back = sc ? r.trace.findIndex((x, i) => i > sc.tick + (hold ? 5 : 0) && r.trace[i].mode === 0) : -1;
-  return { r, st, sc, out: r.d.outcome, fell: r.of('fell')[0], end: back > 0 ? r.trace[back] : null, travel: sc ? (r.trace[sc.tick + 1].s - r.trace[st.tick].s) / 65536 : 0 }; };
+  return { r, st, sc, out: r.d.outcome, fell: r.of('fell')[0], end: back > 0 ? r.trace[back] : null, travel: sc ? (r.trace[st.tick + st.ticks].s - r.trace[st.tick].s) / 65536 : 0 }; };
 
 test('free: top turn — start two thirds up, it peaks at the lip and hands control back at the top', () => {
   const early = firstTurn(450), right = firstTurn(670), late = firstTurn(820);
   assert.ok(early.sc.peakHQ10 < right.sc.peakHQ10 && early.sc.pointsMilli < right.sc.pointsMilli, 'too early turns under the lip for fewer points');
   assert.ok(right.sc.peakHQ10 > 940 && right.sc.peakHQ10 < 1085, 'peak ' + right.sc.peakHQ10);
   assert.ok(right.end.hF / 64 > 850, 'control returns near the top, not at the bottom');
-  assert.ok(Math.abs(normAng(right.end.ang)) < 120, 'pointing down the line, ready to descend');
+  assert.ok(normAng(right.end.ang) < -80 && normAng(right.end.ang) > -200, 'redirected down the face, ready to boost down');
   assert.equal(late.out, 'fall_lip'); assert.match(late.fell.why, /too late/);
-  assert.equal(right.sc.tick - right.st.tick, right.st.ticks, 'the animation runs its full length');
+  assert.equal(right.sc.tick - right.st.tick, Math.round(420 * 60 / 1000) - 1, 'the trick lands when the swing ends, before the regather');
 });
 test('free: turns stay in one spot, and tighter with more skill', () => {
   const s1 = firstTurn(670, { skill: 1 }), s5 = firstTurn(670), s10 = firstTurn(670, { skill: 10 });
@@ -104,7 +104,7 @@ test('free: every animation has its own completion time and distance, and delive
   for (const a of A.filter(x => x.minWaveHeightMm === 0)) {
     const f = firstTurn(520, undefined, 0, newport(), { turn: [a.id, a.id, a.id] });
     assert.equal(f.st.animation, a.id);
-    assert.equal(f.st.ticks, Math.round(a.durationMs * 60 / 1000), a.id + ' duration');
+    assert.equal(f.st.ticks, Math.round(a.durationMs * 60 / 1000) + Math.round(a.regatherMs * 60 / 1000), a.id + ' swing plus regather');
     assert.ok(Math.abs(f.travel - a.distanceMm / 1000) < 0.05, `${a.id} covered ${f.travel.toFixed(2)} m, catalogue says ${a.distanceMm / 1000}`);
     const rise = (f.sc.peakHQ10 - f.st.hQ10) / 1024 * f.r.sim.faceLen / 65536;
     assert.ok(Math.abs(rise - a.reachMm / 1000) < 0.08, `${a.id} reached ${rise.toFixed(2)} m up the face`);
@@ -123,7 +123,7 @@ test('free: massive turns need a big wave', () => {
   assert.notEqual(small.st.animation, 'massive', 'a 4.6 ft Newport wave falls back to the biggest turn that fits');
   const hawaii = firstTurn(700, undefined, 0, loadWave('big_wave_test'), big);
   assert.equal(hawaii.r.of('animation_too_big').length, 0);
-  assert.equal(hawaii.st.animation, 'massive'); assert.equal(hawaii.st.ticks, 78);
+  assert.equal(hawaii.st.animation, 'massive'); assert.equal(hawaii.st.ticks, 85);
   assert.ok(Math.abs(hawaii.travel - 6) < 0.05); assert.ok(hawaii.sc.pointsMilli > 3000);
 });
 test('free: airs are timed off the lip; an up double-tap lower down does nothing', () => {

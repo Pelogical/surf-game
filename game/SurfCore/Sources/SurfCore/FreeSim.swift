@@ -33,6 +33,10 @@ public struct FreeEvent {
     public var pointsMilli: Int? = nil
     public var text = ""
     public var values: [String: Int] = [:]
+
+    public init(type: String, tick: Int, name: String = "", tier: Int = -1, pointsMilli: Int? = nil, text: String = "", values: [String: Int] = [:]) {
+        self.type = type; self.tick = tick; self.name = name; self.tier = tier; self.pointsMilli = pointsMilli; self.text = text; self.values = values
+    }
 }
 
 public struct SurferStats {
@@ -61,6 +65,8 @@ public struct FreeState {
     public var flowSide = 0, flowN = 0, flowT = 0
     public var flowDir = 0, flowExt = 0, flowFrom = 0, flowLo = 0, flowHi = 0
     public var relT = 0, low = 0, bufSwipe = 0, bufT = 0, airWait = 0
+    public var dA = 0, dH = 0, trSwing = 0, trM0 = 0, trM0H = 0, trBoost = 0, driveT = 0, driveV = 0
+    public var floatT = 0, floatDwell = 0, floatReady = 1
     public var speedQ = 0
 }
 
@@ -73,7 +79,7 @@ struct Section {
 
 struct Anim {
     let data: FreeData.Animation
-    let ticks: Int
+    let ticks: Int, regTicks: Int
     let allowed: Bool
 }
 
@@ -137,7 +143,7 @@ public final class FreeSim {
         var list: [Anim] = [], idx: [String: Int] = [:]
         for a in F.animations.turn {
             idx[a.id] = list.count
-            list.append(Anim(data: a, ticks: max(6, rdiv(a.durationMs * content.sim.tickHz, 1000)), allowed: wave.heightMm >= a.minWaveHeightMm))
+            list.append(Anim(data: a, ticks: max(6, rdiv(a.durationMs * content.sim.tickHz, 1000)), regTicks: rdiv(a.regatherMs * content.sim.tickHz, 1000), allowed: wave.heightMm >= a.minWaveHeightMm))
         }
         anims = list; animIndex = idx
         let lo = Array((options.turnLoadout ?? F.loadout.turn).prefix(F.tierSpeedMmps.count))
@@ -158,7 +164,7 @@ public final class FreeSim {
 
     public func checksum() -> UInt32 {
         var h = hashInit()
-        for v in [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode.rawValue, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc, st.flowSide, st.flowN, st.flowT, st.flowDir, st.flowExt, st.flowFrom, st.flowLo, st.flowHi, st.relT, st.low, st.bufSwipe, st.bufT, st.airWait] {
+        for v in [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode.rawValue, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc, st.flowSide, st.flowN, st.flowT, st.flowDir, st.flowExt, st.flowFrom, st.flowLo, st.flowHi, st.relT, st.low, st.bufSwipe, st.bufT, st.airWait, st.dA, st.dH, st.trSwing, st.driveT, st.floatT, st.floatDwell, st.floatReady] {
             h = hashInt(h, v)
         }
         return h
@@ -298,16 +304,23 @@ public final class FreeSim {
         st.hF += idiv(idiv(idiv(vu * climbQ, Q10) * sn * 64, faceLen) * room, Q10)
     }
 
+    /// Cubic from 0 to `delta` over u = 0..Q10 that leaves at slope m0 and arrives at rest, so a motion already
+    /// under way carries into it with no dip. m0 is the change per whole span, between 0 and 3 * delta.
+    func swingTo(_ delta: Int, _ m0: Int, _ u: Int) -> Int {
+        idiv(delta * smoothQ(u), Q10) + idiv(m0 * idiv(u * (Q10 - u) * (Q10 - u), Q10 * Q10), Q10)
+    }
+    func along(_ m0: Int, _ delta: Int) -> Int { delta >= 0 ? clampi(m0, 0, 3 * delta) : clampi(m0, 3 * delta, 0) }
+
     func startTrick(_ ev: inout [FreeEvent], _ def: TrickDef) {
         let T = def.t
         let tier = tierFor(st.carry)
-        st.low = 0
+        st.low = 0; st.driveT = 0; st.floatT = 0; st.floatDwell = 0; st.trBoost = 0
         st.mode = .move; st.trKind = T.code; st.trExt = 0; st.trT = 0; st.trDur = T.ticks[tier]; st.trTier = tier; st.trPeak = st.hF
         st.trFrom = st.ang; st.trLeadT = idiv(st.trDur * T.leadQ10, Q10)
         st.trLead = st.trLeadT > 0 ? st.ang + normAng(T.leadAng - st.ang) : st.ang
         st.trTo = T.relative ? st.trLead + T.dir * T.target : reach(st.trLead, T.target, T.dir)
         var keep = T.speedKeepQ10[tier], name = T.names[tier]
-        st.trBase = T.baseMilli[tier]; st.trAnim = ""
+        st.trBase = T.baseMilli[tier]; st.trAnim = ""; st.trSwing = st.trDur
         if T.tight {
             // The loadout's animation for this speed tier; if the wave is too small for it, the biggest one that fits.
             var A = anim(loadoutTurn[tier])
@@ -321,14 +334,97 @@ public final class FreeSim {
                     if let b = best { A = b }
                 }
             }
-            st.trAnim = A.data.id; st.trDur = A.ticks; st.trLeadT = idiv(A.ticks * A.data.leadQ10, Q10); st.trApexT = max(1, idiv(A.ticks * A.data.apexQ10, Q10))
+            st.trAnim = A.data.id; st.trSwing = A.ticks; st.trDur = A.ticks + A.regTicks; st.trLeadT = 0; st.trApexT = max(1, idiv(A.ticks * A.data.apexQ10, Q10))
+            st.trBoost = A.data.boostMmps
+            st.trTo = reach(st.ang, T.target, T.dir)
             st.trS0 = st.s; st.trH0 = st.hF; st.trBase = A.data.baseMilli; keep = A.data.speedKeepQ10; name = A.data.name
             st.trReach = idiv(mmToUnits(A.data.reachMm) * 65536, faceLen)
             st.trDist = idiv(mmToUnits(A.data.distanceMm) * distQ, Q10)
+            st.trM0 = along(st.dA * st.trSwing, st.trTo - st.trFrom)   // the swing carries on from how the board was already turning
+            st.trM0H = along(st.dH * st.trApexT, st.trReach)
         }
         st.trName = name
         st.v = idiv(st.v * keep, Q10)
         ev.append(FreeEvent(type: "trick_started", tick: st.tick, name: name, tier: tier, text: def.key, values: ["ticks": st.trDur, "hQ10": idiv(st.hF, 64)]))
+    }
+
+    /// One tick of a committed trick: the heading follows the animation's profile.
+    func moveStep(_ ev: inout [FreeEvent], _ inp: FreeInput) {
+        let def = tricks[st.trKind]!, T = def.t
+        st.trT += 1
+        if st.trExt != 0 {
+            // Held second tap: the turn is dragged out, down and around, at full travel. It needs room.
+            st.ang = st.trFrom + idiv((st.trTo - st.trFrom) * smoothQ(idiv(st.trT * Q10, st.trDur)), Q10)
+            physics(0, 0, Q10, Q10, nil)
+            if st.trT >= st.trDur {
+                st.mode = .ride; st.armed = 1; st.ret = F.slot.returnTicks
+                let X = T.extend!
+                award(&ev, T.code + 10, st.trTier, idiv(st.trBase * (X.bonusQ10 - Q10), Q10), X.names[st.trTier])
+            }
+            return
+        }
+        let swinging = st.trT <= st.trSwing
+        if T.tight {
+            // Animation-driven: fixed time, fixed distance along the line, fixed reach up the face. One swing, then
+            // the regather holds the new heading and height.
+            st.s = st.trS0 + idiv(st.trDist * st.trT, st.trDur)
+            if swinging {
+                st.ang = st.trFrom + swingTo(st.trTo - st.trFrom, st.trM0, idiv(st.trT * Q10, st.trSwing))
+                if st.trT <= st.trApexT {
+                    st.hF = st.trH0 + swingTo(st.trReach, st.trM0H, idiv(st.trT * Q10, st.trApexT))
+                } else {
+                    st.hF = st.trH0 + st.trReach - idiv(idiv(st.trReach * F.animations.endDropQ10, Q10) * smoothQ(idiv((st.trT - st.trApexT) * Q10, st.trSwing - st.trApexT)), Q10)
+                }
+            }
+        } else {
+            if st.trT <= st.trLeadT {
+                st.ang = st.trFrom + idiv((st.trLead - st.trFrom) * smoothQ(idiv(st.trT * Q10, st.trLeadT)), Q10)
+            } else {
+                st.ang = st.trLead + idiv((st.trTo - st.trLead) * smoothQ(idiv((st.trT - st.trLeadT) * Q10, st.trDur - st.trLeadT)), Q10)
+            }
+            physics(0, 0, Q10, Q10, nil)
+        }
+        if st.hF > st.trPeak { st.trPeak = st.hF }
+        if st.trT == st.trLeadT + ((st.trSwing - st.trLeadT) >> 1) {
+            ev.append(FreeEvent(type: "trick_hit", tick: st.tick, name: st.trName, tier: st.trTier))
+        }
+        // The trick lands when the board has redirected: the end of the swing.
+        if st.trT == st.trSwing {
+            var base = st.trBase
+            if T.peakScored { base = idiv(base * keysAt(peak, idiv(st.trPeak, 64)), Q10) }
+            award(&ev, T.code, st.trTier, base, st.trName)
+            ev[ev.count - 1].values["peakHQ10"] = idiv(st.trPeak, 64)
+            if let X = T.extend, inp.hold != 0 {
+                st.trExt = 1; st.trT = 0; st.trDur = X.ticks[st.trTier]; st.trFrom = st.ang; st.trTo = reach(st.ang, X.target, T.dir)
+                ev.append(FreeEvent(type: "trick_extended", tick: st.tick, name: X.names[st.trTier], values: ["ticks": st.trDur]))
+                return
+            }
+        }
+        if st.trT >= st.trDur {
+            st.mode = .ride
+            if st.trBoost > 0 { st.driveT = rdiv(F.animations.boostMs * hz, 1000); st.driveV = st.trBoost }
+            else { st.ret = F.slot.returnTicks }
+        }
+    }
+
+    /// The floater: along the top for rideTicks, then down for dropTicks, scoring when it comes off.
+    func floaterStep(_ ev: inout [FreeEvent], _ inp: FreeInput) {
+        let L = F.floater
+        st.floatT += 1
+        if st.floatT <= L.rideTicks && inp.thumb != 0 && (inp.steer ?? 0) >= L.endSteer { st.floatT = L.rideTicks + 1 }
+        if st.floatT <= L.rideTicks {
+            st.ang -= clampi(normAng(st.ang), -F.turnRate, F.turnRate)        // level out along the lip
+            st.hF += idiv(L.rideHQ10 * 64 - st.hF, 6)
+            st.v -= idiv(st.v * L.dragQ10, Q10)
+            st.s += idiv(perTick(st.v) * cosQ(st.ang), Q10)
+        } else {
+            st.ang += clampi(normAng(L.dropAng - st.ang), -F.turnRate, F.turnRate)
+            physics(0, 0, Q10, Q10, nil, true)
+        }
+        if st.floatT >= L.rideTicks + L.dropTicks {
+            st.floatT = 0; st.ret = F.slot.returnTicks
+            award(&ev, L.code, 0, L.baseMilli, "floater")
+        }
     }
 
     func launchAir(_ ev: inout [FreeEvent], _ hQ: Int, _ smooth: Int) {
@@ -338,7 +434,7 @@ public final class FreeSim {
         st.vz = perTick(vz); st.z = 0; st.mode = .air; st.trTier = tier; st.airT = 0; st.airAng0 = st.ang; st.airAng1 = reach(st.ang, -170, -1)
         st.airLipQ = keysAt(F.air.scoreByLaunchH, hQ)
         st.airVs = idiv(perTick(st.v) * max(650, cosQ(st.ang)), Q10)
-        st.low = 0
+        st.low = 0; st.driveT = 0; st.floatT = 0; st.floatDwell = 0
         st.airTicks = max(8, idiv(2 * vz * hz, F.air.gravityMmps2))
         st.airRotRate = idiv(F.air.spins[tier] * 3600, st.airTicks)
         ev.append(FreeEvent(type: "air_started", tick: st.tick, name: F.air.names[tier], tier: tier, values: ["vzMmps": vz, "speedMmps": st.v, "hQ10": hQ, "smooth": smooth]))
@@ -351,6 +447,7 @@ public final class FreeSim {
     public func step(_ inp: FreeInput) -> [FreeEvent] {
         var ev: [FreeEvent] = []
         if st.mode == .done { return ev }
+        let ang0 = st.ang, h0 = st.hF
         let lean = inp.lean != 0 ? (inp.lean < 0 ? -1 : 1) : 0
         st.dragging = inp.drag != 0 && st.mode == .ride ? 1 : 0
         advanceFoam()
@@ -382,52 +479,7 @@ public final class FreeSim {
                 ev.append(FreeEvent(type: "pump", tick: st.tick, values: ["gainMmps": gain, "quick": quick ? 1 : 0]))
             }
             if st.mode == .move {
-                // A committed trick: the heading follows the animation's profile.
-                let def = tricks[st.trKind]!, T = def.t
-                st.trT += 1
-                if st.trExt != 0 {
-                    // Held second tap: the turn is dragged out, down and around, at full travel. It needs room.
-                    st.ang = st.trFrom + idiv((st.trTo - st.trFrom) * smoothQ(idiv(st.trT * Q10, st.trDur)), Q10)
-                    physics(0, 0, Q10, Q10, nil)
-                    if st.trT >= st.trDur {
-                        st.mode = .ride; st.armed = 1; st.ret = F.slot.returnTicks
-                        let X = T.extend!
-                        award(&ev, T.code + 10, st.trTier, idiv(st.trBase * (X.bonusQ10 - Q10), Q10), X.names[st.trTier])
-                    }
-                } else {
-                    if st.trT <= st.trLeadT {
-                        st.ang = st.trFrom + idiv((st.trLead - st.trFrom) * smoothQ(idiv(st.trT * Q10, st.trLeadT)), Q10)
-                    } else {
-                        st.ang = st.trLead + idiv((st.trTo - st.trLead) * smoothQ(idiv((st.trT - st.trLeadT) * Q10, st.trDur - st.trLeadT)), Q10)
-                    }
-                    if T.tight {
-                        // Animation-driven: fixed time, fixed distance along the line, fixed reach up the face.
-                        st.s = st.trS0 + idiv(st.trDist * st.trT, st.trDur)
-                        if st.trT <= st.trApexT {
-                            st.hF = st.trH0 + idiv(st.trReach * smoothQ(idiv(st.trT * Q10, st.trApexT)), Q10)
-                        } else {
-                            st.hF = st.trH0 + st.trReach - idiv(idiv(st.trReach * F.animations.endDropQ10, Q10) * smoothQ(idiv((st.trT - st.trApexT) * Q10, st.trDur - st.trApexT)), Q10)
-                        }
-                    } else {
-                        physics(0, 0, Q10, Q10, nil)
-                    }
-                    if st.hF > st.trPeak { st.trPeak = st.hF }
-                    if st.trT == st.trLeadT + ((st.trDur - st.trLeadT) >> 1) {
-                        ev.append(FreeEvent(type: "trick_hit", tick: st.tick, name: st.trName, tier: st.trTier))
-                    }
-                    if st.trT >= st.trDur {
-                        var base = st.trBase
-                        if T.peakScored { base = idiv(base * keysAt(peak, idiv(st.trPeak, 64)), Q10) }
-                        award(&ev, T.code, st.trTier, base, st.trName)
-                        ev[ev.count - 1].values["peakHQ10"] = idiv(st.trPeak, 64)
-                        if let X = T.extend, inp.hold != 0 {
-                            st.trExt = 1; st.trT = 0; st.trDur = X.ticks[st.trTier]; st.trFrom = st.ang; st.trTo = reach(st.ang, X.target, T.dir)
-                            ev.append(FreeEvent(type: "trick_extended", tick: st.tick, name: X.names[st.trTier], values: ["ticks": st.trDur]))
-                        } else {
-                            st.mode = .ride; st.ret = F.slot.returnTicks
-                        }
-                    }
-                }
+                moveStep(&ev, inp)
             } else {
                 // A flick this tick wins; otherwise one remembered from the end of the last trick.
                 let live = inp.swipe, swipe = live != 0 ? live : (st.bufT > 0 ? st.bufSwipe : 0)
@@ -444,11 +496,12 @@ public final class FreeSim {
                     if st.airWait == 0 { ev.append(FreeEvent(type: "air_queued", tick: st.tick, values: ["hQ10": hQ])) }
                     st.airWait = F.air.flickWaitTicks; st.bufT = 0; st.bufSwipe = 0
                 }
-                let flickAir = (swipe == 1 || st.airWait > 0) && hQ >= F.air.minHQ10 && aimUp
+                let floating = st.floatT > 0                                 // a flick takes over from a floater
+                let flickAir = (swipe == 1 || st.airWait > 0) && hQ >= F.air.minHQ10 && (aimUp || floating)
                 // Arriving at the lip fast while pushing up launches too, once per drop.
                 var smoothAir = false
                 if let s = inp.steer {
-                    smoothAir = !flickAir && T == nil && thumb && s <= -F.autoAir.minPush && st.low == 1 && hQ >= F.autoAir.minHQ10 && st.v >= F.autoAir.minMmps && aimUp
+                    smoothAir = !flickAir && T == nil && !floating && thumb && s <= -F.autoAir.minPush && st.low == 1 && hQ >= F.autoAir.minHQ10 && st.v >= F.autoAir.minMmps && aimUp
                 }
                 if flickAir || T != nil { st.airWait = 0 }
                 if flickAir || smoothAir {
@@ -456,7 +509,12 @@ public final class FreeSim {
                     launchAir(&ev, hQ, smoothAir ? 1 : 0)
                 } else if let T = T {
                     startTrick(&ev, T)
-                    if !T.t.tight { physics(0, 0, Q10, Q10, nil) }
+                    if T.t.tight { moveStep(&ev, inp) }          // no frozen tick: the swing starts at once
+                    else { physics(0, 0, Q10, Q10, nil) }
+                } else if floating {
+                    if live != 0 { ev.append(FreeEvent(type: "swipe_missed", tick: st.tick, values: ["swipe": live, "hQ10": hQ, "ang": a])) }
+                    if thumb { st.relT = F.release.holdTicks }
+                    floaterStep(&ev, inp)
                 } else if st.airWait > 0 {
                     // Waiting for the lip: the thumb is not steering, and the soft top edge stands aside.
                     if thumb { st.relT = F.release.holdTicks }
@@ -465,21 +523,41 @@ public final class FreeSim {
                     if st.airWait == 0 { ev.append(FreeEvent(type: "swipe_missed", tick: st.tick, values: ["swipe": 1, "hQ10": hQ, "ang": a])) }
                 } else {
                     if live != 0 { ev.append(FreeEvent(type: "swipe_missed", tick: st.tick, values: ["swipe": live, "hQ10": hQ, "ang": a])) }
-                    var keep = false
+                    var keep = false, driving = st.driveT > 0
+                    if driving {
+                        // After the regather: speed up down the face, holding the line unless the thumb asks firmly.
+                        let n = rdiv(F.animations.boostMs * hz, 1000)
+                        st.v = clampi(st.v + idiv(st.driveV, n), 0, F.vCapMmps)
+                        st.driveT -= 1
+                        if thumb && abs(inp.steer ?? 0) >= F.animations.takeoverSteer { driving = false }
+                        else { keep = true; if st.driveT == 0 { st.ret = F.slot.returnTicks } }
+                    }
                     if thumb { st.relT = F.release.holdTicks }
-                    else if st.relT > 0 && (inp.steer ?? 0) == 0 && lean == 0 && st.ret == 0 {
+                    else if !driving && st.relT > 0 && (inp.steer ?? 0) == 0 && lean == 0 && st.ret == 0 {
                         keep = true; st.relT -= 1
                         if st.relT == 0 && hQ > F.release.returnAboveHQ10 { st.ret = F.slot.returnTicks }   // high on the face: come back down
                     }
-                    physics(lean, st.dragging, Q10, Q10, inp.steer, keep)
+                    physics(lean, st.dragging, Q10, Q10, keep ? nil : inp.steer, keep)
+                    // Floater: parked at the top with the thumb still asking for more.
+                    let L = F.floater, A = F.autoAir, now = idiv(st.hF, 64)
+                    if let s = inp.steer {
+                        let airComing = thumb && s <= -A.minPush && st.low == 1 && st.v >= A.minMmps && now < A.minHQ10 && st.hF > h0
+                        if st.floatReady != 0 && thumb && st.driveT == 0 && !airComing && s <= -L.minPush && now >= L.enterHQ10 && normAng(st.ang) >= L.minAng && st.v >= L.minMmps && st.inTube == 0 {
+                            st.floatDwell += 1
+                            if st.floatDwell >= L.dwellTicks {
+                                st.floatReady = 0; st.floatDwell = 0; st.floatT = 1; st.ret = 0
+                                ev.append(FreeEvent(type: "trick_started", tick: st.tick, name: "floater", tier: 0, text: "floater", values: ["ticks": L.rideTicks + L.dropTicks, "hQ10": now]))
+                            }
+                        } else { st.floatDwell = 0 }
+                    } else { st.floatDwell = 0 }
                 }
-                if st.mode != .ride { st.bufSwipe = 0; st.bufT = 0; st.relT = 0; st.airWait = 0 }
+                if st.mode != .ride { st.bufSwipe = 0; st.bufT = 0; st.relT = 0; st.airWait = 0; st.floatDwell = 0 }
                 else if st.bufT > 0 { st.bufT -= 1; if st.bufT == 0 { st.bufSwipe = 0 } }
             }
             // Pumping: going back and forth. Every time the heading swings back by minSwing is a stroke; a stroke
             // that follows the last one in rhythm adds speed, and a longer chain makes each one worth more.
             let FL = F.flow
-            if st.mode == .ride && inp.thumb != 0 {
+            if st.mode == .ride && st.floatT == 0 && inp.thumb != 0 {
                 st.flowT += 1
                 if st.flowT > FL.windowTicks { st.flowN = 0; st.flowSide = 0 }
                 let sv = inp.steer ?? 0                                      // what the thumb itself did since the last reversal
@@ -504,7 +582,7 @@ public final class FreeSim {
                 st.flowDir = 0; st.flowFrom = st.ang; st.flowExt = st.ang; st.flowSide = 0; st.flowN = 0; st.flowT = 0
                 st.flowLo = inp.steer ?? 0; st.flowHi = st.flowLo
             }
-            if idiv(st.hF, 64) < F.rearmBelowHQ10 { st.armed = 1; if st.mode == .ride { st.low = 1 } }
+            if idiv(st.hF, 64) < F.rearmBelowHQ10 { st.armed = 1; if st.mode == .ride { st.low = 1; st.floatReady = 1 } }
             if st.mode != .air && idiv(st.hF, 64) > lipFall {
                 ev.append(FreeEvent(type: "fell", tick: st.tick, text: st.mode == .move ? "started the turn too late and went over the top" : "went over the top without a trick"))
                 finish(&ev, 4)
@@ -532,6 +610,7 @@ public final class FreeSim {
         // Forward limit: the surfer cannot outrun the wave past this distance ahead of the white water.
         if st.mode != .done && st.s > st.foam + mmToUnits(F.limit.aheadMm) { st.s = st.foam + mmToUnits(F.limit.aheadMm) }
         st.carry = max(st.v, st.carry - F.carryFadeMmpsPerTick)
+        st.dA = normAng(st.ang - ang0); st.dH = st.hF - h0
         st.h = idiv(st.hF, 64); st.speedQ = idiv(st.v * 25600, F.vCapMmps)
         if st.mode != .done {
             if st.mode != .air && st.s <= st.foam - mmToUnits(F.foamGraceMm) {

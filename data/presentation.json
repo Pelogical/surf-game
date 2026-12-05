@@ -1,0 +1,13 @@
+{
+  "note": "Presentation only: haptics and camera. The rules never read this file. Provisional.",
+  "haptics": {
+    "tierStrengthMilli": [450, 700, 1000],
+    "tierStyle": ["light", "medium", "heavy"],
+    "airExtraMilli": 100,
+    "floaterStrengthMilli": 350
+  },
+  "camera": {
+    "tierZoomMilli": [25, 45, 70],
+    "durationMs": 220
+  }
+}

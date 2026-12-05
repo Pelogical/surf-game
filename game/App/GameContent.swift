@@ -11,6 +11,7 @@ struct GameContent {
     let surf: SurfContent
     let wave: Wave
     let sections: [SectionLook]
+    let presentation: Presentation
 
     enum LoadError: Error { case missing(String) }
 
@@ -30,6 +31,7 @@ struct GameContent {
         wave = try SurfContent.loadWave(waveURL)
 
         let dec = JSONDecoder()
+        presentation = try dec.decode(Presentation.self, from: Data(contentsOf: dir.appendingPathComponent("presentation.json")))
         let types = try dec.decode(TypeLooks.self, from: Data(contentsOf: dir.appendingPathComponent("section_types.json")))
         let looks = try dec.decode(WaveLooks.self, from: Data(contentsOf: waveURL))
         sections = try looks.sections.map { s in

@@ -87,6 +87,18 @@ final class ThumbInputTests: XCTestCase {
         XCTAssertEqual(got, [1], "one air, no carve")
     }
 
+    func testAfterAFlickWithTheThumbStillDownSteeringWorksBothWays() {
+        input.pointerDown(1, at: CGPoint(x: 200, y: 200))
+        _ = input.sample()
+        XCTAssertEqual(flick(to: CGPoint(x: 360, y: 200)), 2)
+        x = 360
+        XCTAssertLessThan(abs(drag(to: 360).steer!), 20, "resting after the flick is near centre")
+        XCTAssertLessThan(drag(to: 260).steer!, -10, "pulling back steers the other way at once")
+        XCTAssertGreaterThan(drag(to: 380).steer!, 60, "and the room toward the flick side has come back")
+        XCTAssertEqual(drag(to: 100).steer!, -127)
+        XCTAssertEqual(drag(to: 295).steer!, 127)
+    }
+
     func testSecondFingerIsHandDragAndCancelReleasesEverything() {
         input.pointerDown(1, at: CGPoint(x: 300, y: 200))
         input.pointerDown(2, at: CGPoint(x: 350, y: 200))

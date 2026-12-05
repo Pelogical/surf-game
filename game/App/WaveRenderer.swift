@@ -19,6 +19,7 @@ final class WaveRenderer: SKNode {
     private let sky = SKShapeNode(), sea = SKShapeNode()
     private var bands: [SKShapeNode] = []
     private let stripes = SKShapeNode(), foamFace = SKShapeNode(), foamPuffs = SKShapeNode(), lip = SKShapeNode()
+    private let spray = SKShapeNode()
     private let shadow = SKShapeNode(), board = SKShapeNode(), legs = SKShapeNode(), torso = SKShapeNode(), arms = SKShapeNode(), head = SKShapeNode()
 
     private var size = CGSize.zero
@@ -45,6 +46,7 @@ final class WaveRenderer: SKNode {
         add(foamPuffs, fill: 0xBFE6DC)
         add(lip, stroke: 0xF4FFF9)
         add(shadow, fill: 0x0A1E32); shadow.alpha = 0.45
+        add(spray, fill: 0xF4FFF9); spray.alpha = 0.8
         add(board, fill: 0xFFD23F, stroke: 0xC9951F)
         add(legs, stroke: 0x1A1F3A)
         add(torso, stroke: 0x1A1F3A)
@@ -153,10 +155,10 @@ final class WaveRenderer: SKNode {
         lip.path = lipPath
         lip.lineWidth = CGFloat(1.6 * scale)
 
-        drawSurfer(st, view, content)
+        drawSurfer(st, view, content, time)
     }
 
-    private func drawSurfer(_ st: FreeState, _ view: Pose, _ content: GameContent) {
+    private func drawSurfer(_ st: FreeState, _ view: Pose, _ content: GameContent, _ time: Double) {
         let g = onWave(view.s, view.h, content, view.foam, lift: view.z * 1.4)
         let u = g.unit, o = g.point
         let air = st.mode == .air
@@ -169,7 +171,21 @@ final class WaveRenderer: SKNode {
         shadow.path = shadowPath
 
         // Heading 0 points into the screen; positive turns left, up the face. rot is in tenths of a degree.
-        let a = CGFloat(normAng(st.ang)) / 1024 * 2 * .pi + (air ? CGFloat(view.rot) / 10 * .pi / 180 : 0)
+        // Floater placeholder: the board turned across the lip, a low stance, and droplets thrown off under it.
+        let floating = st.floatT > 0
+        let regather = st.mode == .move && st.trExt == 0 && st.trT > st.trSwing
+        let sprayPath = CGMutablePath()
+        if floating {
+            for i in 0..<7 {
+                let phase = (time * 3 + Double(i) / 7).truncatingRemainder(dividingBy: 1)
+                let r = u * CGFloat(0.14 * (1 - phase))
+                let x = o.x + u * CGFloat(Double(i - 3) * 0.28), y = o.y - u * CGFloat(0.2 + phase * 0.9)
+                sprayPath.addEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
+            }
+        }
+        spray.path = sprayPath
+
+        let a = CGFloat(floating ? 150 : normAng(st.ang)) / 1024 * 2 * .pi + (air ? CGFloat(view.rot) / 10 * .pi / 180 : 0)
         let bx = -sin(a), by = cos(a) * 0.5
         let length = 1.05 * u
         let nx = -by * 0.55, ny = bx * 0.28
@@ -182,7 +198,7 @@ final class WaveRenderer: SKNode {
         board.path = boardPath
 
         let lean = max(-1, min(1, sin(a) * 0.9))
-        let crouch: CGFloat = st.dragging != 0 ? 0.5 : st.inTube != 0 ? 0.55 : st.mode == .move ? 0.68 : 0.88
+        let crouch: CGFloat = st.dragging != 0 ? 0.5 : st.inTube != 0 || floating || regather ? 0.55 : st.mode == .move ? 0.68 : 0.88
         let hip = CGPoint(x: o.x - lean * 0.25 * u, y: o.y + 0.62 * u * crouch)
         let shoulder = CGPoint(x: hip.x - lean * 0.45 * u, y: hip.y + 0.62 * u * crouch)
 

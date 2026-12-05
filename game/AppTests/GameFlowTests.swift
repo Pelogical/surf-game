@@ -3,7 +3,7 @@ import XCTest
 @testable import SurfExe
 
 final class GameFlowTests: XCTestCase {
-    private let result = RideResult(outcome: "completed", scoreMilli: 12_340, tricks: 5, ticks: 1800)
+    private let result = RideResult(outcome: "completed", scoreMilli: 12_340, tricks: [LandedTrick(name: "snap", pointsMilli: 900)], ticks: 1800)
 
     /// Runs `seconds` of frames. `ride` is non-nil once the ride is over.
     private func wait(_ flow: inout GameFlow, _ seconds: Double, ride: RideResult? = nil) {

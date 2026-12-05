@@ -76,6 +76,19 @@ final class DragUITests: XCTestCase {
         wait(for: [expectation(for: again, evaluatedWith: nil)], timeout: 10)
     }
 
+    func testHoldingAGentlePushUpFloatsOnceAndTheResultsListIt() {
+        let (app, game) = startRiding()
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: -45, dy: 0)),
+                    withVelocity: .slow, thenHoldForDuration: 6)
+        waitFor(game, screen: "results", timeout: 90)
+        Thread.sleep(forTimeInterval: 0.5)
+        let s = state(game)
+        print("SURF floater ride: \(s)")
+        attach("results-floater")
+        XCTAssertTrue((s["landed"] ?? "").contains("floater"), "got \(s["landed"] ?? "nothing")")
+    }
+
     func testLaunchesAndTheThumbSteersTheSurfer() {
         let (app, game) = startRiding()
         let ticking = NSPredicate { _, _ in Int(self.state(game)["tick"] ?? "0")! > 30 }

@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { content } from './helpers.mjs';
-import { validateFree } from '../tools/validate-data.mjs';
+import { validateFree, validatePresentation } from '../tools/validate-data.mjs';
+import { readFileSync } from 'node:fs';
 import { loadTrace, traceNames } from '../tools/traces.mjs';
 import { runRiders } from '../tools/riders/riders.mjs';
 
@@ -20,6 +21,12 @@ test('validate-data checks free.json: the real file passes, damage is named', ()
   broken(f => { f.air.flickFromHQ10 = 950; }, 'flickFromHQ10');
   broken(f => { f.limit.aheadMm = 7000; }, 'beyond assist.farMm');
   broken(f => { f.loadout.turn = ['nope', 'nope', 'nope']; }, 'unknown animation');
+});
+test('validate-data checks the presentation file', () => {
+  const P = JSON.parse(readFileSync(new URL('../data/presentation.json', import.meta.url)));
+  assert.deepEqual(validatePresentation(P), []);
+  P.camera.tierZoomMilli = [1, 2]; P.haptics.tierStyle[0] = 'huge';
+  assert.equal(validatePresentation(P).length, 2);
 });
 test('traces load, and the recorded rides are there', () => {
   assert.deepEqual(traceNames(), ['owner-a', 'owner-b']);

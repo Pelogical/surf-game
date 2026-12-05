@@ -27,6 +27,10 @@ final class GameScene: SKScene {
 
     private var lastTime: TimeInterval?
     private var popAge = 10.0
+    private var landed: [LandedTrick] = []
+    private var airLanded = false           // the next scored trick is an air
+    private var kick = CameraKick()
+    private var haptics: Haptics?
 
     // What the thumb has done since launch, for the simulator UI test.
     private var seenSteerMin = 0, seenSteerMax = 0, seenAngMin = 0, seenAngMax = 0
@@ -71,6 +75,7 @@ final class GameScene: SKScene {
         debugButton.zPosition = 21
         addChild(debugButton)
         #endif
+        haptics = Haptics(view: view)
         view.isAccessibilityElement = true
         view.accessibilityIdentifier = "game"
         layout()
@@ -134,6 +139,10 @@ final class GameScene: SKScene {
         renderer.reset()
         popAge = 10
         popLabel.text = ""
+        landed = []
+        airLanded = false
+        kick = CameraKick()
+        haptics?.prepare()
     }
 
     // MARK: - Frame
@@ -156,21 +165,26 @@ final class GameScene: SKScene {
             #endif
         })
         for e in events { show(e) }
+        kick.advance(dt)
         let st = session.sim.st
         seenAngMin = min(seenAngMin, normAng(st.ang))
         seenAngMax = max(seenAngMax, normAng(st.ang))
 
         if flow.screen == .riding && session.finished { input.releaseAll() }
-        flow.advance(dt, ended: session.finished ? RideResult(outcome: session.sim.outcome, scoreMilli: st.score, tricks: st.nTricks, ticks: st.tick) : nil)
+        flow.advance(dt, ended: session.finished ? RideResult(outcome: session.sim.outcome, scoreMilli: st.score, tricks: landed, ticks: st.tick) : nil)
         menus.show(flow.screen, breakName: content.wave.breakId.uppercased())
         renderer.draw(session: session, dt: dt, time: currentTime)
+        // The kick zooms the drawing about the middle of the screen; the HUD stays put.
+        let zoom = CGFloat(kick.scale)
+        renderer.setScale(zoom)
+        renderer.position = CGPoint(x: size.width / 2 * (1 - zoom), y: size.height / 2 * (1 - zoom))
         drawHUD(session, dt: dt)
         #if DEBUG
         debug.refresh(lastSample, input, session.sim)
         #endif
 
         #if DEBUG
-        view?.accessibilityValue = "screen=\(screenName);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax)"
+        view?.accessibilityValue = "screen=\(screenName);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","))"
         #endif
     }
 
@@ -212,10 +226,21 @@ final class GameScene: SKScene {
     #endif
 
     private func show(_ e: FreeEvent) {
+        if let cue = Feedback.cue(for: e, air: airLanded, tuning: content.presentation) {
+            haptics?.play(cue)
+            kick.hit(zoom: cue.zoom, duration: Double(content.presentation.camera.durationMs) / 1000)
+        }
         let text: String?
         switch e.type {
-        case "trick_started", "air_started", "trick_extended": text = e.name.uppercased()
-        case "trick_scored": text = "+" + String(format: "%.1f", Double(e.pointsMilli ?? 0) / 1000)
+        case "air_landed":
+            airLanded = true
+            text = nil
+        case "trick_scored":
+            // The name shows as the trick lands.
+            airLanded = false
+            let points = e.pointsMilli ?? 0
+            landed.append(LandedTrick(name: e.name, pointsMilli: points))
+            text = e.name.uppercased() + "  +" + String(format: "%.1f", Double(points) / 1000)
         case "swipe_missed": text = "CLIMB FIRST"
         case "animation_too_big": text = "WAVE TOO SMALL"
         case "tube_entered": text = "BARRELED"

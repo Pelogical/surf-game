@@ -18,6 +18,8 @@ struct ThumbInput {
         var left = 0                    // ticks still waiting to see if a left swipe turns upward
         var leftAt: CGFloat = 0         // x where that left swipe was recognised
         var follow = 0                  // ticks after an up flick in which movement does not steer
+        var home: CGFloat = 0           // x where the thumb landed
+        var lastX: CGFloat = 0          // x at the previous tick
         let order: Int
     }
 
@@ -58,12 +60,13 @@ struct ThumbInput {
         thumb.left = 0
         thumb.origin = CGPoint(x: swipe == 4 ? thumb.leftAt : thumb.position.x, y: thumb.position.y)   // new neutral: where it was recognised
         thumb.history = [thumb.position]
+        thumb.lastX = thumb.position.x
         thumb.follow = swipe == 1 ? tuning.flickCooldownTicks : 0     // what follows an up flick is not steering
     }
 
     mutating func pointerDown(_ id: AnyHashable, at p: CGPoint) {
         if pointers.count >= 2 { return }
-        pointers[id] = Pointer(origin: p, position: p, order: nextOrder)
+        pointers[id] = Pointer(origin: p, position: p, home: p.x, lastX: p.x, order: nextOrder)
         nextOrder += 1
     }
 
@@ -117,6 +120,16 @@ struct ThumbInput {
                 } else if swipe != 0 { fire(swipe, fx, fy, on: &thumb) }
             }
             if thumb.follow > 0 { thumb.follow -= 1; thumb.origin.x = thumb.position.x }
+            else if thumb.origin.x != thumb.home {
+                // A flick leaves the neutral far from where the thumb landed. Moving back toward that point
+                // carries the neutral part of the way, so both directions have room again without lifting.
+                let moved = thumb.position.x - thumb.lastX, toHome = thumb.home - thumb.origin.x
+                if moved * toHome > 0 {
+                    thumb.origin.x += moved * (CGFloat(tuning.recentreMilli) / 1000)
+                    if (thumb.home - thumb.origin.x) * toHome <= 0 { thumb.origin.x = thumb.home }
+                }
+            }
+            thumb.lastX = thumb.position.x
             let n = max(-1, min(1, (thumb.position.x - thumb.origin.x) / CGFloat(tuning.rangePt)))
             let curved = (n < 0 ? -1 : n > 0 ? 1 : 0) * pow(abs(n), CGFloat(tuning.expoMilli) / 1000) * 127
             steer = Int((curved + 0.5).rounded(.down))   // matches JavaScript Math.round

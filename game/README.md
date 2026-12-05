@@ -22,6 +22,11 @@ change the Swift to match in the same commit.
 (`npm test`), and `npm run riders` prints what three scripted riders get over a few hundred waves. All of it is
 mechanical measurement, not a judgement of feel.
 
+## Presentation
+
+Haptics and the camera push are tuned in `data/presentation.json`, which the rules never read. The simulator has
+no haptics: they can only be judged on a phone.
+
 ## Running the app
 
 Needs Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen). The project file is generated, not committed.
