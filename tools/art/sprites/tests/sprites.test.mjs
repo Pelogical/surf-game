@@ -4,8 +4,47 @@ import fs from 'node:fs';
 import path from 'node:path';
 import G from '../rig.mjs';
 import { encodeIndexed, encodeRGB, decode, crc32, crc32Table } from '../png.mjs';
-import { paletteIndex, PART_ORDER, N_INDICES, defaultPalette, OUT, VARIANTS } from '../build.mjs';
-import { DRAWINGS } from '../poses.mjs';
+import crypto from 'node:crypto';
+import { paletteIndex, PART_ORDER, N_INDICES, defaultPalette, OUT, VARIANTS, renderCell, toIndices } from '../build.mjs';
+import { DRAWINGS, COLUMNS, MOVES, PROVISIONAL, SIDES } from '../poses.mjs';
+
+test('the drawings the owner approved at M2 render pixel-identical', () => {
+  const { cells } = JSON.parse(fs.readFileSync(new URL('./approved.json', import.meta.url), 'utf8'));
+  assert.equal(Object.keys(cells).length, 96);
+  for (const [key, sha] of Object.entries(cells)) {
+    const [id, side, col] = key.split(' '), v = VARIANTS.find((x) => x.id === id);
+    const idx = toIndices(renderCell(v, col, side), key);
+    assert.equal(crypto.createHash('sha1').update(idx).digest('hex'), sha, `${key} changed`);
+  }
+});
+
+test('the set: 45 drawings, every move frame exists, held moves have one drawing', () => {
+  const shared = COLUMNS.filter((c) => DRAWINGS[c].shared);
+  assert.deepEqual(shared, ['prone', 'wipe_top_stranded', 'wipe_top_separate', 'wipe_top_gone', 'wipe_ww_bucked',
+    'wipe_ww_swallowed', 'wipe_ww_popout']);
+  assert.equal((COLUMNS.length - shared.length) * 2 + shared.length, 45);
+  assert.equal(Object.keys(MOVES).length, 15);
+  for (const [id, mv] of Object.entries(MOVES)) {
+    for (const f of mv.frames) assert.ok(COLUMNS.includes(f), `${id}: unknown frame ${f}`);
+    assert.ok(mv.frames.filter((f) => f !== 'C' && f !== 'pump_tall' && f !== 'trim').length <= 3, `${id}: too many drawings`);
+    if (mv.phases) assert.equal(mv.phases.length, mv.frames.length, `${id}: phases`);
+  }
+  for (const id of ['tube', 'hand_drag']) assert.equal(MOVES[id].frames.length, 1);
+  assert.equal(MOVES.held_wrap.held, 'wrap');
+  assert.deepEqual(Object.values(MOVES).flatMap((m) => m.shared || []), shared);
+  // Every drawing not taken straight from the reference rig is provisional.
+  for (const s of SIDES) for (const c of COLUMNS) {
+    const d = DRAWINGS[c], authored = d.src.includes('authored') || d.src.includes('mixPose') || d.src.includes('with P[2]');
+    if (authored && (d.shared || (d.prov || []).includes(s) || !d.src.includes(' / '))) assert.ok(PROVISIONAL[s].includes(c), `${s} ${c} should be provisional`);
+  }
+});
+
+test('a pose without the new fields renders the same with them set to their defaults', () => {
+  const p = DRAWINGS.trim.FS, q = { ...p, fa: [0.23, 0, 0.035], ba: [-0.27, 0, 0.035], kf: [0.35, 1, 0.25] };
+  const a = G.sprite(p, {}, 76, { goofy: 1, noFx: 1, noShadow: 1 }), b = G.sprite(q, {}, 76, { goofy: 1, noFx: 1, noShadow: 1 });
+  assert.deepEqual(a.part, b.part);
+  assert.deepEqual(a.tone, b.tone);
+});
 
 test('palette index formula: 1 + partIndex * 3 + tone, 34 indices', () => {
   assert.equal(paletteIndex('skin', 0), 1);
@@ -50,8 +89,10 @@ test('manifest has exactly the keys the brief lists', () => {
   assert.equal(m.tool, 'sprite-tool v2');
   assert.deepEqual(m.cell, [175, 160]);
   assert.deepEqual(m.pivot, [88, 112]);
-  assert.deepEqual(m.columns, ['trim', 'C', 'snap_whip', 'snap_pause']);
-  assert.deepEqual(m.provisional, { BS: ['C', 'snap_whip'] });
+  assert.deepEqual(m.columns.slice(0, 8), ['trim', 'C', 'snap_whip', 'snap_pause', 'bottom_lean', 'bottom_hold', 'air_pop', 'air_tuck']);
+  assert.equal(m.columns.length, 26);
+  assert.ok(m.provisional.BS.includes('C') && m.provisional.BS.includes('snap_whip'));
+  assert.ok(!m.provisional.FS.includes('trim') && !m.provisional.FS.includes('snap_pause'));
   assert.equal(m.variants.length, 12);
   assert.equal(m.defaultPalette.length, 34);
   for (const v of m.variants) assert.deepEqual(Object.keys(v), ['id', 'file', 'hair', 'lower']);

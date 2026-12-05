@@ -1,24 +1,64 @@
 # Sprite tool effort log
 
-Status: **M2 done, waiting on the owner's look review.** The brief fills this in at M3; the table below holds only
-what was measured so far.
+Status: **full shortboard set built (45 drawings), waiting on the owner's review in the viewer.**
 
-Minutes per drawing were not timed separately. All 8 drawings (4 columns x 2 sides) came out of one build pass. The
-whole M1 + M2 session, including the tool, the checks, the viewer and the screenshots, took roughly one working
-session. "Adjusted" counts how many times a pose's numbers were changed after the first render.
+"Adjusted" counts how many times a pose's numbers were changed after its first render. Minutes were not timed per
+drawing; the times at the bottom are for the whole build. Shared drawings are one drawing used in both rows.
 
-| Drawing | Side | Source | Adjusted |
-| --- | --- | --- | --- |
-| trim | FS | `POSES.trimFS` | 0 |
-| trim | BS | `POSES.trimBS` | 0 |
-| C | FS | `SNAP[5]` Recovery | 0 |
-| C | BS | authored (provisional) | 0 |
-| snap_whip | FS | `SNAP[2]` Lip contact | 0 |
-| snap_whip | BS | authored (provisional) | 0 |
-| snap_pause | FS | `SNAP[3]` Extension + tail release | 0 |
-| snap_pause | BS | `POSES.topBS` | 0 |
+## Drawings
 
-Cost per extra drawing once the tool exists: one pose object in `tools/art/sprites/poses.mjs`. A full rebuild of
-12 variants takes about 1 s.
+| # | Drawing | FS | BS | Source | Adjusted FS | Adjusted BS |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | trim | approved | approved | `POSES.trimFS/BS` | 0 | 0 |
+| 2 | C | approved | approved | `SNAP[5]` / authored at M2 | 0 | 0 |
+| 3 | snap_whip | approved | approved | `SNAP[2]` / authored at M2 | 0 | 0 |
+| 4 | snap_pause | approved | approved | `SNAP[3]` / `POSES.topBS` | 0 | 0 |
+| 5 | bottom_lean | provisional | provisional | halfway trim to bottom (`mixPose` 0.5) | 0 | 0 |
+| 6 | bottom_hold | reference | reference | `POSES.bottomFS/BS` | 0 | 0 |
+| 7 | air_pop | provisional | provisional | `POSES.air*`, hips 0.38, lift 0.2 | 0 | 0 |
+| 8 | air_tuck | reference | reference | `POSES.airFS/BS` | 0 | 0 |
+| 9 | lunge | provisional | provisional | authored | 0 | 0 |
+| 10 | pump_tall | provisional | provisional | authored | 0 | 0 |
+| 11 | cutback_whip | provisional | provisional | authored | 0 | 0 |
+| 12 | cutback_pause | provisional | provisional | authored | 0 | 0 |
+| 13 | carve_whip | provisional | provisional | authored | 0 | 0 |
+| 14 | carve_pause | provisional | provisional | authored | 0 | 0 |
+| 15 | wrap (held) | provisional | provisional | authored | 0 | 0 |
+| 16 | floater_climb | provisional | provisional | authored | 0 | 0 |
+| 17 | floater_flat | provisional | provisional | authored | 1 | 0 |
+| 18 | tube (held) | reference | reference | `POSES.barrelFS/BS` | 0 | 0 |
+| 19 | drag (held) | provisional | provisional | authored | 2 | 0 |
 
-Could the remaining moves be made the same way at this cost? To be answered at M3, after `bottom_turn` and `air`.
+| Shared drawing | Source | Adjusted |
+| --- | --- | --- |
+| prone | authored | 1 |
+| wipe_top_stranded | authored | 0 |
+| wipe_top_separate | authored | 0 |
+| wipe_top_gone | authored | 2 |
+| wipe_ww_bucked | authored | 1 |
+| wipe_ww_swallowed | authored | 3 |
+| wipe_ww_popout | authored | 3 |
+
+Count: 19 columns per side, 2 sides = 38, plus 7 shared = **45** (the report says "about 47"; its own per-side list
+adds up to 19, not the 20 in its tally). 8 of the 38 were approved at M2, 6 are reference poses, 31 drawings
+(24 per-side + 7 shared) were authored for this set.
+
+Most adjustments were wipeouts, and two of those were caused by the tool, not the pose: hiding the body erased the
+board pixels it overlapped, which looked like a broken board. Fixed in `rig.mjs` (hidden groups are now never drawn).
+
+## Time
+
+- One build of all 12 variants x 52 cells: about 5 s. `sprites-check` (rebuild plus 4710 checks): about 15 s.
+- Authoring the 31 new drawings, including the rig extensions for poses the reference could not draw (prone feet,
+  board apart from the body, clipping under foam): one working session. Not timed per drawing.
+
+## Could the remaining moves be made the same way at this cost?
+
+Yes for anything that is a rider standing on, crouched on or flying with the board: 24 of the 31 new drawings took
+no adjustment after the first render, because the reference rig keeps the feet on the deck, the bones the right
+length and the style fixed, so a new pose is one line of numbers. The cost moves to two places. First, judging:
+every authored pose is a guess until the owner or video confirms it, and the report lists most of them as needing
+video reference. Second, anything where the body leaves the board or disappears into foam (wipeouts, and later the
+gun bail and hold-down) needed rig extensions and several tries each, and still depends on the game drawing foam,
+spray and the leash around it. Other board classes will need new board shapes in the rig before their poses can be
+drawn, which this build did not attempt.

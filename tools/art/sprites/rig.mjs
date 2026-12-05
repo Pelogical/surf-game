@@ -1,4 +1,6 @@
-// Copy of reference/rig-preview.js (frozen) as an ES module. Only change: skeleton and mixPose are exported.
+// Copy of reference/rig-preview.js (frozen) as an ES module. Changes: skeleton and mixPose are exported; opt-in pose
+// fields fa/ba (ankle targets), kf (front knee hint), board {at,th,pi,ro} (board apart from the body), show (groups
+// to keep), clip (hide below a line). A pose without those fields renders exactly as the reference.
 const G2=(function(){
 const INK='#1A1F3A',D=Math.PI/180;
 const RAMP={skinLight:['#FFE9A3','#F2C58A','#C98860'],skinTan:['#F2C58A','#C98860','#8A5A3A'],skinDeep:['#B07A4E','#7A4638','#4E2A2A'],
@@ -41,8 +43,8 @@ function frame(p){const t=p.th*D,f=p.pi*D,r=p.ro*D,X=[-Math.sin(t),Math.cos(t),0
  const X1=V.a(V.m(X,Math.cos(f)),V.m(Z,Math.sin(f))),Z1=V.a(V.m(X,-Math.sin(f)),V.m(Z,Math.cos(f)));
  return{X:X1,Y:V.a(V.m(Y,Math.cos(r)),V.m(Z1,Math.sin(r))),Z:V.a(V.m(Y,-Math.sin(r)),V.m(Z1,Math.cos(r)))}}
 function skeleton(p){const hy=p.hy*D,sw=p.sw*D,hA=[Math.cos(hy),Math.sin(hy),0],P=p.P,J={};
- J.hF=V.a(P,V.m(hA,.075));J.hB=V.s(P,V.m(hA,.075));J.aF=[.23,0,.035];J.aB=[-.27,0,.035];
- [J.kF,J.aF]=ik(J.hF,J.aF,.245,.245,[.35,1,.25]);[J.kB,J.aB]=ik(J.hB,J.aB,.245,.245,p.kb||[-.35,1,.25]);
+ J.hF=V.a(P,V.m(hA,.075));J.hB=V.s(P,V.m(hA,.075));J.aF=p.fa||[.23,0,.035];J.aB=p.ba||[-.27,0,.035];
+ [J.kF,J.aF]=ik(J.hF,J.aF,.245,.245,p.kf||[.35,1,.25]);[J.kB,J.aB]=ik(J.hB,J.aB,.245,.245,p.kb||[-.35,1,.25]);
  const sd=V.n(p.sp);J.sd=sd;J.N=V.a(P,V.m(sd,.3));const sA=V.n([Math.cos(sw),Math.sin(sw),p.st||0]),ch=[-Math.sin(sw),Math.cos(sw),0];
  J.sF=V.a(V.a(J.N,V.m(sA,.14)),V.m(sd,-.025));J.sB=V.a(V.s(J.N,V.m(sA,.14)),V.m(sd,-.025));
  [J.eF,J.wF]=ik(J.sF,p.hf,.16,.155,V.a(V.m(ch,-.6),[.35,0,-1]));[J.eB,J.wB]=ik(J.sB,p.hb,.16,.155,V.a(V.m(ch,-.6),[-.35,0,-1]));
@@ -94,11 +96,11 @@ function sprite(p,look,S,opt){opt=opt||{};look=Object.assign({},LOOK,look);const
  list.push(headAt('body'));list.push(headAt('hair'));
  list.sort((a,b)=>b.z-a.z);
  // board
- const c=[ox,oy],hv=V.m(view(F.X),.52*S).slice(0,2),wv=V.m(view(F.Y),.135*S).slice(0,2),toCam=[Math.sin(AZ)*CE,-Math.cos(AZ)*CE,SE],deckUp=V.d(F.Z,toCam)>0,th=V.m(view(F.Z),-(deckUp?1:-1)*Math.max(1,S*.03)).slice(0,2),fu=opt.goofy?-1:1,bOK=!only||only==='board';
+ const FB=p.board?frame(p.board):F,c=p.board?px(p.board.at):[ox,oy],hv=V.m(view(FB.X),.52*S).slice(0,2),wv=V.m(view(FB.Y),.135*S).slice(0,2),toCam=[Math.sin(AZ)*CE,-Math.cos(AZ)*CE,SE],deckUp=V.d(FB.Z,toCam)>0,th=V.m(view(FB.Z),-(deckUp?1:-1)*Math.max(1,S*.03)).slice(0,2),fu=opt.goofy?-1:1,bOK=(!only||only==='board')&&(!p.show||p.show.includes('board'));
  if(!opt.noShadow&&!only)put(cv,boardShape(V.a(c,[S*.03,S*(.06+(p.lift||0)*.8)]),hv,V.m(wv,1.15),'shadow',look,big,1),S);
  const drawBoard=()=>{if(!bOK)return;put(cv,boardShape(V.a(c,th),hv,wv,'rail',look,big,fu),S);put(cv,boardShape(c,hv,wv,deckUp?'deck':'bottom',look,big,fu),S)};
  if(deckUp)drawBoard();
- for(const sh of list){if(only&&sh.slot!==only)continue;const f0=sh.f;if(sh.band)sh.f=q=>{const v=f0(q);return v&&{tone:2,t:v.t,n:v.n}};put(cv,sh,S)}
+ for(const sh of list){if(only&&sh.slot!==only)continue;if(p.show&&!p.show.includes(sh.grp))continue;const f0=sh.f;if(sh.band)sh.f=q=>{const v=f0(q);return v&&{tone:2,t:v.t,n:v.n}};put(cv,sh,S)}
  if(!deckUp)drawBoard();
  const tail=V.s(c,V.m(hv,.95)),nh=V.n(hv),wd=V.n(wv),pts=[],dab=(q,z,t)=>{for(let dy=0;dy<z;dy++)for(let dx=0;dx<z;dx++)pts.push([Math.round(q[0])+dx,Math.round(q[1])+dy,t])};
  if(!opt.noFx&&!only){const R=rnd(7+Math.round(p.th)),z2=S>=45?2:1;
@@ -106,6 +108,8 @@ function sprite(p,look,S,opt){opt=opt||{};look=Object.assign({},LOOK,look);const
   if(p.fx==='fan')for(let i=0;i<S*1.4;i++){const a=-2.9+R()*1.5,d=(.1+Math.pow(R(),1.3)*.6)*S;dab(V.a(tail,[Math.cos(a)*d,Math.sin(a)*d]),d<S*.3?z2+1:z2,d>S*.4?1:0)}
   for(const q of opt.parts||[])dab([ox+q[0]*S,oy+q[1]*S],q[3]>.5?z2+1:z2,q[2])}
  for(const[x,y,t]of pts){if(x<0||y<0||x>=W||y>=H)continue;const k=y*W+x;if(cv.part[k]&&cv.part[k]!=='shadow')continue;cv.part[k]='fx';cv.tone[k]=t}
+ // optional: hide everything below a screen line (p.clip, body heights below the pivot). p.show skips groups above.
+ if(p.clip!=null)for(let i=oy*W+Math.ceil(p.clip*S)*W;i<W*H;i++)if(i>=0){cv.part[i]=null;cv.tone[i]=0}
  // full dark outline
  const solid=i=>cv.part[i]&&cv.part[i]!=='fx'&&cv.part[i]!=='shadow',ad=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(solid(i))continue;if((x>0&&solid(i-1))||(x<W-1&&solid(i+1))||(y>0&&solid(i-W))||(y<H-1&&solid(i+W)))ad.push(i)}for(const i of ad){cv.part[i]='ink';cv.tone[i]=0}
  cv.tail=[(tail[0]-ox)/S,(tail[1]-oy)/S];cv.look=look;return cv}

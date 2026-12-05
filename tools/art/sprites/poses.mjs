@@ -1,53 +1,190 @@
-// The move table from briefs/sprite-pipeline-brief.md, section 5.
-// Every pose is authored on a LEFT-hand wave. FS = frontside pose rendered goofy; BS = backside pose rendered regular.
-// Rights are the lefts mirrored at run time. Never make a BS pose by mirroring an FS pose.
+// The shortboard move table: reports/surf-moves-and-animation.md, "The 15 opportunities", built with the rules of
+// briefs/sprite-pipeline-brief.md. Every pose is authored on a LEFT-hand wave. FS = frontside pose rendered goofy;
+// BS = backside pose rendered regular. Rights are the lefts mirrored at run time. A BS pose is never a mirrored FS pose.
+// Shared drawings (prone paddle, both wipeouts) are one pose drawn into both rows.
+//
+// Pose fields: th heading, pi pitch, ro bank toward the wave (deg); P hips; hy hip yaw; sp spine; sw/st shoulder yaw and
+// tilt; hf/hb front and back hand targets; lk look; kb/kf knee hints; fa/ba ankle targets (default: on the deck);
+// board {at,th,pi,ro} board apart from the body; show groups to keep; clip hide below a line. Units: body heights,
+// X toward the nose, Y toward the toes, Z up.
 import { POSES, SNAP, mixPose } from './rig.mjs';
 
 const clone = (p) => JSON.parse(JSON.stringify(p));
+const noFx = (p) => { const o = clone(p); delete o.fx; delete o.lift; return o; };
+const edit = (base, changes) => Object.assign(noFx(base), changes);
 
-// C, backside: authored (provisional). trimBS, hips lowered, spine tipped forward, both hands lower and forward.
+// ---------- approved at M2: do not change (tests/approved.json guards the pixels) ----------
 const C_BS = (() => {
   const p = clone(POSES.trimBS);
-  p.P = [p.P[0], p.P[1], 0.28];        // hips down from 0.39
-  p.sp = [0.25, p.sp[1], p.sp[2]];      // spine tipped forward (was 0.08)
-  p.hf = [0.46, -0.05, 0.38];           // front hand: was [0.40, -0.05, 0.52]
-  p.hb = [-0.20, 0.12, 0.32];           // back hand:  was [-0.30, 0.12, 0.45]
+  p.P = [p.P[0], p.P[1], 0.28];
+  p.sp = [0.25, p.sp[1], p.sp[2]];
+  p.hf = [0.46, -0.05, 0.38];
+  p.hb = [-0.20, 0.12, 0.32];
   delete p.fx;
   return p;
 })();
-
-// Snap whip, backside: authored (provisional). Between bottomBS and topBS, board near vertical, lead arm up toward the lip.
 const SNAP_WHIP_BS = (() => {
   const p = mixPose(POSES.bottomBS, POSES.topBS, 0.5);
   p.th = 80;
   p.pi = 48;
-  p.hf = [0.40, -0.06, 0.74];           // lead (front) arm reaching up, toward the nose = toward the lip
+  p.hf = [0.40, -0.06, 0.74];
   delete p.fx;
   return p;
 })();
 
-// Drawings, keyed by column id, then side.
-export const DRAWINGS = {
-  trim:       { FS: POSES.trimFS,  BS: POSES.trimBS },
-  C:          { FS: SNAP[5][1],    BS: C_BS },
-  snap_whip:  { FS: SNAP[2][1],    BS: SNAP_WHIP_BS },
-  snap_pause: { FS: SNAP[3][1],    BS: POSES.topBS },
+// ---------- 1 takeoff ----------
+const PRONE = {
+  th: 35, pi: 0, ro: 0, P: [-0.14, 0, 0.1], hy: 90, sp: [1, 0, 0.1], sw: 90, st: 0,
+  hf: [0.36, 0.2, -0.02], hb: [0.02, -0.22, 0.06], lk: [1, 0, 0.35],
+  fa: [-0.58, 0.06, 0.07], ba: [-0.58, -0.06, 0.07], kf: [0, 0, 1], kb: [0, 0, 1],
 };
+const LUNGE_FS = { th: -30, pi: -16, ro: 4, P: [0.06, 0.05, 0.27], hy: -10, sp: [0.32, 0.18, 0.93], sw: -20, st: 0,
+  hf: [0.52, 0.18, 0.55], hb: [-0.24, 0.3, 0.36], lk: [1, 0.3, 0.1] };
+const LUNGE_BS = { th: -30, pi: -16, ro: 4, P: [0.04, -0.02, 0.26], hy: -10, sp: [0.42, 0.25, 0.87], sw: -25, st: 0,
+  hf: [0.46, -0.15, 0.5], hb: [0.02, 0.15, 0.05], lk: [1, -0.25, 0.1] };
 
-export const SOURCES = {
-  trim:       { FS: 'POSES.trimFS', BS: 'POSES.trimBS' },
-  C:          { FS: 'SNAP[5] Recovery', BS: 'authored from POSES.trimBS' },
-  snap_whip:  { FS: 'SNAP[2] Lip contact', BS: 'authored: mixPose(bottomBS, topBS, 0.5) + overrides' },
-  snap_pause: { FS: 'SNAP[3] Extension + tail release', BS: 'POSES.topBS' },
+// ---------- 3 pump ----------
+const PUMP_TALL_FS = { th: 30, pi: 12, ro: 8, P: [-0.02, 0.05, 0.43], hy: -10, sp: [0.1, 0.12, 1], sw: -15, st: 0,
+  hf: [0.5, 0.2, 0.66], hb: [0.08, 0.3, 0.6], lk: [1, 0.35, 0.15] };
+const PUMP_TALL_BS = { th: 30, pi: 12, ro: 8, P: [-0.02, -0.04, 0.42], hy: -8, sp: [0.08, 0.05, 1], sw: -28, st: 0,
+  hf: [0.42, -0.05, 0.56], hb: [-0.18, 0.1, 0.5], lk: [1, -0.3, 0.1] };
+
+// ---------- 4 bottom turn (hold = reference; lean = halfway between trim and hold) ----------
+const BOTTOM_LEAN_FS = noFx(mixPose(POSES.trimFS, POSES.bottomFS, 0.5));
+const BOTTOM_LEAN_BS = noFx(mixPose(POSES.trimBS, POSES.bottomBS, 0.5));
+
+// ---------- 7 cutback (FS heel rail, looking back; BS toe rail, facing the foam) ----------
+const CUT_WHIP_FS = { th: -50, pi: -8, ro: -25, P: [0, -0.03, 0.34], hy: -15, sp: [0.1, -0.2, 0.95], sw: -40, st: 0,
+  hf: [0.4, -0.35, 0.5], hb: [-0.35, 0, 0.55], lk: [0.7, -0.6, 0] };
+const CUT_PAUSE_FS = { th: -110, pi: -5, ro: -32, P: [0, -0.05, 0.3], hy: -20, sp: [0.1, -0.35, 0.9], sw: -55, st: 0,
+  hf: [0.45, -0.3, 0.35], hb: [-0.3, -0.1, 0.5], lk: [0.8, -0.4, 0] };
+const CUT_WHIP_BS = { th: -50, pi: -8, ro: -22, P: [0, 0.05, 0.32], hy: -10, sp: [0.2, 0.2, 0.95], sw: -15, st: 0,
+  hf: [0.42, 0.2, 0.45], hb: [-0.3, -0.2, 0.5], lk: [0.8, 0.4, 0.1] };
+const CUT_PAUSE_BS = { th: -110, pi: -5, ro: -30, P: [-0.02, 0.08, 0.28], hy: -10, sp: [0.25, 0.3, 0.9], sw: -10, st: 0,
+  hf: [0.45, 0.3, 0.3], hb: [-0.25, -0.1, 0.5], lk: [0.9, 0.3, 0] };
+
+// ---------- 6 held wrap (middle of a roundhouse) ----------
+const WRAP_FS = { th: -150, pi: -5, ro: -38, P: [0, -0.06, 0.28], hy: -20, sp: [0.1, -0.35, 0.9], sw: -60, st: 0,
+  hf: [0.1, -0.45, 0.4], hb: [-0.35, 0.1, 0.45], lk: [0.2, -0.9, 0] };
+const WRAP_BS = { th: -150, pi: -5, ro: -36, P: [-0.02, 0.08, 0.27], hy: -10, sp: [0.25, 0.35, 0.9], sw: -10, st: 0,
+  hf: [0.45, 0.25, 0.35], hb: [-0.3, -0.1, 0.45], lk: [0.9, 0.35, 0] };
+
+// ---------- 8 carve (whole body over the rail, front hand pointing down the face) ----------
+const CARVE_WHIP_FS = { th: 10, pi: 15, ro: -25, P: [0, -0.03, 0.33], hy: -15, sp: [0.1, -0.25, 0.95], sw: -35, st: 0,
+  hf: [0.45, -0.3, 0.4], hb: [-0.3, 0.1, 0.5], lk: [0.8, -0.4, 0] };
+const CARVE_PAUSE_FS = { th: -60, pi: -10, ro: -45, P: [0, -0.06, 0.27], hy: -15, sp: [0.15, -0.45, 0.85], sw: -40, st: 0,
+  hf: [0.5, -0.35, 0.15], hb: [-0.3, 0.15, 0.55], lk: [0.8, -0.5, -0.3] };
+const CARVE_WHIP_BS = { th: 10, pi: 15, ro: -25, P: [0, 0.05, 0.33], hy: -10, sp: [0.2, 0.25, 0.95], sw: -15, st: 0,
+  hf: [0.45, 0.25, 0.35], hb: [-0.3, -0.15, 0.5], lk: [0.8, 0.3, 0] };
+const CARVE_PAUSE_BS = { th: -60, pi: -10, ro: -45, P: [0, 0.08, 0.26], hy: -10, sp: [0.3, 0.4, 0.85], sw: -10, st: 0,
+  hf: [0.5, 0.3, 0.12], hb: [-0.3, -0.15, 0.5], lk: [0.8, 0.4, -0.3] };
+
+// ---------- 10 floater (nose-up climb, flat on top; BS tail drops more) ----------
+const FLOAT_CLIMB_FS = { th: 60, pi: 35, ro: 0, P: [0, 0.05, 0.33], hy: -10, sp: [0.2, 0.1, 0.97], sw: -20, st: 0,
+  hf: [0.45, 0.15, 0.55], hb: [-0.2, 0.2, 0.5], lk: [0.8, 0.2, 0.1] };
+const FLOAT_FLAT_FS = { th: -5, pi: 0, ro: -5, P: [0, 0.04, 0.27], hy: -10, sp: [0.3, 0.05, 0.95], sw: -20, st: 0,
+  hf: [0.5, 0.25, 0.4], hb: [0.12, 0.38, 0.36], lk: [1, 0.25, 0] };
+const FLOAT_CLIMB_BS = { th: 60, pi: 35, ro: 0, P: [0, -0.03, 0.33], hy: -8, sp: [0.2, 0.05, 0.97], sw: -25, st: 0,
+  hf: [0.45, -0.1, 0.55], hb: [-0.2, 0.15, 0.5], lk: [0.8, -0.25, 0.1] };
+const FLOAT_FLAT_BS = { th: -5, pi: 10, ro: -5, P: [0, -0.03, 0.27], hy: -8, sp: [0.3, 0.02, 0.95], sw: -25, st: 0,
+  hf: [0.42, -0.3, 0.45], hb: [-0.1, 0.35, 0.45], lk: [1, -0.25, 0] };
+
+// ---------- 11 air (tuck = reference; pop = tuck extended) ----------
+const airPop = (base) => { const p = clone(base); p.P = [p.P[0], p.P[1], 0.38]; p.lift = 0.2; return p; };
+
+// ---------- 13 hand drag (FS trailing hand in the wall; BS butt and thigh into the wall) ----------
+const DRAG_FS = { th: 5, pi: 0, ro: 25, P: [-0.02, 0.1, 0.3], hy: -10, sp: [0.1, 0.45, 0.88], sw: -25, st: 0,
+  hf: [0.4, 0.1, 0.5], hb: [-0.08, 0.48, 0.0], lk: [1, 0.3, 0] };
+const DRAG_BS = { th: 5, pi: 0, ro: 20, P: [-0.04, -0.1, 0.21], hy: -10, sp: [0.3, 0.15, 0.9], sw: -20, st: 0,
+  hf: [0.45, 0.05, 0.4], hb: [-0.25, -0.25, 0.15], lk: [1, -0.2, 0.05] };
+
+// ---------- 14 wipeout over the top (shared) ----------
+const WIPE_TOP_STRANDED = { th: 70, pi: 50, ro: -25, P: [0.02, 0, 0.4], hy: -10, sp: [-0.15, 0, 1], sw: -20, st: 0,
+  hf: [0.3, -0.4, 0.7], hb: [-0.35, 0.35, 0.75], lk: [0.5, 0, 0.3] };
+const WIPE_TOP_SEPARATE = { th: 40, pi: 20, ro: -40, P: [0, 0, 0.42], hy: 20, sp: [-0.3, 0.1, 0.95], sw: 10, st: 0.2,
+  hf: [0.2, -0.45, 0.65], hb: [-0.25, 0.4, 0.7], lk: [0.3, 0, 0.6], fa: [0.12, 0.08, 0.12], ba: [-0.15, -0.05, 0.2],
+  board: { at: [0.1, -0.35, -0.25], th: 90, pi: 60, ro: -60 } };
+const WIPE_TOP_GONE = { th: 0, pi: 0, ro: 0, P: [0, 0, 0.4], hy: 0, sp: [0, 0, 1], sw: 0, st: 0,
+  hf: [0.3, 0, 0.5], hb: [-0.3, 0, 0.5], lk: [1, 0, 0], show: ['board'],
+  board: { at: [0, 0, 0], th: 100, pi: 15, ro: 180 } };
+
+// ---------- 15 wipeout in white water (shared) ----------
+const WIPE_WW_BUCKED = { th: -45, pi: -25, ro: 0, P: [0.12, 0, 0.4], hy: -10, sp: [0.6, 0.15, 0.75], sw: -10, st: 0,
+  hf: [0.32, 0.12, 0.72], hb: [0.18, -0.14, 0.75], lk: [1, 0, -0.2] };
+const WIPE_WW_SWALLOWED = { th: -45, pi: 0, ro: 0, P: [0.1, 0, 0.15], hy: -10, sp: [0.8, 0, 0.3], sw: -10, st: 0,
+  hf: [0.1, 0.1, 0.95], hb: [0.2, -0.1, 0.05], lk: [1, 0, -0.3], clip: -0.3,
+  show: ['armF', 'armB', 'torso', 'legF', 'legB', 'board'],
+  board: { at: [0.45, -0.3, 0.3], th: -45, pi: 45, ro: 0 } };
+const WIPE_WW_POPOUT = { th: 0, pi: 0, ro: 0, P: [0, 0, 0.4], hy: 0, sp: [0, 0, 1], sw: 0, st: 0,
+  hf: [0.3, 0, 0.5], hb: [-0.3, 0, 0.5], lk: [1, 0, 0], show: ['board'], clip: 0.05,
+  board: { at: [0, 0, 0.15], th: -70, pi: 40, ro: 10 } };
+
+// ---------- drawings: column id -> { FS, BS } or { shared } ----------
+// src: where the pose comes from. prov: authored here (provisional). video: the report lists it under
+// "What could not be verified and needs video reference".
+export const DRAWINGS = {
+  trim:          { FS: POSES.trimFS, BS: POSES.trimBS, src: 'POSES.trimFS / POSES.trimBS', approved: true },
+  C:             { FS: SNAP[5][1], BS: C_BS, src: 'SNAP[5] / authored at M2', approved: true, prov: ['BS'] },
+  snap_whip:     { FS: SNAP[2][1], BS: SNAP_WHIP_BS, src: 'SNAP[2] / authored at M2', approved: true, prov: ['BS'], video: ['BS'] },
+  snap_pause:    { FS: SNAP[3][1], BS: POSES.topBS, src: 'SNAP[3] / POSES.topBS', approved: true, video: ['BS'] },
+  bottom_lean:   { FS: BOTTOM_LEAN_FS, BS: BOTTOM_LEAN_BS, src: 'mixPose(trim, bottom, 0.5)', prov: ['FS', 'BS'] },
+  bottom_hold:   { FS: noFx(POSES.bottomFS), BS: noFx(POSES.bottomBS), src: 'POSES.bottomFS / POSES.bottomBS' },
+  air_pop:       { FS: airPop(POSES.airFS), BS: airPop(POSES.airBS), src: 'POSES.air* with P[2] 0.38, lift 0.2', prov: ['FS', 'BS'], video: ['FS', 'BS'] },
+  air_tuck:      { FS: POSES.airFS, BS: POSES.airBS, src: 'POSES.airFS / POSES.airBS', video: ['FS', 'BS'] },
+  prone:         { shared: PRONE, src: 'authored', prov: ['shared'], video: ['shared'] },
+  lunge:         { FS: LUNGE_FS, BS: LUNGE_BS, src: 'authored', prov: ['FS', 'BS'], video: ['FS', 'BS'] },
+  pump_tall:     { FS: PUMP_TALL_FS, BS: PUMP_TALL_BS, src: 'authored', prov: ['FS', 'BS'], video: ['FS', 'BS'] },
+  cutback_whip:  { FS: CUT_WHIP_FS, BS: CUT_WHIP_BS, src: 'authored', prov: ['FS', 'BS'] },
+  cutback_pause: { FS: CUT_PAUSE_FS, BS: CUT_PAUSE_BS, src: 'authored', prov: ['FS', 'BS'] },
+  carve_whip:    { FS: CARVE_WHIP_FS, BS: CARVE_WHIP_BS, src: 'authored', prov: ['FS', 'BS'], video: ['BS'] },
+  carve_pause:   { FS: CARVE_PAUSE_FS, BS: CARVE_PAUSE_BS, src: 'authored', prov: ['FS', 'BS'], video: ['BS'] },
+  wrap:          { FS: WRAP_FS, BS: WRAP_BS, src: 'authored', prov: ['FS', 'BS'] },
+  floater_climb: { FS: FLOAT_CLIMB_FS, BS: FLOAT_CLIMB_BS, src: 'authored', prov: ['FS', 'BS'] },
+  floater_flat:  { FS: FLOAT_FLAT_FS, BS: FLOAT_FLAT_BS, src: 'authored', prov: ['FS', 'BS'] },
+  tube:          { FS: noFx(POSES.barrelFS), BS: noFx(POSES.barrelBS), src: 'POSES.barrelFS / POSES.barrelBS', video: ['BS'] },
+  drag:          { FS: DRAG_FS, BS: DRAG_BS, src: 'authored', prov: ['FS', 'BS'], video: ['FS', 'BS'] },
+  wipe_top_stranded: { shared: WIPE_TOP_STRANDED, src: 'authored', prov: ['shared'], video: ['shared'] },
+  wipe_top_separate: { shared: WIPE_TOP_SEPARATE, src: 'authored', prov: ['shared'], video: ['shared'] },
+  wipe_top_gone:     { shared: WIPE_TOP_GONE, src: 'authored', prov: ['shared'], video: ['shared'] },
+  wipe_ww_bucked:    { shared: WIPE_WW_BUCKED, src: 'authored', prov: ['shared'], video: ['shared'] },
+  wipe_ww_swallowed: { shared: WIPE_WW_SWALLOWED, src: 'authored', prov: ['shared'], video: ['shared'] },
+  wipe_ww_popout:    { shared: WIPE_WW_POPOUT, src: 'authored', prov: ['shared'], video: ['shared'] },
 };
 
 export const SIDES = ['FS', 'BS'];
-export const COLUMNS = ['trim', 'C', 'snap_whip', 'snap_pause'];
-export const MOVES = {
-  trim: { frames: ['trim'] },
-  snap: { frames: ['snap_whip', 'snap_pause', 'C'], phases: ['swing', 'regather', 'boost'] },
-};
-export const PROVISIONAL = { BS: ['C', 'snap_whip'] };
+// Brief order first, then the rest of the set.
+export const COLUMNS = ['trim', 'C', 'snap_whip', 'snap_pause', 'bottom_lean', 'bottom_hold', 'air_pop', 'air_tuck',
+  'prone', 'lunge', 'pump_tall', 'cutback_whip', 'cutback_pause', 'carve_whip', 'carve_pause', 'wrap',
+  'floater_climb', 'floater_flat', 'tube', 'drag',
+  'wipe_top_stranded', 'wipe_top_separate', 'wipe_top_gone', 'wipe_ww_bucked', 'wipe_ww_swallowed', 'wipe_ww_popout'];
 
-// FS is the frontside pose ridden goofy on a left; BS is the backside pose ridden regular on a left.
-export const renderOpts = (side) => ({ goofy: side === 'FS' ? 1 : 0, noFx: 1, noShadow: 1 });
+// Moves in the order of the report's table. Phases name the viewer timing for each frame.
+export const MOVES = {
+  takeoff:        { opportunity: 1, frames: ['prone', 'lunge', 'C'], phases: ['paddle', 'regather', 'boost'], shared: ['prone'] },
+  trim:           { opportunity: 2, frames: ['trim'] },
+  pump:           { opportunity: 3, frames: ['pump_tall', 'C'], phases: ['pump', 'pump'] },
+  bottom_turn:    { opportunity: 4, frames: ['bottom_lean', 'bottom_hold', 'pump_tall'], phases: ['swing', 'regather', 'boost'] },
+  snap:           { opportunity: 5, frames: ['snap_whip', 'snap_pause', 'C'], phases: ['swing', 'regather', 'boost'] },
+  held_wrap:      { opportunity: 6, frames: ['cutback_whip', 'wrap', 'cutback_pause', 'C'], phases: ['swing', 'hold', 'regather', 'boost'], held: 'wrap' },
+  cutback:        { opportunity: 7, frames: ['cutback_whip', 'cutback_pause', 'C'], phases: ['swing', 'regather', 'boost'] },
+  carve:          { opportunity: 8, frames: ['carve_whip', 'carve_pause', 'C'], phases: ['swing', 'regather', 'boost'] },
+  regather_drive: { opportunity: 9, frames: ['C', 'pump_tall'], phases: ['boost', 'pump'] },
+  floater:        { opportunity: 10, frames: ['floater_climb', 'floater_flat', 'C'], phases: ['swing', 'regather', 'boost'] },
+  air:            { opportunity: 11, frames: ['air_pop', 'air_tuck', 'C'], phases: ['swing', 'regather', 'boost'] },
+  tube:           { opportunity: 12, frames: ['tube'], phases: ['hold'], held: 'tube' },
+  hand_drag:      { opportunity: 13, frames: ['drag'], phases: ['hold'], held: 'drag' },
+  wipeout_over_top:   { opportunity: 14, frames: ['wipe_top_stranded', 'wipe_top_separate', 'wipe_top_gone'], phases: ['fall', 'fall', 'gone'],
+    shared: ['wipe_top_stranded', 'wipe_top_separate', 'wipe_top_gone'] },
+  wipeout_whitewater: { opportunity: 15, frames: ['wipe_ww_bucked', 'wipe_ww_swallowed', 'wipe_ww_popout'], phases: ['fall', 'fall', 'gone'],
+    shared: ['wipe_ww_bucked', 'wipe_ww_swallowed', 'wipe_ww_popout'] },
+};
+
+export const poseFor = (col, side) => DRAWINGS[col].shared || DRAWINGS[col][side];
+// Shared drawings are rendered regular (goofy 0) and copied into both rows.
+export const renderOpts = (col, side) => ({ goofy: DRAWINGS[col].shared ? 0 : side === 'FS' ? 1 : 0, noFx: 1, noShadow: 1 });
+
+// manifest "provisional": per side, every column whose drawing in that row was authored here.
+export const PROVISIONAL = Object.fromEntries(SIDES.map((s) => [s,
+  COLUMNS.filter((c) => (DRAWINGS[c].prov || []).some((x) => x === s || x === 'shared'))]));
+export const NEEDS_VIDEO = Object.fromEntries(SIDES.map((s) => [s,
+  COLUMNS.filter((c) => (DRAWINGS[c].video || []).some((x) => x === s || x === 'shared'))]));

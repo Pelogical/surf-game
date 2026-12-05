@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import G from './rig.mjs';
-import { DRAWINGS, SIDES, COLUMNS, MOVES, PROVISIONAL, renderOpts } from './poses.mjs';
+import { SIDES, COLUMNS, MOVES, PROVISIONAL, poseFor, renderOpts } from './poses.mjs';
 import { encodeIndexed, encodeRGB } from './png.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -17,7 +17,8 @@ export const PART_ORDER = ['skin', 'hair', 'shorts', 'suit', 'panel', 'deck', 'g
 export const N_INDICES = 1 + PART_ORDER.length * 3; // 34
 export const HAIRS = ['crop', 'mop', 'long'];
 export const LOWERS = ['shorts:long', 'shorts:short', 'suit:spring', 'suit:full'];
-export const BACKGROUND = '#1A1F3A';
+// Contact-sheet background: the Newport sea colour, not the outline colour (#1A1F3A).
+export const BACKGROUND = '#1C6A78';
 // Fixed viewer backdrop position (brief is silent): mid-face on the Newport wave, medium camera.
 export const SCENE_V = { s: 60, h: 0.62, foam: 52 };
 
@@ -37,6 +38,9 @@ export const VARIANTS = HAIRS.flatMap((hair) => LOWERS.map((lower) => ({
   id: variantId(hair, lower), file: `rider_${variantId(hair, lower)}.png`, hair, lower,
 })));
 
+// Viewer encoding: palette entry i is rgb(i,0,0), so the browser reads the palette index back from the red channel.
+const INDEX_CODE = Array.from({ length: N_INDICES }, (_, i) => '#' + i.toString(16).padStart(2, '0') + '0000');
+
 export function defaultPalette() {
   const pal = ['#00000000'];
   for (const part of PART_ORDER) for (let t = 0; t < 3; t++) pal.push(G.color(`${part}:${t}`, G.LOOK).toUpperCase());
@@ -44,9 +48,7 @@ export function defaultPalette() {
 }
 
 export function renderCell(variant, column, side) {
-  const pose = DRAWINGS[column][side];
-  const cv = G.sprite(pose, variantLook(variant.hair, variant.lower), S, renderOpts(side));
-  return cv;
+  return G.sprite(poseFor(column, side), variantLook(variant.hair, variant.lower), S, renderOpts(column, side));
 }
 
 // Canvas -> Uint8Array of palette indices.
@@ -115,7 +117,7 @@ export function build({ log = console.log } = {}) {
       for (let y = 0; y < ch; y++) px.set(idx.subarray(y * cw, (y + 1) * cw), (r * ch + y) * W + c * cw);
     }));
     fs.writeFileSync(path.join(OUT, v.file), encodeIndexed(W, H, px, palette));
-    sheets[v.id] = Array.from(px);
+    sheets[v.id] = 'data:image/png;base64,' + encodeIndexed(W, H, px, INDEX_CODE).toString('base64');
   }
 
   const manifest = {
@@ -144,6 +146,11 @@ export function build({ log = console.log } = {}) {
   // Four cases: goofy left (FS), regular left (BS), regular right (FS mirrored), goofy right (BS mirrored).
   fs.writeFileSync(path.join(OUT, 'review/contact_cases.png'),
     contactSheet([[cell('FS', 'snap_pause'), cell('BS', 'snap_pause'), cell('FS', 'snap_pause', 1), cell('BS', 'snap_pause', 1)]], palette, 3));
+  // One per move: FS row then BS row, the move's frames in order, 2x.
+  for (const [id, mv] of Object.entries(MOVES)) {
+    const name = `review/move_${String(mv.opportunity).padStart(2, '0')}_${id}.png`;
+    fs.writeFileSync(path.join(OUT, name), contactSheet(SIDES.map((s) => mv.frames.map((c) => cell(s, c))), palette, 2));
+  }
 
   // Viewer data: a classic script so the page works from file:// with no network.
   const ramps = {};
