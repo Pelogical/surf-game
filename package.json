@@ -9,6 +9,8 @@
     "batch": "node tools/wavegen/batch.mjs",
     "serve": "python3 -m http.server 8000",
     "riders": "node tools/riders/riders.mjs",
-    "fixtures-free": "node tools/make-free-fixtures.mjs"
+    "fixtures-free": "node tools/make-free-fixtures.mjs",
+    "sprites": "node tools/art/sprites/build.mjs",
+    "sprites-check": "node tools/art/sprites/validate.mjs"
   }
 }

@@ -1,0 +1,172 @@
+{
+  "tool": "sprite-tool v2",
+  "cell": [
+    175,
+    160
+  ],
+  "pivot": [
+    88,
+    112
+  ],
+  "pixelsPerBodyHeight": 76,
+  "authoredOn": "left",
+  "sides": [
+    "FS",
+    "BS"
+  ],
+  "columns": [
+    "trim",
+    "C",
+    "snap_whip",
+    "snap_pause"
+  ],
+  "partOrder": [
+    "skin",
+    "hair",
+    "shorts",
+    "suit",
+    "panel",
+    "deck",
+    "gfx",
+    "gfx2",
+    "pad",
+    "bottom",
+    "ink"
+  ],
+  "defaultPalette": [
+    "#00000000",
+    "#FFE9A3",
+    "#F2C58A",
+    "#C98860",
+    "#8A5A2E",
+    "#3A2416",
+    "#2B1A14",
+    "#FF8FA3",
+    "#FF5D7A",
+    "#B8407A",
+    "#48506F",
+    "#2C324E",
+    "#1A1F3A",
+    "#F2A19A",
+    "#E8615F",
+    "#B8407A",
+    "#FAF4E6",
+    "#F7EFE2",
+    "#ACA8A9",
+    "#F2A19A",
+    "#E8615F",
+    "#B8407A",
+    "#48506F",
+    "#2C324E",
+    "#1A1F3A",
+    "#48506F",
+    "#2C324E",
+    "#1A1F3A",
+    "#F7EFE2",
+    "#D8D2CC",
+    "#ACA8A9",
+    "#1A1F3A",
+    "#1A1F3A",
+    "#1A1F3A"
+  ],
+  "variants": [
+    {
+      "id": "crop_shorts-long",
+      "file": "rider_crop_shorts-long.png",
+      "hair": "crop",
+      "lower": "shorts:long"
+    },
+    {
+      "id": "crop_shorts-short",
+      "file": "rider_crop_shorts-short.png",
+      "hair": "crop",
+      "lower": "shorts:short"
+    },
+    {
+      "id": "crop_suit-spring",
+      "file": "rider_crop_suit-spring.png",
+      "hair": "crop",
+      "lower": "suit:spring"
+    },
+    {
+      "id": "crop_suit-full",
+      "file": "rider_crop_suit-full.png",
+      "hair": "crop",
+      "lower": "suit:full"
+    },
+    {
+      "id": "mop_shorts-long",
+      "file": "rider_mop_shorts-long.png",
+      "hair": "mop",
+      "lower": "shorts:long"
+    },
+    {
+      "id": "mop_shorts-short",
+      "file": "rider_mop_shorts-short.png",
+      "hair": "mop",
+      "lower": "shorts:short"
+    },
+    {
+      "id": "mop_suit-spring",
+      "file": "rider_mop_suit-spring.png",
+      "hair": "mop",
+      "lower": "suit:spring"
+    },
+    {
+      "id": "mop_suit-full",
+      "file": "rider_mop_suit-full.png",
+      "hair": "mop",
+      "lower": "suit:full"
+    },
+    {
+      "id": "long_shorts-long",
+      "file": "rider_long_shorts-long.png",
+      "hair": "long",
+      "lower": "shorts:long"
+    },
+    {
+      "id": "long_shorts-short",
+      "file": "rider_long_shorts-short.png",
+      "hair": "long",
+      "lower": "shorts:short"
+    },
+    {
+      "id": "long_suit-spring",
+      "file": "rider_long_suit-spring.png",
+      "hair": "long",
+      "lower": "suit:spring"
+    },
+    {
+      "id": "long_suit-full",
+      "file": "rider_long_suit-full.png",
+      "hair": "long",
+      "lower": "suit:full"
+    }
+  ],
+  "moves": {
+    "trim": {
+      "frames": [
+        "trim"
+      ]
+    },
+    "snap": {
+      "frames": [
+        "snap_whip",
+        "snap_pause",
+        "C"
+      ],
+      "phases": [
+        "swing",
+        "regather",
+        "boost"
+      ]
+    }
+  },
+  "provisional": {
+    "BS": [
+      "C",
+      "snap_whip"
+    ]
+  },
+  "mirrorRule": "rights are the lefts flipped horizontally; FS on a left is goofy, BS on a left is regular"
+}
