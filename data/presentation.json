@@ -39,5 +39,15 @@
     "tierSizeMm": [220, 300, 400],
     "floaterCount": 6,
     "floaterEveryTicks": 5
+  },
+  "rider": {
+    "note": "The rider drawn from the sprite tool (art/sprites). One default look, recoloured by these palette ramps. timingMs is the time of each phase in the sprite manifest; every frame shows for half its phase, so in-betweens play at the doubled rate. A trick's swing, regather and boost take the rules' own times instead.",
+    "variant": "mop_shorts-long",
+    "ramps": {
+      "skin": ["#FFE9A3", "#F2C58A", "#C98860"],
+      "shorts": ["#FF8FA3", "#FF5D7A", "#B8407A"]
+    },
+    "bodyHeightM": 1.7,
+    "timingMs": { "trim": 1200, "swing": 420, "regather": 180, "boost": 300, "pump": 300, "paddle": 700, "hold": 1500, "fall": 300, "gone": 700 }
   }
 }

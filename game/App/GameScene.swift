@@ -15,7 +15,10 @@ final class GameScene: SKScene {
     private let renderer = WaveRenderer()
     private let menus = MenuScreens()
     private var flow = GameFlow()
-    private var menuTouches: Set<ObjectIdentifier> = []     // fingers that went down on a menu
+    private var menuTouches: [ObjectIdentifier: CGPoint] = [:]     // fingers that went down on a menu, and where
+    private(set) var settings = Settings.load()
+    private var animator: RiderAnimator?
+    private var riderFrame: RiderFrame?
 
     private let scoreLabel = SKLabelNode(fontNamed: "Courier-Bold")
     private let speedLabel = SKLabelNode(fontNamed: "Courier-Bold")
@@ -55,6 +58,7 @@ final class GameScene: SKScene {
             errorLabel.text = "Failed to start: \(error)"
         }
         addChild(renderer)
+        loadRider()
         for (node, color) in [(meterBack, SKColor(white: 0.08, alpha: 0.8)), (meterFill, .white), (meterTiers, .white), (meterCarry, .white)] {
             node.fillColor = color
             node.strokeColor = .clear
@@ -87,6 +91,27 @@ final class GameScene: SKScene {
 
     override func didChangeSize(_ oldSize: CGSize) { layout() }
 
+    /// The rider's sprite sheet, recoloured, and the animator that picks its drawings.
+    private func loadRider() {
+        let look = content.presentation.rider, free = content.surf.free
+        do {
+            guard let dir = Bundle.main.resourceURL else { return }
+            let sprites = try RiderSprites(directory: dir, variant: look.variant, ramps: look.ramps)
+            renderer.setRider(sprites, bodyHeightM: look.bodyHeightM)
+            var codes: [Int: String] = [:]
+            for (name, t) in free.tricks { codes[t.code] = name == "turn" ? "snap" : name }
+            animator = RiderAnimator(moves: sprites.manifest.moves, config: .init(
+                timingMs: look.timingMs, trickCodes: codes,
+                boostTicks: free.animations.boostMs * 60 / 1000,
+                floaterRideTicks: free.floater.rideTicks, floaterDropTicks: free.floater.dropTicks))
+        } catch {
+            errorLabel.text = "Rider: \(error)"
+        }
+    }
+
+    /// Touches in view points; on a right the whole scene is mirrored, so the thumb is too.
+    private func ridePoint(_ p: CGPoint) -> CGPoint { settings.mirrored ? CGPoint(x: size.width - p.x, y: p.y) : p }
+
     private var meterRect: CGRect {
         let width = size.width * 0.6
         return CGRect(x: size.width - width - 20, y: safeArea.bottom + 24, width: width, height: 12)
@@ -113,24 +138,35 @@ final class GameScene: SKScene {
         // The DBG corner (view points, y down) toggles the overlay and never steers.
         if p.x > size.width - 72 && p.y < safeArea.top + 56 { debug.toggle(); return }
         #endif
-        if flow.screen != .riding { menuTouches.insert(id); return }
-        input.pointerDown(id, at: p)
+        if flow.screen != .riding { menuTouches[id] = p; return }
+        input.pointerDown(id, at: ridePoint(p))
     }
-    func touchMove(_ id: ObjectIdentifier, at p: CGPoint) { input.pointerMove(id, to: p) }
+    func touchMove(_ id: ObjectIdentifier, at p: CGPoint) {
+        if menuTouches[id] != nil { menuTouches[id] = p; return }
+        input.pointerMove(id, to: ridePoint(p))
+    }
     func touchUp(_ id: ObjectIdentifier) {
         // A menu acts on the lift, and only for a finger that went down on that menu.
-        if menuTouches.remove(id) != nil {
+        if let p = menuTouches.removeValue(forKey: id) {
+            if flow.screen == .title, let b = menus.hit(CGPoint(x: p.x, y: size.height - p.y)) {
+                switch b {
+                case .stance: settings.stance = settings.stance == .regular ? .goofy : .regular
+                case .wave: settings.wave = settings.wave == .left ? .right : .left
+                }
+                settings.save()
+                return
+            }
             if flow.tap() == .startRide { startRide() }
             return
         }
         input.pointerUp(id)
     }
     func touchCancel(_ id: ObjectIdentifier) {
-        menuTouches.remove(id)
+        menuTouches.removeValue(forKey: id)
         input.pointerCancel(id)
     }
     func releaseAllTouches() {
-        menuTouches = []
+        menuTouches = [:]
         input.releaseAll()
         lastTime = nil
         #if DEBUG
@@ -151,6 +187,7 @@ final class GameScene: SKScene {
         spray = Spray(tuning: content.presentation.spray)
         wipeLabel.text = ""
         haptics?.prepare()
+        animator?.startRide(popUp: true)
     }
 
     // MARK: - Frame
@@ -193,19 +230,32 @@ final class GameScene: SKScene {
         spray.advance(dt)
         flow.advance(dt, ended: session.finished ? RideResult(outcome: session.sim.outcome, scoreMilli: st.score, tricks: landed, ticks: st.tick) : nil,
                      delay: wipeout?.duration ?? GameFlow.resultsDelay)
-        menus.show(flow.screen, breakName: content.wave.breakId.uppercased())
-        renderer.draw(session: session, dt: dt, time: currentTime, spray: spray, wipeout: wipeout)
-        // The kick zooms the drawing about the middle of the screen; the HUD stays put.
-        let zoom = CGFloat(kick.scale)
-        renderer.setScale(zoom)
-        renderer.position = CGPoint(x: size.width / 2 * (1 - zoom), y: size.height / 2 * (1 - zoom))
+        menus.show(flow.screen, breakName: content.wave.breakId.uppercased(), settings: settings)
+        var look = WaveRenderer.RiderDraw(side: settings.side)
+        if var a = animator {
+            let f = flow.screen == .riding
+                ? a.update(RideSnapshot(session.sim), events: events, dt: dt, wipeProgress: wipeout?.progress)
+                : RiderFrame(move: "trim", index: 0, column: "trim", kind: "key", freeRide: true)
+            animator = a
+            riderFrame = f
+            look.column = f.column
+            // Plain riding: the drawing leans a little with the heading, so steering shows.
+            if f.freeRide { look.lean = max(-40, min(40, Double(normAng(st.ang)) * 360 / 1024)) * 0.5 * .pi / 180 }
+        }
+        renderer.draw(session: session, dt: dt, time: currentTime, spray: spray, wipeout: wipeout, rider: look)
+        // The kick zooms the drawing about the middle of the screen; the HUD stays put. A right is a left mirrored.
+        let zoom = CGFloat(kick.scale), mirror: CGFloat = settings.mirrored ? -1 : 1
+        renderer.xScale = zoom * mirror
+        renderer.yScale = zoom
+        renderer.position = CGPoint(x: size.width / 2 * (1 - zoom * mirror), y: size.height / 2 * (1 - zoom))
         drawHUD(session, dt: dt)
         #if DEBUG
+        if let f = riderFrame { debug.riderLine = "move \(f.move) \(f.index + 1)  \(f.column) (\(f.kind))  \(settings.side)\(settings.mirrored ? " right" : " left")" }
         debug.refresh(lastSample, input, session.sim)
         #endif
 
         #if DEBUG
-        view?.accessibilityValue = "screen=\(screenName);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","))"
+        view?.accessibilityValue = "screen=\(screenName);move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","))"
         #endif
     }
 

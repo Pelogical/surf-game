@@ -34,11 +34,19 @@ targets:
         buildPhase: resources
       - path: ../data/waves/newport_rep.json
         buildPhase: resources
+      # The rider: the sprite tool's manifest and the one sheet the default look uses.
+      - path: ../art/sprites/manifest.json
+        buildPhase: resources
+      - path: ../art/sprites/rider_mop_shorts-long.png
+        buildPhase: resources
     dependencies:
       - package: SurfCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pelogical.surfexe
+        # The rider sheet is read as palette indices: Xcode must copy the PNG as it is.
+        COMPRESS_PNG_FILES: NO
+        STRIP_PNG_TEXT: NO
         PRODUCT_NAME: SURF.EXE
         PRODUCT_MODULE_NAME: SurfExe
         TARGETED_DEVICE_FAMILY: "1"

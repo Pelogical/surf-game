@@ -1,5 +1,5 @@
-// Placeholder over-the-shoulder drawing: flat shapes, no art. The camera is the portrait camera of
-// prototype/app/render_ots.js. Reads simulation state only.
+// Over-the-shoulder drawing. The wave is still placeholder shapes; the rider is the sprite tool's pixel art.
+// The camera is the portrait camera of prototype/app/render_ots.js. Reads simulation state only.
 import SpriteKit
 import SurfCore
 
@@ -60,7 +60,11 @@ final class WaveRenderer: SKNode {
     private let wash = Circles(fills: [0xFFFFFF, 0xCDEDE6, 0xA9D8D2], edge: 0x3F8F96)
     // The board and the body hang from their own pivots, so a wipeout can throw them separately.
     private let boardPivot = SKNode(), boardHolder = SKNode(), bodyPivot = SKNode(), bodyHolder = SKNode()
-    private let shadow = SKShapeNode(), board = SKShapeNode(), legs = SKShapeNode(), torso = SKShapeNode(), arms = SKShapeNode(), head = SKShapeNode()
+    private let shadow = SKShapeNode()
+    private let rider = SKSpriteNode()
+    private var sprites: RiderSprites?
+    private var textures: [String: SKTexture] = [:]
+    private var bodyHeightM = 1.7
 
     private var size = CGSize.zero
     private var camX = 0.0, camY = 3.0
@@ -88,14 +92,10 @@ final class WaveRenderer: SKNode {
         add(shadow, fill: 0x0A1E32); shadow.alpha = 0.45
         water.alpha = 0.9
         addChild(water)
-        add(board, fill: 0xFFD23F, stroke: 0xC9951F)
-        add(legs, stroke: 0x1A1F3A)
-        add(torso, stroke: 0x1A1F3A)
-        add(arms, stroke: 0xF0B890)
-        add(head, fill: 0xF0B890, stroke: 0x3A2416)
-        for n in [legs, torso, arms] { n.lineCap = .round }
+        addChild(rider)
         addChild(wash)
-        for (pivot, holder, parts) in [(boardPivot, boardHolder, [board]), (bodyPivot, bodyHolder, [legs, torso, arms, head])] {
+        // The drawing holds the board, so the board pivot stays empty; a wipeout throws the whole drawing.
+        for (pivot, holder, parts) in [(boardPivot, boardHolder, [SKNode]()), (bodyPivot, bodyHolder, [rider])] {
             for n in parts { n.removeFromParent(); holder.addChild(n) }
             pivot.addChild(holder)
             insertChild(pivot, at: children.firstIndex(of: wash)!)
@@ -105,6 +105,24 @@ final class WaveRenderer: SKNode {
     required init?(coder aDecoder: NSCoder) { fatalError("not used") }
 
     func reset() { camX = 0; camY = 3 }
+
+    /// The rider's sheet. Cells are cut and coloured once and kept.
+    func setRider(_ s: RiderSprites, bodyHeightM: Double) {
+        sprites = s
+        textures = [:]
+        self.bodyHeightM = bodyHeightM
+        rider.anchorPoint = s.anchor
+    }
+
+    private func texture(side: String, column: String) -> SKTexture? {
+        let key = side + ":" + column
+        if let t = textures[key] { return t }
+        guard let im = sprites?.image(side: side, column: column) else { return nil }
+        let t = SKTexture(cgImage: im)
+        t.filteringMode = .nearest
+        textures[key] = t
+        return t
+    }
 
     func resize(_ newSize: CGSize) {
         size = newSize
@@ -143,7 +161,10 @@ final class WaveRenderer: SKNode {
         path.closeSubpath()
     }
 
-    func draw(session: GameSession, dt: Double, time: Double, spray: Spray? = nil, wipeout: Wipeout? = nil) {
+    /// The rider drawing to show: sheet row, column, and a lean (radians) for plain riding.
+    struct RiderDraw { var side = "BS", column = "trim", lean = 0.0 }
+
+    func draw(session: GameSession, dt: Double, time: Double, spray: Spray? = nil, wipeout: Wipeout? = nil, rider look: RiderDraw = RiderDraw()) {
         let sim = session.sim, content = session.content, st = sim.st, view = session.pose
         let faceLen = Double(sim.faceLen) / Double(UNIT)
         faceWidth = faceLen * 0.85
@@ -202,7 +223,7 @@ final class WaveRenderer: SKNode {
         lip.path = lipPath
         lip.lineWidth = CGFloat(1.6 * scale)
 
-        drawSurfer(st, view, content)
+        drawSurfer(st, view, content, look)
         drawSpray(spray, content, view.foam)
         drawWipeout(wipeout, view, content, time)
     }
@@ -245,13 +266,14 @@ final class WaveRenderer: SKNode {
             // Up for the first 45%, then down behind the lip and out of sight by 80%.
             let rise = sin(min(1, p / 0.45) * .pi / 2), fall = max(0, (p - 0.45) / 0.35)
             let gone = max(0, 1 - max(0, p - 0.65) / 0.15)
-            pose(bodyPivot, bodyHolder, dx: -2.2 * p, dy: 3.2 * rise - 4.5 * fall * fall, turn: 7 * p, alpha: gone)
-            pose(boardPivot, boardHolder, dx: 1.4 * p, dy: 4.4 * rise - 5.5 * fall * fall, turn: -11 * p, alpha: gone)
+            // The drawings tumble; the drawing as a whole is thrown up and back, then drops behind the lip.
+            pose(bodyPivot, bodyHolder, dx: -1.2 * p, dy: 2.4 * rise - 4.5 * fall * fall, turn: 0, alpha: gone)
+            pose(boardPivot, boardHolder, dx: 0, dy: 0, turn: 0, alpha: 1)
         case .whiteWater:
             let under = min(1, p / 0.4)
-            pose(bodyPivot, bodyHolder, dx: 0.8 * under, dy: -0.6 * under, turn: -5 * under, alpha: max(0, 1 - max(0, p - 0.25) / 0.2))
-            let pop = max(0, min(1, (p - 0.2) / 0.55))
-            pose(boardPivot, boardHolder, dx: -1.2 * pop, dy: 3.4 * sin(pop * .pi), turn: 10 * pop, alpha: max(0, 1 - max(0, p - 0.7) / 0.15))
+            // The drawings go under and the board pops out; the drawing only drifts with the foam, and fades at the end.
+            pose(bodyPivot, bodyHolder, dx: 0.4 * under, dy: -0.2 * under, turn: 0, alpha: max(0, 1 - max(0, p - 0.85) / 0.15))
+            pose(boardPivot, boardHolder, dx: 0, dy: 0, turn: 0, alpha: 1)
             // The foam swells over the spot, then thins so the end of it is readable.
             let swell = min(1, p / 0.35)
             for i in 0..<14 {
@@ -265,11 +287,8 @@ final class WaveRenderer: SKNode {
         }
     }
 
-    private func drawSurfer(_ st: FreeState, _ view: Pose, _ content: GameContent) {
+    private func drawSurfer(_ st: FreeState, _ view: Pose, _ content: GameContent, _ look: RiderDraw) {
         let g = onWave(view.s, view.h, content, view.foam, lift: view.z * 1.4)
-        let u = g.unit, o = g.point
-        let air = st.mode == .air
-
         let shadowPath = CGMutablePath()
         if view.z > 0.05 {
             let p = onWave(view.s, view.h, content, view.foam)
@@ -277,49 +296,12 @@ final class WaveRenderer: SKNode {
         }
         shadow.path = shadowPath
 
-        // Heading 0 points into the screen; positive turns left, up the face. rot is in tenths of a degree.
-        // Floater placeholder: the board turned across the lip and a low stance (the spray is drawn separately).
-        let floating = st.floatT > 0
-        let regather = st.mode == .move && st.trT > st.trSwing
-
-        let a = CGFloat(floating ? 150 : normAng(st.ang)) / 1024 * 2 * .pi + (air ? CGFloat(view.rot) / 10 * .pi / 180 : 0)
-        let bx = -sin(a), by = cos(a) * 0.5
-        let length = 1.05 * u
-        let nx = -by * 0.55, ny = bx * 0.28
-        let half = 0.3 * u
-        func at(_ along: CGFloat, _ across: CGFloat) -> CGPoint {
-            CGPoint(x: o.x + bx * length * along + nx * half * across, y: o.y + by * length * along + ny * half * across)
-        }
-        let boardPath = CGMutablePath()
-        polygon([at(1, 0), at(0.5, 2), at(-1, 1.6), at(-1, -1.6), at(0.5, -2)], into: boardPath)
-        board.path = boardPath
-
-        let lean = max(-1, min(1, sin(a) * 0.9))
-        let crouch: CGFloat = st.dragging != 0 ? 0.5 : st.inTube != 0 || floating || regather ? 0.55 : st.mode == .move ? 0.68 : 0.88
-        let hip = CGPoint(x: o.x - lean * 0.25 * u, y: o.y + 0.62 * u * crouch)
-        let shoulder = CGPoint(x: hip.x - lean * 0.45 * u, y: hip.y + 0.62 * u * crouch)
-
-        let legPath = CGMutablePath()
-        legPath.addLines(between: [at(-0.42, 0), hip, at(0.32, 0)])
-        legs.path = legPath
-        legs.lineWidth = 0.24 * u
-
-        let torsoPath = CGMutablePath()
-        torsoPath.addLines(between: [hip, shoulder])
-        torso.path = torsoPath
-        torso.lineWidth = 0.44 * u
-
-        let drop: CGFloat = st.dragging != 0 ? 0.5 * u : -0.05 * u
-        let armPath = CGMutablePath()
-        armPath.addLines(between: [
-            CGPoint(x: shoulder.x - 0.55 * u, y: shoulder.y - 0.18 * u - (lean > 0 ? drop : 0) - lean * 0.2 * u),
-            shoulder,
-            CGPoint(x: shoulder.x + 0.55 * u, y: shoulder.y - 0.18 * u - (lean < 0 ? drop : 0) + lean * 0.2 * u),
-        ])
-        arms.path = armPath
-        arms.lineWidth = 0.14 * u
-
-        let r = 0.2 * u
-        head.path = CGPath(ellipseIn: CGRect(x: shoulder.x - r, y: shoulder.y + 0.12 * u, width: r * 2, height: r * 2), transform: nil)
+        // The drawing's pivot (the board's centre) sits on the wave; it is scaled so the body is bodyHeightM tall.
+        guard let t = texture(side: look.side, column: look.column), let s = sprites else { rider.isHidden = true; return }
+        rider.isHidden = false
+        if rider.texture !== t { rider.texture = t; rider.size = t.size() }
+        rider.position = g.point
+        rider.setScale(g.unit * CGFloat(bodyHeightM) / CGFloat(s.pixelsPerBodyHeight))
+        rider.zRotation = CGFloat(look.lean)
     }
 }

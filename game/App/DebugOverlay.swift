@@ -69,6 +69,9 @@ final class DebugOverlay: SKNode {
         if pending.count > 4000 { flush() }
     }
 
+    /// The rider drawing on screen: move, frame number in the move, column, and whether it is a key.
+    var riderLine = ""
+
     func refresh(_ input: FreeInput, _ thumb: ThumbInput, _ sim: FreeSim) {
         guard !isHidden else { return }
         let st = sim.st, heading = normAng(st.ang)
@@ -79,6 +82,7 @@ final class DebugOverlay: SKNode {
             "pump \(st.nPumps)  chain \(links)  last +\(lastGain) swing \(lastSwing)",
             String(format: "thumb travel %4.0f,%4.0f  (flick %d)", thumb.travel.dx, thumb.travel.dy, thumb.tuning.flickPt),
             "flicks: " + (flicks.last ?? "none"),
+            riderLine,
         ]
         lines += flicks.dropLast().reversed().map { "        " + $0 }
         lines += notes.reversed()

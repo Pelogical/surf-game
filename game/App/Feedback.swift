@@ -21,10 +21,17 @@ struct Presentation: Decodable {
         let tierCount, tierSpeedMmps, tierSizeMm: [Int]
         let floaterCount, floaterEveryTicks: Int
     }
+    struct Rider: Decodable {
+        let variant: String
+        let ramps: [String: [String]]
+        let bodyHeightM: Double
+        let timingMs: [String: Int]
+    }
     let haptics: Haptics
     let camera: Camera
     let wipeout: Wipeouts
     let spray: Spray
+    let rider: Rider
 }
 
 enum Feedback {

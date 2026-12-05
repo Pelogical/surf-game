@@ -220,6 +220,11 @@ export function validatePresentation(P) {
   }
   for (const k of ['tierCount', 'tierSpeedMmps', 'tierSizeMm']) if (!three(P?.spray?.[k])) out.push(`spray.${k} needs 3 values`);
   for (const k of ['minPeakHQ10', 'lifeMs', 'floaterCount', 'floaterEveryTicks']) if (!int(P?.spray?.[k])) out.push(`spray.${k} must be a whole number`);
+  const R = P?.rider, hex = v => typeof v === 'string' && /^#[0-9A-Fa-f]{6}$/.test(v);
+  if (typeof R?.variant !== 'string') out.push('rider.variant must name a sprite sheet variant');
+  for (const [part, ramp] of Object.entries(R?.ramps || {})) if (!Array.isArray(ramp) || ramp.length !== 3 || !ramp.every(hex)) out.push(`rider.ramps.${part} needs 3 #RRGGBB colours`);
+  if (!(R?.bodyHeightM > 0)) out.push('rider.bodyHeightM must be positive');
+  for (const k of ['trim', 'swing', 'regather', 'boost', 'pump', 'paddle', 'hold', 'fall', 'gone']) if (!int(R?.timingMs?.[k]) || R.timingMs[k] === 0) out.push(`rider.timingMs.${k} must be a positive whole number`);
   return out;
 }
 

@@ -6,7 +6,7 @@ Owner decision 2026-12-04: the shipped game is a native iOS app (Swift + SpriteK
 | Path | What | Status |
 | --- | --- | --- |
 | `SurfCore/` | Swift package: the free-carve rules, integer-only, no graphics. Port of `prototype/sim/free.js`. | Written; verified only by the `swift-core` GitHub workflow and `swift test` |
-| `project.yml`, `App/` | The iPhone app: title, ride and results screens, one-thumb input, 60 Hz driver, one Newport wave | First slice. Placeholder drawing |
+| `project.yml`, `App/` | The iPhone app: title, ride and results screens, one-thumb input, 60 Hz driver, one Newport wave | First slice. Rider in sprite art; wave still placeholder |
 | `AppTests/`, `AppUITests/` | Input, driver and screen-flow tests, the recorded-touch parity check; simulator drag and screen tests | |
 | (not yet built) | Spot select, quiver, customisation, art, sound, haptics, Game Center | Not started |
 
@@ -46,3 +46,13 @@ To copy the traces off a connected phone:
 
     xcrun devicectl device copy from --device <device> --domain-type appDataContainer \
       --domain-identifier com.pelogical.surfexe --source Documents --destination <folder>
+
+## Rider
+
+The rider is the sprite tool's art (`art/sprites`, made by `tools/art/sprites`). The app bundles `manifest.json` and one
+sheet, `rider_mop_shorts-long.png`, read as palette indices and recoloured by `rider.ramps` in `data/presentation.json`
+(Xcode's PNG recompression is off for this). `App/RiderAnimator.swift` picks the drawing from the ride: a trick's
+whip, pause and drive follow the rules' swing, regather and boost counters; everything else is timed by
+`rider.timingMs`, each frame showing for half its phase so the in-betweens play. Stance (regular or goofy) and wave
+direction (left or right) are set on the title screen and kept. A right is the left mirrored, scene and thumb both;
+the rules never see the difference. The debug overlay shows the move and frame on screen.

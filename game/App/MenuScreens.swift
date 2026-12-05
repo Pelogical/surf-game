@@ -9,6 +9,10 @@ final class MenuScreens: SKNode {
     private let detail = SKLabelNode(fontNamed: "Courier-Bold")
     private let prompt = SKLabelNode(fontNamed: "Courier-Bold")
     private let list = SKNode()
+    /// Title-screen settings. A tap on one changes it; a tap anywhere else starts the ride.
+    enum Button: CaseIterable { case stance, wave }
+    private var buttons: [Button: SKLabelNode] = [:]
+    private let buttonBack = SKShapeNode()
     private var listed: [String] = []
     private var size = CGSize.zero
     private static let rows = 8, columns = 2
@@ -25,6 +29,29 @@ final class MenuScreens: SKNode {
             addChild(label)
         }
         addChild(list)
+        buttonBack.fillColor = SKColor(white: 0, alpha: 0.35)
+        buttonBack.strokeColor = SKColor(white: 1, alpha: 0.6)
+        buttonBack.lineWidth = 1
+        addChild(buttonBack)
+        for b in Button.allCases {
+            let l = SKLabelNode(fontNamed: "Courier-Bold")
+            l.fontSize = 18
+            l.fontColor = .white
+            l.verticalAlignmentMode = .center
+            buttons[b] = l
+            addChild(l)
+        }
+    }
+
+    private func buttonRect(_ b: Button) -> CGRect {
+        let i = CGFloat(Button.allCases.firstIndex(of: b)!)
+        return CGRect(x: size.width / 2 - 130, y: size.height * 0.27 - i * 52 - 20, width: 260, height: 40)
+    }
+
+    /// The title-screen button under `p` (scene points, y up), if any.
+    func hit(_ p: CGPoint) -> Button? {
+        guard !isHidden else { return nil }
+        return Button.allCases.first { buttons[$0]?.isHidden == false && buttonRect($0).insetBy(dx: -6, dy: -6).contains(p) }
     }
 
     required init?(coder aDecoder: NSCoder) { fatalError("not used") }
@@ -40,6 +67,13 @@ final class MenuScreens: SKNode {
         big.position = CGPoint(x: x, y: size.height * 0.59)
         detail.position = CGPoint(x: x, y: size.height * 0.54)
         prompt.position = CGPoint(x: x, y: size.height * 0.1)
+        let path = CGMutablePath()
+        for b in Button.allCases {
+            let r = buttonRect(b)
+            buttons[b]?.position = CGPoint(x: r.midX, y: r.midY)
+            path.addRect(r)
+        }
+        buttonBack.path = path
     }
 
     /// The tricks from the ride, below the surfer: one column, or two when they do not fit.
@@ -59,8 +93,13 @@ final class MenuScreens: SKNode {
         }
     }
 
-    func show(_ screen: GameFlow.Screen, breakName: String) {
+    func show(_ screen: GameFlow.Screen, breakName: String, settings: Settings = Settings()) {
         isHidden = screen == .riding
+        let title = screen == .title
+        buttonBack.isHidden = !title
+        buttons[.stance]?.text = "STANCE  " + settings.stance.rawValue.uppercased()
+        buttons[.wave]?.text = "WAVE  " + (settings.wave == .left ? "LEFT" : "RIGHT")
+        for l in buttons.values { l.isHidden = !title }
         switch screen {
         case .title:
             heading.fontSize = 44
