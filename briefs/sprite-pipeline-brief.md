@@ -212,7 +212,7 @@ Fail with a clear message naming the drawing:
 
 Also run before every commit, to prove nothing else moved: `npm test` and `node tools/validate-data.mjs`.
 Add at least: a unit test for the index formula, one for the PNG writer (write then re-read the IHDR), one for the
-manifest keys. Tests go in `tools/art/sprites/tests/` and run with `node --test tools/art/sprites/tests/`.
+manifest keys. Tests go in `tools/art/sprites/tests/` and run with `node --test tools/art/sprites/tests/*.test.mjs`.
 
 ## 10. Milestones
 
