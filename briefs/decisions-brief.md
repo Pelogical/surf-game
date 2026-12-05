@@ -43,8 +43,11 @@ lip. Arcade feel over simulation: "ripping side to side". It should not feel aut
   approval. The old browser prototype at the repo root stays untouched.
 
 **Current state (fact, not a decision).** The rules run in a browser prototype used as the tuning bench, and are
-ported to a tested Swift package (`game/SurfCore`). The native game view, menus, art and sound are not built. A
-Capacitor wrapper exists only as a stopgap for putting a build on the owner's own phone.
+ported to a tested Swift package (`game/SurfCore`). The home Mac is set up (Xcode 26.3, Claude Code in the
+terminal) and the native app runs on the owner's iPhone with a title screen, the ride and a results screen, all in
+placeholder art. Rider sprites exist but are not in the app; wave art, sound, and every other screen are not built.
+Nothing has been uploaded to App Store Connect. The Mac is a 2019 Intel model: Apple's April 2027 SDK requirement
+needs an Xcode that runs only on Apple silicon, so it cannot upload builds after that.
 
 ## 4. Controls and feel
 
