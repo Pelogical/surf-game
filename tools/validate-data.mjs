@@ -98,6 +98,8 @@ export function validateAll() {
     const g = b.generator || {};
     req('breaks.json', g, b.id + '.generator', { heightMm: 'range', peelMmps: 'range', sectionCount: 'range', sectionLengthMm: 'range', barrelMm: 'range', closeoutPeelMmps: 'int', closeoutLengthMm: 'int', groupCorrelationQ10: 'int', typeWeights: 'obj' });
     for (const t of Object.keys(g.typeWeights || {})) if (!types.has(t)) err('breaks.json', `${b.id} weights unknown section type ${t}`);
+    if (!Number.isInteger(g.hollowMinHeightMm) || g.hollowMinHeightMm < 0) err('breaks.json', `${b.id}.generator.hollowMinHeightMm must be a non-negative integer`);
+    if ((g.typeWeights || {}).hollow > 0 && !(g.barrelMm && g.barrelMm[0] > 0)) err('breaks.json', `${b.id} can throw hollow sections but has no barrel length`);
   }
 
   // placeholder files must be explicit about their status
@@ -147,7 +149,7 @@ export function validateFree(F) {
   if (typeof F.rulesVersion !== 'string' || !/^free-\d+\.\d+\.\d+$/.test(F.rulesVersion)) out.push('$.rulesVersion must look like free-0.0.0');
   need('$', F, 'faceLenQ10 startMmps vCapMmps turnRate centerRate centerWithin gravityFaceMmps2 climbGravityQ10 climbDragQ10 dragK flatsDragQ10 flatsTurnBack handDragQ10 lipFallQ10 carryFadeMmpsPerTick rearmBelowHQ10 unarmedQ10 repeatQ10 foamGraceMm cutbackMinHQ10');
   const blocks = {
-    pump: 'gainMmps quickTicks slowQ10 capMmps', tube: 'maxHQ10 scoreMilliPerSecond', surfer: 'skill speed style',
+    pump: 'gainMmps quickTicks slowQ10 capMmps', tube: 'maxHQ10 sweetHQ10 sweetAtMm sweetRiseHQ10PerM sweetMinHQ10 sweetMaxHQ10 bandHalfStartHQ10 bandHalfMinHQ10 bandNarrowMs hardMarginHQ10 graceMs driftHQ10PerS steerQ10 foamBallMm potMilliPerSecond graceQ10 paceRelaxQ10 exitDriftMmps lineDriveMmpsPerHQ10 pullInMm pullInMmps pullInMs pullInDepthQ10 pullInGainQ10', surfer: 'skill speed style',
     stats: 'pushQ10PerSpeed pumpQ10PerSpeed peakFullHPerStyle lipFallPerStyle distanceQ10PerSkill', assist: 'nearMm farMm farDecelMmps2PerM nearAccelMmps2PerM pumpingFarQ10',
     slot: 'hQ10 returnTicks returnTurnRate returnGainQ10 returnMaxAng softTopHQ10 softTopLimitHQ10 softTopTurnRate', steer: 'maxAng gainQ10', charge: 'perUnitMmps wideCap maxHQ10',
     flow: 'minSwing minSteerSwing minTicks windowTicks warmupReversals linkBonusQ10 maxLinks',
@@ -164,6 +166,14 @@ export function validateFree(F) {
   keys('$.scoreByPeakH', F.scoreByPeakH);
   keys('$.air.scoreByLaunchH', F.air.scoreByLaunchH);
   keys('$.flow.gainBySwing', F.flow.gainBySwing);
+  keys('$.tube.sizeQ10ByWaveMm', F.tube.sizeQ10ByWaveMm);
+  { // the barrel's band must sit on the face and under the lip hit, at every sweet spot the rules can pick
+    const T = F.tube;
+    if (T.sweetMinHQ10 > T.sweetMaxHQ10) out.push('$.tube.sweetMinHQ10 is above sweetMaxHQ10');
+    if (T.bandHalfMinHQ10 > T.bandHalfStartHQ10 || T.bandHalfMinHQ10 <= 0) out.push('$.tube band must narrow from bandHalfStartHQ10 to a positive bandHalfMinHQ10');
+    if (T.sweetMaxHQ10 + T.bandHalfStartHQ10 >= T.maxHQ10) out.push('$.tube.maxHQ10 must stay above the top of the widest band');
+    if (T.sweetMinHQ10 - T.bandHalfStartHQ10 - T.hardMarginHQ10 < 0) out.push('$.tube low limit must stay on the face');
+  }
   ints('$.tierSpeedMmps', F.tierSpeedMmps, 3);
   for (const k of ['tierVzBonusMmps', 'spins', 'baseMilli']) ints('$.air.' + k, F.air[k], 3);
   if (!Array.isArray(F.air.names) || F.air.names.length !== 3) out.push('$.air.names must name 3 tiers');

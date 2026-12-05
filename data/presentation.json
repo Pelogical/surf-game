@@ -68,6 +68,63 @@
     "fullGapM": 4,
     "maxRows": 14
   },
+  "barrel": {
+    "note": "Sprint A, the barrel view (App/BarrelRenderer.swift) and the moment around it. Provisional, not yet seen on a phone. profileDegByHQ10 is the barrel view's curve: how far round the wave (degrees from the bottom of the screen toward the wall) a height on the face is drawn; the rules' tube.sweetHQ10 / sweetMaxHQ10 are 35 and 50 degrees on it (tests/barrel.test.mjs checks they agree). Colours are the style test's blues (art/style-test-01/palette.txt on its branch); pure white only for the lip edge, spray, foam ball and spit.",
+    "profileDegByHQ10": [[0, 0], [256, 25], [512, 60], [768, 105], [1024, 160]],
+    "sweetDeg": { "atMm": 1700, "deg": 35, "maxAtMm": 2600, "maxDeg": 50 },
+    "boardNoseDownDeg": 15,
+    "colors": {
+      "wall": ["#0A1E39", "#0F2D50", "#174A86", "#1361AD", "#2571BE", "#2B8BDF", "#3D95CF", "#4BABDA", "#69B8DE"],
+      "rib": "#51C8ED",
+      "ribDark": "#0F2D50",
+      "ceiling": ["#01041D", "#0A1E39", "#0F2D50", "#174A86"],
+      "exit": ["#9FCDE8", "#BFE4F5", "#CEF3FC", "#E4F6FD", "#F7FEFD"],
+      "sky": ["#8FDAF4", "#ACEAFA", "#CEF3FC", "#E4F6FD"],
+      "flats": ["#1361AD", "#217EC0", "#2B8BDF", "#3091D9"],
+      "flatsGlint": "#9FCDE8",
+      "foot": "#2571BE",
+      "lane": "#ACEAFA",
+      "tell": "#BFE4F5",
+      "white": "#FFFFFF"
+    },
+    "view": {
+      "note": "Camera behind and a little below the surfer, looking down the line. Art pixels on the 195 x 422 canvas. foldMaxDeg is how far the lip has folded over beside the camera at full depth; foldMinDeg far ahead. exitRadiusPx is the opening ahead at the mouth, shrinking with depth to exitMinPx.",
+      "tubeRadiusPx": 150,
+      "axisY": 0.56,
+      "axisX": 0.62,
+      "surferY": 0.80,
+      "foldMinDeg": 95,
+      "foldMaxDeg": 205,
+      "exitRadiusPx": 70,
+      "exitMinPx": 26,
+      "ribCount": 9,
+      "ribSpeedMmps": 900,
+      "footBlendPx": 26,
+      "foamBallMaxPx": 120,
+      "sprayPerSecond": 70,
+      "sprayLifeMs": 900,
+      "laneDots": 3
+    },
+    "swing": { "inMs": 650, "outMs": 500 },
+    "tell": { "leadMs": 1800, "lines": 5, "standPx": 10, "whitenAtQ10": 600 },
+    "pot": { "countUpMs": 200, "bankHoldMs": 1400, "lostHoldMs": 1200 },
+    "exit": { "sprayMs": 260, "pauseMs": 120 }
+  },
+  "barrelHaptics": {
+    "note": "Core Haptics in the barrel. A continuous low texture while covered (intensity, sharpness), sharpening and rising as the rider nears either band edge; transients for the lip landing over (pull-in), the exit (the strongest hit in the game, after a short pause) and a fall. tellTicks: light ticks building before a hollow section. Falls back to the impact taps where Core Haptics is missing. Untested on a phone.",
+    "texture": { "intensity": 0.22, "sharpness": 0.18, "edgeIntensity": 0.42, "edgeSharpness": 0.75 },
+    "pullIn": { "intensity": 1.0, "sharpness": 0.35 },
+    "exit": [ { "atMs": 0, "intensity": 1.0, "sharpness": 1.0 }, { "atMs": 70, "intensity": 1.0, "sharpness": 0.55 }, { "atMs": 160, "intensity": 0.8, "sharpness": 0.3 } ],
+    "fall": { "intensity": 0.9, "sharpness": 0.2 },
+    "tellTicks": { "count": 5, "fromStrength": 0.2, "toStrength": 0.6 }
+  },
+  "slowMotion": {
+    "note": "Slow motion on the pull-in: the rules still step at 60 ticks a game second; fewer ticks run per real second, so replays are unchanged. Eases in to scale over easeInMs at tube_entered, holds while the player finds the band (at most maxHoldMs), eases out over easeOutMs once inside it.",
+    "scale": 0.4,
+    "easeInMs": 250,
+    "maxHoldMs": 1500,
+    "easeOutMs": 400
+  },
   "finish": {
     "note": "Provisional. How long the rider holds the end of a ride (the finish claim, or a closeout's crouch) before the results.",
     "durationMs": 900

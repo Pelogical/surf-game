@@ -24,7 +24,7 @@ export function createFree(content, wave, opts = {}) {
     foam: base.st.foam, fSec: 0, peelMmps: base.st.peelMmps,
     mode: MODE.RIDE, outcome: 0, lastTap: -1000,
     trT: 0, trDur: 0, trFrom: 0, trTier: 0, ret: 0, trKind: 0, trExt: 0, trAnim: '', trS0: 0, trH0: 0, trReach: 0, trDist: 0, trApexT: 0, trBase: 0, trTo: 0, trPeak: 0, airAng1: 0, airLipQ: 1024, dragging: 0, airVs: 0, airRotRate: 0, airAng0: 0, airTicks: 0, airT: 0,
-    carry: F.startMmps, armed: 1, lastTrick: -1, inTube: 0, tubeAcc: 0, score: 0, nTricks: 0, nPumps: 0, flowSide: 0, flowN: 0, flowT: 0, flowDir: 0, flowExt: 0, flowFrom: 0, flowLo: 0, flowHi: 0, relT: 0, low: 0, bufSwipe: 0, bufT: 0, airWait: 0,
+    carry: F.startMmps, armed: 1, lastTrick: -1, inTube: 0, tubeAcc: 0, tubeT: 0, tubeGrace: 0, tubeSide: 0, tubeSpent: 0, score: 0, nTricks: 0, nPumps: 0, flowSide: 0, flowN: 0, flowT: 0, flowDir: 0, flowExt: 0, flowFrom: 0, flowLo: 0, flowHi: 0, relT: 0, low: 0, bufSwipe: 0, bufT: 0, airWait: 0,
     dA: 0, dH: 0, trSwing: 0, trM0: 0, trM0H: 0, trBoost: 0, driveT: 0, driveV: 0, driveTurn: 0, driveAng: 0, floatT: 0, floatDwell: 0, floatReady: 1,
     // fields the shared renderer reads
     load: 0, down: 0, aim: 0, used: base.cfg.sections.map(() => 1), speedQ: 0, chain: 0, events: [],
@@ -43,7 +43,16 @@ export function createFree(content, wave, opts = {}) {
   for (const a of F.animations.turn) anims[a.id] = Object.assign({}, a, { ticks: Math.max(6, rdiv(a.durationMs * base.cfg.hz, 1000)), regTicks: rdiv(a.regatherMs * base.cfg.hz, 1000), allowed: wave.heightMm >= a.minWaveHeightMm ? 1 : 0 });
   const loadout = { turn: ((opts.loadout && opts.loadout.turn) || F.loadout.turn).slice(0, F.tierSpeedMmps.length) };
   for (const id of loadout.turn) if (!anims[id]) throw new Error('unknown animation ' + id);
-  return { kind: 'free', cfg: base.cfg, F, trig, tricks, st, wave, surfer, mod, anims, loadout, faceLen: mmToUnits(idiv(wave.heightMm * F.faceLenQ10, Q10)) };
+  // The barrel's sweet spot: a height on the face that rises with the wave (owner 2026-12-05: about 35 degrees round
+  // the curve at 1.7 m, higher on bigger waves), and the pot's wave-size factor.
+  const T = F.tube;
+  const tube = {
+    sweet: clampi(T.sweetHQ10 + idiv((wave.heightMm - T.sweetAtMm) * T.sweetRiseHQ10PerM, 1000), T.sweetMinHQ10, T.sweetMaxHQ10),
+    sizeQ: keysAt(T.sizeQ10ByWaveMm, wave.heightMm),
+    narrowTicks: Math.max(1, rdiv(T.bandNarrowMs * base.cfg.hz, 1000)), graceTicks: Math.max(1, rdiv(T.graceMs * base.cfg.hz, 1000)),
+    driftF: idiv(T.driftHQ10PerS * 64, base.cfg.hz), pullTicks: rdiv(T.pullInMs * base.cfg.hz, 1000),
+  };
+  return { kind: 'free', cfg: base.cfg, F, trig, tricks, st, wave, surfer, mod, anims, loadout, tube, faceLen: mmToUnits(idiv(wave.heightMm * F.faceLenQ10, Q10)) };
 }
 
 const sinQ = (sim, a) => sim.trig[((a % 1024) + 1024) % 1024];
@@ -51,6 +60,15 @@ const cosQ = (sim, a) => sinQ(sim, a + 256);
 const perTick = (sim, mmps) => idiv(mmps * UNIT, 1000 * sim.cfg.hz);
 
 export function tierFor(F, v) { let t = 0; for (let i = 0; i < F.tierSpeedMmps.length; i++) if (v >= F.tierSpeedMmps[i]) t = i; return t; }
+
+// The safe band round the sweet spot after `ticks` covered: widest at the pull-in, narrowing to a floor.
+export function tubeBandHalf(sim, ticks) {
+  const T = sim.F.tube;
+  return T.bandHalfStartHQ10 - idiv((T.bandHalfStartHQ10 - T.bandHalfMinHQ10) * Math.min(ticks, sim.tube.narrowTicks), sim.tube.narrowTicks);
+}
+
+// The pot so far, in milli-points: banked on a clean exit, lost on a fall.
+export const tubePot = sim => idiv(sim.st.tubeAcc, sim.cfg.hz);
 
 export function derivedFree(sim) {
   const { st, cfg, F } = sim;
@@ -61,12 +79,13 @@ export function derivedFree(sim) {
     barrelMm: unitsToMm(barrel), mouthMm: unitsToMm(st.foam + barrel), tubeDepthMm: st.inTube ? unitsToMm(st.foam + barrel - st.s) : 0, tubeDepthQ10: 0,
     load: 0, aim: 0, score: st.score, chain: 0, section: sectionAt(cfg, st.s, st.fSec), move: null,
     surfer: sim.surfer, ang: st.ang, carryMmps: st.carry, tier: tierFor(F, st.carry), tierSpeeds: F.tierSpeedMmps, vCap: F.vCapMmps,
+    tube: { sweetHQ10: sim.tube.sweet, bandHalfHQ10: tubeBandHalf(sim, st.tubeT), potMilli: tubePot(sim), ticks: st.tubeT, graceTicks: st.tubeGrace, side: st.tubeSide },
   };
 }
 
 export function checksumFree(sim) {
   const st = sim.st; let h = hashInit();
-  for (const v of [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc, st.flowSide, st.flowN, st.flowT, st.flowDir, st.flowExt, st.flowFrom, st.flowLo, st.flowHi, st.relT, st.low, st.bufSwipe, st.bufT, st.airWait, st.dA, st.dH, st.trSwing, st.driveT, st.driveTurn, st.driveAng, st.floatT, st.floatDwell, st.floatReady]) h = hashInt(h, v);
+  for (const v of [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc, st.tubeT, st.tubeGrace, st.tubeSide, st.tubeSpent, st.flowSide, st.flowN, st.flowT, st.flowDir, st.flowExt, st.flowFrom, st.flowLo, st.flowHi, st.relT, st.low, st.bufSwipe, st.bufT, st.airWait, st.dA, st.dH, st.trSwing, st.driveT, st.driveTurn, st.driveAng, st.floatT, st.floatDwell, st.floatReady]) h = hashInt(h, v);
   return h;
 }
 
@@ -131,6 +150,9 @@ function physics(sim, lean, drag, travelQ, climbQ, steer, keepHeading) {
   if (gapMm > A.farMm) dv -= idiv(idiv((gapMm - A.farMm) * A.farDecelMmps2PerM, 1000 * cfg.hz) * (st.flowN > 0 ? A.pumpingFarQ10 : Q10), Q10);   // pumping earns room to run
   else if (!drag && gapMm < A.nearMm && cs > 0) dv += idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * cfg.hz);
   if (drag) dv -= idiv(st.v * F.handDragQ10, Q10);              // hand / butt drag
+  // In the barrel, and lined up at the sweet spot ahead of one that is throwing, the pocket sets the pace.
+  const pace = onFace ? tubePace(sim) : -1;
+  if (pace >= 0) dv = idiv((pace - st.v) * F.tube.paceRelaxQ10, Q10);
   st.v = clampi(st.v + dv, 0, F.vCapMmps);
   const vu = perTick(sim, st.v);
   st.s += idiv(idiv(vu * travelQ, Q10) * cs, Q10);            // skill tightens the ground covered along the line
@@ -276,13 +298,87 @@ function launchAir(sim, ev, hQ, smooth) {
   ev.push({ type: 'air_started', tick: st.tick, tier, name: F.air.names[tier], vzMmps: vz, speedMmps: st.v, hQ10: hQ, smooth });
 }
 
+// The barrel (owner decisions 2026-12-05). Covered is purely positional: between the foam and the barrel's mouth.
+// Inside, a steady drift pushes up the face and the thumb answers it; a band round the sweet spot narrows with time
+// covered. Outside the band a grace timer runs; too far out either side is an instant fall (the lip throws you over,
+// or lands on you), and so is dropping back into the foam ball. The pot grows every tick and banks only on the exit.
+// The pocket's pace while covered: the barrel's own pace plus a drift toward the mouth, slower on a high line (a
+// stall, deeper) and faster on a low one. Lined up at the sweet spot within pullInMm of a throwing barrel's mouth, the
+// pocket draws you back into it. -1 elsewhere: the wave's ordinary push.
+function tubePace(sim) {
+  const { st, cfg, F } = sim, T = F.tube;
+  const barrel = barrelLen(cfg, st.foam, st.fSec);
+  if (barrel <= 0) return -1;
+  const hq = idiv(st.hF, 64), gapMm = unitsToMm(st.s - st.foam);
+  // The pull: a spring toward pullInDepthQ10 deep, never faster back than pullInMmps.
+  const pull = hi => clampi(-idiv((gapMm - unitsToMm(barrel - idiv(barrel * T.pullInDepthQ10, Q10))) * T.pullInGainQ10, Q10), -T.pullInMmps, hi);
+  if (st.inTube) {
+    // The pull carries on for pullInMs after the lip comes over; then the barrel drifts you out.
+    const drift = st.tubeT < sim.tube.pullTicks ? pull(T.exitDriftMmps) : T.exitDriftMmps;
+    return Math.max(0, st.peelMmps + drift + (sim.tube.sweet - hq) * T.lineDriveMmpsPerHQ10);
+  }
+  if (!st.tubeSpent && gapMm > 0 && gapMm < unitsToMm(barrel) + T.pullInMm && Math.abs(hq - sim.tube.sweet) <= T.bandHalfStartHQ10) return Math.max(0, st.peelMmps + pull(0));
+  return -1;
+}
+
+function tubeFall(sim, ev, reason) {
+  const { st } = sim;
+  const why = { high: 'carried up the wall and thrown over with the lip', low: 'the lip landed on you', foam: 'the foam ball took you' }[reason];
+  ev.push({ type: 'tube_fall', tick: st.tick, reason, lostMilli: tubePot(sim) });
+  ev.push({ type: 'fell', tick: st.tick, why });
+  finish(st, ev, 5);
+}
+
+function tubeStep(sim, ev) {
+  const { st, cfg, F } = sim, T = F.tube;
+  if (st.mode === MODE.DONE) return;
+  const barrel = barrelLen(cfg, st.foam, st.fSec);
+  if (barrel <= 0) st.tubeSpent = 0;                                // a new barrel can draw you in again
+  const ball = mmToUnits(T.foamBallMm);
+  const covered = barrel > 0 && st.s < st.foam + barrel && st.s > st.foam + (st.inTube ? 0 : ball);
+  if (st.inTube && st.s - st.foam <= ball) { tubeFall(sim, ev, 'foam'); return; }
+  if (!covered) {
+    if (st.inTube) {
+      st.inTube = 0; st.tubeSpent = 1;
+      const pts = tubePot(sim);
+      st.score += pts; ev.push({ type: 'tube_exited', tick: st.tick, clean: 1, pointsMilli: pts, ticks: st.tubeT });
+    }
+    return;
+  }
+  if (!st.inTube) {
+    st.inTube = 1; st.tubeAcc = 0; st.tubeT = 0; st.tubeGrace = 0; st.tubeSide = 0;
+    ev.push({ type: 'tube_entered', tick: st.tick, via: 'free', depthMm: unitsToMm(st.foam + barrel - st.s), sweetHQ10: sim.tube.sweet, bandHalfHQ10: tubeBandHalf(sim, 0) });
+  } else {
+    st.tubeT++;
+    if (st.mode === MODE.RIDE) st.hF += sim.tube.driftF;            // the wave draws you up the wall
+  }
+  const hq = idiv(st.hF, 64), half = tubeBandHalf(sim, st.tubeT), lo = sim.tube.sweet - half, hi = sim.tube.sweet + half;
+  let fall = '';
+  if (hq > Math.min(T.maxHQ10, hi + T.hardMarginHQ10)) fall = 'high';   // the lip hit follows the top of the band
+  else if (hq < lo - T.hardMarginHQ10) fall = 'low';
+  else {
+    const side = hq > hi ? 1 : hq < lo ? -1 : 0;
+    if (side !== st.tubeSide) {
+      if (st.tubeSide === 0) st.tubeGrace = sim.tube.graceTicks;
+      ev.push({ type: 'tube_band', tick: st.tick, edge: (side || st.tubeSide) > 0 ? 'high' : 'low', inside: side === 0 ? 1 : 0 });
+      st.tubeSide = side;
+    }
+    if (side === 0) st.tubeGrace = 0;
+    else if (--st.tubeGrace <= 0) fall = side > 0 ? 'high' : 'low';
+  }
+  if (fall) { tubeFall(sim, ev, fall); return; }
+  const depthQ = clampi(idiv((st.foam + barrel - st.s) * Q10, barrel), 0, Q10);
+  st.tubeAcc += idiv(idiv(idiv(T.potMilliPerSecond * depthQ, Q10) * sim.tube.sizeQ, Q10) * (st.tubeSide === 0 ? Q10 : T.graceQ10), Q10);
+  ev.push({ type: 'tube_pot', tick: st.tick, potMilli: tubePot(sim), depthQ10: depthQ, side: st.tubeSide });
+}
+
 export function stepFree(sim, inp) {
   const { st, F, cfg } = sim;
   const ev = st.events = [];
   if (st.mode === MODE.DONE) return ev;
   const ang0 = st.ang, h0 = st.hF;
   const lean = inp && inp.lean ? (inp.lean < 0 ? -1 : 1) : 0;
-  st.dragging = inp && inp.drag && st.mode === MODE.RIDE ? 1 : 0;
+  st.dragging = inp && inp.drag && st.mode === MODE.RIDE && !st.inTube ? 1 : 0;   // a second finger does nothing in the barrel
   advanceFoam(cfg, st);
   if (inp && inp.swipe && (st.mode === MODE.MOVE || st.mode === MODE.AIR)) {
     const left = st.mode === MODE.AIR ? st.airTicks - st.airT : st.trDur - st.trT;
@@ -310,7 +406,8 @@ export function stepFree(sim, inp) {
       moveStep(sim, ev, inp);
     } else {
       // A flick this tick wins; otherwise one remembered from the end of the last trick.
-      const live = inp ? inp.swipe | 0 : 0, swipe = live || (st.bufT > 0 ? st.bufSwipe : 0);
+      // In the barrel the only job is steering: flicks do nothing there.
+      const live = inp && !st.inTube ? inp.swipe | 0 : 0, swipe = live || (st.bufT > 0 && !st.inTube ? st.bufSwipe : 0);
       const hQ = idiv(st.hF, 64), a = normAng(st.ang), thumb = inp && inp.thumb ? 1 : 0;
       const steer = inp ? inp.steer : undefined;
       // Right trick (2) depends on context, like a half-pipe wall: climbing = top turn, trimming high = cutback.
@@ -362,7 +459,9 @@ export function stepFree(sim, inp) {
           keep = true; st.relT--;
           if (st.relT === 0 && hQ > F.release.returnAboveHQ10) st.ret = F.slot.returnTicks;   // high on the face: come back down
         }
-        physics(sim, lean, st.dragging, Q10, Q10, keep ? undefined : steer, keep);
+        // Covered, the thumb moves the line less for the same movement.
+        const s2 = steer !== undefined && steer !== null && st.inTube ? idiv(steer * F.tube.steerQ10, Q10) : steer;
+        physics(sim, lean, st.dragging, Q10, Q10, keep ? undefined : s2, keep);
         // Floater: parked at the top with the thumb still asking for more.
         const L = F.floater, A = F.autoAir, now = idiv(st.hF, 64);
         const airComing = thumb && steer <= -A.minPush && st.low === 1 && st.v >= A.minMmps && now < A.minHQ10 && st.hF > h0;
@@ -402,17 +501,7 @@ export function stepFree(sim, inp) {
     } else { st.flowDir = 0; st.flowFrom = st.ang; st.flowExt = st.ang; st.flowSide = 0; st.flowN = 0; st.flowT = 0; st.flowLo = inp ? inp.steer | 0 : 0; st.flowHi = st.flowLo; }
     if (idiv(st.hF, 64) < F.rearmBelowHQ10) { st.armed = 1; if (st.mode === MODE.RIDE) { st.low = 1; st.floatReady = 1; } }
     if (st.mode !== MODE.AIR && idiv(st.hF, 64) > sim.mod.lipFall) { ev.push({ type: 'fell', tick: st.tick, why: st.mode === MODE.MOVE ? 'started the turn too late and went over the top' : 'went over the top without a trick' }); finish(st, ev, 4); }
-    // barrel: purely positional
-    const barrel = barrelLen(cfg, st.foam, st.fSec);
-    const covered = barrel > 0 && st.s < st.foam + barrel && st.s > st.foam;
-    if (covered && st.mode !== MODE.DONE) {
-      if (idiv(st.hF, 64) > F.tube.maxHQ10) { ev.push({ type: 'fell', tick: st.tick, why: 'hit by the lip' }); finish(st, ev, 5); }
-      else { if (!st.inTube) { st.inTube = 1; st.tubeAcc = 0; ev.push({ type: 'tube_entered', tick: st.tick, via: 'free' }); } st.tubeAcc += idiv((st.foam + barrel - st.s) * Q10, barrel); }
-    } else if (st.inTube && st.mode !== MODE.DONE) {
-      st.inTube = 0;
-      const pts = idiv(st.tubeAcc * F.tube.scoreMilliPerSecond, Q10 * cfg.hz);
-      st.score += pts; ev.push({ type: 'tube_exited', tick: st.tick, clean: 1, pointsMilli: pts });
-    }
+    tubeStep(sim, ev);
   }
   // Carried speed: the recent peak, fading slowly, so the speed built in the bottom turn
   // is what a trick at the top is judged on, not the instant after the climb has spent it.

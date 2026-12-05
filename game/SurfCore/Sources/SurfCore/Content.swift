@@ -36,7 +36,14 @@ struct TrigFile: Codable { let sin: [Int] }
 
 public struct FreeData: Codable {
     public struct Pump: Codable { public let gainMmps, quickTicks, slowQ10, capMmps: Int; public let enabled: Bool }
-    public struct Tube: Codable { public let maxHQ10, scoreMilliPerSecond: Int }
+    /// The barrel (owner decisions 2026-12-05). See the note in data/free.json.
+    public struct Tube: Codable {
+        public let maxHQ10, sweetHQ10, sweetAtMm, sweetRiseHQ10PerM, sweetMinHQ10, sweetMaxHQ10: Int
+        public let bandHalfStartHQ10, bandHalfMinHQ10, bandNarrowMs, hardMarginHQ10, graceMs, driftHQ10PerS, steerQ10, foamBallMm: Int
+        public let potMilliPerSecond, graceQ10, paceRelaxQ10, exitDriftMmps, lineDriveMmpsPerHQ10: Int
+        public let pullInMm, pullInMmps, pullInMs, pullInDepthQ10, pullInGainQ10: Int
+        public let sizeQ10ByWaveMm: [[Int]]
+    }
     public struct Surfer: Codable { public let skill, speed, style: Int }
     public struct Stats: Codable { public let pushQ10PerSpeed, pumpQ10PerSpeed, peakFullHPerStyle, lipFallPerStyle, distanceQ10PerSkill: Int }
     public struct Assist: Codable { public let nearMm, farMm, farDecelMmps2PerM, nearAccelMmps2PerM, pumpingFarQ10: Int }
