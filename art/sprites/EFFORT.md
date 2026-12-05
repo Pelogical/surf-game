@@ -102,3 +102,31 @@ turn turns (the cutback's return to C turns back the other way, as the figure-8 
   in-between that blends with BS C follows automatically. Tries: 1.
 
 Only these 48 key cells changed (4 drawings x 12 variants), recorded in `tests/approved.json`.
+
+## Third pass: the camera pull-in set (2026-12-04, all provisional)
+
+From the riding camera pull-in brief, Part B. 27 new columns, appended after the lineup set so no earlier drawing
+moves on the sheet; the approved drawings are pixel-identical (`tests/approved.json`).
+
+| Drawing | Made from | Adjusted |
+| --- | --- | --- |
+| steer_up | the side's trim with `th` 30, `ro` 10, hips 0.03 lower | 0 |
+| steer_down | the side's trim with `th` -14, `ro` -14, hips 0.02 lower | 0 |
+| air_spin_90 / 180 / 270 | the side's air_tuck with 90 / 180 / 270 added to `th` | 0 |
+| finish_tall | the side's pump_tall with `th`, `pi`, `ro` 0 | 0 |
+| finish_claim | finish_tall with the front hand at [0.2, 0.05, 1.0] | 0 |
+
+In-betweens (blends at 0.5, the existing mechanism): trim into each steering drawing; the entry bridges from trim into
+`snap_whip`, `cutback_whip`, `carve_whip`, `floater_climb`, `air_pop`, `pump_tall`, `drag`, `tube` and, added here,
+`bottom_lean` (the brief's bottom turn enters through a trim in-between); `air_tuck__air_spin_90`, the spins in order,
+and `air_spin_270__air_tuck` (authored as the tuck with `th` + 315, since a straight blend of 288 and 18 turns the long
+way round); `trim__finish_tall`, `finish_tall__finish_claim`, `finish_claim__trim`. Breathing drawings for the two held
+steering keys, made like trim's. Contact sheets: `review/new_keys.png`, `review/new_inbetweens.png`,
+`review/move_20_steer.png`, `review/move_21_air_spin.png`, `review/move_22_finish.png`.
+
+**Needs the owner's eye.** `air_spin_90` (and its in-betweens) turn the board nearly end-on to the camera, and the rig
+draws it as a thin broken line under the body. Spins are not shown in the game yet (see the brief's 5.4: the rules
+count `st.rot` in tenths of a degree, not the units the brief expected), so nothing on the phone shows these.
+
+**Size.** The 12 sheets and the manifest are 1,423 KB. The review folder (contact sheets, camera screenshots, the ride
+reel's timelines) is now counted separately by `sprites-check`, because the whole folder passed 2 MB.

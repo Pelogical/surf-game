@@ -25,6 +25,17 @@
 <div id="phone"><canvas id="screen" width="195" height="422"></canvas></div>
 <div id="panel">
   <h1>Rider sprite viewer</h1>
+  <fieldset><legend>Mode</legend>
+    <label><input type="radio" name="mode" value="moves" checked> moves</label>
+    <label><input type="radio" name="mode" value="drawing"> one drawing</label>
+    <label><input type="radio" name="mode" value="reel"> ride reel</label>
+  </fieldset>
+  <fieldset id="drawingBox" hidden><legend>Drawing</legend><select id="drawing"></select></fieldset>
+  <fieldset id="reelBox" hidden><legend>Ride reel (recorded rides, as the game's animator plays them)</legend>
+    <select id="ride"></select>
+    <label><input type="checkbox" id="half"> half speed</label>
+    <div id="reelNote" class="note"></div>
+  </fieldset>
   <div id="controls"></div>
   <button id="play">Pause</button>
   <button id="hold" title="Press and hold: a held move stays on its held drawing, like the thumb in the game">Hold</button>
@@ -33,6 +44,8 @@
   <p class="note">2 screen points per art pixel on a 390 x 844 phone. Spray, shadow, the leash and the foam are drawn by the game and are not shown. "provisional" marks drawings authored for this set and not yet approved.</p>
 </div>
 <script src="sheets.js"></script>
+<!-- Written by the app's RiderTests with WRITE_TIMELINES=1; the reel is empty without it. -->
+<script src="../../../../art/sprites/review/timelines.js" onerror="window.TIMELINES = null"></script>
 <script>
 // Viewer-only timing (ms). The game owns real timing.
 const TIMING = { trim: 600, swing: 420, regather: 180, boost: 300, pump: 300, paddle: 700, hold: 1500, fall: 300, gone: 700 };
@@ -130,12 +143,16 @@ function sequence() {
   const all = state.frames === 'all', mv = M.moves[state.move], out = [];
   const add = (m) => m.frames.forEach((f, i) => {
     if (!all && m.kinds[i] !== 'key') return;
-    const held = !!m.held && (f === m.held.key || f === m.held.loop[1]);
+    const loops = m.held ? [m.held, ...(m.alsoHeld || [])] : [];
+    const held = loops.some((h) => f === h.key || f === h.loop[1]);
     out.push({ col: f, kind: m.kinds[i], ms: TIMING[m.phases[i]] / (all ? 2 : 1), held,
       back: held && m.kinds[i] === 'breathe' ? out.length - 1 : null });
   });
   add(M.moves.trim);
   out.forEach((s) => { s.held = false; });
+  // The bridge from trim into the move's first key, where it has one (or the trim in-between of a new key).
+  const first = mv.frames[0], bridge = (M.bridges || {})[first] || (M.columns.includes(`trim__${first}`) ? `trim__${first}` : null);
+  if (bridge && state.move !== 'trim') out.push({ col: bridge, kind: 'inbetween', ms: 50, held: false, back: null });
   if (state.move !== 'trim') add(mv);
   return out;
 }
@@ -153,7 +170,50 @@ function tick() {
 const holdBtn = document.getElementById('hold');
 holdBtn.addEventListener('pointerdown', () => { holding = true; });
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) holdBtn.addEventListener(ev, () => { holding = false; });
-function restart() { clearTimeout(timer); steps = sequence(); stepIdx = Math.min(stepIdx, steps.length - 1); tick(); }
+function restart() {
+  clearTimeout(timer); cancelAnimationFrame(reelFrame);
+  if (mode === 'drawing') { draw(drawingSel.value, M.columns.indexOf(drawingSel.value) >= 0 ? kindOf(drawingSel.value) : 'key'); return; }
+  if (mode === 'reel') { reelStart(); return; }
+  steps = sequence(); stepIdx = Math.min(stepIdx, steps.length - 1); tick();
+}
+
+// "One drawing": any column on the sheet, still.
+let mode = 'moves';
+const drawingSel = document.getElementById('drawing');
+drawingSel.innerHTML = M.columns.map((c) => `<option>${c}</option>`).join('');
+function kindOf(col) {
+  for (const mv of Object.values(M.moves)) { const i = mv.frames.indexOf(col); if (i >= 0) return mv.kinds[i]; }
+  return col.endsWith('__breathe') ? 'breathe' : col.includes('__') ? 'inbetween' : 'key';
+}
+drawingSel.onchange = restart;
+
+// "Ride reel": a recorded ride's drawings at 60 ticks a second (30 at half speed), stance and wave from the switches.
+const rideSel = document.getElementById('ride'), half = document.getElementById('half');
+const reels = window.TIMELINES || {};
+rideSel.innerHTML = Object.keys(reels).map((r) => `<option>${r}</option>`).join('');
+document.getElementById('reelNote').textContent = window.TIMELINES
+  ? 'Each tick is one 1/60 s step of the rules; the reel loops.'
+  : 'No timelines.js yet. Write it with WRITE_TIMELINES=1 on the app\'s RiderTests (see game/README.md).';
+let reelFrame = 0, reelT0 = 0;
+function reelStart() {
+  const tl = reels[rideSel.value];
+  if (!tl || !tl.length) return;
+  reelT0 = performance.now();
+  const step = (now) => {
+    const rate = half.checked ? 30 : 60, i = Math.floor((now - reelT0) / 1000 * rate) % tl.length;
+    draw(tl[i].column, kindOf(tl[i].column));
+    document.getElementById('frame').textContent += `  ·  tick ${tl[i].tick} / ${tl.length}  ${tl[i].move}`;
+    reelFrame = requestAnimationFrame(step);
+  };
+  reelFrame = requestAnimationFrame(step);
+}
+rideSel.onchange = restart; half.onchange = restart;
+for (const r of document.querySelectorAll('input[name="mode"]')) r.addEventListener('change', (e) => {
+  mode = e.target.value;
+  document.getElementById('drawingBox').hidden = mode !== 'drawing';
+  document.getElementById('reelBox').hidden = mode !== 'reel';
+  restart();
+});
 document.getElementById('play').onclick = (e) => {
   playing = !playing; e.target.textContent = playing ? 'Pause' : 'Play'; restart();
 };

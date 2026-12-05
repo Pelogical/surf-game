@@ -100,13 +100,15 @@ for (const v of VARIANTS) {
   });
 }
 
-// 8b. Output size.
+// 8b. Output size: what ships (the sheets and the manifest) stays under 2 MB. The review folder (contact sheets,
+// camera screenshots, the ride reel's timelines) is reported but not counted: the camera pull-in brief adds to it.
 const du = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((t, e) =>
   t + (e.isDirectory() ? du(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
-const bytes = du(OUT);
-check(bytes < 2 * 1024 * 1024, `art/sprites is ${bytes} bytes (limit 2 MB)`);
+const review = du(path.join(OUT, 'review'));
+const bytes = du(OUT) - review;
+check(bytes < 2 * 1024 * 1024, `art/sprites sheets and manifest are ${bytes} bytes (limit 2 MB)`);
 
-console.log(`sprites-check: build ${ms} ms, art/sprites ${(bytes / 1024).toFixed(0)} KB, ${passes} checks passed, ${fails.length} failed`);
+console.log(`sprites-check: build ${ms} ms, art/sprites ${(bytes / 1024).toFixed(0)} KB shipped + ${(review / 1024).toFixed(0)} KB review, ${passes} checks passed, ${fails.length} failed`);
 if (fails.length) {
   for (const f of fails) console.error('FAIL ' + f);
   process.exit(1);

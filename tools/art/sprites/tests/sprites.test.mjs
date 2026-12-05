@@ -6,7 +6,7 @@ import G from '../rig.mjs';
 import { encodeIndexed, encodeRGB, decode, crc32, crc32Table } from '../png.mjs';
 import crypto from 'node:crypto';
 import { paletteIndex, PART_ORDER, N_INDICES, defaultPalette, OUT, VARIANTS, renderCell, toIndices } from '../build.mjs';
-import { DRAWINGS, COLUMNS, KEY_COLUMNS, IB_COLUMNS, LINEUP_COLUMNS, MOVES, PROVISIONAL, SIDES, blend } from '../poses.mjs';
+import { DRAWINGS, COLUMNS, KEY_COLUMNS, IB_COLUMNS, LINEUP_COLUMNS, SMOOTH_KEY_COLUMNS, SMOOTH_IB_COLUMNS, BRIDGES, MOVES, PROVISIONAL, SIDES, blend } from '../poses.mjs';
 
 test('every key drawing the owner reviewed renders pixel-identical (except recorded changes)', () => {
   const { cells, changes } = JSON.parse(fs.readFileSync(new URL('./approved.json', import.meta.url), 'utf8'));
@@ -30,14 +30,14 @@ test('the set: 45 key drawings, one in-between after every key, kinds and phases
   assert.deepEqual(COLUMNS.slice(0, KEY_COLUMNS.length), KEY_COLUMNS, 'key columns keep their sheet positions');
   assert.deepEqual(COLUMNS.slice(KEY_COLUMNS.length, KEY_COLUMNS.length + IB_COLUMNS.length), IB_COLUMNS,
     'riding in-betweens keep their sheet positions; the lineup drawings come after them');
-  assert.equal(Object.keys(MOVES).length, 19);
+  assert.equal(Object.keys(MOVES).length, 22);
   for (const [id, mv] of Object.entries(MOVES)) {
     assert.equal(mv.kinds.length, mv.frames.length, `${id}: kinds`);
     assert.equal(mv.phases.length, mv.frames.length, `${id}: phases`);
     mv.frames.forEach((f, i) => {
       assert.ok(COLUMNS.includes(f), `${id}: unknown frame ${f}`);
       assert.equal(mv.kinds[i], i % 2 ? DRAWINGS[f].kind : 'key', `${id}: frame ${i} kind`);
-      if (i % 2 === 0) assert.ok(KEY_COLUMNS.includes(f) || (DRAWINGS[f].lineup && !DRAWINGS[f].kind), `${id}: frame ${i} should be a key`);
+      if (i % 2 === 0) assert.ok(KEY_COLUMNS.includes(f) || SMOOTH_KEY_COLUMNS.includes(f) || (DRAWINGS[f].lineup && !DRAWINGS[f].kind), `${id}: frame ${i} should be a key`);
     });
     const keys = mv.frames.filter((_, i) => mv.kinds[i] === 'key');
     assert.equal(mv.frames.length, 2 * keys.length, `${id}: N keys must give 2N frames`);
@@ -60,7 +60,8 @@ test('the set: 45 key drawings, one in-between after every key, kinds and phases
 test('the lineup set: seated, turning, paddling and the top-down paddle-out, all shared and provisional, after the riding set', () => {
   assert.deepEqual(LINEUP_COLUMNS, ['sit', 'turn', 'paddle_a', 'paddle_b', 'top_a', 'top_b',
     'sit__breathe', 'turn__paddle_a', 'paddle_a__paddle_b', 'paddle_b__paddle_a', 'top_a__top_b', 'top_b__top_a']);
-  assert.deepEqual(COLUMNS.slice(-LINEUP_COLUMNS.length), LINEUP_COLUMNS);
+  const at = KEY_COLUMNS.length + IB_COLUMNS.length;
+  assert.deepEqual(COLUMNS.slice(at, at + LINEUP_COLUMNS.length), LINEUP_COLUMNS);
   for (const c of LINEUP_COLUMNS) {
     assert.ok(DRAWINGS[c].shared, `${c} is one drawing for both rows`);
     for (const s of SIDES) assert.ok(PROVISIONAL[s].includes(c), `${s} ${c} should be provisional`);
@@ -128,7 +129,8 @@ test('CRC-32 fallback matches the standard check value', () => {
 test('manifest has exactly the keys the brief lists', () => {
   const m = JSON.parse(fs.readFileSync(path.join(OUT, 'manifest.json'), 'utf8'));
   assert.deepEqual(Object.keys(m), ['tool', 'cell', 'pivot', 'pixelsPerBodyHeight', 'authoredOn', 'sides', 'columns',
-    'partOrder', 'defaultPalette', 'variants', 'moves', 'provisional', 'mirrorRule']);
+    'partOrder', 'defaultPalette', 'variants', 'moves', 'bridges', 'provisional', 'mirrorRule']);
+  assert.deepEqual(m.bridges, BRIDGES);
   assert.equal(m.tool, 'sprite-tool v2');
   assert.deepEqual(m.cell, [175, 160]);
   assert.deepEqual(m.pivot, [88, 112]);
@@ -147,4 +149,43 @@ test('skeleton check is able to fail: a pose with the hips too high pulls the an
   const bad = { ...DRAWINGS.trim.FS, P: [0, 0, 0.62] };
   const J = G.skeleton(bad);
   assert.ok(Math.hypot(...J.aF.map((v, i) => v - [0.23, 0, 0.035][i])) > 0.01);
+});
+
+test('the camera pull-in set: steering, entry bridges, air spins and finish, after every older column, all provisional', () => {
+  assert.deepEqual(SMOOTH_KEY_COLUMNS, ['steer_up', 'steer_down', 'air_spin_90', 'air_spin_180', 'air_spin_270', 'finish_tall', 'finish_claim']);
+  const at = KEY_COLUMNS.length + IB_COLUMNS.length + LINEUP_COLUMNS.length;
+  assert.deepEqual(COLUMNS.slice(at), [...SMOOTH_KEY_COLUMNS, ...SMOOTH_IB_COLUMNS], 'appended after the lineup set');
+  for (const c of [...SMOOTH_KEY_COLUMNS, ...SMOOTH_IB_COLUMNS]) {
+    assert.ok(!DRAWINGS[c].shared, `${c} is drawn per side`);
+    for (const s of SIDES) assert.ok(PROVISIONAL[s].includes(c), `${s} ${c} should be provisional`);
+  }
+  // Brief 4.1 and 4.4: the numbers.
+  for (const s of SIDES) {
+    const trim = DRAWINGS.trim[s], up = DRAWINGS.steer_up[s], down = DRAWINGS.steer_down[s];
+    assert.deepEqual([up.th, up.ro, +(trim.P[2] - up.P[2]).toFixed(3)], [30, 10, 0.03]);
+    assert.deepEqual([down.th, down.ro, +(trim.P[2] - down.P[2]).toFixed(3)], [-14, -14, 0.02]);
+    for (const [c, d] of [['air_spin_90', 90], ['air_spin_180', 180], ['air_spin_270', 270]]) {
+      assert.equal(DRAWINGS[c][s].th, DRAWINGS.air_tuck[s].th + d);
+      assert.deepEqual({ ...DRAWINGS[c][s], th: 0 }, { ...DRAWINGS.air_tuck[s], th: 0 }, `${c}: only the heading changes`);
+    }
+    const tall = DRAWINGS.finish_tall[s], claim = DRAWINGS.finish_claim[s];
+    assert.deepEqual([tall.th, tall.pi, tall.ro], [0, 0, 0]);
+    assert.deepEqual(claim.hf, [0.2, 0.05, 1.0]);
+    assert.deepEqual({ ...claim, hf: 0 }, { ...tall, hf: 0 });
+  }
+  // Every bridge is the trim in-between into a move's first key, and every move without one before now has one.
+  for (const [key, col] of Object.entries(BRIDGES)) {
+    assert.equal(col, `trim__${key}`);
+    assert.ok(COLUMNS.includes(col));
+  }
+  for (const id of ['snap', 'held_wrap', 'cutback', 'carve', 'floater', 'air', 'pump', 'hand_drag', 'tube', 'bottom_turn']) {
+    assert.ok(BRIDGES[MOVES[id].frames[0]], `${id} has a bridge from trim`);
+  }
+  assert.deepEqual(MOVES.steer.frames, ['steer_up', 'steer_up__breathe', 'steer_down', 'steer_down__breathe']);
+  assert.deepEqual(MOVES.steer.held, { key: 'steer_up', loop: ['steer_up', 'steer_up__breathe'] });
+  assert.deepEqual(MOVES.steer.alsoHeld, [{ key: 'steer_down', loop: ['steer_down', 'steer_down__breathe'] }]);
+  assert.deepEqual(MOVES.air_spin.frames, ['air_spin_90', 'air_spin_90__air_spin_180', 'air_spin_180', 'air_spin_180__air_spin_270',
+    'air_spin_270', 'air_spin_270__air_tuck']);
+  assert.deepEqual(MOVES.finish.frames, ['finish_tall', 'finish_tall__finish_claim', 'finish_claim', 'finish_claim__trim']);
+  assert.deepEqual(MOVES.finish.phases, ['fall', 'fall', 'hold', 'hold']);
 });

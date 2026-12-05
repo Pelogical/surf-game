@@ -4,28 +4,15 @@ import SurfCore
 
 /// The rider sprites: the sheet loads and recolours, settings pick the side, and the animator maps ride states to moves.
 final class RiderTests: XCTestCase {
-    private static let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../..").standardized
-
-    private func sprites() throws -> RiderSprites {
-        let look = try GameContent(bundle: .main).presentation.rider
-        return try RiderSprites(directory: Bundle.main.resourceURL!, variant: look.variant, ramps: look.ramps)
-    }
-
-    private func animator(_ s: RiderSprites) throws -> RiderAnimator {
-        let content = try GameContent(bundle: .main), free = content.surf.free
-        var codes: [Int: String] = [:]
-        for (name, t) in free.tricks { codes[t.code] = name == "turn" ? "snap" : name }
-        return RiderAnimator(moves: s.manifest.moves, config: .init(
-            timingMs: content.presentation.rider.timingMs, trickCodes: codes, boostTicks: free.animations.boostMs * 60 / 1000,
-            floaterRideTicks: free.floater.rideTicks, floaterDropTicks: free.floater.dropTicks))
-    }
+    private func sprites() throws -> RiderSprites { try RiderTimeline.sprites() }
+    private func animator(_ s: RiderSprites) throws -> RiderAnimator { try RiderTimeline.animator(s) }
 
     func testSheetLoadsFromTheManifestAndRecoloursByPalette() throws {
         let s = try sprites()
         XCTAssertEqual([s.cellW, s.cellH], [175, 160])
         XCTAssertEqual(s.manifest.pivot, [88, 112])
-        XCTAssertEqual(s.manifest.columns.count, 67)  // 55 riding, then 12 lineup
-        XCTAssertEqual(s.manifest.moves.count, 19)  // 15 riding, 4 lineup
+        XCTAssertEqual(s.manifest.columns.count, 94)  // 55 riding, 12 lineup, then 27 for the camera pull-in
+        XCTAssertEqual(s.manifest.moves.count, 22)  // 15 riding, 4 lineup, steer, air spin, finish
         // Every frame of every move is a column on the sheet and has pixels in both rows.
         for (_, m) in s.manifest.moves {
             XCTAssertEqual(m.frames.count, m.kinds.count)
@@ -92,33 +79,25 @@ final class RiderTests: XCTestCase {
     }
 
     /// Every recorded ride in tests/fixtures/free, through the rules and the animator: which moves something triggers.
+    /// With WRITE_TIMELINES=1 it also writes art/sprites/review/timelines.js for the viewer's ride reel.
     func testRecordedRidesTriggerTheMoves() throws {
-        let s = try sprites()
-        let content = try SurfContent(dataDir: Self.repo.appendingPathComponent("data"))
-        let index = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.repo.appendingPathComponent("tests/fixtures/free/index.json"))) as! [String: Any]
-        var moves: [String: Int] = [:]
-        func int(_ v: Any?) -> Int { (v as? NSNumber)?.intValue ?? 0 }
-        for name in index["cases"] as! [String] {
-            let fx = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.repo.appendingPathComponent("tests/fixtures/free/\(name).json"))) as! [String: Any]
-            let wave = try SurfContent.loadWave(Self.repo.appendingPathComponent(fx["wave"] as! String))
-            var options = FreeOptions()
-            if let l = (fx["opts"] as? [String: Any])?["loadout"] as? [String: Any] { options.turnLoadout = l["turn"] as? [String] }
-            let sim = try FreeSim(content: content, wave: wave, options: options)
-            var a = try animator(s)
-            a.startRide(popUp: true)
-            for rec in fx["inputs"] as! [[Any]] {
-                let steer: Int? = rec[1] is NSNull ? nil : int(rec[1])
-                let ev = sim.step(FreeInput(lean: int(rec[0]), steer: steer, tap: int(rec[2]), swipe: int(rec[3]), drag: int(rec[4]), hold: int(rec[5]), thumb: int(rec[6])))
-                moves[a.update(RideSnapshot(sim), events: ev, dt: 1 / 60.0).move, default: 0] += 1
-                if sim.st.mode == .done {
-                    for k in 0...10 { moves[a.update(RideSnapshot(sim), events: [], dt: 0.1, wipeProgress: Double(k) / 10).move, default: 0] += 1 }
-                    break
-                }
-            }
+        let s = try sprites(), content = try RecordedRides.content()
+        var moves: [String: Int] = [:], reel: [String: [[String: Any]]] = [:]
+        for ride in try RecordedRides.all() {
+            let run = try RiderTimeline.run(ride, content: content, sprites: s)
+            moves.merge(run.moves, uniquingKeysWith: +)
+            reel[ride.name] = run.shown.map { ["tick": $0.tick, "column": $0.column, "move": $0.move] }
         }
         print("RIDER MOVES TRIGGERED:", moves.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "))
         for m in ["trim", "snap", "held_wrap", "cutback", "carve", "air", "floater", "pump", "bottom_turn", "takeoff", "regather_drive", "tube", "hand_drag", "wipeout_over_top", "wipeout_whitewater"] {
             XCTAssertNotNil(moves[m], "nothing in the recorded rides triggers \(m)")
+        }
+        if ProcessInfo.processInfo.environment["WRITE_TIMELINES"] == "1" {
+            // The animator is side-blind (the drawings differ, the choice does not): one timeline serves both rows.
+            let json = try JSONSerialization.data(withJSONObject: reel, options: [.sortedKeys])
+            let out = RecordedRides.repo.appendingPathComponent("art/sprites/review/timelines.js")
+            try ("// Written by RiderTests.testRecordedRidesTriggerTheMoves with WRITE_TIMELINES=1. Do not edit.\nwindow.TIMELINES = "
+                 + String(decoding: json, as: UTF8.self) + ";\n").write(to: out, atomically: true, encoding: .utf8)
         }
     }
 }

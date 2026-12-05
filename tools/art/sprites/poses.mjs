@@ -268,7 +268,7 @@ const EXTRA = {
 };
 const SHARED_EXTRA = new Set(['wipe_top_gone__after', 'wipe_ww_popout__after']);
 
-for (const [from, to] of IB_PAIRS) {
+function addInbetween(from, to) {
   const id = `${from}__${to}`, A = DRAWINGS[from], B = DRAWINGS[to];
   const make = (side) => {
     const rep = REPLACE[id] && REPLACE[id][side];
@@ -282,6 +282,7 @@ for (const [from, to] of IB_PAIRS) {
     ? { shared: make('FS'), src: `in-between ${from} > ${to}`, prov: ['shared'], kind: 'inbetween', from, to }
     : { FS: make('FS'), BS: make('BS'), src: `in-between ${from} > ${to}`, prov: ['FS', 'BS'], kind: 'inbetween', from, to };
 }
+for (const [from, to] of IB_PAIRS) addInbetween(from, to);
 for (const [id, f] of Object.entries(EXTRA)) {
   const kind = id.endsWith('__breathe') ? 'breathe' : 'inbetween', from = id.split('__')[0];
   DRAWINGS[id] = SHARED_EXTRA.has(id)
@@ -354,23 +355,81 @@ for (const [id, f] of Object.entries(LINEUP_IB)) {
     kind: id.endsWith('__breathe') ? 'breathe' : 'inbetween', lineup: true };
 }
 export const LINEUP_COLUMNS = [...Object.keys(LINEUP_DRAWINGS), ...Object.keys(LINEUP_IB)];
+// ---------- riding camera pull-in brief, Part B: steering, entry bridges, air spins, finish ----------
+// All authored here and provisional. Appended after the lineup set, so no existing drawing moves on the sheet.
+const lowered = (p, dz) => { p.P = [p.P[0], p.P[1], p.P[2] - dz]; return p; };
+const spun = (p, deg) => { const o = clone(p); o.th += deg; return o; };
+const finishTall = (base) => edit(base, { th: 0, pi: 0, ro: 0 });
+const SMOOTH_DRAWINGS = {
+  // Steering shows through drawings instead of rotating the sprite.
+  steer_up:     { FS: lowered(edit(POSES.trimFS, { th: 30, ro: 10 }), 0.03), BS: lowered(edit(POSES.trimBS, { th: 30, ro: 10 }), 0.03),
+    src: 'authored: trim with th 30, ro 10, hips 0.03 lower' },
+  steer_down:   { FS: lowered(edit(POSES.trimFS, { th: -14, ro: -14 }), 0.02), BS: lowered(edit(POSES.trimBS, { th: -14, ro: -14 }), 0.02),
+    src: 'authored: trim with th -14, ro -14, hips 0.02 lower' },
+  // Board and body turn together: the tuck with the heading turned on.
+  air_spin_90:  { FS: spun(keyPose('air_tuck', 'FS'), 90), BS: spun(keyPose('air_tuck', 'BS'), 90), src: 'authored: air_tuck with th + 90' },
+  air_spin_180: { FS: spun(keyPose('air_tuck', 'FS'), 180), BS: spun(keyPose('air_tuck', 'BS'), 180), src: 'authored: air_tuck with th + 180' },
+  air_spin_270: { FS: spun(keyPose('air_tuck', 'FS'), 270), BS: spun(keyPose('air_tuck', 'BS'), 270), src: 'authored: air_tuck with th + 270' },
+  finish_tall:  { FS: finishTall(PUMP_TALL_FS), BS: finishTall(PUMP_TALL_BS), src: 'authored: pump_tall with th 0, pi 0, ro 0' },
+  finish_claim: { FS: Object.assign(finishTall(PUMP_TALL_FS), { hf: [0.2, 0.05, 1.0] }), BS: Object.assign(finishTall(PUMP_TALL_BS), { hf: [0.2, 0.05, 1.0] }),
+    src: 'authored: finish_tall with the front hand raised to [0.2, 0.05, 1.0]' },
+};
+for (const [id, d] of Object.entries(SMOOTH_DRAWINGS)) DRAWINGS[id] = { ...d, prov: ['FS', 'BS'] };
+export const SMOOTH_KEY_COLUMNS = Object.keys(SMOOTH_DRAWINGS);
+// Blended in-betweens: each new key from trim, the entry bridges from trim into every move's first key that had none,
+// the spins in order, and the finish.
+const SMOOTH_IB_PAIRS = [
+  ['trim', 'steer_up'], ['trim', 'steer_down'],
+  ['trim', 'snap_whip'], ['trim', 'cutback_whip'], ['trim', 'carve_whip'], ['trim', 'floater_climb'], ['trim', 'air_pop'],
+  ['trim', 'pump_tall'], ['trim', 'drag'], ['trim', 'tube'], ['trim', 'bottom_lean'],
+  ['air_tuck', 'air_spin_90'], ['air_spin_90', 'air_spin_180'], ['air_spin_180', 'air_spin_270'],
+  ['trim', 'finish_tall'], ['finish_tall', 'finish_claim'], ['finish_claim', 'trim'],
+];
+for (const [from, to] of SMOOTH_IB_PAIRS) addInbetween(from, to);
+// The last spin back to the tuck: a straight blend of th 288 and 18 would turn the long way round, so it is the tuck at
+// three-quarters plus an eighth.
+DRAWINGS.air_spin_270__air_tuck = { FS: spun(keyPose('air_tuck', 'FS'), 315), BS: spun(keyPose('air_tuck', 'BS'), 315),
+  src: 'in-between air_spin_270 > air_tuck (air_tuck with th + 315)', prov: ['FS', 'BS'], kind: 'inbetween', from: 'air_spin_270', to: 'air_tuck' };
+const SMOOTH_BREATHE = {
+  'steer_up__breathe': (side) => bump(keyPose('steer_up', side), (p) => { p.P[2] -= 0.015; p.hf[2] -= 0.015; p.hb[2] -= 0.015; p.sp[0] += 0.03; }),
+  'steer_down__breathe': (side) => bump(keyPose('steer_down', side), (p) => { p.P[2] -= 0.015; p.hf[2] -= 0.015; p.hb[2] -= 0.015; p.sp[0] += 0.03; }),
+};
+for (const [id, f] of Object.entries(SMOOTH_BREATHE)) {
+  DRAWINGS[id] = { FS: f('FS'), BS: f('BS'), src: `breathe of ${id.split('__')[0]} (as trim's)`, prov: ['FS', 'BS'], kind: 'breathe', from: id.split('__')[0] };
+}
+export const SMOOTH_IB_COLUMNS = [...SMOOTH_IB_PAIRS.map(([a, b]) => `${a}__${b}`), 'air_spin_270__air_tuck', ...Object.keys(SMOOTH_BREATHE)];
+const SMOOTH_MOVES = {
+  steer:    { opportunity: 20, frames: ['steer_up', 'steer_down'], phases: ['trim', 'trim'], held: ['steer_up', 'steer_down'] },
+  air_spin: { opportunity: 21, frames: ['air_spin_90', 'air_spin_180', 'air_spin_270'], phases: ['swing', 'swing', 'swing'], after: 'air_tuck' },
+  finish:   { opportunity: 22, frames: ['finish_tall', 'finish_claim'], phases: ['fall', 'hold'] },
+};
+// A move's first key -> the in-between that leads into it from trim (moves that had none).
+export const BRIDGES = {
+  snap_whip: 'trim__snap_whip', cutback_whip: 'trim__cutback_whip', carve_whip: 'trim__carve_whip',
+  floater_climb: 'trim__floater_climb', air_pop: 'trim__air_pop', pump_tall: 'trim__pump_tall', drag: 'trim__drag',
+  tube: 'trim__tube', bottom_lean: 'trim__bottom_lean',
+};
+
 // Appended after every riding column, so no riding drawing moves on the sheet.
-export const COLUMNS = [...KEY_COLUMNS, ...IB_COLUMNS, ...LINEUP_COLUMNS];
+export const COLUMNS = [...KEY_COLUMNS, ...IB_COLUMNS, ...LINEUP_COLUMNS, ...SMOOTH_KEY_COLUMNS, ...SMOOTH_IB_COLUMNS];
 export const FIXED = FIX;
 
 // Moves with every frame in order. kinds: 'key' (the drawings the owner reviewed), 'inbetween' (after a key, leading
 // into the next frame; after a move's last key it leads into trim), 'breathe' (alternates with a held key).
 // The game can play keys only (filter kinds === 'key') or all frames.
-export const MOVES = Object.fromEntries(Object.entries({ ...KEY_MOVES, ...LINEUP_MOVES }).map(([id, mv]) => {
-  const frames = [], kinds = [], phases = [];
+// A move may hold more than one key (steer: up and down); `held` names the first, `alsoHeld` the rest.
+export const MOVES = Object.fromEntries(Object.entries({ ...KEY_MOVES, ...LINEUP_MOVES, ...SMOOTH_MOVES }).map(([id, mv]) => {
+  const frames = [], kinds = [], phases = [], heldKeys = [].concat(mv.held || []);
   mv.frames.forEach((f, i) => {
     const next = mv.frames[i + 1] || mv.after || 'trim';
-    const ib = mv.held === f ? `${f}__breathe` : DRAWINGS[`${f}__${next}`] ? `${f}__${next}` : `${f}__after`;
+    const ib = heldKeys.includes(f) ? `${f}__breathe` : DRAWINGS[`${f}__${next}`] ? `${f}__${next}` : `${f}__after`;
     if (!DRAWINGS[ib]) throw new Error(`${id}: no in-between after ${f} (${ib})`);
     frames.push(f, ib); kinds.push('key', DRAWINGS[ib].kind); phases.push(mv.phases[i], mv.phases[i]);
   });
   const out = { opportunity: mv.opportunity, frames, kinds, phases };
-  if (mv.held) out.held = { key: mv.held, loop: [mv.held, `${mv.held}__breathe`] };
+  const loop = (k) => ({ key: k, loop: [k, `${k}__breathe`] });
+  if (heldKeys.length) out.held = loop(heldKeys[0]);
+  if (heldKeys.length > 1) out.alsoHeld = heldKeys.slice(1).map(loop);
   const shared = frames.filter((f) => DRAWINGS[f].shared);
   if (shared.length) out.shared = shared;
   return [id, out];

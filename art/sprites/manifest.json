@@ -81,7 +81,34 @@
     "paddle_a__paddle_b",
     "paddle_b__paddle_a",
     "top_a__top_b",
-    "top_b__top_a"
+    "top_b__top_a",
+    "steer_up",
+    "steer_down",
+    "air_spin_90",
+    "air_spin_180",
+    "air_spin_270",
+    "finish_tall",
+    "finish_claim",
+    "trim__steer_up",
+    "trim__steer_down",
+    "trim__snap_whip",
+    "trim__cutback_whip",
+    "trim__carve_whip",
+    "trim__floater_climb",
+    "trim__air_pop",
+    "trim__pump_tall",
+    "trim__drag",
+    "trim__tube",
+    "trim__bottom_lean",
+    "air_tuck__air_spin_90",
+    "air_spin_90__air_spin_180",
+    "air_spin_180__air_spin_270",
+    "trim__finish_tall",
+    "finish_tall__finish_claim",
+    "finish_claim__trim",
+    "air_spin_270__air_tuck",
+    "steer_up__breathe",
+    "steer_down__breathe"
   ],
   "partOrder": [
     "skin",
@@ -715,7 +742,103 @@
         "top_b",
         "top_b__top_a"
       ]
+    },
+    "steer": {
+      "opportunity": 20,
+      "frames": [
+        "steer_up",
+        "steer_up__breathe",
+        "steer_down",
+        "steer_down__breathe"
+      ],
+      "kinds": [
+        "key",
+        "breathe",
+        "key",
+        "breathe"
+      ],
+      "phases": [
+        "trim",
+        "trim",
+        "trim",
+        "trim"
+      ],
+      "held": {
+        "key": "steer_up",
+        "loop": [
+          "steer_up",
+          "steer_up__breathe"
+        ]
+      },
+      "alsoHeld": [
+        {
+          "key": "steer_down",
+          "loop": [
+            "steer_down",
+            "steer_down__breathe"
+          ]
+        }
+      ]
+    },
+    "air_spin": {
+      "opportunity": 21,
+      "frames": [
+        "air_spin_90",
+        "air_spin_90__air_spin_180",
+        "air_spin_180",
+        "air_spin_180__air_spin_270",
+        "air_spin_270",
+        "air_spin_270__air_tuck"
+      ],
+      "kinds": [
+        "key",
+        "inbetween",
+        "key",
+        "inbetween",
+        "key",
+        "inbetween"
+      ],
+      "phases": [
+        "swing",
+        "swing",
+        "swing",
+        "swing",
+        "swing",
+        "swing"
+      ]
+    },
+    "finish": {
+      "opportunity": 22,
+      "frames": [
+        "finish_tall",
+        "finish_tall__finish_claim",
+        "finish_claim",
+        "finish_claim__trim"
+      ],
+      "kinds": [
+        "key",
+        "inbetween",
+        "key",
+        "inbetween"
+      ],
+      "phases": [
+        "fall",
+        "fall",
+        "hold",
+        "hold"
+      ]
     }
+  },
+  "bridges": {
+    "snap_whip": "trim__snap_whip",
+    "cutback_whip": "trim__cutback_whip",
+    "carve_whip": "trim__carve_whip",
+    "floater_climb": "trim__floater_climb",
+    "air_pop": "trim__air_pop",
+    "pump_tall": "trim__pump_tall",
+    "drag": "trim__drag",
+    "tube": "trim__tube",
+    "bottom_lean": "trim__bottom_lean"
   },
   "provisional": {
     "FS": [
@@ -779,7 +902,34 @@
       "paddle_a__paddle_b",
       "paddle_b__paddle_a",
       "top_a__top_b",
-      "top_b__top_a"
+      "top_b__top_a",
+      "steer_up",
+      "steer_down",
+      "air_spin_90",
+      "air_spin_180",
+      "air_spin_270",
+      "finish_tall",
+      "finish_claim",
+      "trim__steer_up",
+      "trim__steer_down",
+      "trim__snap_whip",
+      "trim__cutback_whip",
+      "trim__carve_whip",
+      "trim__floater_climb",
+      "trim__air_pop",
+      "trim__pump_tall",
+      "trim__drag",
+      "trim__tube",
+      "trim__bottom_lean",
+      "air_tuck__air_spin_90",
+      "air_spin_90__air_spin_180",
+      "air_spin_180__air_spin_270",
+      "trim__finish_tall",
+      "finish_tall__finish_claim",
+      "finish_claim__trim",
+      "air_spin_270__air_tuck",
+      "steer_up__breathe",
+      "steer_down__breathe"
     ],
     "BS": [
       "C",
@@ -844,7 +994,34 @@
       "paddle_a__paddle_b",
       "paddle_b__paddle_a",
       "top_a__top_b",
-      "top_b__top_a"
+      "top_b__top_a",
+      "steer_up",
+      "steer_down",
+      "air_spin_90",
+      "air_spin_180",
+      "air_spin_270",
+      "finish_tall",
+      "finish_claim",
+      "trim__steer_up",
+      "trim__steer_down",
+      "trim__snap_whip",
+      "trim__cutback_whip",
+      "trim__carve_whip",
+      "trim__floater_climb",
+      "trim__air_pop",
+      "trim__pump_tall",
+      "trim__drag",
+      "trim__tube",
+      "trim__bottom_lean",
+      "air_tuck__air_spin_90",
+      "air_spin_90__air_spin_180",
+      "air_spin_180__air_spin_270",
+      "trim__finish_tall",
+      "finish_tall__finish_claim",
+      "finish_claim__trim",
+      "air_spin_270__air_tuck",
+      "steer_up__breathe",
+      "steer_down__breathe"
     ]
   },
   "mirrorRule": "rights are the lefts flipped horizontally; FS on a left is goofy, BS on a left is regular"

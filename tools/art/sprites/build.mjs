@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import G from './rig.mjs';
-import { SIDES, COLUMNS, MOVES, PROVISIONAL, poseFor, renderOpts } from './poses.mjs';
+import { SIDES, COLUMNS, MOVES, BRIDGES, PROVISIONAL, SMOOTH_KEY_COLUMNS, SMOOTH_IB_COLUMNS, poseFor, renderOpts } from './poses.mjs';
 import { encodeIndexed, encodeRGB } from './png.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -132,6 +132,7 @@ export function build({ log = console.log } = {}) {
     defaultPalette: palette,
     variants: VARIANTS.map(({ id, file, hair, lower }) => ({ id, file, hair, lower })),
     moves: MOVES,
+    bridges: BRIDGES,
     provisional: PROVISIONAL,
     mirrorRule: 'rights are the lefts flipped horizontally; FS on a left is goofy, BS on a left is regular',
   };
@@ -151,6 +152,12 @@ export function build({ log = console.log } = {}) {
     const name = `review/move_${String(mv.opportunity).padStart(2, '0')}_${id}.png`;
     fs.writeFileSync(path.join(OUT, name), contactSheet(SIDES.map((s) => mv.frames.map((c) => cell(s, c))), palette, 2));
   }
+
+  // The camera pull-in set: every new key and in-between, FS row then BS row, 2x, in two sheets so each stays narrow.
+  fs.writeFileSync(path.join(OUT, 'review/new_keys.png'),
+    contactSheet(SIDES.map((s) => SMOOTH_KEY_COLUMNS.map((c) => cell(s, c))), palette, 2));
+  fs.writeFileSync(path.join(OUT, 'review/new_inbetweens.png'),
+    contactSheet(SIDES.map((s) => SMOOTH_IB_COLUMNS.map((c) => cell(s, c))), palette, 1));
 
   // Viewer data: a classic script so the page works from file:// with no network.
   const ramps = {};
