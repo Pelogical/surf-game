@@ -1,0 +1,206 @@
+{
+  "surfer_scale": 0.6755555555555556,
+  "images": {
+    "01_backdrop": {
+      "raw": "raw/01_backdrop.png",
+      "raw_sha12": "af938a97f8aa",
+      "raw_size": [
+        384,
+        216
+      ],
+      "raw_unique_colours": 9655,
+      "raw_alpha_values": 1,
+      "grid_phase_ratio": {
+        "2": 1.036,
+        "3": 1.082,
+        "4": 1.067,
+        "5": 1.123,
+        "6": 1.18,
+        "8": 1.091
+      },
+      "clean": "clean/01_backdrop.png",
+      "clean_sha12": "4dc7ce780469",
+      "target_size": [
+        384,
+        150
+      ],
+      "clean_size": [
+        384,
+        150
+      ],
+      "size_ok": true,
+      "colours_used": 21,
+      "all_in_palette": true,
+      "alpha_values": [
+        255
+      ],
+      "preview_round_trip_identical": true,
+      "clean_half_round_trip_changed_frac": 0.138,
+      "isolated_pixels_before_cleanup": 1066,
+      "isolated_pixels": 3
+    },
+    "02_wave": {
+      "raw": "raw/02b_wave_retry.png",
+      "raw_sha12": "52b88b492d14",
+      "raw_size": [
+        288,
+        512
+      ],
+      "raw_unique_colours": 14704,
+      "raw_alpha_values": 1,
+      "grid_phase_ratio": {
+        "2": 1.007,
+        "3": 1.034,
+        "4": 1.08,
+        "5": 1.065,
+        "6": 1.096,
+        "8": 1.12
+      },
+      "clean": "clean/02_wave.png",
+      "clean_sha12": "2f115ce20714",
+      "target_size": [
+        195,
+        422
+      ],
+      "clean_size": [
+        195,
+        422
+      ],
+      "size_ok": true,
+      "colours_used": 24,
+      "all_in_palette": true,
+      "alpha_values": [
+        255
+      ],
+      "preview_round_trip_identical": true,
+      "clean_half_round_trip_changed_frac": 0.113,
+      "isolated_pixels_before_cleanup": 1421,
+      "isolated_pixels": 3
+    },
+    "02a_wave_try1": {
+      "raw": "raw/02_wave.png",
+      "raw_sha12": "569747d780db",
+      "raw_size": [
+        134,
+        238
+      ],
+      "raw_unique_colours": 4162,
+      "raw_alpha_values": 1,
+      "grid_phase_ratio": {
+        "2": 1.022,
+        "3": 1.025,
+        "4": 1.034,
+        "5": 1.067,
+        "6": 1.037,
+        "8": 1.184
+      },
+      "clean": "clean/02a_wave_try1.png",
+      "clean_sha12": "7f9292f289b5",
+      "target_size": [
+        195,
+        422
+      ],
+      "clean_size": [
+        134,
+        238
+      ],
+      "size_ok": false,
+      "colours_used": 20,
+      "all_in_palette": true,
+      "alpha_values": [
+        255
+      ],
+      "preview_round_trip_identical": true,
+      "clean_half_round_trip_changed_frac": 0.145,
+      "isolated_pixels_before_cleanup": 884,
+      "isolated_pixels": 2
+    },
+    "03_surfer": {
+      "raw": "raw/03_surfer.png",
+      "raw_sha12": "7a78fa7b943b",
+      "raw_size": [
+        88,
+        88
+      ],
+      "raw_unique_colours": 3830,
+      "raw_alpha_values": 2,
+      "grid_phase_ratio": {
+        "2": 1.073,
+        "3": 1.046,
+        "4": 1.08,
+        "5": 1.342,
+        "6": 1.147,
+        "8": 1.209
+      },
+      "clean": "clean/03_surfer.png",
+      "clean_sha12": "68a457394f3d",
+      "target_size": null,
+      "clean_size": [
+        47,
+        59
+      ],
+      "size_ok": true,
+      "colours_used": 17,
+      "all_in_palette": true,
+      "alpha_values": [
+        0,
+        255
+      ],
+      "preview_round_trip_identical": true,
+      "clean_half_round_trip_changed_frac": 0.213,
+      "isolated_pixels_before_cleanup": 75,
+      "isolated_pixels": 3,
+      "content_bbox_wh": [
+        47,
+        59
+      ]
+    },
+    "04_board": {
+      "raw": "raw/04_board.png",
+      "raw_sha12": "332f22345799",
+      "raw_size": [
+        318,
+        318
+      ],
+      "raw_unique_colours": 7136,
+      "raw_alpha_values": 2,
+      "grid_phase_ratio": {
+        "2": 1.008,
+        "3": 1.016,
+        "4": 1.032,
+        "5": 1.139,
+        "6": 1.126,
+        "8": 1.095
+      },
+      "clean": "clean/04_board.png",
+      "clean_sha12": "e634cf2ec213",
+      "target_size": [
+        80,
+        21
+      ],
+      "clean_size": [
+        80,
+        21
+      ],
+      "size_ok": true,
+      "colours_used": 9,
+      "all_in_palette": true,
+      "alpha_values": [
+        0,
+        255
+      ],
+      "preview_round_trip_identical": true,
+      "clean_half_round_trip_changed_frac": 0.184,
+      "isolated_pixels_before_cleanup": 85,
+      "isolated_pixels": 8,
+      "content_bbox_wh": [
+        80,
+        21
+      ]
+    }
+  },
+  "palette": {
+    "count": 32,
+    "min_lab_distance": 6.4
+  }
+}

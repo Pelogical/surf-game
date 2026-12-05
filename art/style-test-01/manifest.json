@@ -1,0 +1,302 @@
+{
+  "test": "style-test-01",
+  "tool": "SpriteCook MCP generate_game_art",
+  "credits": {
+    "before": 1000,
+    "after": 940,
+    "spent": 60,
+    "cap": 60
+  },
+  "pose_reference_upload": {
+    "asset_id": "2a2d4eb5-58e6-4354-8eb5-19bf8b44ca3b",
+    "file": "reference/trim_FS_upload_x4.png",
+    "source": "art/sprites/rider_crop_shorts-short.png, column 'trim' (0), row FS (0), cell 175x160, content box padded 12/8 px, x4 nearest-neighbour",
+    "credits": 0
+  },
+  "cleaning": "tools/art/style-test/clean.py",
+  "palette": "palette.txt",
+  "images": [
+    {
+      "name": "01_backdrop",
+      "job_id": "5e9b3443-f865-4ada-8081-56b99852062e",
+      "asset_id": "0a29d23c-233d-481a-97eb-a78f7430f485",
+      "prompt": "Wide ocean horizon seen from one metre above the water. Sky fills the upper two thirds: flat horizontal bands of blue with lightly broken edges, lighter toward the horizon. Flat-bottomed cumulus clouds in 2 or 3 tones at two distances, larger near clouds high up and small far clouds low near the horizon. Sun high in the upper right. On the horizon at the left, a thin pale strip of distant coast with low bluffs and a long thin pier only a few pixels tall, paler and bluer with distance, with a pale haze band at its base. Open blue sea below the horizon with short horizontal glint dashes, packed closer together toward the horizon, and a glitter path of glints on the water under the sun. No people, no boats, no text.",
+      "parameters": {
+        "model": "gemini-nano-banana-2.1",
+        "pixel": true,
+        "resolution": "1K",
+        "variations": 1,
+        "mode": "assets",
+        "outline_repair": true,
+        "style": "Detailed pixel art with realistic proportions and realistic scale. Not chibi, not cartoon, not 8-bit. One pixel size only, hard pixel edges, no blur, no soft gradients, no anti-aliasing. Large clean colour clusters that follow the form, ramps of 4 to 6 tones per material; shadows shift toward navy and violet, lights toward cyan and warm white. No banding, no pillow shading, no stray single pixels, almost no dithering. Sun high and slightly to the right, same light direction everywhere. Thin dark navy outline only on the surfer and the board; water, sky and clouds have no outline except a dark edge under a wave's lip. White only for foam, cloud tops and glints. No text, no logos, no brands.",
+        "theme": "Bright daytime blue: a sunny Pacific beach break at midday for a portrait mobile surfing game, clear blue sky, deep blue sea, white foam.",
+        "colors": [
+          "#2F6FD6",
+          "#8EC9F2",
+          "#0E3A7A",
+          "#1757A6",
+          "#1F7FC4",
+          "#3FB0D9",
+          "#8FE0E8",
+          "#FFFFFF",
+          "#BFE6F5",
+          "#C9DDF2",
+          "#F0B98A",
+          "#D9925F",
+          "#A8623F",
+          "#6E3B2B",
+          "#F06A5A",
+          "#0B1E3F"
+        ],
+        "aspect_ratio": "16:9",
+        "width": 384,
+        "height": 216,
+        "bg_mode": "include",
+        "smart_crop": false
+      },
+      "requested_size": [
+        384,
+        216
+      ],
+      "returned_size": [
+        384,
+        216
+      ],
+      "credits_used": 12,
+      "raw": "raw/01_backdrop.png",
+      "raw_sha12": "af938a97f8aa",
+      "clean": "clean/01_backdrop.png",
+      "clean_sha12": "4dc7ce780469",
+      "used_in_mockup": false
+    },
+    {
+      "name": "02a_wave_try1",
+      "job_id": "93324924-efe4-4dc5-ac79-3e1eb51c7243",
+      "asset_id": "3b1f8f56-e835-404f-84d6-77e7dfb03014",
+      "prompt": "Portrait riding view of one head-high ocean wave, seen from behind and slightly above where a surfer would stand, looking down the line of a wave that breaks from right to left. The open smooth face of the wave runs from the lower middle of the picture away into the distance toward the upper left, getting smaller with distance. The face is drawn in stepped blue bands, darker at the base of the lip and lighter lower down, with thin rib lines that follow its curve. Along the top, the lip throws forward and ends in finger-like white foam and loose droplets, with a dark edge under the lip. Behind and to the lower right, the broken white water with a pale blue under-tone. The foot of the wave eases into flat water with no hard edge. A thin strip of sky and distant horizon at the very top. The lower face in the lower middle of the picture is clear and empty, left open for a surfer to be added later. No surfer, no people, no surfboard, no text.",
+      "parameters": {
+        "model": "gemini-nano-banana-2.1",
+        "pixel": true,
+        "resolution": "1K",
+        "variations": 1,
+        "mode": "assets",
+        "outline_repair": true,
+        "style": "Detailed pixel art with realistic proportions and realistic scale. Not chibi, not cartoon, not 8-bit. One pixel size only, hard pixel edges, no blur, no soft gradients, no anti-aliasing. Large clean colour clusters that follow the form, ramps of 4 to 6 tones per material; shadows shift toward navy and violet, lights toward cyan and warm white. No banding, no pillow shading, no stray single pixels, almost no dithering. Sun high and slightly to the right, same light direction everywhere. Thin dark navy outline only on the surfer and the board; water, sky and clouds have no outline except a dark edge under a wave's lip. White only for foam, cloud tops and glints. No text, no logos, no brands.",
+        "theme": "Bright daytime blue: a sunny Pacific beach break at midday for a portrait mobile surfing game, clear blue sky, deep blue sea, white foam.",
+        "colors": [
+          "#2F6FD6",
+          "#8EC9F2",
+          "#0E3A7A",
+          "#1757A6",
+          "#1F7FC4",
+          "#3FB0D9",
+          "#8FE0E8",
+          "#FFFFFF",
+          "#BFE6F5",
+          "#C9DDF2",
+          "#F0B98A",
+          "#D9925F",
+          "#A8623F",
+          "#6E3B2B",
+          "#F06A5A",
+          "#0B1E3F"
+        ],
+        "aspect_ratio": "9:16",
+        "width": 240,
+        "height": 426,
+        "bg_mode": "include",
+        "smart_crop": false,
+        "style_asset_ids": [
+          "0a29d23c-233d-481a-97eb-a78f7430f485"
+        ]
+      },
+      "requested_size": [
+        240,
+        426
+      ],
+      "returned_size": [
+        134,
+        238
+      ],
+      "credits_used": 12,
+      "raw": "raw/02_wave.png",
+      "raw_sha12": "569747d780db",
+      "clean": "clean/02a_wave_try1.png",
+      "clean_sha12": "7f9292f289b5",
+      "used_in_mockup": false
+    },
+    {
+      "name": "02_wave",
+      "job_id": "34414183-9ccb-4a8e-9d02-cb9771f82bb8",
+      "asset_id": "22e9cf19-e262-4018-a25f-11bcf160f5b6",
+      "prompt": "Seen from behind and slightly above a surfer's position on the wave, looking along the wave as it peels from right to left. The wave face is a tall wall filling the left and centre of the frame; the breaking white water is at the right; sky and horizon show above the crest. The wave is head-high: at the point where a surfer would stand on the lower face, the wave face takes up about one fifth of the picture's height. A smooth face in stepped blue bands with thin rib lines that follow its curve. The lip throws forward and ends in finger-like white foam and loose droplets, with a dark edge under the lip. White water with a pale blue under-tone. The foot of the wave eases into flat water with no hard edge. The lower face is clear and empty, left open for a surfer to be added later. No surfer, no people, no surfboard, no text. Fine small pixels, high detail.",
+      "parameters": {
+        "model": "gemini-nano-banana-2.1",
+        "pixel": true,
+        "resolution": "1K",
+        "variations": 1,
+        "mode": "assets",
+        "outline_repair": true,
+        "style": "Detailed pixel art with realistic proportions and realistic scale. Not chibi, not cartoon, not 8-bit. One pixel size only, hard pixel edges, no blur, no soft gradients, no anti-aliasing. Large clean colour clusters that follow the form, ramps of 4 to 6 tones per material; shadows shift toward navy and violet, lights toward cyan and warm white. No banding, no pillow shading, no stray single pixels, almost no dithering. Sun high and slightly to the right, same light direction everywhere. Thin dark navy outline only on the surfer and the board; water, sky and clouds have no outline except a dark edge under a wave's lip. White only for foam, cloud tops and glints. No text, no logos, no brands.",
+        "theme": "Bright daytime blue: a sunny Pacific beach break at midday for a portrait mobile surfing game, clear blue sky, deep blue sea, white foam.",
+        "colors": [
+          "#2F6FD6",
+          "#8EC9F2",
+          "#0E3A7A",
+          "#1757A6",
+          "#1F7FC4",
+          "#3FB0D9",
+          "#8FE0E8",
+          "#FFFFFF",
+          "#BFE6F5",
+          "#C9DDF2",
+          "#F0B98A",
+          "#D9925F",
+          "#A8623F",
+          "#6E3B2B",
+          "#F06A5A",
+          "#0B1E3F"
+        ],
+        "aspect_ratio": "9:16",
+        "width": 288,
+        "height": 512,
+        "bg_mode": "include",
+        "smart_crop": false,
+        "style_asset_ids": [
+          "0a29d23c-233d-481a-97eb-a78f7430f485"
+        ]
+      },
+      "requested_size": [
+        288,
+        512
+      ],
+      "returned_size": [
+        288,
+        512
+      ],
+      "credits_used": 12,
+      "raw": "raw/02b_wave_retry.png",
+      "raw_sha12": "52b88b492d14",
+      "clean": "clean/02_wave.png",
+      "clean_sha12": "2f115ce20714",
+      "used_in_mockup": true
+    },
+    {
+      "name": "03_surfer",
+      "job_id": "fb15fc33-d25b-41d9-80e1-0980829f782e",
+      "asset_id": "025f8891-954a-4842-b30d-642b4930711e",
+      "prompt": "One adult surfer riding a shortboard in a low trim stance, seen from behind at a three-quarter angle, from slightly above: knees bent, lead arm forward, back arm out, short dark hair, bare back, coral mid-thigh boardshorts, white shortboard under the feet. Athletic adult, about seven and a half heads tall; the face is light and shadow planes with no drawn features. Use the same pose, the same viewing angle and the same size as the reference image. Only the surfer and the board, nothing else, no water, no text.",
+      "parameters": {
+        "model": "gemini-nano-banana-2.1",
+        "pixel": true,
+        "resolution": "1K",
+        "variations": 1,
+        "mode": "assets",
+        "outline_repair": true,
+        "style": "Detailed pixel art with realistic proportions and realistic scale. Not chibi, not cartoon, not 8-bit. One pixel size only, hard pixel edges, no blur, no soft gradients, no anti-aliasing. Large clean colour clusters that follow the form, ramps of 4 to 6 tones per material; shadows shift toward navy and violet, lights toward cyan and warm white. No banding, no pillow shading, no stray single pixels, almost no dithering. Sun high and slightly to the right, same light direction everywhere. Thin dark navy outline only on the surfer and the board; water, sky and clouds have no outline except a dark edge under a wave's lip. White only for foam, cloud tops and glints. No text, no logos, no brands.",
+        "theme": "Bright daytime blue: a sunny Pacific beach break at midday for a portrait mobile surfing game, clear blue sky, deep blue sea, white foam.",
+        "colors": [
+          "#2F6FD6",
+          "#8EC9F2",
+          "#0E3A7A",
+          "#1757A6",
+          "#1F7FC4",
+          "#3FB0D9",
+          "#8FE0E8",
+          "#FFFFFF",
+          "#BFE6F5",
+          "#C9DDF2",
+          "#F0B98A",
+          "#D9925F",
+          "#A8623F",
+          "#6E3B2B",
+          "#F06A5A",
+          "#0B1E3F"
+        ],
+        "aspect_ratio": "1:1",
+        "width": 128,
+        "height": 128,
+        "bg_mode": "transparent",
+        "smart_crop": true,
+        "smart_crop_mode": "tightest",
+        "style_asset_ids": [
+          "0a29d23c-233d-481a-97eb-a78f7430f485",
+          "22e9cf19-e262-4018-a25f-11bcf160f5b6"
+        ],
+        "reference_asset_id": "2a2d4eb5-58e6-4354-8eb5-19bf8b44ca3b"
+      },
+      "requested_size": [
+        128,
+        128
+      ],
+      "returned_size": [
+        88,
+        88
+      ],
+      "credits_used": 12,
+      "raw": "raw/03_surfer.png",
+      "raw_sha12": "7a78fa7b943b",
+      "clean": "clean/03_surfer.png",
+      "clean_sha12": "68a457394f3d",
+      "used_in_mockup": true
+    },
+    {
+      "name": "04_board",
+      "job_id": "81831b5b-3a43-45da-b0ef-8904605ad671",
+      "asset_id": "0f7bab89-0663-4f4b-b9cb-61130d8db462",
+      "prompt": "One white shortboard seen from directly above, lying horizontal with the nose pointing right: a pointed nose, a narrow squash tail, a single coral stripe running along the length of the deck and a dark tail pad near the tail. Only the board, nothing else, no fins visible, no water, no text, no logo.",
+      "parameters": {
+        "model": "gemini-nano-banana-2.1",
+        "pixel": true,
+        "resolution": "1K",
+        "variations": 1,
+        "mode": "assets",
+        "outline_repair": true,
+        "style": "Detailed pixel art with realistic proportions and realistic scale. Not chibi, not cartoon, not 8-bit. One pixel size only, hard pixel edges, no blur, no soft gradients, no anti-aliasing. Large clean colour clusters that follow the form, ramps of 4 to 6 tones per material; shadows shift toward navy and violet, lights toward cyan and warm white. No banding, no pillow shading, no stray single pixels, almost no dithering. Sun high and slightly to the right, same light direction everywhere. Thin dark navy outline only on the surfer and the board; water, sky and clouds have no outline except a dark edge under a wave's lip. White only for foam, cloud tops and glints. No text, no logos, no brands.",
+        "theme": "Bright daytime blue: a sunny Pacific beach break at midday for a portrait mobile surfing game, clear blue sky, deep blue sea, white foam.",
+        "colors": [
+          "#2F6FD6",
+          "#8EC9F2",
+          "#0E3A7A",
+          "#1757A6",
+          "#1F7FC4",
+          "#3FB0D9",
+          "#8FE0E8",
+          "#FFFFFF",
+          "#BFE6F5",
+          "#C9DDF2",
+          "#F0B98A",
+          "#D9925F",
+          "#A8623F",
+          "#6E3B2B",
+          "#F06A5A",
+          "#0B1E3F"
+        ],
+        "aspect_ratio": "16:9",
+        "width": 128,
+        "height": 72,
+        "bg_mode": "transparent",
+        "smart_crop": true,
+        "smart_crop_mode": "tightest",
+        "style_asset_ids": [
+          "0a29d23c-233d-481a-97eb-a78f7430f485",
+          "22e9cf19-e262-4018-a25f-11bcf160f5b6"
+        ]
+      },
+      "requested_size": [
+        128,
+        72
+      ],
+      "returned_size": [
+        318,
+        318
+      ],
+      "credits_used": 12,
+      "raw": "raw/04_board.png",
+      "raw_sha12": "332f22345799",
+      "clean": "clean/04_board.png",
+      "clean_sha12": "e634cf2ec213",
+      "used_in_mockup": false
+    }
+  ]
+}
