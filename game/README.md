@@ -6,7 +6,7 @@ Owner decision 2026-12-04: the shipped game is a native iOS app (Swift + SpriteK
 | Path | What | Status |
 | --- | --- | --- |
 | `SurfCore/` | Swift package: the free-carve rules, integer-only, no graphics. Port of `prototype/sim/free.js`. | Written; verified only by the `swift-core` GitHub workflow and `swift test` |
-| `project.yml`, `App/` | The iPhone app: title, ride and results screens, one-thumb input, 60 Hz driver, one Newport wave | First slice. Rider in sprite art; wave still placeholder |
+| `project.yml`, `App/` | The iPhone app: title, ride and results screens, one-thumb input, 60 Hz driver, one Newport wave | First slice. Rider and wave in pixel art |
 | `AppTests/`, `AppUITests/` | Input, driver and screen-flow tests, the recorded-touch parity check; simulator drag and screen tests | |
 | (not yet built) | Spot select, quiver, customisation, art, sound, haptics, Game Center | Not started |
 
@@ -56,3 +56,10 @@ whip, pause and drive follow the rules' swing, regather and boost counters; ever
 `rider.timingMs`, each frame showing for half its phase so the in-betweens play. Stance (regular or goofy) and wave
 direction (left or right) are set on the title screen and kept. A right is the left mirrored, scene and thumb both;
 the rules never see the difference. The debug overlay shows the move and frame on screen.
+
+## Wave and water
+
+`App/WaveRenderer.swift` draws the sky, sea, wave face, lip, white water, wake and air shadow into a pixel buffer
+(`App/PixelCanvas.swift`) at 2 points per pixel, the sprite viewer's scale, with the sprite tool's scene palette
+(`tools/art/sprites/rig.mjs`, `SCN`). Spray and the wipeout foam go in a second buffer in front of the rider. The camera
+is unchanged.
