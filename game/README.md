@@ -41,7 +41,8 @@ The app bundles its rules data straight from `/data`. Input tuning is `data/free
 ## Debug overlay (Debug builds)
 
 Tap `DBG` (top right) to show heading (with a three-second graph), speed, height, pump strokes and chain, thumb
-travel, recognised flicks and trick events. While it is on, every tick is also written to `Documents/trace-<time>.csv`.
+travel, recognised flicks and trick events, and the frame time: the average and worst frame interval over the last 120
+frames, and how much of each frame the scene's own update took. While it is on, every tick is also written to `Documents/trace-<time>.csv`.
 To copy the traces off a connected phone:
 
     xcrun devicectl device copy from --device <device> --domain-type appDataContainer \
@@ -53,7 +54,18 @@ The rider is the sprite tool's art (`art/sprites`, made by `tools/art/sprites`).
 sheet, `rider_mop_shorts-long.png`, read as palette indices and recoloured by `rider.ramps` in `data/presentation.json`
 (Xcode's PNG recompression is off for this). `App/RiderAnimator.swift` picks the drawing from the ride: a trick's
 whip, pause and drive follow the rules' swing, regather and boost counters; everything else is timed by
-`rider.timingMs`, each frame showing for half its phase so the in-betweens play. Stance (regular or goofy) and wave
+`rider.timingMs`, each frame showing for half its phase so the in-betweens play. Plain riding shows trim or a steering
+drawing by heading bands with hysteresis; the bottom turn is a state (lean, crouch, drive); the tube exit drives off; a
+completed ride plays the finish and the results wait `finish.durationMs`. A second layer shows every change smoothly: a
+change the manifest does not make smooth goes through the shortest chain of drawings that is (in-betweens, a move's
+bridge from trim), and no drawing shows for fewer than 3 ticks. `RiderTests.testNoHardCutsInRecordedRides` holds this
+on all the recorded rides. To look at the result without a phone, write the rides' timelines and open the sprite
+viewer's ride reel:
+
+    TEST_RUNNER_WRITE_TIMELINES=1 xcodebuild ... -only-testing:SurfExeTests/RiderTests/testRecordedRidesTriggerTheMoves test
+    # then serve the repo (python3 -m http.server) and open tools/art/sprites/viewer/index.html, mode "ride reel"
+
+Stance (regular or goofy) and wave
 direction (left or right) are set on the title screen and kept. A right is the left mirrored, scene and thumb both;
 the rules never see the difference. The debug overlay shows the move and frame on screen.
 
@@ -61,8 +73,17 @@ the rules never see the difference. The debug overlay shows the move and frame o
 
 `App/WaveRenderer.swift` draws the sky, sea, wave face, lip, white water, wake and air shadow into a pixel buffer
 (`App/PixelCanvas.swift`) at 2 points per pixel, the sprite viewer's scale, with the sprite tool's scene palette
-(`tools/art/sprites/rig.mjs`, `SCN`). Spray and the wipeout foam go in a second buffer in front of the rider. The camera
-is unchanged.
+(`tools/art/sprites/rig.mjs`, `SCN`). Spray and the wipeout foam go in a second buffer in front of the rider.
+
+The riding camera (`ridingCamera` in `data/presentation.json`, provisional) sits close behind the rider, with its focal
+length set so the world at the rider is drawn at the sprite's own scale (2 points per art pixel, 89.4 points per metre)
+on any phone. The rider sprite is always scale 2, never rotated, on the canvases' pixel grid; `CameraTests` checks this
+on every frame of the recorded rides. The white water is off screen behind, so as it closes in (`foamWarning`) flecks of
+foam creep up from the bottom edge. The four camera cases (stance by wave direction) as screenshots, on a 390 x 844
+simulator:
+
+    TEST_RUNNER_WRITE_SCREENSHOTS=1 xcodebuild ... -only-testing:SurfExeUITests/CameraScreenshotUITests test
+    # writes art/sprites/review/camera/*.png
 
 ## Lineup
 

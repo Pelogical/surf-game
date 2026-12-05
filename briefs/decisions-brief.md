@@ -44,8 +44,10 @@ lip. Arcade feel over simulation: "ripping side to side". It should not feel aut
 
 **Current state (fact, not a decision).** The rules run in a browser prototype used as the tuning bench, and are
 ported to a tested Swift package (`game/SurfCore`). The home Mac is set up (Xcode 26.3, Claude Code in the
-terminal) and the native app runs on the owner's iPhone with a title screen, the ride and a results screen, all in
-placeholder art. Rider sprites exist but are not in the app; wave art, sound, and every other screen are not built.
+terminal) and the native app runs on the owner's iPhone with a title screen, the lineup, the ride and a results screen.
+The rider sprites, the pixel-art wave and the lineup are in the app, and the riding camera has been pulled in behind the
+rider so the sprite is drawn pixel for pixel (2026-12-04, provisional numbers, not yet tried on the phone). Sound and
+every other screen are not built.
 Nothing has been uploaded to App Store Connect. The Mac is a 2019 Intel model: Apple's April 2027 SDK requirement
 needs an Xcode that runs only on Apple silicon, so it cannot upload builds after that.
 
@@ -124,6 +126,15 @@ needs an Xcode that runs only on Apple silicon, so it cannot upload builds after
   of the screen tall whose clothing reads piece by piece, a ground shadow, detailed scenery, almost no HUD.
   Details in `art/style-target.md`.
 - Visible spray on turns.
+- **The rider must be bigger** (2026-12-04). The owner: "we need to make the rider bigger for sure. work on the camera
+  pull in. lets iron out and smooth out those animations so they're really perfect".
+
+**Proposed** (2026-12-04, camera pull-in brief; not yet seen on the phone). The rider about 18% of the screen tall,
+drawn at exactly 2 points per art pixel. Riding camera (`ridingCamera` in `data/presentation.json`): 7.28 m behind the
+rider (plus the existing big-wave term), world drawn at the sprite's scale 7.6 m in front of the camera, yaw 0.26 rad,
+centre at 0.60 of the frame width, horizon at 0.20 of its height, following 0.72 of the rider's move across from a base
+of 0.42 of the face width, and 0.75 of the rider's height from a base of 3.98 m (plus the big-wave term). With the
+white water off screen behind, foam flecks creep up from the bottom edge as it closes from 8 m to 4 m.
 
 ## 6. Animations
 
