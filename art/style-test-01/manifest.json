@@ -3,9 +3,9 @@
   "tool": "SpriteCook MCP generate_game_art",
   "credits": {
     "before": 1000,
-    "after": 940,
-    "spent": 60,
-    "cap": 60
+    "after": 928,
+    "spent": 72,
+    "cap": "60 for the first package, plus 12 approved for wave v3"
   },
   "pose_reference_upload": {
     "asset_id": "2a2d4eb5-58e6-4354-8eb5-19bf8b44ca3b",
@@ -297,6 +297,74 @@
       "clean": "clean/04_board.png",
       "clean_sha12": "e634cf2ec213",
       "used_in_mockup": false
+    },
+    {
+      "name": "02c_wave_v3",
+      "job_id": "97e244a5-dd0a-4555-963c-f534a4b44598",
+      "asset_id": "171eb0ed-6b51-4671-9aaf-152602055a5e",
+      "prompt": "Paint this exact layout from the reference image, keep every shape where it is, and remove the magenta marker. Seen from behind and slightly above a surfer's position on the wave, looking along a head-high wave as it peels from right to left: sky across the top fifth, a horizon line, open sea beyond, the wave face as a wall filling the left and centre, its crest line running from the upper right down toward the left, white water at the right edge, flat water at the bottom. Where the marker stood, the wave face is the same height as the marker; the lower face there is clear and empty. Take colours, the stepped blue bands of the face and the sky from the style images only; do not copy their lip foam. Lip foam in the manner of a classic Japanese woodblock-print wave: along the whole crest the lip breaks into many small hooked, claw-like fingers of foam, in clusters of different sizes, reaching forward over the face. Every claw has a crisp dark navy outline. The foam is white with small pale blue shadow shapes inside that give each clump form. Off the claw tips, a loose scatter of single white pixels as spray. No rounded drips, no smooth blob of pale foam, no soft edges. The dark outline is for the foam only; the wave face, sky and sea have no outline. No surfer, no people, no surfboard, no marker, no text. Fine small pixels, high detail.",
+      "parameters": {
+        "model": "gemini-nano-banana-2.1",
+        "pixel": true,
+        "resolution": "1K",
+        "variations": 1,
+        "mode": "assets",
+        "outline_repair": true,
+        "style": "Detailed pixel art with realistic proportions and realistic scale. Not chibi, not cartoon, not 8-bit. One pixel size only, hard pixel edges, no blur, no soft gradients, no anti-aliasing. Large clean colour clusters that follow the form, ramps of 4 to 6 tones per material; shadows shift toward navy and violet, lights toward cyan and warm white. No banding, no pillow shading, no stray single pixels, almost no dithering. Sun high and slightly to the right, same light direction everywhere. Thin dark navy outline only on the surfer and the board; water, sky and clouds have no outline except a dark edge under a wave's lip. White only for foam, cloud tops and glints. No text, no logos, no brands.",
+        "theme": "Bright daytime blue: a sunny Pacific beach break at midday for a portrait mobile surfing game, clear blue sky, deep blue sea, white foam.",
+        "colors": [
+          "#2F6FD6",
+          "#8EC9F2",
+          "#0E3A7A",
+          "#1757A6",
+          "#1F7FC4",
+          "#3FB0D9",
+          "#8FE0E8",
+          "#FFFFFF",
+          "#BFE6F5",
+          "#C9DDF2",
+          "#F0B98A",
+          "#D9925F",
+          "#A8623F",
+          "#6E3B2B",
+          "#F06A5A",
+          "#0B1E3F"
+        ],
+        "aspect_ratio": "9:16",
+        "width": 288,
+        "height": 512,
+        "bg_mode": "include",
+        "smart_crop": false,
+        "reference_asset_id": "93a0cd32-775c-40e9-a925-5999224ef0e1",
+        "style_asset_ids": [
+          "22e9cf19-e262-4018-a25f-11bcf160f5b6",
+          "0a29d23c-233d-481a-97eb-a78f7430f485"
+        ]
+      },
+      "requested_size": [
+        288,
+        512
+      ],
+      "returned_size": [
+        288,
+        512
+      ],
+      "credits_used": 12,
+      "raw": "raw/02c_wave_v3.png",
+      "raw_sha12": "6f4b9b791d47",
+      "clean": "clean/02c_wave_v3.png",
+      "clean_sha12": "77246f63db8c",
+      "used_in_mockup": true
     }
-  ]
+  ],
+  "layout_guide_upload": {
+    "asset_id": "93a0cd32-775c-40e9-a925-5999224ef0e1",
+    "file": "reference/wave_layout_guide.png",
+    "script": "tools/art/style-test/layout_guide.py",
+    "size": [
+      288,
+      512
+    ],
+    "credits": 0
+  }
 }

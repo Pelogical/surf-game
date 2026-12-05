@@ -41,6 +41,8 @@ IMAGES = {
     "01_backdrop": dict(raw="01_backdrop.png", target=(384, 150), crop=(0, 52, 384, 202)),
     "02_wave": dict(raw="02b_wave_retry.png", target=(195, 422), crop=(46, 40, 241, 462)),
     "02a_wave_try1": dict(raw="02_wave.png", target=(195, 422), crop=None, keep_true_size=True),
+    # v3: layout guide + woodblock-style lip foam. Same crop as 02_wave, true size, no scaling.
+    "02c_wave_v3": dict(raw="02c_wave_v3.png", target=(195, 422), crop=(46, 40, 241, 462)),
     "03_surfer": dict(raw="03_surfer.png", target=None, scale=SURFER_SCALE, alpha=True),
     "04_board": dict(raw="04_board.png", target=(80, 21), fit_bbox=True, alpha=True),
 }
@@ -242,36 +244,54 @@ def main() -> None:
 
 # ---------------------------------------------------------------- owner pictures
 
-MOCKUP_SURFER_AT = (40, 288)  # top-left of the surfer in the 195 x 422 wave frame
+MOCKUP_SURFER_AT = {"02_wave": (40, 288), "02c_wave_v3": (31, 315)}  # surfer top-left per wave frame
+MOCKUP_FRAMES = [("02c_wave_v3", "wave v3 (layout guide, woodblock foam)"), ("02_wave", "wave retry (previous)")]
+
+
+def _frame(wave_name: str) -> Image.Image:
+    wave = Image.open(CLEAN / f"{wave_name}.png").convert("RGBA")
+    frame = Image.new("RGBA", (195, 422), (0, 0, 0, 255))
+    frame.alpha_composite(wave, ((195 - wave.width) // 2, (422 - wave.height) // 2))
+    frame.alpha_composite(Image.open(CLEAN / "03_surfer.png").convert("RGBA"), MOCKUP_SURFER_AT[wave_name])
+    return frame
 
 
 def build_sheets() -> None:
-    wave = Image.open(CLEAN / "02_wave.png").convert("RGBA")
-    frame = Image.new("RGBA", (195, 422), (0, 0, 0, 255))
-    frame.alpha_composite(wave, ((195 - wave.width) // 2, (422 - wave.height) // 2))
-    frame.alpha_composite(Image.open(CLEAN / "03_surfer.png").convert("RGBA"), MOCKUP_SURFER_AT)
-    frame.save(OUT / "mockup_1x.png")
-    nn_resize(frame, (195 * 4, 422 * 4)).save(PREVIEW / "mockup.png")
+    # mockup: the 195 x 422 frames at x4, new wave beside the old one, on mid-grey
+    frames = [(_frame(n), label) for n, label in MOCKUP_FRAMES]
+    frames[0][0].save(OUT / "mockup_1x.png")
+    pad, lab_h = 24, 20
+    big = [(nn_resize(f, (195 * 4, 422 * 4)), label) for f, label in frames]
+    mock = Image.new("RGBA", (pad + sum(b.width + pad for b, _ in big), pad + lab_h + 422 * 4 + pad),
+                     (128, 128, 128, 255))
+    d = ImageDraw.Draw(mock)
+    x = pad
+    for b, label in big:
+        d.text((x, pad), label, fill=(255, 255, 255, 255))
+        mock.alpha_composite(b, (x, pad + lab_h))
+        x += b.width + pad
+    mock.save(PREVIEW / "mockup.png")
 
-    names = [("01_backdrop", "backdrop 384x150"), ("02_wave", "wave 195x422 (retry)"),
-             ("03_surfer", "surfer"), ("04_board", "board 80x21"),
+    names = [("01_backdrop", "backdrop 384x150"), ("02c_wave_v3", "wave v3 195x422"),
+             ("02_wave", "wave retry 195x422 (previous)"), ("03_surfer", "surfer"), ("04_board", "board 80x21"),
              ("02a_wave_try1", "wave try 1, not used (true size)")]
     tiles = [(Image.open(CLEAN / f"{n}.png").convert("RGBA"), label) for n, label in names]
     tiles = [(nn_resize(t, (t.width * 4, t.height * 4)), label) for t, label in tiles]
-    pad, lab_h = 24, 20
-    # row 1: backdrop; row 2: wave, try-1 wave, surfer, board
-    row2 = [tiles[1], tiles[4], tiles[2], tiles[3]]
-    w = max(tiles[0][0].width, sum(t.width for t, _ in row2) + pad * (len(row2) - 1)) + 2 * pad
-    h = pad + lab_h + tiles[0][0].height + pad + lab_h + max(t.height for t, _ in row2) + pad
+    # row 1: backdrop, surfer, board; row 2: v3 wave, retry wave, try-1 wave
+    row1 = [tiles[0], tiles[3], tiles[4]]
+    row2 = [tiles[1], tiles[2], tiles[5]]
+    rw = lambda row: sum(t.width for t, _ in row) + pad * (len(row) - 1)
+    w = max(rw(row1), rw(row2)) + 2 * pad
+    h1 = lab_h + max(t.height for t, _ in row1)
+    h = pad + h1 + pad + lab_h + max(t.height for t, _ in row2) + pad
     sheet = Image.new("RGBA", (w, h), (128, 128, 128, 255))
     d = ImageDraw.Draw(sheet)
-    d.text((pad, pad), tiles[0][1], fill=(255, 255, 255, 255))
-    sheet.alpha_composite(tiles[0][0], (pad, pad + lab_h))
-    x, y = pad, pad + lab_h + tiles[0][0].height + pad
-    for t, label in row2:
-        d.text((x, y), label, fill=(255, 255, 255, 255))
-        sheet.alpha_composite(t, (x, y + lab_h))
-        x += t.width + pad
+    for row, y in ((row1, pad), (row2, pad + h1 + pad)):
+        x = pad
+        for t, label in row:
+            d.text((x, y), label, fill=(255, 255, 255, 255))
+            sheet.alpha_composite(t, (x, y + lab_h))
+            x += t.width + pad
     sheet.save(PREVIEW / "contact-sheet.png")
 
 

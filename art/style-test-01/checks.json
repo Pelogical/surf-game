@@ -115,6 +115,44 @@
       "isolated_pixels_before_cleanup": 884,
       "isolated_pixels": 2
     },
+    "02c_wave_v3": {
+      "raw": "raw/02c_wave_v3.png",
+      "raw_sha12": "6f4b9b791d47",
+      "raw_size": [
+        288,
+        512
+      ],
+      "raw_unique_colours": 12120,
+      "raw_alpha_values": 1,
+      "grid_phase_ratio": {
+        "2": 1.022,
+        "3": 1.054,
+        "4": 1.043,
+        "5": 1.054,
+        "6": 1.076,
+        "8": 1.152
+      },
+      "clean": "clean/02c_wave_v3.png",
+      "clean_sha12": "77246f63db8c",
+      "target_size": [
+        195,
+        422
+      ],
+      "clean_size": [
+        195,
+        422
+      ],
+      "size_ok": true,
+      "colours_used": 23,
+      "all_in_palette": true,
+      "alpha_values": [
+        255
+      ],
+      "preview_round_trip_identical": true,
+      "clean_half_round_trip_changed_frac": 0.118,
+      "isolated_pixels_before_cleanup": 1353,
+      "isolated_pixels": 3
+    },
     "03_surfer": {
       "raw": "raw/03_surfer.png",
       "raw_sha12": "7a78fa7b943b",

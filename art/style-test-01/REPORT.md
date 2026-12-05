@@ -5,9 +5,56 @@ existing sprites were changed. This is a style sample for the owner's decision, 
 
 The pictures to look at:
 
-- `preview/mockup.png`: one 195 × 422 frame at ×4, the cleaned wave with the cleaned surfer on its lower face
-- `preview/contact-sheet.png`: every cleaned image at ×4 on mid-grey, labelled. The rejected first wave is
-  included for comparison.
+- `preview/mockup.png`: two 195 × 422 frames at ×4 on mid-grey, the surfer on wave v3 beside the surfer on
+  the previous retry wave
+- `preview/contact-sheet.png`: every cleaned image at ×4 on mid-grey, labelled, all three waves included
+
+## Update: wave v3 (one extra image, 12 credits, owner-approved)
+
+The owner approved the look of the retry wave but not its lip foam, view or scale. One more image was made to
+fix all three. It used the same model, style text, theme text and colours as before.
+
+- **Layout guide:** a flat-colour 288 × 512 guide was drawn by `tools/art/style-test/layout_guide.py` and saved
+  as `reference/wave_layout_guide.png`. Its parts:
+  - sky across the top fifth, with the horizon at y 102
+  - a wave face filling the left and centre
+  - a crest running from upper right (y 258) down to the left (y 362)
+  - white water at the right edge and flat water at the bottom
+  - a 12 × 76 px magenta marker on the lower face at x 94–105, y 336–411
+  - a face beside the marker 78 px tall (crest y 338, foot y 416)
+
+  It was uploaded as `93a0cd32-775c-40e9-a925-5999224ef0e1` at no cost (balance 940 before and after) and passed
+  as `reference_asset_id` with "paint this exact layout, keep every shape where it is, remove the marker".
+- **Style references:** the retry wave and the backdrop were passed in `style_asset_ids`. The prompt said to
+  take only the colours, banded face and sky from them, not the lip foam.
+- **Size:** requested 9:16, 288 × 512. Returned **288 × 512**. Cleaned to 195 × 422 by cropping at (46, 40)
+  with no scaling, the same crop as the retry.
+- **Was the layout guide followed? Partly.** The marker was removed and the lower face is open. The sky band,
+  horizon line and white water at the right are where the guide put them. The foot of the face is close too
+  (about y 375 in the crop against the guide's 376). But the crest wasn't kept: the model drew a tall barrel
+  again, with the crest at about y 130 in the crop instead of y 298. At the marker spot (crop x ≈ 54) the face is
+  **about 245 px tall against the 76 px target, so it fails scale by about 3×** (the retry was about 4×). The
+  crest runs roughly level across the frame rather than sloping from upper right down to the left.
+- **Lip foam: followed.** The crest breaks into hooked, claw-like fingers in clusters of different sizes,
+  reaching forward over the face. Each has a crisp dark navy outline, white foam and small pale blue shapes
+  inside. Spray comes off the tips, and there are no rounded drips or soft blobs.
+- **Did the foam outline survive cleaning? Yes.** The outline maps to the palette's darkest navies (#01041D,
+  #0A1E39, #0F2D50). Counting dark pixels touching white in the cropped area gives 1,856 in the raw file and
+  1,883 in the clean one. A side-by-side zoom shows the claw outlines intact.
+- **Spray: lost in cleaning.** Cleaning removed all **222 single-pixel spray dots**, because the
+  isolated-pixel pass (step 4 below) treats them as stray pixels. The spray made of dots 2 px or wider
+  remains. This conflicts with the foam brief. Keeping the single-pixel spray would mean exempting near-white
+  pixels from that pass in `clean.py`. That wasn't done, because the owner asked for the wave to be cleaned the
+  same way.
+- **Other faults:**
+  - **Mottling in the flat water:** faint noise in the raw flat water at the bottom falls between two palette
+    entries and becomes pale blotches. This is a cleaning fault: the raw file is smooth there, so it isn't a
+    logo or text.
+  - **Seam:** there's a vertical seam in the face bands at about crop x 80, y 320–380.
+  - **Curly marks:** a few pale blue curly marks inside the white water read slightly like scribbles.
+  - **Banding:** the face is concentric bands again.
+- **Other files unchanged:** the palette was not rebuilt. Wave v3 was mapped onto the existing 32-colour
+  `palette.txt`, so every other clean file is byte-identical to the previous commit.
 
 ## What SpriteCook returned
 
@@ -19,7 +66,8 @@ theme text and 16-colour `colors` list (see `manifest.json`).
 | --- | --- | --- | --- | --- |
 | Backdrop | 16:9, 384 × 216 | **384 × 216** | 1 art px per px | 9,655 |
 | Wave, try 1 | 9:16, 240 × 426 | **134 × 238** | 1 art px per px | 4,162 |
-| Wave, retry (used) | 9:16, 288 × 512 | **288 × 512** | 1 art px per px | 14,704 |
+| Wave, retry (previous) | 9:16, 288 × 512 | **288 × 512** | 1 art px per px | 14,704 |
+| Wave v3 (used) | 9:16, 288 × 512 | **288 × 512** | 1 art px per px | 12,120 |
 | Surfer | 1:1, 128 × 128 | **88 × 88** | 1 art px per px | 3,830 |
 | Board | 16:9, 128 × 72 (the brief's 128 × 64 is 2:1, which isn't an allowed ratio) | **318 × 318** (square) | none detectable | 7,136 |
 
@@ -59,6 +107,7 @@ theme text and 16-colour `colors` list (see `manifest.json`).
 | --- | --- | --- | --- | --- | --- |
 | 01_backdrop | 384 × 150 / 384 × 150 ✔ | 21 ✔ | 255 only | identical ✔ | 1,066 → 3 |
 | 02_wave | 195 × 422 / 195 × 422 ✔ | 24 ✔ | 255 only | identical ✔ | 1,421 → 3 |
+| 02c_wave_v3 | 195 × 422 / 195 × 422 ✔ | 23 ✔ | 255 only | identical ✔ | 1,353 → 3 |
 | 02a_wave_try1 (not used) | 134 × 238 / 195 × 422 ✘ | 20 ✔ | 255 only | identical ✔ | 884 → 2 |
 | 03_surfer | 47 × 59 (no fixed target) | 17 ✔ | 0 / 255 | identical ✔ | 75 → 3 |
 | 04_board | 80 × 21 / 80 × 21 ✔ | 9 ✔ | 0 / 255 | identical ✔ | 85 → 8 |
@@ -133,8 +182,11 @@ reference's 83 px content.
 | Surfer | 12 |
 | Board | 12 |
 | Pose reference upload | 0 |
-| **Spent** | **60** (cap 60) |
-| Balance after | 940 |
+| Subtotal, first package | 60 (cap 60) |
+| Layout guide upload | 0 |
+| Wave v3 (owner-approved, 12) | 12 |
+| **Spent** | **72** |
+| Balance after | 928 |
 
 No animations, background-removal jobs or other SpriteCook jobs were run.
 
