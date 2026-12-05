@@ -189,7 +189,12 @@ drawingSel.onchange = restart;
 
 // "Ride reel": a recorded ride's drawings at 60 ticks a second (30 at half speed), stance and wave from the switches.
 const rideSel = document.getElementById('ride'), half = document.getElementById('half');
-const reels = window.TIMELINES || {};
+// timelines.js stores runs, [column, move, ticks]; spread them back into one entry per tick.
+const reels = {};
+for (const [name, runs] of Object.entries(window.TIMELINES || {})) {
+  reels[name] = [];
+  for (const [column, move, n] of runs) for (let k = 0; k < n; k++) reels[name].push({ tick: reels[name].length, column, move });
+}
 rideSel.innerHTML = Object.keys(reels).map((r) => `<option>${r}</option>`).join('');
 document.getElementById('reelNote').textContent = window.TIMELINES
   ? 'Each tick is one 1/60 s step of the rules; the reel loops.'
@@ -200,7 +205,7 @@ function reelStart() {
   if (!tl || !tl.length) return;
   reelT0 = performance.now();
   const step = (now) => {
-    const rate = half.checked ? 30 : 60, i = Math.floor((now - reelT0) / 1000 * rate) % tl.length;
+    const rate = half.checked ? 30 : 60, i = Math.floor(Math.max(0, now - reelT0) / 1000 * rate) % tl.length;
     draw(tl[i].column, kindOf(tl[i].column));
     document.getElementById('frame').textContent += `  ·  tick ${tl[i].tick} / ${tl.length}  ${tl[i].move}`;
     reelFrame = requestAnimationFrame(step);

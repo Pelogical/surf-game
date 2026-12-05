@@ -1,7 +1,10 @@
 // Which rider drawing to show, from the ride's state and events. Presentation only: it reads the rules and never
 // writes them. Moves and their frames come from the sprite manifest; the swing, regather and boost of a trick are
 // timed by the rules' own counters, everything else by `RiderLook.timingMs` in data/presentation.json.
-// No SpriteKit here, so it is tested on its own.
+//
+// Two layers. The first picks the drawing the ride calls for (a trick's frame, a steering drawing, the bottom turn...).
+// The second shows it smoothly: a change the manifest does not make smooth (see `Transitions`) goes through the shortest
+// chain of drawings that is, and no drawing shows for fewer than `minTicks`. No SpriteKit here, so it is tested on its own.
 import SurfCore
 
 /// What the animator needs from one tick of the ride.
@@ -34,7 +37,82 @@ struct RiderFrame: Equatable {
     let index: Int              // into the move's frames
     let column: String
     let kind: String            // key, inbetween, breathe
-    let freeRide: Bool          // plain riding: the drawing may lean with the heading
+    let freeRide: Bool          // plain riding: trim, the steering drawings or the drop
+}
+
+/// Which changes of drawing are smooth (the camera pull-in brief, 6.3): next to each other in a move; an in-between
+/// `X__Y` and `X` or `Y`; into a move's bridge and from it into its first key; into the first frame of a wipeout; from
+/// the last frame of a move into trim or steering. Anything else goes the shortest smooth way round.
+struct Transitions {
+    private let columns: [String]
+    private let index: [String: Int]
+    private var edges: [Int: Set<Int>] = [:]
+    /// bridge column -> the first key it leads into, and back
+    private let bridgeTo: [Int: Int], bridgeInto: [Int: Int]
+    /// Drawings never passed through on the way to something else (shown only when asked for).
+    private let detour: Set<Int>
+    private var cache: [Int: [Int: [Int]]] = [:]
+
+    static let steering: Set<String> = ["trim", "steer_up", "steer_down", "trim__steer_up", "trim__steer_down", "steer_up__breathe", "steer_down__breathe"]
+
+    init(manifest: SpriteManifest) {
+        columns = manifest.columns
+        var ix: [String: Int] = [:]
+        for (i, c) in columns.enumerated() { ix[c] = i }
+        index = ix
+        var e: [Int: Set<Int>] = [:]
+        func link(_ a: String, _ b: String) { if let i = ix[a], let j = ix[b], i != j { e[i, default: []].insert(j) } }
+        var away = Set<Int>()
+        for (id, m) in manifest.moves {
+            for i in 0..<(m.frames.count - 1) { link(m.frames[i], m.frames[i + 1]); link(m.frames[i + 1], m.frames[i]) }
+            if id.hasPrefix("wipeout") || id.hasPrefix("lineup") || id == "air_spin" || id == "takeoff" {
+                for f in m.frames { if let i = ix[f] { away.insert(i) } }
+            }
+            // A wipeout starts from anything.
+            if id.hasPrefix("wipeout"), let first = m.frames.first { for c in columns { link(c, first) } }
+        }
+        for c in columns {
+            let p = c.components(separatedBy: "__")
+            if p.count == 2 { link(c, p[0]); link(p[0], c); link(c, p[1]); link(p[1], c) }
+        }
+        for a in Set(manifest.moves.values.compactMap { $0.frames.last }) { for b in Self.steering { link(a, b) } }
+        // Steering and trim are where everything settles: never detours.
+        for c in Self.steering { if let i = ix[c] { away.remove(i) } }
+        detour = away
+        edges = e
+        var to: [Int: Int] = [:], into: [Int: Int] = [:]
+        for (key, b) in manifest.bridges ?? [:] { if let i = ix[b], let j = ix[key] { to[i] = j; into[j] = i } }
+        bridgeTo = to; bridgeInto = into
+    }
+
+    /// The first key a bridge leads into; nil for any other drawing.
+    func bridgeTarget(_ c: String) -> String? { index[c].flatMap { bridgeTo[$0] }.map { columns[$0] } }
+
+    /// The chain of drawings from `a` to `b`, both included; nil if there is none.
+    mutating func path(_ a: String, _ b: String) -> [String]? {
+        guard let i = index[a], let j = index[b] else { return nil }
+        if i == j { return [a] }
+        if let p = cache[i]?[j] { return p.map { columns[$0] } }
+        // Breadth first. A bridge is entered from anything, but only on its way into its own first key.
+        var prev: [Int: Int] = [i: -1], queue = [i], k = 0
+        while k < queue.count, prev[j] == nil {
+            let x = queue[k]; k += 1
+            var next = edges[x] ?? []
+            if let br = bridgeInto[j] { next.insert(br) }
+            for y in next where prev[y] == nil {
+                if y != j && detour.contains(y) { continue }
+                // A bridge reached only by "entered from anything" must lead into the target.
+                if let t = bridgeTo[y], t != j, !(edges[x]?.contains(y) ?? false) { continue }
+                prev[y] = x
+                queue.append(y)
+            }
+        }
+        guard prev[j] != nil else { return nil }
+        var p = [j]
+        while let q = prev[p[0]], q >= 0 { p.insert(q, at: 0) }
+        cache[i, default: [:]][j] = p
+        return p.map { columns[$0] }
+    }
 }
 
 struct RiderAnimator {
@@ -43,31 +121,47 @@ struct RiderAnimator {
         var trickCodes: [Int: String]           // rules trick code -> move
         var boostTicks: Int
         var floaterRideTicks: Int, floaterDropTicks: Int
-        var dropBelowDeg = -30.0, bottomTurnAboveDeg = 12.0
+        var dropBelowDeg = -30.0
+        /// Steering bands (brief 5.1): enter and leave, degrees of heading.
+        var steerDownEnterDeg = -14.0, steerDownLeaveDeg = -8.0, steerUpEnterDeg = 16.0, steerUpLeaveDeg = 10.0
+        /// Bottom turn (brief 5.2).
+        var bottomLeanBelowDeg = -10.0, bottomNeutralDeg = 10.0, bottomHoldTicks = 6, bottomLeanMemory = 0.3
+        /// No drawing shows for fewer ticks than this; a steering in-between shows for `steerInbetweenTicks`.
+        var minTicks = 3, steerInbetweenTicks = 4
     }
 
     let moves: [String: SpriteManifest.Move]
     let config: Config
+    private var transitions: Transitions
+    /// On screen, and how long it has been.
     private(set) var frame: RiderFrame
+    private var shownT = 0.0
+    /// What the ride calls for this tick (the screen may still be on its way there).
+    private(set) var wanted: RiderFrame
 
     /// A move played by the clock: (move, first frame, time into it in seconds).
     private var timed: (move: String, from: Int, t: Double)?
     private var lastTrick: String?
     private var wasMode = Mode.ride
-    private var loopT = 0.0                     // clock for held loops (trim, tube, drag)
-    private var prevAng = 0.0
+    private var wasTube = false
     private var prevDrive = 0
-    private var sinceDown = 99.0                // seconds since the heading last pointed down the face
-    private var loopMove = ""
+    private var loopT = 0.0                     // clock for held loops (trim, steer, tube, drag)
+    private var loopKey = "", usedLoop = false
+    /// Steering band: -1 down, 0 trim, 1 up.
+    private var band = 0
+    /// Bottom turn: leaning in, or holding the crouch (ticks held).
+    private enum Bottom: Equatable { case lean, hold(Int) }
+    private var bottom: Bottom?
+    private var sinceLean = 99.0
+    /// Seconds since the ride ended (the finish plays by this clock).
+    private var endT = 0.0
 
     init(manifest: SpriteManifest, config: Config) {
-        self.init(moves: manifest.moves, config: config)
-    }
-
-    init(moves: [String: SpriteManifest.Move], config: Config) {
-        self.moves = moves
+        moves = manifest.moves
         self.config = config
+        transitions = Transitions(manifest: manifest)
         frame = RiderFrame(move: "trim", index: 0, column: "trim", kind: "key", freeRide: true)
+        wanted = frame
     }
 
     /// The ride starts already up and riding: show the end of the takeoff (lunge, then the drive). From the lineup the
@@ -76,7 +170,15 @@ struct RiderAnimator {
         timed = popUp ? ("takeoff", from, 0) : nil
         lastTrick = nil
         wasMode = .ride
+        wasTube = false
+        prevDrive = 0
         loopT = 0
+        band = 0
+        bottom = nil
+        endT = 0
+        frame = popUp ? make("takeoff", from) : make("trim", 0, free: true)
+        wanted = frame
+        shownT = 0
     }
 
     private func seconds(_ phase: String) -> Double { Double(config.timingMs[phase] ?? 300) / 1000 }
@@ -90,24 +192,64 @@ struct RiderAnimator {
     /// Key `key` of a move (0-based key number), its in-between once `p` passes the half.
     private func keyed(_ move: String, key: Int, _ p: Double) -> RiderFrame { make(move, 2 * key + (p >= 0.5 ? 1 : 0)) }
 
-    /// A held key and its breathing drawing, alternating.
-    private mutating func loop(_ move: String, phase: String, free: Bool = false) -> RiderFrame {
-        if loopMove != move { loopMove = move; loopT = 0 }     // a held pose starts on its key
+    /// A held key and its breathing drawing, alternating; `at` is the key's frame in the move.
+    private mutating func loop(_ move: String, at: Int = 0, phase: String, free: Bool = false) -> RiderFrame {
+        let key = "\(move):\(at)"
+        usedLoop = true
+        if loopKey != key { loopKey = key; loopT = 0 }     // a held pose starts on its key
         let step = seconds(phase) / 2
-        return make(move, Int(loopT / step) % 2, free: free)
+        return make(move, at + Int(loopT / step) % 2, free: free)
     }
 
-    /// One frame. `wipeProgress` is 0...1 through the wipeout once the ride has ended in one.
+    /// One frame: what the ride calls for, shown smoothly. `wipeProgress` is 0...1 through the wipeout once the ride
+    /// has ended in one.
     mutating func update(_ s: RideSnapshot, events: [FreeEvent], dt: Double, wipeProgress: Double? = nil) -> RiderFrame {
         loopT += dt
-        sinceDown = s.angDeg < -10 ? 0 : sinceDown + dt
-        defer { wasMode = s.mode; prevAng = s.angDeg; prevDrive = s.driveT; if frame.move != loopMove { loopMove = "" } }
+        usedLoop = false
+        wanted = choose(s, events: events, dt: dt, wipeProgress: wipeProgress)
+        wasMode = s.mode; prevDrive = s.driveT; wasTube = s.inTube
+        if !usedLoop { loopKey = "" }              // a held pose no longer asked for starts on its key next time
+        show(wanted, dt: dt)
+        return frame
+    }
 
+    /// Moves the screen toward `w`: straight there when that change is smooth, else one step along the smooth chain.
+    /// Every drawing stays at least `minTicks` (a steering in-between `steerInbetweenTicks`).
+    /// `shownT` is how long the drawing on screen has already been shown, this tick not counted.
+    private mutating func show(_ w: RiderFrame, dt: Double) {
+        if w.column == frame.column { frame = w; shownT += dt; return }
+        let steerIB = frame.column == "trim__steer_up" || frame.column == "trim__steer_down"
+        guard shownT >= Double(steerIB ? config.steerInbetweenTicks : config.minTicks) / 60 - 1e-6 else { shownT += dt; return }
+        shownT = dt
+        // A bridge always goes on into its own key, even if the ride has moved on (a wipeout too: it waits 3 ticks).
+        if let key = transitions.bridgeTarget(frame.column) { frame = located(key, w); return }
+        guard let p = transitions.path(frame.column, w.column), p.count > 2 else { frame = w; return }
+        frame = located(p[1], w)
+    }
+
+    /// A drawing shown on the way to `w`, named by the first move that has it.
+    private func located(_ column: String, _ w: RiderFrame) -> RiderFrame {
+        if column == w.column { return w }
+        return moves.lazy.compactMap { id, m in
+            m.frames.firstIndex(of: column).map { RiderFrame(move: id, index: $0, column: column, kind: m.kinds[$0], freeRide: false) }
+        }.first ?? RiderFrame(move: w.move, index: w.index, column: column, kind: "inbetween", freeRide: false)
+    }
+
+    private mutating func choose(_ s: RideSnapshot, events: [FreeEvent], dt: Double, wipeProgress: Double?) -> RiderFrame {
         if s.mode == .done {
-            let wipe: String? = s.outcome == "fall_lip" ? "wipeout_over_top" : s.outcome == "foam" || s.outcome == "fall_tube" ? "wipeout_whitewater" : nil
-            guard let move = wipe else { frame = make("trim", 0, free: true); return frame }
-            frame = phased(move, progress: wipeProgress ?? 0)
-            return frame
+            endT += dt
+            switch s.outcome {
+            case "fall_lip": return phased("wipeout_over_top", progress: wipeProgress ?? 0)
+            case "foam", "fall_tube": return phased("wipeout_whitewater", progress: wipeProgress ?? 0)
+            case "completed":
+                // The finish by the clock (brief 5.6), then hold the claim.
+                let m = moves["finish"]!
+                var t = endT, i = 0
+                while i < 2 && t >= seconds(m.phases[i]) / 2 { t -= seconds(m.phases[i]) / 2; i += 1 }
+                return make("finish", i)
+            case "closeout": return make("regather_drive", 0)
+            default: return make("trim", 0, free: true)
+            }
         }
 
         for e in events {
@@ -121,18 +263,17 @@ struct RiderAnimator {
 
         switch s.mode {
         case .move:
-            timed = nil
+            timed = nil; bottom = nil
             let base = config.trickCodes[s.trKind] ?? "snap"
             let move = base == "snap" && s.trExt != 0 ? "held_wrap" : base
             lastTrick = move
-            frame = trick(move, s)
-            return frame
+            return trick(move, s)
         case .air:
-            timed = nil
+            // No spins yet (brief 5.4): the rules count st.rot in tenths of a degree, not the units the brief expected.
+            timed = nil; bottom = nil
             lastTrick = nil
             let p = Double(s.airT) / Double(max(1, s.airTicks))
-            frame = p < 0.3 ? keyed("air", key: 0, p / 0.3) : make("air", p < 0.85 ? 2 : 3)
-            return frame
+            return p < 0.3 ? keyed("air", key: 0, p / 0.3) : make("air", p < 0.85 ? 2 : 3)
         default: break
         }
 
@@ -142,25 +283,41 @@ struct RiderAnimator {
             lastTrick = nil
         }
         if s.floatT > 0 {
-            timed = nil
+            timed = nil; bottom = nil
             let ride = Double(config.floaterRideTicks), f = Double(s.floatT)
-            if f <= ride * 0.4 { frame = keyed("floater", key: 0, f / (ride * 0.4)) }
-            else if f <= ride { frame = keyed("floater", key: 1, (f - ride * 0.4) / (ride * 0.6)) }
-            else { frame = keyed("floater", key: 2, (f - ride) / Double(max(1, config.floaterDropTicks))) }
-            return frame
+            if f <= ride * 0.4 { return keyed("floater", key: 0, f / (ride * 0.4)) }
+            if f <= ride { return keyed("floater", key: 1, (f - ride * 0.4) / (ride * 0.6)) }
+            return keyed("floater", key: 2, (f - ride) / Double(max(1, config.floaterDropTicks)))
         }
         if s.driveT > 0, let t = lastTrick {
+            bottom = nil
             let p = 1 - Double(s.driveT) / Double(max(1, config.boostTicks))
-            frame = keyed(t, key: moves[t]!.frames.count / 2 - 1, p)
-            return frame
+            return keyed(t, key: moves[t]!.frames.count / 2 - 1, p)
         }
-        if s.inTube { timed = nil; frame = loop("tube", phase: "hold"); return frame }
-        if s.dragging { timed = nil; frame = loop("hand_drag", phase: "hold"); return frame }
+        if s.inTube { timed = nil; bottom = nil; return loop("tube", phase: "hold") }
+        // Out of the tube and still riding: drive off it (brief 5.5).
+        if wasTube { timed = ("regather_drive", 0, 0) }
+        if s.dragging { timed = nil; bottom = nil; return loop("hand_drag", phase: "hold") }
 
-        // A bottom turn: low on the face, the heading swinging from down the face to up it.
-        if timed == nil && s.low && prevAng < config.bottomTurnAboveDeg && s.angDeg >= config.bottomTurnAboveDeg && sinceDown < 0.8 {
-            timed = ("bottom_turn", 0, 0)
+        // The bottom turn as a state (brief 5.2): lean in while dropping low, hold the crouch round the bottom, and
+        // drive off into the rest of the move once the crouch has been held and the rider leaves the low zone.
+        sinceLean += dt
+        if s.low {
+            if s.angDeg < config.bottomLeanBelowDeg {
+                bottom = .lean; sinceLean = 0; timed = nil
+                return make("bottom_turn", 0)
+            }
+            if let b = bottom, !(abs(s.angDeg) < config.bottomNeutralDeg && sinceLean > config.bottomLeanMemory) {
+                if case .hold(let n) = b { bottom = .hold(n + 1) } else { bottom = .hold(1) }
+                timed = nil
+                return make("bottom_turn", 2)
+            }
+            bottom = nil
+        } else if let b = bottom {
+            bottom = nil
+            if case .hold(let n) = b, n >= config.bottomHoldTicks { timed = ("bottom_turn", 3, 0) }
         }
+
         if var tm = timed {
             let m = moves[tm.move]!
             tm.t += dt
@@ -173,14 +330,22 @@ struct RiderAnimator {
             }
             if i < m.frames.count {
                 timed = tm
-                frame = make(tm.move, i)
-                return frame
+                return make(tm.move, i)
             }
             timed = nil
         }
-        // Plain riding: the drive frame while dropping down the face, otherwise trim and its breath.
-        frame = s.angDeg < config.dropBelowDeg ? make("regather_drive", 0, free: true) : loop("trim", phase: "trim", free: true)
-        return frame
+
+        // Plain riding (brief 5.1): the drop, then the steering bands with their hysteresis, otherwise trim.
+        switch band {
+        case -1 where s.angDeg > config.steerDownLeaveDeg: band = 0
+        case 1 where s.angDeg < config.steerUpLeaveDeg: band = 0
+        default: break
+        }
+        if band == 0 { band = s.angDeg <= config.steerDownEnterDeg ? -1 : s.angDeg >= config.steerUpEnterDeg ? 1 : 0 }
+        if s.angDeg < config.dropBelowDeg { return make("regather_drive", 0, free: true) }
+        if band == -1 { return loop("steer", at: 2, phase: "trim", free: true) }
+        if band == 1 { return loop("steer", at: 0, phase: "trim", free: true) }
+        return loop("trim", phase: "trim", free: true)
     }
 
     /// A trick timed by the rules: swing from 0 to trSwing, then the regather to trDur.
@@ -188,12 +353,11 @@ struct RiderAnimator {
         let swinging = s.trT <= s.trSwing
         let p = swinging ? Double(s.trT) / Double(max(1, s.trSwing)) : Double(s.trT - s.trSwing) / Double(max(1, s.trDur - s.trSwing))
         if move == "held_wrap" {
-            // The extension's swing: out of the whip, then the held wrap and its breath.
+            // The extension's swing: out of the whip, then the held wrap and its breath (frames 2 and 3).
             if swinging {
                 if p < 0.2 { return make(move, 0) }
                 if p < 0.4 { return make(move, 1) }
-                let held = loop(move, phase: "hold")            // the held wrap and its breath (frames 2 and 3)
-                return make(move, 2 + held.index)
+                return loop(move, at: 2, phase: "hold")
             }
             return keyed(move, key: 2, p)
         }

@@ -311,7 +311,7 @@ final class GameScene: SKScene {
         }
         spray.advance(dt)
         flow.advance(dt, ended: session.finished ? RideResult(outcome: session.sim.outcome, scoreMilli: st.score, tricks: landed, ticks: st.tick) : nil,
-                     delay: wipeout?.duration ?? GameFlow.resultsDelay)
+                     delay: wipeout?.duration ?? Double(content.presentation.finish.durationMs) / 1000)
         menus.show(flow.screen, breakName: session.content.wave.breakId.uppercased(), settings: settings)
         var look = WaveRenderer.RiderDraw(side: settings.side)
         if var a = animator {

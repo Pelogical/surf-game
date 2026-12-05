@@ -61,7 +61,8 @@ final class RiderTests: XCTestCase {
             if seen.last != f.column { seen.append(f.column) }
         }
         for _ in 0..<30 { let f = a.update(s, events: [], dt: 1 / 60.0); if seen.last != f.column { seen.append(f.column) } }
-        XCTAssertEqual(seen, ["snap_whip", "snap_whip__snap_pause", "snap_pause", "snap_pause__C", "C", "C__trim", "trim"])
+        // From trim the trick enters through its bridge, then whip, pause, drive and back to trim.
+        XCTAssertEqual(seen, ["trim", "trim__snap_whip", "snap_whip", "snap_whip__snap_pause", "snap_pause", "snap_pause__C", "C", "C__trim", "trim"])
     }
 
     func testHeldPosesBreatheAndWipeoutsFollowTheirProgress() throws {
@@ -70,34 +71,62 @@ final class RiderTests: XCTestCase {
         s.inTube = true
         var cols = Set<String>()
         for _ in 0..<120 { cols.insert(a.update(s, events: [], dt: 1 / 60.0).column) }
-        XCTAssertEqual(cols, ["tube", "tube__breathe"])
+        XCTAssertEqual(cols, ["trim", "trim__tube", "tube", "tube__breathe"], "from trim into the tube through its bridge, then the held loop")
         s = RideSnapshot(); s.mode = .done; s.outcome = "foam"
-        XCTAssertEqual(a.update(s, events: [], dt: 0, wipeProgress: 0).column, "wipe_ww_bucked")
-        XCTAssertEqual(a.update(s, events: [], dt: 0, wipeProgress: 0.99).column, "wipe_ww_popout__after")
+        var f = a.update(s, events: [], dt: 1 / 60.0, wipeProgress: 0)
+        for _ in 0..<3 { f = a.update(s, events: [], dt: 1 / 60.0, wipeProgress: 0) }
+        XCTAssertEqual(f.column, "wipe_ww_bucked")
+        for _ in 0..<30 { f = a.update(s, events: [], dt: 1 / 60.0, wipeProgress: 0.99) }
+        XCTAssertEqual(f.column, "wipe_ww_popout__after")
+        var b = try animator(try sprites())
         s.outcome = "fall_lip"
-        XCTAssertEqual(a.update(s, events: [], dt: 0, wipeProgress: 0.5).move, "wipeout_over_top")
+        for _ in 0..<4 { f = b.update(s, events: [], dt: 1 / 60.0, wipeProgress: 0.5) }
+        XCTAssertEqual(f.move, "wipeout_over_top")
     }
 
     /// Every recorded ride in tests/fixtures/free, through the rules and the animator: which moves something triggers.
     /// With WRITE_TIMELINES=1 it also writes art/sprites/review/timelines.js for the viewer's ride reel.
     func testRecordedRidesTriggerTheMoves() throws {
         let s = try sprites(), content = try RecordedRides.content()
-        var moves: [String: Int] = [:], reel: [String: [[String: Any]]] = [:]
+        var moves: [String: Int] = [:], reel: [String: [[Any]]] = [:]
         for ride in try RecordedRides.all() {
             let run = try RiderTimeline.run(ride, content: content, sprites: s)
             moves.merge(run.moves, uniquingKeysWith: +)
-            reel[ride.name] = run.shown.map { ["tick": $0.tick, "column": $0.column, "move": $0.move] }
+            // Runs, not ticks: [column, move, ticks shown].
+            var runs: [[Any]] = []
+            for s in run.shown {
+                if let last = runs.last, last[0] as? String == s.column, last[1] as? String == s.move { runs[runs.count - 1][2] = (last[2] as! Int) + 1 }
+                else { runs.append([s.column, s.move, 1]) }
+            }
+            reel[ride.name] = runs
         }
         print("RIDER MOVES TRIGGERED:", moves.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "))
-        for m in ["trim", "snap", "held_wrap", "cutback", "carve", "air", "floater", "pump", "bottom_turn", "takeoff", "regather_drive", "tube", "hand_drag", "wipeout_over_top", "wipeout_whitewater"] {
+        // Brief 6.2: the 15 riding moves, steering and the finish. No recorded ride shows a spin (spins are not wired:
+        // brief 5.4), so air_spin is not in the list.
+        for m in ["trim", "snap", "held_wrap", "cutback", "carve", "air", "floater", "pump", "bottom_turn", "takeoff", "regather_drive", "tube", "hand_drag", "wipeout_over_top", "wipeout_whitewater", "steer", "finish"] {
             XCTAssertNotNil(moves[m], "nothing in the recorded rides triggers \(m)")
         }
         if ProcessInfo.processInfo.environment["WRITE_TIMELINES"] == "1" {
             // The animator is side-blind (the drawings differ, the choice does not): one timeline serves both rows.
+            // Each ride is a list of runs: [column, move, ticks].
             let json = try JSONSerialization.data(withJSONObject: reel, options: [.sortedKeys])
             let out = RecordedRides.repo.appendingPathComponent("art/sprites/review/timelines.js")
             try ("// Written by RiderTests.testRecordedRidesTriggerTheMoves with WRITE_TIMELINES=1. Do not edit.\nwindow.TIMELINES = "
                  + String(decoding: json, as: UTF8.self) + ";\n").write(to: out, atomically: true, encoding: .utf8)
         }
+    }
+
+    /// Brief 6.3: no hard cuts and no flicker in any recorded ride, on either side.
+    func testNoHardCutsInRecordedRides() throws {
+        let s = try sprites(), content = try RecordedRides.content()
+        var meter = CutMeter(manifest: s.manifest)
+        for ride in try RecordedRides.all() {
+            let run = try RiderTimeline.run(ride, content: content, sprites: s)
+            // The animator never sees the side (FS and BS share column names and choices), so one run is both sides.
+            meter.measure(run.shown)
+        }
+        print("CUT METER:", meter.report)
+        XCTAssertEqual(meter.cuts.values.reduce(0, +), 0, "hard cuts")
+        XCTAssertEqual(meter.flickers.values.reduce(0, +), 0, "flickers")
     }
 }
