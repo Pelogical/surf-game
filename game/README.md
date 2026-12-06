@@ -8,7 +8,7 @@ Owner decision 2026-12-04: the shipped game is a native iOS app (Swift + SpriteK
 | `SurfCore/` | Swift package: the free-carve rules, integer-only, no graphics. Port of `prototype/sim/free.js`. | Written; verified only by the `swift-core` GitHub workflow and `swift test` |
 | `project.yml`, `App/` | The iPhone app: title, ride and results screens, one-thumb input, 60 Hz driver, one Newport wave | First slice. Rider and wave in pixel art |
 | `AppTests/`, `AppUITests/` | Input, driver and screen-flow tests, the recorded-touch parity check; simulator drag and screen tests | |
-| (not yet built) | Spot select, quiver, customisation, art, sound, haptics, Game Center | Not started |
+| (not yet built) | Spot select (beyond the practice spot), quiver, customisation, sound, Game Center | Not started |
 
 Contract: `tests/fixtures/free/*.json` (recorded by `node tools/make-free-fixtures.mjs`). The Swift core must reproduce
 every per-tick checksum. When `data/free.json` or `prototype/sim/free.js` changes results, regenerate the fixtures and
@@ -100,3 +100,30 @@ view's pixel style. The top-down paddle-out is a second camera: its own drawing 
 tool's top-down drawings. The rider's lineup drawings (`lineup_sit`, `lineup_turn`, `lineup_paddle`,
 `lineup_paddle_out`) are provisional. Practice, set on the title screen, skips the lineup. The simulator UI test runs
 the lineup clock at quarter speed (debug launch argument `-lineupTimeScale`), because synthesised touches arrive late.
+
+## The barrel (sprint A, 2026-12-05)
+
+Owner decisions: `briefs/owner-direction-2026-12-05-barrel.md`. All numbers are provisional and not yet tried on a phone.
+
+- **Rules**: `data/free.json` `tube` (sweet spot, narrowing band, grace, upper and lower limits, drift, reduced steering,
+  pull-in, pocket pace, pot), ported line for line in `SurfCore`; `tests/barrel.test.mjs` and the `barrel_*` fixtures.
+  Per-break hollow weight, barrel size and `hollowMinHeightMm` in `data/breaks.json`.
+- **Barrel view**: `App/BarrelRenderer.swift` (`BarrelRenderer`), a ray cast through the tube into a `PixelCanvas` at 2
+  points per art pixel, the rider's barrel-camera drawing put on it pixel for pixel. Numbers in
+  `data/presentation.json` `barrel`. `GameScene` switches to it on `tube_entered` and back after the exit or the fall.
+- **The moment**: `BarrelMoment` (swing in, pot counting, exit spray, pause, the big hit, the pot banking, swing back;
+  or the pot lost, the barrel's fall drawing, then the white-water wipeout) and `BarrelTell` (the tell over the riding
+  view). Slow motion is `SlowMotion` in `App/GameSession.swift`: fewer rules ticks per real second, never different
+  ones (`BarrelTests.testReplaysAreTheSameWithSlowMotionOnAndOff`).
+- **Haptics**: `BarrelHaptics` in `App/Feedback.swift`, Core Haptics with the impact taps as fallback
+  (`data/presentation.json` `barrelHaptics`). The simulator has no haptics: they can only be judged on a phone.
+- **Drawings**: `tubecam_*` in `tools/art/sprites/poses.mjs`; moves `tube_cam`, `tube_cam_high`, `tube_cam_low`,
+  `tube_cam_exit`, `wipeout_tube_high`, `wipeout_tube_low`, `wipeout_tube_foam`. Review sheets
+  `art/sprites/review/barrel_keys.png`, `barrel_inbetweens.png`.
+- **Trying it**: title screen, PRACTICE ON, then SPOT: TUBE LAB (the tuning scene), NEWPORT BIG (a 1.7 m Newport wave
+  that throws) or NEWPORT.
+- **Screenshots**: `AppUITests/BarrelScreenshotUITests.swift` writes `art/sprites/review/barrel/*.png` with a
+  Debug-only bot (ordinary steer inputs) and freeze (`-barrelBot`, `-barrelShot` launch arguments):
+
+      xcodebuild -project game/SurfExe.xcodeproj -scheme SURF.EXE -destination 'platform=iOS Simulator,name=iPhone 16e' \
+        -only-testing:SurfExeUITests/BarrelScreenshotUITests TEST_RUNNER_WRITE_SCREENSHOTS=1 test

@@ -34,6 +34,10 @@ targets:
         buildPhase: resources
       - path: ../data/waves/newport_rep.json
         buildPhase: resources
+      - path: ../data/waves/tube_lab.json
+        buildPhase: resources
+      - path: ../data/waves/generated/newport-s34.json
+        buildPhase: resources
       # The lineup and the other Newport waves that come through it.
       - path: ../data/lineup.json
         buildPhase: resources

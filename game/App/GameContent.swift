@@ -17,6 +17,8 @@ struct GameContent {
     /// The lineup's numbers and the Newport waves that come through it, in order.
     let lineup: LineupConfig
     let lineupWaves: [(id: String, wave: Wave, sections: [SectionLook])]
+    /// Practice spots by file (sprint A): Newport's representative wave, a 1.7 m Newport wave with a barrel, tube_lab.
+    let practiceWaves: [String: (id: String, wave: Wave, sections: [SectionLook])]
 
     enum LoadError: Error { case missing(String) }
 
@@ -49,6 +51,17 @@ struct GameContent {
         (waveId, wave, sections) = try load("newport_rep.json")
         lineup = try dec.decode(LineupConfig.self, from: Data(contentsOf: dir.appendingPathComponent("lineup.json")))
         lineupWaves = try lineup.waves.map(load)
+        var practice: [String: (id: String, wave: Wave, sections: [SectionLook])] = [:]
+        for f in ["newport_rep.json", "newport-s34.json", "tube_lab.json"] { practice[f] = try load(f) }
+        practiceWaves = practice
+    }
+
+    /// The same content riding a practice spot's wave.
+    func riding(practice file: String) -> GameContent {
+        guard let p = practiceWaves[file] else { return self }
+        var c = self
+        (c.waveId, c.wave, c.sections) = p
+        return c
     }
 
     /// The same content riding lineup wave `i` (the record the player caught, unchanged).

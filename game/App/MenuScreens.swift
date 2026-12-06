@@ -10,7 +10,7 @@ final class MenuScreens: SKNode {
     private let prompt = SKLabelNode(fontNamed: "Courier-Bold")
     private let list = SKNode()
     /// Title-screen settings. A tap on one changes it; a tap anywhere else starts the ride.
-    enum Button: CaseIterable { case stance, wave, practice }
+    enum Button: CaseIterable { case stance, wave, practice, spot }
     private var buttons: [Button: SKLabelNode] = [:]
     private let buttonBack = SKShapeNode()
     private var listed: [String] = []
@@ -100,8 +100,14 @@ final class MenuScreens: SKNode {
         buttons[.stance]?.text = "STANCE  " + settings.stance.rawValue.uppercased()
         buttons[.wave]?.text = "WAVE  " + (settings.wave == .left ? "LEFT" : "RIGHT")
         buttons[.practice]?.text = settings.practice ? "PRACTICE  ON" : "PRACTICE  OFF"
+        buttons[.spot]?.text = "SPOT  " + settings.spot.label
 
         for l in buttons.values { l.isHidden = !title }
+        // The spot is for practice only: the lineup brings its own waves.
+        buttons[.spot]?.isHidden = !title || !settings.practice
+        let backs = CGMutablePath()
+        for b in Button.allCases where buttons[b]?.isHidden == false { backs.addRect(buttonRect(b)) }
+        buttonBack.path = backs
         switch screen {
         case .title:
             heading.fontSize = 44

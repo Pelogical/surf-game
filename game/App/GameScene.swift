@@ -14,6 +14,15 @@ final class GameScene: SKScene {
     private var lastFrameInterval = 0.0
     #endif
     private let renderer: WaveRenderer
+    /// Sprint A: the barrel view, the tell drawn over the riding view, and the moment's clock.
+    private let barrelView: BarrelRenderer
+    private let tell: BarrelTell
+    private var moment: BarrelMoment
+    private var slow: SlowMotion
+    private var barrelHaptics: BarrelHaptics?
+    private var barrelsThisSession = 0
+    private var tellTicks = 0
+    private let potLabel = SKLabelNode(fontNamed: "Courier-Bold"), potStrike = SKShapeNode()
     private let lineupView = LineupRenderer()
     private var lineup: Lineup?
     private var lineupPose: LineupPose?
@@ -49,12 +58,57 @@ final class GameScene: SKScene {
     private var spray: Spray
     private let wipeLabel = SKLabelNode(fontNamed: "Courier-Bold")
 
+    #if DEBUG
+    // Test hooks for the barrel screenshots (BarrelScreenshotUITests): a bot that submits ordinary steer inputs in
+    // place of the thumb, and a state to freeze the frame on. Debug builds only.
+    private lazy var barrelBot: ((FreeSim) -> FreeInput)? = {
+        guard let kind = UserDefaults.standard.string(forKey: "barrelBot") else { return nil }
+        return { sim in
+            let st = sim.st, band = Double(sim.tubeBandHalf(st.tubeT))
+            let offset: Double
+            switch kind {
+            case "none": return FreeInput(steer: 0, swipe: 0, drag: 0, hold: 0, thumb: 1)
+            case "edgeHigh": offset = st.inTube != 0 ? band * 1.05 : 0
+            case "edgeLow": offset = st.inTube != 0 ? -band * 1.05 : 0
+            case "low": offset = st.inTube != 0 && st.tubeT > sim.tubePullTicks ? -band * 1.6 : 0
+            case "foam": offset = st.inTube != 0 ? band * 0.85 : 0
+            default: offset = 0
+            }
+            let err = Double(st.h - sim.tubeSweet) - offset
+            let steer = Int(max(-127, min(127, (err * 0.9 + (st.inTube != 0 ? 25 : 0)).rounded())))
+            return FreeInput(steer: steer, swipe: 0, drag: 0, hold: 0, thumb: 1)
+        }
+    }()
+    private lazy var barrelShot = UserDefaults.standard.string(forKey: "barrelShot")
+    private var frozen = false
+    private var lastDepth = 0.0
+
+    /// The frame `barrelShot` names is on screen.
+    private func shotReady(_ st: FreeState, _ sim: FreeSim) -> Bool {
+        switch barrelShot {
+        case "entry": return moment.phase == .covered && moment.view > 0.55 && moment.view < 0.8
+        case "shallow": return moment.phase == .covered && moment.view >= 0.999
+        case "deep": return moment.phase == .covered && moment.view >= 0.999 && st.tubeT > sim.tubePullTicks + 30 && lastDepth > 0.55
+        case "edgeHigh": return moment.phase == .covered && moment.view >= 0.999 && st.tubeSide > 0
+        case "edgeLow": return moment.phase == .covered && moment.view >= 0.999 && st.tubeSide < 0
+        case "exit": return moment.phase == .exitPause
+        case "fallHigh", "fallLow", "fallFoam": return moment.phase == .falling && moment.t > 0.2
+        case "tell": return !tell.isHidden && tellTicks >= 3
+        default: return false
+        }
+    }
+    #endif
+
     // What the thumb has done since launch, for the simulator UI test.
     private var seenSteerMin = 0, seenSteerMax = 0, seenAngMin = 0, seenAngMax = 0
 
     init(content: GameContent, size: CGSize) {
         self.content = content
         renderer = WaveRenderer(presentation: content.presentation)
+        barrelView = BarrelRenderer(presentation: content.presentation)
+        tell = BarrelTell(presentation: content.presentation)
+        moment = BarrelMoment(look: content.presentation.barrel)
+        slow = SlowMotion(tuning: content.presentation.slowMotion)
         input = ThumbInput(tuning: content.surf.free.input)
         spray = Spray(tuning: content.presentation.spray)
         super.init(size: size)
@@ -70,6 +124,11 @@ final class GameScene: SKScene {
             errorLabel.text = "Failed to start: \(error)"
         }
         addChild(renderer)
+        tell.zPosition = 3
+        addChild(tell)
+        barrelView.zPosition = 4
+        barrelView.isHidden = true
+        addChild(barrelView)
         lineupView.zPosition = 5
         lineupView.isHidden = true
         addChild(lineupView)
@@ -94,7 +153,7 @@ final class GameScene: SKScene {
             node.zPosition = 10
             addChild(node)
         }
-        for (label, size) in [(scoreLabel, 30.0), (speedLabel, 13), (popLabel, 22), (errorLabel, 14), (wipeLabel, 24)] {
+        for (label, size) in [(scoreLabel, 30.0), (speedLabel, 13), (popLabel, 22), (errorLabel, 14), (wipeLabel, 24), (potLabel, 40)] {
             label.fontSize = size
             label.fontColor = .white
             label.zPosition = 11
@@ -113,6 +172,10 @@ final class GameScene: SKScene {
         addChild(debugButton)
         #endif
         haptics = Haptics(view: view)
+        barrelHaptics = BarrelHaptics(tuning: content.presentation.barrelHaptics, taps: haptics)
+        potStrike.strokeColor = .clear
+        potStrike.zPosition = 11
+        addChild(potStrike)
         view.isAccessibilityElement = true
         view.accessibilityIdentifier = "game"
         layout()
@@ -127,6 +190,7 @@ final class GameScene: SKScene {
             guard let dir = Bundle.main.resourceURL else { return }
             let sprites = try RiderSprites(directory: dir, variant: look.variant, ramps: look.ramps)
             renderer.setRider(sprites, bodyHeightM: look.bodyHeightM)
+            barrelView.setRider(sprites)
             lineupView.setRider(sprites)
             lineupPose = LineupPose(moves: sprites.manifest.moves, timingMs: look.timingMs)
             animator = RiderAnimator(manifest: sprites.manifest, config: .init(content))
@@ -147,6 +211,8 @@ final class GameScene: SKScene {
 
     private func layout() {
         renderer.resize(size)
+        barrelView.resize(size)
+        tell.resize(size)
         lineupView.resize(size)
         turnButton.path = CGPath(rect: turnRect, transform: nil)
         turnLabel.position = CGPoint(x: turnRect.midX, y: turnRect.midY)
@@ -160,6 +226,7 @@ final class GameScene: SKScene {
         popLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.68)
         errorLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.5)
         wipeLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.76)
+        potLabel.position = CGPoint(x: size.width / 2, y: size.height - safeArea.top - 110)
         menus.layout(size: size)
     }
 
@@ -203,6 +270,7 @@ final class GameScene: SKScene {
                 case .stance: settings.stance = settings.stance == .regular ? .goofy : .regular
                 case .wave: settings.wave = settings.wave == .left ? .right : .left
                 case .practice: settings.practice.toggle()
+                case .spot: settings.spot = settings.spot.next
                 }
                 settings.save()
                 return
@@ -246,7 +314,13 @@ final class GameScene: SKScene {
     }
 
     private func startRide(content next: GameContent? = nil, fromLineup: Bool = false) {
-        try? session?.restart(content: next ?? content)
+        // Practice rides the chosen spot; the lineup brings its own wave.
+        try? session?.restart(content: next ?? (settings.practice ? content.riding(practice: settings.spot.file) : content))
+        moment.reset()
+        slow = SlowMotion(tuning: content.presentation.slowMotion)
+        barrelView.reset()
+        barrelHaptics?.stopTexture()
+        tellTicks = 0
         takeoffTotal = Double(content.lineup.popMs) / 1000
         takeoffHold = fromLineup ? takeoffTotal : 0
         input = ThumbInput(tuning: content.surf.free.input)
@@ -272,15 +346,23 @@ final class GameScene: SKScene {
         defer { debug.frameTime(interval: lastFrameInterval, work: CACurrentMediaTime() - workStart) }
         lastFrameInterval = lastTime.map { currentTime - $0 } ?? 0
         #endif
-        let dt = lastTime.map { min(0.1, currentTime - $0) } ?? 0
+        var dt = lastTime.map { min(0.1, currentTime - $0) } ?? 0
         lastTime = currentTime
+        #if DEBUG
+        if frozen { dt = 0 }
+        #endif
 
         updateLineup(dt, time: currentTime)
         // The rules only run while a ride is on screen; behind the menus the wave stands still. Coming in from the
         // lineup they also wait while the camera moves into the riding view.
         takeoffHold = max(0, takeoffHold - (flow.screen == .riding ? dt : takeoffHold))
         let ruling = flow.screen == .riding && takeoffHold == 0
+        // Slow motion runs fewer rules ticks per real second; each tick still reads the thumb once.
+        session.timeScale = slow.scale
         let events = !ruling ? [] : session.advance(dt, input: {
+            #if DEBUG
+            if let bot = barrelBot { return bot(session.sim) }
+            #endif
             let sample = input.sample()
             seenSteerMin = min(seenSteerMin, sample.steer ?? 0)
             seenSteerMax = max(seenSteerMax, sample.steer ?? 0)
@@ -294,11 +376,15 @@ final class GameScene: SKScene {
         for e in events { show(e) }
         kick.advance(dt)
         let st = session.sim.st
+        updateBarrel(session, dt: dt, time: currentTime)
         seenAngMin = min(seenAngMin, normAng(st.ang))
         seenAngMax = max(seenAngMax, normAng(st.ang))
 
         if flow.screen == .riding && session.finished { input.releaseAll() }
-        if flow.screen == .riding && session.finished && wipeout == nil, let kind = Wipeout.kind(for: session.sim.outcome) {
+        // A fall in the barrel plays its own drawing first; the white-water wipeout follows.
+        let barrelFalling = session.sim.outcome == "fall_tube" && !moment.fallOver
+        if flow.screen == .riding && session.finished && moment.phase == .covered { moment.endQuietly() }
+        if flow.screen == .riding && session.finished && wipeout == nil && !barrelFalling, let kind = Wipeout.kind(for: session.sim.outcome) {
             wipeout = Wipeout(kind: kind, tuning: content.presentation)
             wipeLabel.text = session.sim.outcome == "fall_lip" ? "OVER THE TOP" : session.sim.outcome == "foam" ? "CAUGHT INSIDE" : "HIT BY THE LIP"
             popLabel.text = ""
@@ -310,11 +396,12 @@ final class GameScene: SKScene {
             spray.follow(st, turnCode: content.surf.free.tricks["turn"]!.code, s: session.pose.s, floaterRideTicks: content.surf.free.floater.rideTicks)
         }
         spray.advance(dt)
-        flow.advance(dt, ended: session.finished ? RideResult(outcome: session.sim.outcome, scoreMilli: st.score, tricks: landed, ticks: st.tick) : nil,
+        flow.advance(dt, ended: session.finished && !barrelFalling ? RideResult(outcome: session.sim.outcome, scoreMilli: st.score, tricks: landed, ticks: st.tick) : nil,
                      delay: wipeout?.duration ?? Double(content.presentation.finish.durationMs) / 1000)
         menus.show(flow.screen, breakName: session.content.wave.breakId.uppercased(), settings: settings)
         var look = WaveRenderer.RiderDraw(side: settings.side)
         if var a = animator {
+            a.barrelView = moment.view > 0.5
             let f = flow.screen == .riding
                 ? a.update(RideSnapshot(session.sim), events: events, dt: dt, wipeProgress: wipeout?.progress)
                 : RiderFrame(move: "trim", index: 0, column: "trim", kind: "key", freeRide: true)
@@ -322,7 +409,13 @@ final class GameScene: SKScene {
             if flow.screen != .lineup { riderFrame = f }
             look.column = f.column
         }
-        renderer.draw(session: session, dt: dt, time: currentTime, spray: spray, wipeout: wipeout, rider: look)
+        // The renderers switch over on the pull-in and back on the exit: the riding view is not drawn while the
+        // barrel view covers the screen, and the two cross-fade while the camera swings.
+        let barrelUp = flow.screen == .riding && moment.showing
+        renderer.isHidden = barrelUp && moment.view >= 0.999
+        if !renderer.isHidden { renderer.draw(session: session, dt: dt, time: currentTime, spray: spray, wipeout: wipeout, rider: look) }
+        barrelView.isHidden = !barrelUp
+        if barrelUp { drawBarrel(session, column: look.column, dt: dt, time: currentTime) }
         // The kick zooms the drawing about the middle of the screen; the HUD stays put. A right is a left mirrored.
         // Coming in from the lineup the riding view starts pulled back and closes in. At rest the scale is exactly 1
         // (exactly -1 across when mirrored), so the rider's art pixels sit on the screen's 2-point grid.
@@ -335,14 +428,18 @@ final class GameScene: SKScene {
         renderer.xScale = zoom * mirror
         renderer.yScale = zoom
         renderer.position = CGPoint(x: size.width / 2 * (1 - zoom * mirror), y: size.height / 2 * (1 - zoom))
+        // The barrel view and the tell are mirrored with the scene, never zoomed: their pixels stay on the grid.
+        for n in [barrelView, tell] as [SKNode] { n.xScale = mirror; n.position = CGPoint(x: settings.mirrored ? size.width : 0, y: 0) }
+        barrelView.alpha = CGFloat(min(1, moment.view * 1.4))
         drawHUD(session, dt: dt)
         #if DEBUG
+        if barrelShot != nil, !frozen, flow.screen == .riding, shotReady(st, session.sim) { frozen = true }
         if let f = riderFrame { debug.riderLine = "move \(f.move) \(f.index + 1)  \(f.column) (\(f.kind))  \(settings.side)\(settings.mirrored ? " right" : " left")" }
         debug.refresh(lastSample, input, session.sim)
         #endif
 
         #if DEBUG
-        view?.accessibilityValue = "screen=\(screenName);lineup=\(lineupName);power=\(String(format: "%.2f", lineup?.power ?? 0));needed=\(lineup?.needed ?? 0);lclock=\(String(format: "%.1f", lineup?.clock ?? 0));move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","))"
+        view?.accessibilityValue = "screen=\(screenName);lineup=\(lineupName);power=\(String(format: "%.2f", lineup?.power ?? 0));needed=\(lineup?.needed ?? 0);lclock=\(String(format: "%.1f", lineup?.clock ?? 0));move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","));barrel=\(moment.phase);view=\(String(format: "%.2f", moment.view));slow=\(String(format: "%.2f", slow.scale));inTube=\(st.inTube);tell=\(tell.isHidden ? 0 : 1);frozen=\(frozen ? 1 : 0)"
         #endif
     }
 
@@ -390,7 +487,19 @@ final class GameScene: SKScene {
 
     private func drawHUD(_ session: GameSession, dt: Double) {
         let sim = session.sim, st = sim.st
-        scoreLabel.text = String(format: "%.1f", Double(st.score) / 1000)
+        // A banked barrel counts into the score on screen.
+        scoreLabel.text = String(format: "%.1f", (Double(st.score) - moment.unbanked) / 1000)
+        potStrike.path = nil
+        if let p = moment.potText {
+            potLabel.text = (p.state == "banking" ? "+" : "") + String(format: "%.1f", p.value / 1000)
+            potLabel.fontColor = p.state == "lost" ? SKColor(red: 0.91, green: 0.38, blue: 0.37, alpha: 1)
+                : p.state == "banking" ? SKColor(red: 0.99, green: 0.82, blue: 0.40, alpha: 1) : .white
+            if p.state == "lost" {
+                let w = potLabel.frame.width + 12
+                potStrike.path = CGPath(rect: CGRect(x: potLabel.position.x - w / 2, y: potLabel.position.y + 12, width: w, height: 4), transform: nil)
+                potStrike.fillColor = potLabel.fontColor ?? .white
+            }
+        } else { potLabel.text = "" }
 
         let r = meterRect, cap = CGFloat(sim.F.vCapMmps)
         let tierColor = [SKColor(red: 0.39, green: 0.84, blue: 0.75, alpha: 1), SKColor(red: 0.99, green: 0.82, blue: 0.40, alpha: 1),
@@ -413,7 +522,7 @@ final class GameScene: SKScene {
 
         let riding = flow.screen == .riding && takeoffHold == 0
         wipeLabel.isHidden = !riding
-        for node in [scoreLabel, speedLabel, popLabel, meterBack, meterFill, meterTiers, meterCarry] as [SKNode] { node.isHidden = !riding }
+        for node in [scoreLabel, speedLabel, popLabel, meterBack, meterFill, meterTiers, meterCarry, potLabel, potStrike] as [SKNode] { node.isHidden = !riding }
     }
 
     #if DEBUG
@@ -438,6 +547,68 @@ final class GameScene: SKScene {
     }
     #endif
 
+    // MARK: - The barrel (sprint A)
+
+    /// The moment's clock, slow motion, the texture haptics and the tell, once per frame.
+    private func updateBarrel(_ session: GameSession, dt: Double, time: TimeInterval) {
+        let sim = session.sim, st = sim.st
+        for beat in moment.advance(dt) where beat == .exitHit {
+            barrelHaptics?.exit()
+        }
+        slow.advance(dt, settled: st.inTube != 0 && st.tubeT >= sim.tubePullTicks && st.tubeSide == 0)
+        if st.inTube != 0 {
+            let band = Double(max(1, sim.tubeBandHalf(st.tubeT)))
+            barrelHaptics?.setEdge(st.tubeSide != 0 ? 1 : abs(Double(st.h - sim.tubeSweet)) / band)
+        }
+        // The tell: from leadMs before the foam reaches a hollow section until the rider is covered or it has passed.
+        var k = 0.0
+        if flow.screen == .riding, takeoffHold == 0, !session.finished, st.inTube == 0, moment.phase == .off, st.tubeSpent == 0,
+           let ahead = sim.hollowAhead(), ahead.peelMmps > 0 {
+            let secs = Double(ahead.distance) / Double(UNIT) * 1000 / Double(ahead.peelMmps)
+            k = BarrelTell.intensity(secondsToThrow: secs, leadMs: content.presentation.barrel.tell.leadMs)
+            // Only while the barrel could still be reached: not once the rider is far ahead of it.
+            if Double(st.s - st.foam) / Double(UNIT) > Double(sections(sim) + content.surf.free.tube.pullInMm) / 1000 + 6 { k = 0 }
+        }
+        tell.draw(intensity: k, time: time)
+        let ticks = content.presentation.barrelHaptics.tellTicks.count
+        if k == 0 { tellTicks = 0 }
+        while tellTicks < ticks && k >= Double(tellTicks + 1) / Double(ticks) {
+            barrelHaptics?.tellTick(tellTicks)
+            tellTicks += 1
+        }
+    }
+
+    /// The barrel ahead's length in mm (as thrown now, else the section's full barrel).
+    private func sections(_ sim: FreeSim) -> Int {
+        let now = sim.barrelLength * 1000 / UNIT
+        if now > 0 { return now }
+        guard let a = sim.hollowAhead() else { return 0 }
+        return session?.content.wave.sections[a.index].barrelMm ?? 0
+    }
+
+    private func drawBarrel(_ session: GameSession, column: String, dt: Double, time: TimeInterval) {
+        let sim = session.sim, st = sim.st, pose = session.pose
+        let foamBall = Double(content.surf.free.tube.foamBallMm) / 1000
+        let gap = pose.s - pose.foam, barrel = max(foamBall + 0.5, Double(sim.barrelLength) / Double(UNIT))
+        var f = BarrelFrame()
+        f.hQ10 = pose.h * 1024
+        f.sweetHQ10 = Double(sim.tubeSweet)
+        f.bandHalfHQ10 = Double(sim.tubeBandHalf(st.tubeT))
+        f.depth = min(1, max(0, (barrel - gap) / (barrel - foamBall)))
+        f.foamGapM = gap - foamBall
+        f.swing = moment.view
+        f.exit = moment.exit
+        f.lane = settings.practice || barrelsThisSession == 0
+        f.side = settings.side
+        f.column = column
+        f.time = time
+        f.dt = dt * slow.scale
+        barrelView.draw(f)
+        #if DEBUG
+        lastDepth = f.depth
+        #endif
+    }
+
     private func show(_ e: FreeEvent) {
         if let cue = Feedback.cue(for: e, air: airLanded, tuning: content.presentation) {
             haptics?.play(cue)
@@ -456,7 +627,27 @@ final class GameScene: SKScene {
             text = e.name.uppercased() + "  +" + String(format: "%.1f", Double(points) / 1000)
         case "swipe_missed": text = "CLIMB FIRST"
         case "animation_too_big": text = "WAVE TOO SMALL"
-        case "tube_entered": text = "BARRELED"
+        case "tube_entered":
+            // The pull-in (sprint A): one heavy hit, slow motion, the camera swings behind.
+            moment.entered()
+            slow.start()
+            barrelHaptics?.pullIn()
+            barrelHaptics?.startTexture()
+            text = nil
+        case "tube_pot":
+            moment.potTick(e.values["potMilli"] ?? 0)
+            text = nil
+        case "tube_exited":
+            moment.exited(points: e.pointsMilli ?? 0)
+            slow.release()
+            barrelsThisSession += 1
+            text = nil
+        case "tube_fall":
+            moment.fell(reason: e.text, lost: e.values["lostMilli"] ?? 0)
+            slow.release()
+            barrelHaptics?.fall()
+            barrelsThisSession += 1
+            text = nil
         default: text = nil
         }
         if let text = text {

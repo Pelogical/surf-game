@@ -18,6 +18,9 @@ struct RideSnapshot: Equatable {
     var airT = 0, airTicks = 0
     var angDeg = 0.0            // heading: + climbs the face, - drops down it
     var low = false             // low on the face (the rules' rearm zone)
+    /// In the barrel: ticks covered, and how far off the sweet line (+ high, - low) in band halves.
+    var tubeT = 0
+    var tubeOffset = 0.0
 
     init() {}
     init(_ sim: FreeSim) {
@@ -29,6 +32,8 @@ struct RideSnapshot: Equatable {
         airT = st.airT; airTicks = st.airTicks
         angDeg = Double(normAng(st.ang)) * 360 / 1024
         low = st.low != 0
+        tubeT = st.tubeT
+        tubeOffset = Double(st.h - sim.tubeSweet) / Double(max(1, sim.tubeBandHalf(st.tubeT)))
     }
 }
 
@@ -128,6 +133,9 @@ struct RiderAnimator {
         var bottomLeanBelowDeg = -10.0, bottomNeutralDeg = 10.0, bottomHoldTicks = 6, bottomLeanMemory = 0.3
         /// No drawing shows for fewer ticks than this; a steering in-between shows for `steerInbetweenTicks`.
         var minTicks = 3, steerInbetweenTicks = 4
+        /// Barrel camera (sprint A): the high and low drawings, entered past `tubeLineEnter` band halves off the sweet
+        /// line and left inside `tubeLineLeave`.
+        var tubeLineEnter = 0.45, tubeLineLeave = 0.25
     }
 
     let moves: [String: SpriteManifest.Move]
@@ -155,6 +163,12 @@ struct RiderAnimator {
     private var sinceLean = 99.0
     /// Seconds since the ride ended (the finish plays by this clock).
     private var endT = 0.0
+    /// The barrel camera is up (set by the scene each frame): the rider is drawn from behind.
+    var barrelView = false
+    /// Barrel line: -1 low, 0 the hold, 1 high.
+    private var tubeLine = 0
+    /// Why the rider fell in the barrel (the rules' tube_fall reason), once they have.
+    private(set) var tubeFall: String?
 
     init(manifest: SpriteManifest, config: Config) {
         moves = manifest.moves
@@ -176,6 +190,9 @@ struct RiderAnimator {
         band = 0
         bottom = nil
         endT = 0
+        tubeLine = 0
+        tubeFall = nil
+        barrelView = false
         frame = popUp ? make("takeoff", from) : make("trim", 0, free: true)
         wanted = frame
         shownT = 0
@@ -206,6 +223,7 @@ struct RiderAnimator {
     mutating func update(_ s: RideSnapshot, events: [FreeEvent], dt: Double, wipeProgress: Double? = nil) -> RiderFrame {
         loopT += dt
         usedLoop = false
+        for e in events where e.type == "tube_fall" { tubeFall = e.text }
         wanted = choose(s, events: events, dt: dt, wipeProgress: wipeProgress)
         wasMode = s.mode; prevDrive = s.driveT; wasTube = s.inTube
         if !usedLoop { loopKey = "" }              // a held pose no longer asked for starts on its key next time
@@ -240,6 +258,10 @@ struct RiderAnimator {
             endT += dt
             switch s.outcome {
             case "fall_lip": return phased("wipeout_over_top", progress: wipeProgress ?? 0)
+            case "fall_tube" where wipeProgress == nil:
+                // The barrel's own fall first (sprint A), seen from behind; the white-water wipeout follows.
+                let m = "wipeout_tube_" + (tubeFall ?? "foam")
+                return make(moves[m] == nil ? "wipeout_tube_foam" : m, endT < seconds("fall") ? 0 : 1)
             case "foam", "fall_tube": return phased("wipeout_whitewater", progress: wipeProgress ?? 0)
             case "completed":
                 // The finish by the clock (brief 5.6), then hold the claim.
@@ -294,9 +316,23 @@ struct RiderAnimator {
             let p = 1 - Double(s.driveT) / Double(max(1, config.boostTicks))
             return keyed(t, key: moves[t]!.frames.count / 2 - 1, p)
         }
-        if s.inTube { timed = nil; bottom = nil; return loop("tube", phase: "hold") }
-        // Out of the tube and still riding: drive off it (brief 5.5).
-        if wasTube { timed = ("regather_drive", 0, 0) }
+        if s.inTube {
+            timed = nil; bottom = nil
+            // Seen from behind (sprint A): into the crouch, then the hold, leaning high or low off the sweet line.
+            if s.tubeT < Int(seconds("regather") * 60) { return make("tube_cam", s.tubeT < Int(seconds("regather") * 30) ? 0 : 1) }
+            switch tubeLine {
+            case 1 where s.tubeOffset < config.tubeLineLeave: tubeLine = 0
+            case -1 where s.tubeOffset > -config.tubeLineLeave: tubeLine = 0
+            default: break
+            }
+            if tubeLine == 0 { tubeLine = s.tubeOffset > config.tubeLineEnter ? 1 : s.tubeOffset < -config.tubeLineEnter ? -1 : 0 }
+            if tubeLine == 1 { return loop("tube_cam_high", phase: "hold") }
+            if tubeLine == -1 { return loop("tube_cam_low", phase: "hold") }
+            return loop("tube_cam", at: 2, phase: "hold")
+        }
+        // Out of the barrel: standing tall out of the spit while the camera is still behind, then off into trim.
+        if barrelView { timed = nil; bottom = nil; tubeLine = 0; return make("tube_cam_exit", 0) }
+        if wasTube || (frame.column == "tubecam_exit" && timed == nil) { timed = ("tube_cam_exit", 1, 0) }
         if s.dragging { timed = nil; bottom = nil; return loop("hand_drag", phase: "hold") }
 
         // The bottom turn as a state (brief 5.2): lean in while dropping low, hold the crouch round the bottom, and

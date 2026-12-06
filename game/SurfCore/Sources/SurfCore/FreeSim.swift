@@ -203,10 +203,10 @@ public final class FreeSim {
 
     /// The section ahead of the foam that will throw a barrel, and how far ahead its start is (units); nil if none.
     /// Drawing only (the tell): the rules never read it.
-    public func hollowAhead() -> (index: Int, distance: Int)? {
+    public func hollowAhead() -> (index: Int, distance: Int, peelMmps: Int)? {
         var i = st.fSec
         while i < sections.count {
-            if sections[i].barrel > 0 && sections[i].end > st.foam { return (i, max(0, sections[i].start - st.foam)) }
+            if sections[i].barrel > 0 && sections[i].end > st.foam { return (i, max(0, sections[i].start - st.foam), sections[i].peelMmps) }
             i += 1
         }
         return nil

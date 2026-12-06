@@ -52,14 +52,34 @@ enum RiderTimeline {
         let sim = try FreeSim(content: content, wave: ride.wave, options: ride.options)
         var a = try animator(s)
         a.startRide(popUp: true)
+        // The barrel's moment runs alongside as in GameScene (sprint A): the rider is drawn from behind while the barrel
+        // camera is up, and a fall in the barrel plays its own drawing before the white-water wipeout.
+        var moment = BarrelMoment(look: presentation.barrel)
         var shown: [Shown] = [], moves: [String: Int] = [:]
         func show(_ f: RiderFrame) { shown.append(Shown(tick: shown.count, column: f.column, move: f.move)); moves[f.move, default: 0] += 1 }
+        func feed(_ ev: [FreeEvent]) {
+            for e in ev {
+                switch e.type {
+                case "tube_entered": moment.entered()
+                case "tube_exited": moment.exited(points: e.pointsMilli ?? 0)
+                case "tube_fall": moment.fell(reason: e.text, lost: e.values["lostMilli"] ?? 0)
+                default: break
+                }
+            }
+            _ = moment.advance(1 / 60.0)
+            a.barrelView = moment.view > 0.5
+        }
         for inp in ride.inputs {
             let ev = sim.step(inp)
+            feed(ev)
             show(a.update(RideSnapshot(sim), events: ev, dt: 1 / 60.0))
             if sim.st.mode == .done { break }
         }
         if sim.st.mode == .done {
+            while sim.outcome == "fall_tube" && !moment.fallOver {
+                feed([])
+                show(a.update(RideSnapshot(sim), events: [], dt: 1 / 60.0))
+            }
             if let kind = Wipeout.kind(for: sim.outcome) {
                 var w = Wipeout(kind: kind, tuning: presentation)
                 while w.progress < 1 {

@@ -31,6 +31,9 @@ final class GameSession {
     private(set) var sim: FreeSim
     private var previous: Pose
     private var accumulator = 0.0
+    /// Game seconds per real second (slow motion). The rules still step in fixed 1/60 s ticks with one input each;
+    /// slow motion only runs fewer of them per real second, so a replay is the same with it on or off.
+    var timeScale = 1.0
 
     init(content: GameContent) throws {
         self.content = content
@@ -46,13 +49,14 @@ final class GameSession {
         sim = try FreeSim(content: content.surf, wave: content.wave)
         previous = Pose(sim.st)
         accumulator = 0
+        timeScale = 1
     }
 
     /// Runs the ticks that are due after `dt` seconds. `input` is asked once per tick; `observe` sees each step.
     func advance(_ dt: Double, input: () -> FreeInput, observe: (FreeInput, [FreeEvent]) -> Void = { _, _ in }) -> [FreeEvent] {
         if finished { return [] }
         let tick = 1.0 / Double(sim.hz)
-        accumulator += min(0.1, max(0, dt))
+        accumulator += min(0.1, max(0, dt)) * min(1, max(0, timeScale))
         var events: [FreeEvent] = []
         var n = 0
         while accumulator >= tick && !finished && n < Self.maxTicksPerFrame {
@@ -71,5 +75,53 @@ final class GameSession {
     var pose: Pose {
         let k = finished ? 1 : min(1, accumulator * Double(sim.hz))
         return Pose.blend(previous, Pose(sim.st), k)
+    }
+}
+
+/// Slow motion on the pull-in (sprint A, data/presentation.json "slowMotion"): eases in to `scale` when the barrel
+/// is entered, holds while the player settles into the band (at most `maxHoldMs`), then eases back to full speed.
+/// Real time throughout. Presentation only: it sets how many rules ticks run per real second, never what they do.
+struct SlowMotion {
+    let tuning: Presentation.SlowMotion
+    private enum Phase: Equatable { case off, easeIn, hold, easeOut(from: Double) }
+    private var phase = Phase.off
+    private var t = 0.0
+    private(set) var scale = 1.0
+
+    init(tuning: Presentation.SlowMotion) { self.tuning = tuning }
+
+    var active: Bool { phase != .off }
+
+    private static func smooth(_ x: Double) -> Double { let k = min(1, max(0, x)); return k * k * (3 - 2 * k) }
+
+    /// The pull-in: start slowing.
+    mutating func start() { phase = .easeIn; t = 0 }
+
+    /// Back to full speed from wherever it is (the barrel ended).
+    mutating func release() {
+        switch phase {
+        case .off, .easeOut: return
+        default: phase = .easeOut(from: scale); t = 0
+        }
+    }
+
+    /// One drawn frame of `dt` real seconds. `settled`: the pull-in is over and the rider is inside the band.
+    mutating func advance(_ dt: Double, settled: Bool) {
+        t += dt
+        let s = tuning.scale
+        switch phase {
+        case .off: scale = 1
+        case .easeIn:
+            let d = Double(tuning.easeInMs) / 1000
+            scale = 1 + (s - 1) * Self.smooth(t / d)
+            if t >= d { phase = .hold; t = 0; scale = s }
+        case .hold:
+            scale = s
+            if settled || t >= Double(tuning.maxHoldMs) / 1000 { phase = .easeOut(from: s); t = 0 }
+        case .easeOut(let from):
+            let d = Double(tuning.easeOutMs) / 1000
+            scale = from + (1 - from) * Self.smooth(t / d)
+            if t >= d { phase = .off; scale = 1 }
+        }
     }
 }
