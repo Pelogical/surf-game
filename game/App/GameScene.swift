@@ -71,7 +71,7 @@ final class GameScene: SKScene {
             case "edgeHigh": offset = st.inTube != 0 ? band * 1.05 : 0
             case "edgeLow": offset = st.inTube != 0 ? -band * 1.05 : 0
             case "low": offset = st.inTube != 0 && st.tubeT > sim.tubePullTicks ? -band * 1.6 : 0
-            case "foam": offset = st.inTube != 0 ? band * 0.85 : 0
+            case "foam": offset = st.inTube != 0 ? Double(sim.tubeBandHalf(st.tubeT + 20)) * 0.85 : 0      // as the barrel_fall_foam fixture
             default: offset = 0
             }
             let err = Double(st.h - sim.tubeSweet) - offset
@@ -600,7 +600,9 @@ final class GameScene: SKScene {
         f.exit = moment.exit
         f.lane = settings.practice || barrelsThisSession == 0
         f.side = settings.side
-        f.column = column
+        // The barrel view shows only drawings made for its camera. A riding drawing still on its smooth way into the
+        // barrel (the riding view shows that chain while the camera swings) is drawn as the barrel crouch's start.
+        f.column = column.hasPrefix("tubecam_") ? column : "tubecam_enter"
         f.time = time
         f.dt = dt * slow.scale
         barrelView.draw(f)
