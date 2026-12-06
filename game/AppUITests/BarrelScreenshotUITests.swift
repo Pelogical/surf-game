@@ -22,7 +22,9 @@ final class BarrelScreenshotUITests: XCTestCase {
                      ("exit", "hold", "exit", "regular"), ("fall-high", "none", "fallHigh", "regular"), ("fall-low", "low", "fallLow", "regular"),
                      ("fall-foam", "foam", "fallFoam", "regular")]
         var missed: [String] = []
-        for (file, bot, state, stance) in shots {
+        // BARREL_SHOTS=fall-foam,exit (TEST_RUNNER_BARREL_SHOTS) reshoots only those.
+        let only = ProcessInfo.processInfo.environment["BARREL_SHOTS"].map { Set($0.split(separator: ",").map(String.init)) }
+        for (file, bot, state, stance) in shots where only?.contains(file) ?? true {
             let app = XCUIApplication()
             app.launchArguments = ["-practice", "YES", "-spot", "tube_lab", "-stance", stance, "-wave", "left", "-barrelBot", bot, "-barrelShot", state]
             app.launch()
