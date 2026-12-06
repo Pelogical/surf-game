@@ -121,6 +121,8 @@ final class BarrelRenderer: SKNode {
 
     private static let bayer: [Double] = [0.125, 0.625, 0.875, 0.375]
 
+    // Optimised even in Debug builds: run from Xcode onto the phone, the barrel view must still keep up.
+    @_optimize(speed)
     @inline(__always) private func pick(_ ramp: [UInt32], _ k: Double, _ x: Int, _ y: Int) -> UInt32 {
         // A 2 x 2 ordered dither between neighbouring tones keeps the ramps in the pixel style.
         let n = Double(ramp.count - 1), v = min(n, max(0, k * n))
@@ -129,6 +131,8 @@ final class BarrelRenderer: SKNode {
         return ramp[min(ramp.count - 1, i + (frac > bayer ? 1 : 0))]
     }
 
+    // Optimised even in Debug builds: run from Xcode onto the phone, the barrel view must still keep up.
+    @_optimize(speed)
     private func drawTube(_ f: BarrelFrame, _ g: Geometry) {
         let v = look.view, c = colors
         let W = canvas.w, H = canvas.h
@@ -191,6 +195,8 @@ final class BarrelRenderer: SKNode {
     }
 
     /// White spray off the lip's edge, blowing past toward the camera; a burst of it on the way out of the mouth.
+    // Optimised even in Debug builds: run from Xcode onto the phone, the barrel view must still keep up.
+    @_optimize(speed)
     private func advanceSpray(_ f: BarrelFrame, _ g: Geometry) {
         let v = look.view, life = v.sprayLifeMs / 1000
         sprayDebt += f.dt * v.sprayPerSecond * (f.exit > 0 ? 4 : 1) * f.swing
@@ -217,6 +223,8 @@ final class BarrelRenderer: SKNode {
         spray.removeAll { $0.age > life || $0.x < -4 || $0.y < -4 || $0.x > Double(canvas.w) + 4 || $0.y > Double(canvas.h) + 4 }
     }
 
+    // Optimised even in Debug builds: run from Xcode onto the phone, the barrel view must still keep up.
+    @_optimize(speed)
     private func drawSpray() {
         for p in spray {
             let x = Int(p.x), y = Int(p.y)
@@ -238,6 +246,8 @@ final class BarrelRenderer: SKNode {
     }
 
     /// The foam ball chasing from behind: white coming in from the bottom corners as it closes in.
+    // Optimised even in Debug builds: run from Xcode onto the phone, the barrel view must still keep up.
+    @_optimize(speed)
     private func drawFoamBall(_ f: BarrelFrame) {
         let v = look.view
         let near = min(1, max(0, (3.0 - f.foamGapM) / 3.0))
@@ -257,6 +267,8 @@ final class BarrelRenderer: SKNode {
     }
 
     /// The rider's drawing, pivot on the rider's point, one sprite pixel per canvas pixel, never rotated.
+    // Optimised even in Debug builds: run from Xcode onto the phone, the barrel view must still keep up.
+    @_optimize(speed)
     private func drawRider(_ f: BarrelFrame, _ g: Geometry) {
         guard let s = sprites, let px = s.pixels(side: f.side, column: f.column) else { return }
         let ox = riderAt.x - s.manifest.pivot[0], oy = riderAt.y - s.manifest.pivot[1]
