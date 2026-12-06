@@ -239,14 +239,14 @@ final class TiledWhiteWater: WhiteWaterStyle {
     let name: String
     let n: Int
     private let perM: Double
-    private let tones: [UInt8]
-    private let caps = [4, 3, 2]
+    // Kept for the app's life (tiles are made once): read through a pointer, cheap in a Debug build.
+    private let tones: UnsafeMutablePointer<UInt8>
 
     init(name: String, picture: BackdropPicture, tones: [UInt32], texelsPerM: Int) {
         self.name = name
         n = min(picture.w, picture.h)
         perM = Double(texelsPerM)
-        var t = [UInt8](repeating: 0, count: n * n)
+        let t = UnsafeMutablePointer<UInt8>.allocate(capacity: n * n)
         for j in 0..<n { for i in 0..<n { t[j * n + i] = UInt8(tones.firstIndex(of: picture.px[j * picture.w + i]) ?? 0) } }
         self.tones = t
     }
@@ -255,7 +255,8 @@ final class TiledWhiteWater: WhiteWaterStyle {
         var i = Int((u * perM).rounded(.down)) % n, j = Int((v * perM).rounded(.down)) % n
         if i < 0 { i += n }
         if j < 0 { j += n }
-        return min(Int(tones[j * n + i]), caps[min(lod, caps.count - 1)])
+        // Far away the darkest tones drop out: navy at middle distance, light blue too far off.
+        return min(Int(tones[j * n + i]), 4 - min(lod, 2))
     }
 }
 

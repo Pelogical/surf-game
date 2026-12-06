@@ -176,12 +176,28 @@ final class WaveRenderer: SKNode {
 
     /// A world point straight to canvas pixels (y down), with art pixels per metre there.
     @inline(__always) private func pix(_ s: Double, _ x: Double, _ y: Double) -> (x: Double, y: Double, unit: Double) {
-        let dx = x - camX, dz0 = s - camS
-        let xr = dx * cosYaw + dz0 * sinYaw
-        let dz = max(0.7, -dx * sinYaw + dz0 * cosYaw)
-        let k = focal / dz, pp = Double(Self.pixelPoints)
-        let fx = frameW * cam.centreX + xr * k, fy = horizon + (camY - y) * k
-        return ((offsetX + fx * scale) / pp, Double(back.h) - (Double(size.height) - (offsetY + fy * scale)) / pp, k * scale / pp)
+        proj.at(s, x, y)
+    }
+
+    /// The camera's projection for this frame, folded into a few numbers: world (metres along the line, across,
+    /// up) to canvas pixels (y down) and pixels per metre there.
+    struct Projector {
+        var camX = 0.0, camS = 0.0, camY = 0.0, cosYaw = 1.0, sinYaw = 0.0, focal = 1.0, x0 = 0.0, y0 = 0.0, k = 1.0
+        @inline(__always) func at(_ s: Double, _ x: Double, _ y: Double) -> (x: Double, y: Double, unit: Double) {
+            let dx = x - camX, dz0 = s - camS
+            let xr = dx * cosYaw + dz0 * sinYaw
+            let dz = max(0.7, -dx * sinYaw + dz0 * cosYaw)
+            let u = focal / dz * k
+            return (x0 + xr * u, y0 + (camY - y) * u, u)
+        }
+    }
+    private var proj = Projector()
+
+    private func setProjector() {
+        let pp = Double(Self.pixelPoints)
+        proj = Projector(camX: camX, camS: camS, camY: camY, cosYaw: cosYaw, sinYaw: sinYaw, focal: focal,
+                         x0: (offsetX + frameW * cam.centreX * scale) / pp,
+                         y0: Double(back.h) - (Double(size.height) - offsetY - horizon * scale) / pp, k: scale / pp)
     }
 
     private func onWave(_ s: Double, _ hq: Double, lift: Double = 0) -> Projected {
@@ -241,6 +257,7 @@ final class WaveRenderer: SKNode {
         camX += (surferAt.x * cam.followX + faceWidth * cam.baseX - camX) * follow
         camY += (surferAt.y * cam.followY + cam.baseYM + 3 * big - camY) * follow
         camS = view.s - (cam.distM + 6 * big)
+        setProjector()
         guard paints else {
             drawSurfer(st, view, look)
             drawWipeout(wipeout, view, time)
@@ -249,7 +266,9 @@ final class WaveRenderer: SKNode {
 
         func timed(_ k: Int, _ f: () -> Void) {
             guard profile != nil else { f(); return }
-            let t0 = CACurrentMediaTime(); f(); profile![k] += CACurrentMediaTime() - t0
+            // The drawing thread's own CPU time: a shared, busy machine changes it far less than the wall clock.
+            let t0 = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID); f()
+            profile![k] += Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - t0) / 1e9
         }
         timed(0) { drawBackdrop() }
         if backdropOnly { back.commit(); return }
@@ -307,7 +326,8 @@ final class WaveRenderer: SKNode {
     /// from the world position (metres along the line, fraction of the face) at every pixel.
     private func drawSurface() {
         back.clearFoam()
-        prepareShading()
+        let shade = makeShade()
+        let shadeSpan: PixelCanvas.SpanShader = { shade.span($0, $1, $2, $3, $4, $5, $6) }
         var slices: [Double] = []
         var dz = 0.75
         while dz < 160 { slices.append(camS + dz); dz *= 1.1 }
@@ -337,101 +357,128 @@ final class WaveRenderer: SKNode {
         max(art.lip.minThrow, min(1, 1 - (s - foamS) / art.lip.featherM))
     }
 
-    // What the surface shader needs, worked out once a frame.
-    private var sh = (foam: 0.0, fw: 1.0, lowH: 0.0, wwTop: 0.0, edgeM: 0.0, lump: 0.0, crumble: 0.0, flow: 0.0, unitK: 0.0,
-                      footTop: 0.0, footBottom: 0.0, footSpan: 1.0, shTop: 0.0, shDepth: 0.0, minThrow: 0.0, featherM: 1.0)
-    private var tops: [Double] = []
-    private var style: WhiteWaterStyle?
+    /// What the surface shader needs, worked out once a frame: numbers and pointers only, so a Debug build reads them
+    /// without the reference counting and access checks that class properties and arrays cost per pixel.
+    private struct Shade {
+        var foam = 0.0, fw = 1.0, lowH = 0.0, wwTop = 0.0, edgeM = 0.0, lump = 0.0, crumble = 0.0, flow = 0.0, unitK = 0.0
+        var footTop = 0.0, footBottom = 0.0, footSpan = 1.0, shTop = 0.0, shDepth = 0.0, minThrow = 0.0, featherM = 1.0
+        var camX = 0.0, camS = 0.0, sinYaw = 0.0, cosYaw = 1.0
+        var shadow: UInt32 = 0, flats: UInt32 = 0, footCount = 1, wwCount = 1, w = 1
+        var tops: UnsafeMutablePointer<Double>, bands: UnsafeMutablePointer<UInt32>, foot: UnsafeMutablePointer<UInt32>
+        var ww: UnsafeMutablePointer<UInt32>, edge: UnsafeMutablePointer<Double>
+        var px: UnsafeMutablePointer<UInt32>, fm: UnsafeMutablePointer<UInt8>, fs: UnsafeMutablePointer<UInt8>
+        var behind: UnsafeMutablePointer<UInt32>
+        var style: WhiteWaterStyle?
+
+        /// The colour of a water pixel when it is one flat colour for a run (a band, the shadow under the lip, the
+        /// flats past the foot's dither); nil when it needs drawing on its own (white water, the dither, above the crest).
+        @inline(__always) func flat(_ s: Double, _ h: Double) -> UInt32? {
+            if s < foam && h > lowH && h < wwTop { return nil }
+            if h > 1 { return nil }
+            if h >= footTop {
+                if s >= foam && h > shTop - shDepth * max(minThrow, min(1, 1 - (s - foam) / featherM)) { return shadow }
+                var b = 7
+                while b > 0 && h > tops[b - 1] { b -= 1 }
+                return bands[b]
+            }
+            return h <= footBottom ? flats : nil
+        }
+
+        /// One water pixel that is not part of a flat run: white water behind a crumbling leading edge, lumpy along its
+        /// top; broken water above the old crest (the sky shows); the foot's dither into the flats; or a band pixel
+        /// next to the white water.
+        func pixel(_ x: Int, _ y: Int, _ i: Int, _ s: Double, _ h: Double) {
+            if s < foam && h > lowH && h < wwTop, let style {
+                let a = Int((h * fw * 7.5 + crumble * 3).rounded(.down)) & 1023
+                let e = foam - edgeM * (0.25 + 0.75 * edge[a])
+                let b = Int((s * 6.6 - crumble * 1.5).rounded(.down)) & 1023
+                if s < e && h < 1.0 + lump * (edge[b] * 1.6 - 0.55) {
+                    let unit = unitK / max(0.7, -((0.5 - h) * fw - camX) * sinYaw + (s - camS) * cosYaw)
+                    let lod = unit > 60 ? 0 : unit > 28 ? 1 : 2
+                    let t = style.tone(u: s, v: (1 - h) * fw - flow, lod: lod)
+                    px[i] = ww[min(t, wwCount - 1)]
+                    fm[i] = 2
+                    fs[i] = UInt8(min(255, unit))
+                    return
+                }
+            }
+            fm[i] = 0
+            if h > 1 { px[i] = behind[i]; return }
+            if h >= footTop {
+                if s >= foam && h > shTop - shDepth * max(minThrow, min(1, 1 - (s - foam) / featherM)) { px[i] = shadow; return }
+                var b = 7
+                while b > 0 && h > tops[b - 1] { b -= 1 }
+                px[i] = bands[b]
+            } else {
+                // 4 x 4 ordered dither down the foot's ramp.
+                let f = min(1, max(0, (footTop - h) / footSpan)) * Double(footCount - 1)
+                let k = min(footCount - 2, Int(f))
+                px[i] = Double(ArtNoise.bayerTable[(y & 3) << 2 | (x & 3)]) + 0.5 < (f - Double(k)) * 16 ? foot[k + 1] : foot[k]
+            }
+        }
+
+        /// Colours one span of the surface. Runs of one flat colour are filled at once (found by halving: along a span
+        /// the position changes linearly, so each colour is one run); the rest is drawn pixel by pixel.
+        func span(_ y: Int, _ x0: Int, _ x1: Int, _ u0: Double, _ du: Double, _ v0: Double, _ dv: Double) {
+            let row = y * w
+            var x = x0
+            while x <= x1 {
+                let k = Double(x - x0), s = u0 + du * k, h = v0 + dv * k
+                guard let c = flat(s, h) else {
+                    pixel(x, y, row + x, s, h)
+                    x += 1
+                    continue
+                }
+                var lo = x, hi = x1
+                if hi > lo && flat(u0 + du * Double(hi - x0), v0 + dv * Double(hi - x0)) != c {
+                    while hi - lo > 1 {
+                        let m = (lo + hi) / 2, km = Double(m - x0)
+                        if flat(u0 + du * km, v0 + dv * km) == c { lo = m } else { hi = m }
+                    }
+                } else {
+                    lo = hi
+                }
+                let n = lo - x + 1
+                (px + row + x).update(repeating: c, count: n)
+                (fm + row + x).update(repeating: 0, count: n)
+                x = lo + 1
+            }
+        }
+    }
+
+    private static func table<T>(_ a: [T]) -> UnsafeMutablePointer<T> {
+        let p = UnsafeMutablePointer<T>.allocate(capacity: max(1, a.count))
+        p.initialize(from: a, count: a.count)
+        return p
+    }
+    private lazy var shadeTables = (tops: Self.table(art.face.bandTops), bands: Self.table(bands), foot: Self.table(foot),
+                                    ww: Self.table(wwTones), edge: Self.table(edgeNoise))
     private var behind = UnsafeMutablePointer<UInt32>.allocate(capacity: 1), behindCount = 1
 
-    deinit { behind.deallocate() }
+    deinit {
+        behind.deallocate()
+        let t = shadeTables
+        t.tops.deallocate(); t.bands.deallocate(); t.foot.deallocate(); t.ww.deallocate(); t.edge.deallocate()
+    }
 
-    private func prepareShading() {
-        let f = art.face, ww = art.whiteWater
-        style = WhiteWaterStyles.style(whiteWater ?? WhiteWaterStyles.selected, ww)
-        sh = (foamS, faceWidth, ww.lowH, style == nil ? -Double.infinity : 2.0, ww.edgeM, ww.topLumpH,
-              Double(artTick) / 60 * 0.6, ww.flowMps * Double(artTick) / 60, focal * scale / Double(Self.pixelPoints),
-              f.footTopH, f.footBottomH, f.footTopH - f.footBottomH, f.shadowTopH, f.shadowDepthH, art.lip.minThrow,
-              art.lip.featherM)
-        tops = f.bandTops
-        // The backdrop as drawn, for broken water piled above the old crest line that lets the sky show through.
+    /// The shader for this frame. The backdrop as drawn is kept, for broken water piled above the old crest line
+    /// that lets the sky show through.
+    private func makeShade() -> Shade {
+        let f = art.face, ww = art.whiteWater, t = shadeTables
         let n = back.w * back.h
         if behindCount != n { behind.deallocate(); behind = .allocate(capacity: n); behindCount = n }
         behind.update(from: back.pixels, count: n)
-    }
-
-    /// The colour of a water pixel when it is one flat colour for a run (a band, the shadow under the lip, the flats
-    /// past the foot's dither); nil when the pixel needs drawing on its own (white water, the dither, above the crest).
-    @inline(__always) private func flatColor(_ s: Double, _ h: Double) -> UInt32? {
-        if s < sh.foam && h > sh.lowH && h < sh.wwTop { return nil }
-        if h > 1 { return nil }
-        if h >= sh.footTop {
-            if s >= sh.foam && h > sh.shTop - sh.shDepth * max(sh.minThrow, min(1, 1 - (s - sh.foam) / sh.featherM)) { return shadow }
-            var b = 7
-            while b > 0 && h > tops[b - 1] { b -= 1 }
-            return bands[b]
-        }
-        return h <= sh.footBottom ? foot[foot.count - 1] : nil
-    }
-
-    /// Colours one span of the surface. Runs of one flat colour are filled at once (found by halving: along a span
-    /// the position changes linearly, so each colour is one run); the rest is drawn pixel by pixel.
-    private func shadeSpan(_ y: Int, _ x0: Int, _ x1: Int, _ u0: Double, _ du: Double, _ v0: Double, _ dv: Double) {
-        let row = y * back.w, px = back.pixels, fm = back.foamMask
-        var x = x0
-        while x <= x1 {
-            let k = Double(x - x0), s = u0 + du * k, h = v0 + dv * k
-            guard let c = flatColor(s, h) else {
-                shadePixel(x, y, row + x, s, h)
-                x += 1
-                continue
-            }
-            var lo = x, hi = x1
-            if hi > lo && flatColor(u0 + du * Double(hi - x0), v0 + dv * Double(hi - x0)) != c {
-                while hi - lo > 1 {
-                    let m = (lo + hi) / 2, km = Double(m - x0)
-                    if flatColor(u0 + du * km, v0 + dv * km) == c { lo = m } else { hi = m }
-                }
-            } else {
-                lo = hi
-            }
-            let n = lo - x + 1
-            (px + row + x).update(repeating: c, count: n)
-            (fm + row + x).update(repeating: 0, count: n)
-            x = lo + 1
-        }
-    }
-
-    /// One water pixel that is not part of a flat run: white water behind a crumbling leading edge, lumpy along its
-    /// top; broken water above the old crest (the sky shows); the foot's dither into the flats; or a band pixel
-    /// next to the white water.
-    private func shadePixel(_ x: Int, _ y: Int, _ i: Int, _ s: Double, _ h: Double) {
-        let px = back.pixels, fm = back.foamMask
-        if s < sh.foam && h > sh.lowH && h < sh.wwTop, let style {
-            let en = edgeNoise
-            let a = Int((h * sh.fw * 7.5 + sh.crumble * 3).rounded(.down)) & 1023
-            let edge = sh.foam - sh.edgeM * (0.25 + 0.75 * en[a])
-            let b = Int((s * 6.6 - sh.crumble * 1.5).rounded(.down)) & 1023
-            if s < edge && h < 1.0 + sh.lump * (en[b] * 1.6 - 0.55) {
-                let unit = sh.unitK / max(0.7, -((0.5 - h) * sh.fw - camX) * sinYaw + (s - camS) * cosYaw)
-                let lod = unit > 60 ? 0 : unit > 28 ? 1 : 2
-                let t = style.tone(u: s, v: (1 - h) * sh.fw - sh.flow, lod: lod)
-                px[i] = wwTones[min(t, wwTones.count - 1)]
-                fm[i] = 2
-                back.foamScale[i] = UInt8(min(255, unit))
-                return
-            }
-        }
-        fm[i] = 0
-        if h > 1 { px[i] = behind[i]; return }
-        if h >= sh.footTop {
-            if s >= sh.foam && h > sh.shTop - sh.shDepth * max(sh.minThrow, min(1, 1 - (s - sh.foam) / sh.featherM)) { px[i] = shadow; return }
-            var b = 7
-            while b > 0 && h > tops[b - 1] { b -= 1 }
-            px[i] = bands[b]
-        } else {
-            px[i] = PixelCanvas.dithered(foot, (sh.footTop - h) / sh.footSpan, x, y)
-        }
+        let style = WhiteWaterStyles.style(whiteWater ?? WhiteWaterStyles.selected, ww)
+        var c = Shade(tops: t.tops, bands: t.bands, foot: t.foot, ww: t.ww, edge: t.edge, px: back.pixels, fm: back.foamMask,
+                      fs: back.foamScale, behind: behind, style: style)
+        c.foam = foamS; c.fw = faceWidth; c.lowH = ww.lowH; c.wwTop = style == nil ? -Double.infinity : 2.0
+        c.edgeM = ww.edgeM; c.lump = ww.topLumpH; c.crumble = Double(artTick) / 60 * 0.6
+        c.flow = ww.flowMps * Double(artTick) / 60; c.unitK = focal * scale / Double(Self.pixelPoints)
+        c.footTop = f.footTopH; c.footBottom = f.footBottomH; c.footSpan = f.footTopH - f.footBottomH
+        c.shTop = f.shadowTopH; c.shDepth = f.shadowDepthH; c.minThrow = art.lip.minThrow; c.featherM = art.lip.featherM
+        c.camX = camX; c.camS = camS; c.sinYaw = sinYaw; c.cosYaw = cosYaw
+        c.shadow = shadow; c.flats = foot[foot.count - 1]; c.footCount = foot.count; c.wwCount = wwTones.count; c.w = back.w
+        return c
     }
 
     /// Thin ribs of water up the face, one tone lighter than the band they cross, broken into dashes: dense near the

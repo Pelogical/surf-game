@@ -319,16 +319,17 @@ final class WaveArtTests: XCTestCase {
     func testProfileDrawPasses() throws {
         let content = try GameContent(bundle: .main)
         let ride = try RecordedRides.all().first { $0.name == "cutback_carve" }!
-        let session = try GameSession(content: content.riding(wave: ride.wave))
-        let r = try Self.renderer(content)
-        r.profile = Array(repeating: 0, count: 9)
-        var k = 0
-        for _ in 0..<120 where !session.finished {
-            _ = session.advance(1 / 60.0, input: { defer { k += 1 }; return ride.inputs[min(k, ride.inputs.count - 1)] })
-            r.draw(session: session, dt: 1 / 60.0, time: 0)
+        for guess in [true] {
+            let session = try GameSession(content: content.riding(wave: ride.wave))
+            let r = try Self.renderer(content)
+            r.profile = Array(repeating: 0, count: 9)
+            var k = 0
+            for _ in 0..<120 where !session.finished {
+                _ = session.advance(1 / 60.0, input: { defer { k += 1 }; return ride.inputs[min(k, ride.inputs.count - 1)] })
+                r.draw(session: session, dt: 1 / 60.0, time: 0)
+            }
+            let names = ["backdrop", "surface", "-", "ribs", "lip", "outline", "spray", "front", "upload"]
+            print("ART profile CPU ms/frame: " + zip(names, r.profile!).map { "\($0) \(String(format: "%.1f", $1 * 1000 / 120))" }.joined(separator: ", ") + String(format: ", total %.1f", r.profile!.reduce(0, +) * 1000 / 120))
         }
-
-        let names = ["backdrop", "surface", "-", "ribs", "lip", "outline", "spray", "front", "upload"]
-        print("ART profile ms/frame: " + zip(names, r.profile!).map { "\($0) \(String(format: "%.1f", $1 * 1000 / 120))" }.joined(separator: ", "))
     }
 }
