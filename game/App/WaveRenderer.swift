@@ -1,13 +1,16 @@
-// Over-the-shoulder drawing in pixel art: the wave, water, spray and wake are drawn into low-resolution pixel
-// buffers in the style of the sprite tool's scene (tools/art/sprites/rig.mjs: its sky, bands, speed lines, foam and
-// lip), and the rider is the sprite tool's drawing. The camera is the portrait camera of prototype/app/render_ots.js,
-// pulled in behind the rider (`ridingCamera` in data/presentation.json) and scaled so the rider's depth is drawn at the
-// sprite's own 2 points per art pixel: the rider is shown pixel for pixel on the wave's pixel grid. Reads simulation
-// state only.
+// Over-the-shoulder drawing in pixel art, in the look approved on 2026-12-05 (style test 01 and the lip study,
+// briefs/owner-direction-2026-12-05-art.md): the painted backdrop in two layers, the face in eight bands with ribs, the
+// deep shadow under the thrown lip, the dithered foot, the lip thrown as an arch that turns to one connected mass of
+// foam, spray off every foam edge, and the white water behind a switch. Everything is drawn into low-resolution pixel
+// buffers in the style test's 32 colours (`waveArt` in data/presentation.json); the rider is the sprite tool's
+// drawing, shown pixel for pixel. The camera is the portrait camera of prototype/app/render_ots.js, pulled in behind
+// the rider (`ridingCamera`). Reads simulation state only. Animation runs on the simulation's tick, so a replay draws
+// the same pictures.
 import SpriteKit
 import SurfCore
 
-/// The sprite tool's scene palette (rig.mjs SCN), plus spray, wake and shadow tones drawn from it.
+/// The sprite tool's scene palette (rig.mjs SCN), plus spray, wake and shadow tones drawn from it. The riding view no
+/// longer uses it (sprint B, 2026-12-05); it is kept unchanged for the lineup (LineupRenderer), which is out of scope.
 enum Palette {
     static let sky = [0x2B1055, 0x4A1A6B, 0x7B2B7F, 0xB8407A, 0xE8615F, 0xF79A4B, 0xFCD265].map { PixelCanvas.color($0) }
     static let bands = [0x1B6470, 0xBFF3E0, 0x63D6C0, 0x2BB3A6, 0x1B8C93, 0x17687F, 0x164A6B].map { PixelCanvas.color($0) }
@@ -21,15 +24,15 @@ enum Palette {
 
 final class WaveRenderer: SKNode {
     private struct Projected { let point: CGPoint; let unit: CGFloat }
+    typealias P = PixelCanvas.P
 
     // The camera is worked out in a 216 x 384 frame, then scaled to fill the screen.
     private let frameW = 216.0, frameH = 384.0
-    // Positions across the face: 0 = trough, 1 = lip, negative = out in the flats.
-    private let edges: [Double] = [-3.2, 0, 0.18, 0.36, 0.54, 0.72, 0.88, 1.0]
     /// Screen points per art pixel, as in the sprite viewer (390 x 844 points drawn at 195 x 422).
     static let pixelPoints: CGFloat = 2
 
-    // Behind the rider: sky, sea, wave, white water, wake, shadow. In front: spray and the wipeout's foam.
+    // Behind the rider: backdrop, water, lip, spray, wake, shadow. In front: trick spray, the foam warning and the
+    // wipeout's foam.
     private let back = PixelCanvas(), front = PixelCanvas()
     // The drawing hangs from a pivot, so a wipeout can throw it.
     private let boardPivot = SKNode(), boardHolder = SKNode(), bodyPivot = SKNode(), bodyHolder = SKNode()
@@ -46,21 +49,54 @@ final class WaveRenderer: SKNode {
     private var camPlaced = false
     private let cam: Presentation.RidingCamera
     private let foamWarning: Presentation.FoamWarning
+    let art: WaveArt
+    private let backdrop: BackdropPicture?
+
+    // Colours, as canvas pixel values.
+    private let bands: [UInt32], ribTones: [UInt32], foot: [UInt32], shadow: UInt32, outline: UInt32
+    private let sheet: [UInt32], lipFoam: [UInt32], sprayTones: [UInt32], wwTones: [UInt32], glintTones: [UInt32]
+    private let warningTones: [UInt32], wakeTones: [UInt32], airShadow: UInt32, wipeoutTones: [UInt32]
+    private let sprayStyle: PixelCanvas.SprayStyle
+    /// A smooth 1-D noise table (period 1024), for the white water's crumbling edges.
+    private let edgeNoise: [Double]
 
     // Per-draw camera values.
-    private var camS = 0.0, faceWidth = 1.0, faceHeight = 1.0
+    private var camS = 0.0, faceWidth = 1.0, drawnFace = 1.0, foamS = 0.0
     private var scale = 1.0, offsetX = 0.0, offsetY = 0.0, horizon = 0.0, focal = 1.0
+    private var cosYaw = 1.0, sinYaw = 0.0
+    private var content: GameContent?
+    /// The art clock: simulation ticks, plus the wipeout's own frames once the ride is over.
+    private(set) var artTick = 0
 
     /// For tests and the debug overlay: screen points per metre at the rider, and the foam-warning rows, last frame.
     private(set) var riderUnit: CGFloat = 0
     private(set) var foamRows = 0
+    /// For tests: the backdrop layers' left columns and the canvas row the picture's top was on, last frame.
+    private(set) var backdropPlacement = (sky: 0, sea: 0, top: 0)
     /// Off: the camera, rider and wipeout are placed but nothing is painted into the canvases. Tests use it to check
     /// placement on every frame of long recorded rides.
     var paints = true
+    /// The white-water variant drawn (`WhiteWaterStyles.selected` unless a test sets it).
+    var whiteWater: String?
 
-    init(presentation: Presentation) {
+    init(presentation: Presentation, art: WaveArt = .bundled) {
         cam = presentation.ridingCamera
         foamWarning = presentation.foamWarning
+        self.art = art
+        let c = { (hex: [String]) in hex.map(WaveArt.color) }
+        bands = c(art.face.bands); ribTones = c(art.face.ribTones); foot = c(art.face.foot)
+        shadow = WaveArt.color(art.face.shadow); outline = WaveArt.color(art.outline)
+        sheet = c(art.lip.sheet); lipFoam = c(art.lip.foam); sprayTones = c(art.spray.colors)
+        wwTones = c(art.whiteWater.tones); glintTones = c(art.glints.colors)
+        warningTones = c(art.warning); wakeTones = c(art.wake); airShadow = WaveArt.color(art.airShadow); wipeoutTones = c(art.wipeoutFoam)
+        let sp = art.spray
+        sprayStyle = PixelCanvas.SprayStyle(white: sprayTones[0], second: sprayTones[1], outline: outline,
+                                            reachPerPx: sp.reachPerPx, minReach: sp.minReachPx, maxReach: sp.maxReachPx, climb: sp.climb,
+                                            maxClimb: sp.maxClimbPx, plume: sp.plumeDensity, halo: sp.haloDensity, outlineKeep: sp.outlineKeep,
+                                            clusterEvery: sp.clusterEvery, secondTone: sp.secondTone)
+        backdrop = Bundle.main.url(forResource: art.backdrop.file, withExtension: nil)
+            .flatMap { try? BackdropPicture(url: $0, palette: art.palette.map(WaveArt.color)) }
+        edgeNoise = (0..<1024).map { ArtNoise.fbm(Double($0) / 3, 7) }
         super.init()
         addChild(back.node)
         bodyHolder.addChild(rider)
@@ -103,28 +139,61 @@ final class WaveRenderer: SKNode {
         front.resize(newSize, pixel: Self.pixelPoints)
     }
 
+    /// The two canvases, for tests.
+    var canvases: (back: PixelCanvas, front: PixelCanvas) { (back, front) }
+
     /// Frame coordinates (y down) to scene coordinates (y up).
     private func screen(_ x: Double, _ y: Double) -> CGPoint {
         CGPoint(x: offsetX + x * scale, y: Double(size.height) - (offsetY + y * scale))
     }
 
-    /// World position of a point on the wave: across (+ = toward the flats) and up.
-    private func wavePoint(_ s: Double, _ hq: Double, _ content: GameContent, _ foam: Double) -> (x: Double, y: Double) {
-        let up = hq > 0 ? pow(min(hq, 1.1), 1.8) * faceHeight * content.lipFraction(at: s, foam: foam) : 0
+    // MARK: - The wave's shape
+
+    /// Height of the crest above the flats at `s`: the wave's drawn face (owner 2026-12-05: Newport is head-high) shaped
+    /// by the sections' lip. Drawing only; the rules never see it.
+    private func crest(_ s: Double) -> Double {
+        drawnFace * (content?.lipFraction(at: s, foam: foamS) ?? art.face.refLip) / art.face.refLip
+    }
+
+    /// World position of a point on the wave: across (+ = toward the flats) and up. `crestM` saves working it out again.
+    @inline(__always) private func wavePoint(_ s: Double, _ hq: Double, crestM: Double? = nil) -> (x: Double, y: Double) {
+        let up = hq > 0 ? pow(min(hq, 1.1), 1.8) * (crestM ?? crest(s)) : 0
         return ((0.5 - hq) * faceWidth, up)
     }
 
+    /// Depth in front of the camera.
+    @inline(__always) private func depth(_ s: Double, _ x: Double) -> Double {
+        max(0.7, -(x - camX) * sinYaw + (s - camS) * cosYaw)
+    }
+
     private func project(_ s: Double, _ x: Double, _ y: Double) -> Projected {
-        let yaw = cam.yaw, centerX = frameW * cam.centreX
+        let centerX = frameW * cam.centreX
         let dx = x - camX, dz0 = s - camS
-        let xr = dx * cos(yaw) + dz0 * sin(yaw)
-        let dz = max(0.7, -dx * sin(yaw) + dz0 * cos(yaw))
+        let xr = dx * cosYaw + dz0 * sinYaw
+        let dz = max(0.7, -dx * sinYaw + dz0 * cosYaw)
         return Projected(point: screen(centerX + xr * focal / dz, horizon + (camY - y) * focal / dz), unit: CGFloat(focal / dz * scale))
     }
 
-    private func onWave(_ s: Double, _ hq: Double, _ content: GameContent, _ foam: Double, lift: Double = 0) -> Projected {
-        let w = wavePoint(s, hq, content, foam)
+    /// A world point straight to canvas pixels (y down), with art pixels per metre there.
+    @inline(__always) private func pix(_ s: Double, _ x: Double, _ y: Double) -> (x: Double, y: Double, unit: Double) {
+        let dx = x - camX, dz0 = s - camS
+        let xr = dx * cosYaw + dz0 * sinYaw
+        let dz = max(0.7, -dx * sinYaw + dz0 * cosYaw)
+        let k = focal / dz, pp = Double(Self.pixelPoints)
+        let fx = frameW * cam.centreX + xr * k, fy = horizon + (camY - y) * k
+        return ((offsetX + fx * scale) / pp, Double(back.h) - (Double(size.height) - (offsetY + fy * scale)) / pp, k * scale / pp)
+    }
+
+    private func onWave(_ s: Double, _ hq: Double, lift: Double = 0) -> Projected {
+        let w = wavePoint(s, hq)
         return project(s, w.x, w.y + lift)
+    }
+
+    /// For tests: a point on the wave (lifted `lift` metres) in canvas pixels, y down, as drawn last frame.
+    func pixelPoint(s: Double, h: Double, lift: Double = 0) -> (x: Double, y: Double) {
+        let w = wavePoint(s, h)
+        let p = pix(s, w.x, w.y + lift)
+        return (p.x, p.y)
     }
 
     /// Screen points per metre at which the rider sprite is drawn: 2 points per art pixel, `pixelsPerBodyHeight` art
@@ -143,114 +212,401 @@ final class WaveRenderer: SKNode {
         rider.frame.offsetBy(dx: bodyHolder.position.x + bodyPivot.position.x, dy: bodyHolder.position.y + bodyPivot.position.y)
     }
 
-    /// `pose` replaces the session's blended pose (tests place the rider).
+    /// For tests: draw only the backdrop (to check its layers), and time each pass (backdrop, surface, shading,
+    /// ribs and glints, lip, outline, spray, front, upload) when `profile` is set.
+    var backdropOnly = false
+    var profile: [Double]?
+
+    // MARK: - A frame
+
+    /// `pose` replaces the session's blended pose (tests place the rider). `time` drives only the wipeout's churn;
+    /// everything else that moves runs on the simulation's tick.
     func draw(session: GameSession, pose: Pose? = nil, dt: Double, time: Double, spray: Spray? = nil, wipeout: Wipeout? = nil, rider look: RiderDraw = RiderDraw()) {
-        let sim = session.sim, content = session.content, st = sim.st, view = pose ?? session.pose
+        let sim = session.sim, st = sim.st, view = pose ?? session.pose
+        content = session.content
         let faceLen = Double(sim.faceLen) / Double(UNIT)
         faceWidth = faceLen * 0.85
-        faceHeight = faceLen * 0.5
+        drawnFace = Double(sim.wave.heightMm) / 1000 * art.face.perWaveHeight
+        foamS = view.foam
+        cosYaw = cos(cam.yaw); sinYaw = sin(cam.yaw)
         let big = min(1, max(0, Double(sim.wave.heightMm - 1400) / 3200))
+        artTick = st.tick + Int(((wipeout?.elapsed ?? 0) * 60).rounded(.down))
 
         // The world is drawn at the sprite's scale at `refDepthM` in front of the camera, on every phone size: a
         // taller screen sees more water, not a bigger world.
         focal = riderPointsPerMetre * cam.refDepthM / scale
-        let surferAt = wavePoint(view.s, view.h, content, view.foam)
+        let surferAt = wavePoint(view.s, view.h)
         let follow = camPlaced ? min(1, dt * 5) : 1
         camPlaced = true
         camX += (surferAt.x * cam.followX + faceWidth * cam.baseX - camX) * follow
         camY += (surferAt.y * cam.followY + cam.baseYM + 3 * big - camY) * follow
         camS = view.s - (cam.distM + 6 * big)
-        let on = { (s: Double, hq: Double) in self.back.at(self.onWave(s, hq, content, view.foam).point) }
         guard paints else {
-            drawSurfer(st, view, content, look)
-            drawWipeout(wipeout, view, content, time)
+            drawSurfer(st, view, look)
+            drawWipeout(wipeout, view, time)
             return
         }
 
-        // Sky in seven bands down to the horizon, sea below it.
-        let hy = Int(back.at(screen(0, horizon)).y.rounded())
-        for k in 0..<7 { back.rows(hy * k / 7, hy * (k + 1) / 7, Palette.sky[k]) }
-        back.rows(hy, back.h, Palette.sea)
-
-        // The face: slices along the line, far to near, each cut into depth bands from the flats to the lip.
-        var slices: [Double] = []
-        var dz = 1.2
-        while dz < 150 { slices.append(camS + dz); dz *= 1.1 }
-        let rows = slices.map { s in edges.map { on(s, $0) } }
-        for i in stride(from: rows.count - 2, through: 0, by: -1) {
-            for b in 0..<7 { back.polygon([rows[i][b], rows[i][b + 1], rows[i + 1][b + 1], rows[i + 1][b]], Palette.bands[b]) }
+        func timed(_ k: Int, _ f: () -> Void) {
+            guard profile != nil else { f(); return }
+            let t0 = CACurrentMediaTime(); f(); profile![k] += CACurrentMediaTime() - t0
         }
-        // Dithered lines across the face every 3 m, so speed reads.
-        var mark = (camS / 3).rounded(.up) * 3 + 3
-        while mark < camS + 60 {
-            for b in 1..<7 { back.line(on(mark, edges[b]), on(mark, edges[b + 1]), Palette.line, dither: true) }
-            mark += 3
-        }
+        timed(0) { drawBackdrop() }
+        if backdropOnly { back.commit(); return }
+        timed(1) { drawSurface() }
+        timed(3) { drawRibs(view); drawGlints(); drawWake(st, view, dt) }
+        timed(4) { drawLip(view) }
+        // Navy round all the foam, then spray off its edges, reseeded every few ticks.
+        timed(5) { back.outlineFoam(outline, minY: Int(horizonRow) - 30, tops: &edgeTops, all: &edgeAll) }
+        timed(6) { back.sprayFromFoam(tops: edgeTops, all: edgeAll, sprayStyle, seed: artTick / max(1, art.spray.everyTicks)) }
 
-        drawWake(st, view, content, dt, on)
-
-        // White water: everything behind the foam front, flecked, with a rolling edge of puffs.
-        if view.foam > camS + 1.2 {
-            let white = slices.filter { $0 < view.foam } + [view.foam]
-            for i in 0..<(white.count - 1) {
-                for j in 0..<8 {
-                    let a = Double(j) / 8, b = Double(j + 1) / 8
-                    back.polygon([on(white[i], a), on(white[i], b), on(white[i + 1], b), on(white[i + 1], a)], Palette.foam)
-                }
-            }
-            for i in 0...6 {
-                let q = onWave(view.foam, Double(i) / 6, content, view.foam, lift: 0.3 * sin(time * 12 + Double(i) * 1.7))
-                let c = back.at(q.point)
-                back.disc(c.x, c.y, min(Double(q.unit / back.pixel) * 0.6, 26), Palette.foam, rim: Palette.puff)
-            }
+        timed(7) {
+            front.clear()
+            drawSurfer(st, view, look)
+            drawFoamWarning(gapM: view.s - view.foam)
+            drawSpray(spray)
+            drawWipeout(wipeout, view, time)
         }
-        // Flecks in the foam, fixed to the water so they travel with it.
-        if view.foam > camS + 1.2 {
-            var fs = (camS + 1.2).rounded(.up)
-            while fs < view.foam {
-                for j in 0..<5 {
-                    let n = (Int(fs) &* 73856093) ^ (j &* 19349663)
-                    let q = on(fs + Double(n & 7) / 8, Double((n >> 3) & 15) / 16)
-                    back.set(Int(q.x), Int(q.y), Palette.puff); back.set(Int(q.x) + 1, Int(q.y), Palette.puff)
-                }
-                fs += 1
-            }
-        }
-        // The lip: a bright line two pixels wide along the top.
-        for i in 0..<(rows.count - 1) { back.line(rows[i][7], rows[i + 1][7], Palette.foam, thick: 2) }
-
-        front.clear()
-        drawSurfer(st, view, content, look)
-        drawFoamWarning(gapM: view.s - view.foam, time: time)
-        drawSpray(spray, content, view.foam)
-        drawWipeout(wipeout, view, content, time)
-        back.commit()
-        front.commit()
+        timed(8) { back.commit(); front.commit() }
     }
 
-    /// The board leaves a two-line track on the face that fades from foam to the speed-line colour.
-    private func drawWake(_ st: FreeState, _ view: Pose, _ content: GameContent, _ dt: Double, _ on: (Double, Double) -> (x: Double, y: Double)) {
+    private var edgeTops: [PixelCanvas.Edge] = [], edgeAll: [PixelCanvas.Edge] = []
+
+    private var horizonRow: Double { back.at(screen(0, horizon)).y }
+
+    // MARK: - Backdrop
+
+    /// The painted backdrop with its horizon on the camera's: the sky layer and the far sea each shift by a whole number
+    /// of art pixels as the camera moves across the face, the sea more than the sky.
+    private func drawBackdrop() {
+        let hy = Int(horizonRow.rounded())
+        guard let bd = backdrop else { back.rows(0, back.h, bands[3]); return }
+        let b = art.backdrop, top = hy - b.horizonRow
+        let across = camX - faceWidth * cam.baseX
+        let spare = max(0, bd.w - back.w)
+        let skyX = min(spare, max(0, b.baseX + Int((across * b.skyPxPerM).rounded())))
+        let seaX = min(spare, max(0, b.baseX + Int((across * b.seaPxPerM).rounded())))
+        backdropPlacement = (skyX, seaX, top)
+        for y in 0..<back.h {
+            let r = y - top
+            if r < 0 { back.blitRow(y, from: bd.px, srcW: bd.w, srcRow: 0, x0: skyX) }
+            else if r < b.splitRow { back.blitRow(y, from: bd.px, srcW: bd.w, srcRow: r, x0: skyX) }
+            else { back.blitRow(y, from: bd.px, srcW: bd.w, srcRow: min(bd.h - 1, r), x0: seaX) }
+        }
+    }
+
+    // MARK: - The water's surface
+
+    // Positions across the face: 0 = trough, 1 = lip, negative = out in the flats. Broken water is drawn up to 1.12 so
+    // the white water can pile up in lumps above the old crest line.
+    private static let flatsH: [Double] = [-14, -7, -3.5, -2, -1.4, -1.1, -0.85, -0.6, -0.4, -0.22, -0.04]
+    private static let faceH: [Double] = (0...20).map { Double($0) * 0.05 }
+    private static let brokenH: [Double] = [1.06, 1.12]
+
+    /// The water's surface: along the line far to near, each slice from the flats to the lip, coloured span by span
+    /// from the world position (metres along the line, fraction of the face) at every pixel.
+    private func drawSurface() {
+        back.clearFoam()
+        prepareShading()
+        var slices: [Double] = []
+        var dz = 0.75
+        while dz < 160 { slices.append(camS + dz); dz *= 1.1 }
+        var prev: [P] = [], prevS = 0.0, prevH: [Double] = []
+        for s in slices.reversed() {
+            let c = crest(s)
+            let hs = Self.flatsH + Self.faceH + (s < foamS ? Self.brokenH : [])
+            let row = hs.map { h -> P in let w = wavePoint(s, h, crestM: c); let p = pix(s, w.x, w.y); return (p.x, p.y) }
+            if !prev.isEmpty {
+                for j in 0..<(min(row.count, prev.count) - 1) {
+                    back.shadedQuad(prev[j], prev[j + 1], row[j + 1], row[j], (prevS, hs[j]), (prevS, hs[j + 1]), (s, hs[j + 1]), (s, hs[j]), shadeSpan)
+                }
+                if row.count > prev.count {
+                    // The first broken slice: its lumps closed against the unbroken slice behind it at the crest.
+                    let top = prev[prev.count - 1]
+                    for j in (prev.count - 1)..<(row.count - 1) {
+                        back.shadedQuad(top, top, row[j + 1], row[j], (prevS, prevH[prevH.count - 1]), (prevS, prevH[prevH.count - 1]), (s, hs[j + 1]), (s, hs[j]), shadeSpan)
+                    }
+                }
+            }
+            prev = row; prevS = s; prevH = hs
+        }
+    }
+
+    /// The lip's throw at `s`: 1 next to the white water, falling to `minThrow` `featherM` down the line.
+    @inline(__always) private func throwAt(_ s: Double) -> Double {
+        max(art.lip.minThrow, min(1, 1 - (s - foamS) / art.lip.featherM))
+    }
+
+    // What the surface shader needs, worked out once a frame.
+    private var sh = (foam: 0.0, fw: 1.0, lowH: 0.0, wwTop: 0.0, edgeM: 0.0, lump: 0.0, crumble: 0.0, flow: 0.0, unitK: 0.0,
+                      footTop: 0.0, footBottom: 0.0, footSpan: 1.0, shTop: 0.0, shDepth: 0.0, minThrow: 0.0, featherM: 1.0)
+    private var tops: [Double] = []
+    private var style: WhiteWaterStyle?
+    private var behind = UnsafeMutablePointer<UInt32>.allocate(capacity: 1), behindCount = 1
+
+    deinit { behind.deallocate() }
+
+    private func prepareShading() {
+        let f = art.face, ww = art.whiteWater
+        style = WhiteWaterStyles.style(whiteWater ?? WhiteWaterStyles.selected, ww)
+        sh = (foamS, faceWidth, ww.lowH, style == nil ? -Double.infinity : 2.0, ww.edgeM, ww.topLumpH,
+              Double(artTick) / 60 * 0.6, ww.flowMps * Double(artTick) / 60, focal * scale / Double(Self.pixelPoints),
+              f.footTopH, f.footBottomH, f.footTopH - f.footBottomH, f.shadowTopH, f.shadowDepthH, art.lip.minThrow,
+              art.lip.featherM)
+        tops = f.bandTops
+        // The backdrop as drawn, for broken water piled above the old crest line that lets the sky show through.
+        let n = back.w * back.h
+        if behindCount != n { behind.deallocate(); behind = .allocate(capacity: n); behindCount = n }
+        behind.update(from: back.pixels, count: n)
+    }
+
+    /// The colour of a water pixel when it is one flat colour for a run (a band, the shadow under the lip, the flats
+    /// past the foot's dither); nil when the pixel needs drawing on its own (white water, the dither, above the crest).
+    @inline(__always) private func flatColor(_ s: Double, _ h: Double) -> UInt32? {
+        if s < sh.foam && h > sh.lowH && h < sh.wwTop { return nil }
+        if h > 1 { return nil }
+        if h >= sh.footTop {
+            if s >= sh.foam && h > sh.shTop - sh.shDepth * max(sh.minThrow, min(1, 1 - (s - sh.foam) / sh.featherM)) { return shadow }
+            var b = 7
+            while b > 0 && h > tops[b - 1] { b -= 1 }
+            return bands[b]
+        }
+        return h <= sh.footBottom ? foot[foot.count - 1] : nil
+    }
+
+    /// Colours one span of the surface. Runs of one flat colour are filled at once (found by halving: along a span
+    /// the position changes linearly, so each colour is one run); the rest is drawn pixel by pixel.
+    private func shadeSpan(_ y: Int, _ x0: Int, _ x1: Int, _ u0: Double, _ du: Double, _ v0: Double, _ dv: Double) {
+        let row = y * back.w, px = back.pixels, fm = back.foamMask
+        var x = x0
+        while x <= x1 {
+            let k = Double(x - x0), s = u0 + du * k, h = v0 + dv * k
+            guard let c = flatColor(s, h) else {
+                shadePixel(x, y, row + x, s, h)
+                x += 1
+                continue
+            }
+            var lo = x, hi = x1
+            if hi > lo && flatColor(u0 + du * Double(hi - x0), v0 + dv * Double(hi - x0)) != c {
+                while hi - lo > 1 {
+                    let m = (lo + hi) / 2, km = Double(m - x0)
+                    if flatColor(u0 + du * km, v0 + dv * km) == c { lo = m } else { hi = m }
+                }
+            } else {
+                lo = hi
+            }
+            let n = lo - x + 1
+            (px + row + x).update(repeating: c, count: n)
+            (fm + row + x).update(repeating: 0, count: n)
+            x = lo + 1
+        }
+    }
+
+    /// One water pixel that is not part of a flat run: white water behind a crumbling leading edge, lumpy along its
+    /// top; broken water above the old crest (the sky shows); the foot's dither into the flats; or a band pixel
+    /// next to the white water.
+    private func shadePixel(_ x: Int, _ y: Int, _ i: Int, _ s: Double, _ h: Double) {
+        let px = back.pixels, fm = back.foamMask
+        if s < sh.foam && h > sh.lowH && h < sh.wwTop, let style {
+            let en = edgeNoise
+            let a = Int((h * sh.fw * 7.5 + sh.crumble * 3).rounded(.down)) & 1023
+            let edge = sh.foam - sh.edgeM * (0.25 + 0.75 * en[a])
+            let b = Int((s * 6.6 - sh.crumble * 1.5).rounded(.down)) & 1023
+            if s < edge && h < 1.0 + sh.lump * (en[b] * 1.6 - 0.55) {
+                let unit = sh.unitK / max(0.7, -((0.5 - h) * sh.fw - camX) * sinYaw + (s - camS) * cosYaw)
+                let lod = unit > 60 ? 0 : unit > 28 ? 1 : 2
+                let t = style.tone(u: s, v: (1 - h) * sh.fw - sh.flow, lod: lod)
+                px[i] = wwTones[min(t, wwTones.count - 1)]
+                fm[i] = 2
+                back.foamScale[i] = UInt8(min(255, unit))
+                return
+            }
+        }
+        fm[i] = 0
+        if h > 1 { px[i] = behind[i]; return }
+        if h >= sh.footTop {
+            if s >= sh.foam && h > sh.shTop - sh.shDepth * max(sh.minThrow, min(1, 1 - (s - sh.foam) / sh.featherM)) { px[i] = shadow; return }
+            var b = 7
+            while b > 0 && h > tops[b - 1] { b -= 1 }
+            px[i] = bands[b]
+        } else {
+            px[i] = PixelCanvas.dithered(foot, (sh.footTop - h) / sh.footSpan, x, y)
+        }
+    }
+
+    /// Thin ribs of water up the face, one tone lighter than the band they cross, broken into dashes: dense near the
+    /// rider, sparse far down the line, fading out as they reach the flats. Fixed to the water, so they stream past.
+    private func drawRibs(_ view: Pose) {
+        let r = art.ribs, f = art.face
+        let k0 = Int(((camS + 1.2) / r.nearSpacingM).rounded(.up)), k1 = Int(((view.s + r.aheadM) / r.nearSpacingM).rounded(.down))
+        guard k0 <= k1 else { return }
+        let farEvery = max(1, Int((r.farSpacingM / r.nearSpacingM).rounded()))
+        let steps = Int(((r.topH - 0.03) / 0.02).rounded())
+        for k in k0...k1 {
+            let s = Double(k) * r.nearSpacingM
+            if s < foamS + 0.3 { continue }
+            if s > view.s + r.nearRangeM && k % farEvery != 0 { continue }
+            if ArtNoise.hash(k, 5) < 1 - r.keep { continue }
+            let c = crest(s), th = throwAt(s)
+            var last: P?
+            for j in 0...steps {
+                let h = 0.03 + Double(j) * 0.02
+                let w = wavePoint(s, h, crestM: c), p = pix(s, w.x, w.y)
+                defer { last = (p.x, p.y) }
+                guard let a = last, ArtNoise.hash(k, j / 5) > 1 - r.dashKeep else { continue }
+                var b = 7
+                while b > 0 && h > f.bandTops[b - 1] { b -= 1 }
+                let inShadow = h > f.shadowTopH - f.shadowDepthH * th
+                // Toward the flats, the rib thins out in an ordered dither.
+                let fade = h < r.fadeBelowH ? Int(16 * (h - 0.03) / (r.fadeBelowH - 0.03)) : 16
+                ribLine(a, (p.x, p.y), inShadow ? bands[0] : ribTones[b], keep: fade)
+            }
+        }
+    }
+
+    private func ribLine(_ a: P, _ b: P, _ c: UInt32, keep: Int) {
+        let span = max(abs(b.x - a.x), abs(b.y - a.y))
+        guard span.isFinite, span < 2000 else { return }
+        let n = max(1, Int(span.rounded(.up)))
+        for t in 0...n {
+            let x = Int((a.x + (b.x - a.x) * Double(t) / Double(n)).rounded(.down)), y = Int((a.y + (b.y - a.y) * Double(t) / Double(n)).rounded(.down))
+            guard x >= 0, y >= 0, x < back.w, y < back.h, back.foamMask[y * back.w + x] == 0 else { continue }
+            if keep < 16 && ArtNoise.bayer(x, y) >= keep { continue }
+            back.set(x, y, c)
+        }
+    }
+
+    /// Short glints on the flats in white and the palest blue, fixed to the water and twinkling on the tick.
+    private func drawGlints() {
+        let g = art.glints
+        let k0 = Int((camS + 1.2).rounded(.up)), k1 = Int((camS + g.rangeM).rounded(.down))
+        guard k0 <= k1 else { return }
+        let blink = artTick / max(1, g.twinkleTicks)
+        for k in k0...k1 {
+            for j in 0..<g.perMetre {
+                let s = Double(k) + ArtNoise.hash(k, j * 3 + 1)
+                if s < foamS { continue }
+                if ArtNoise.hash3(k, j, blink) < 0.3 { continue }
+                let h = g.lowH + (g.highH - g.lowH) * ArtNoise.hash(k, j * 3 + 2)
+                let w = wavePoint(s, h), p = pix(s, w.x, w.y)
+                let len = Int(2 + p.unit * 0.08)
+                let col = glintTones[ArtNoise.hash(j, k) > 0.5 ? 0 : 1]
+                let y = Int(p.y.rounded(.down)), x0 = Int(p.x.rounded(.down))
+                guard y >= 0, y < back.h else { continue }
+                for x in x0..<(x0 + len) where x >= 0 && x < back.w && back.foamMask[y * back.w + x] == 0 { back.set(x, y, col) }
+            }
+        }
+    }
+
+    // MARK: - The lip
+
+    /// The lip, thrown from the crest toward the shore as an arch (up a little, forward, then down), furthest over next
+    /// to the white water and only feathering far down the line. Near the crest it is a sheet of blue; at a ragged line
+    /// it turns to foam, one connected mass whose edge is lobes of uneven size with small teeth and the odd claw, the
+    /// last part of each lobe hooking down and back under. Drawn far to near in strips about a pixel apart.
+    private func drawLip(_ view: Pose) {
+        let L = art.lip
+        let H0 = drawnFace, RX = L.reachX * H0, RU = L.rise * H0, DROP = L.drop * H0
+        func psiMax(_ s: Double) -> Double {
+            let base = Double.pi * (0.26 + 0.40 * throwAt(s))
+            let n = ArtNoise.fbm(s * 1.9 + 100)
+            let claw = max(0, ArtNoise.value(s * 4.3 + 50) - 0.62) * 1.6
+            let small = abs(ArtNoise.value(s * 8.7 + 7) - 0.5) * 0.5
+            return base * (0.58 + 0.60 * n + claw + small)
+        }
+        struct Strip { let s: Double, t: Double, pm: Double, crestX: Double, crestY: Double, unit: Double, at: P }
+        var strips: [Strip] = []
+        var s = max(foamS - 0.3, camS + 0.8)
+        let end = view.s + L.aheadM
+        // Strips about `L.stripPx` apart on screen: the crest's own movement on screen per metre, measured from the
+        // last strip, with the throw's reach (which moves further) allowed for.
+        var perM = 0.0
+        while s < end {
+            let c = wavePoint(s, 1, crestM: crest(s))
+            let p = pix(s, c.x, c.y)
+            if let last = strips.last {
+                perM = ((p.x - last.at.x) * (p.x - last.at.x) + (p.y - last.at.y) * (p.y - last.at.y)).squareRoot() / (s - last.s)
+            }
+            strips.append(Strip(s: s, t: throwAt(s), pm: psiMax(s), crestX: c.x, crestY: c.y, unit: p.unit, at: (p.x, p.y)))
+            let onScreen = max(perM, p.unit * 0.25) * (1 + RX * throwAt(s))
+            s += max(0.02, min(0.5, L.stripPx / onScreen))
+        }
+        guard strips.count > 1 else { return }
+        func point(_ st: Strip, _ psi: Double) -> P {
+            var x = st.crestX + RX * st.t * (1 - cos(psi))
+            var y = st.crestY + (psi < .pi / 2 ? RU * sin(psi) : RU - (RU + DROP * st.t) * (1 - sin(psi)))
+            let e = max(0, psi - (1 - L.hookPart) * st.pm)
+            x -= L.hookX * RX * st.t * e * e
+            y -= L.hookY * H0 * st.t * e
+            let q = pix(st.s, x, y)
+            return (q.x, q.y)
+        }
+        let W = Double(back.w)
+        // Each strip's outline (crest, then `np` points out along the throw) is shared by the pair on either side of
+        // it: worked out once and kept for the next pair when it needs the same number of points.
+        func outline(_ st: Strip, _ np: Int) -> [P] {
+            var o: [P] = [st.at]
+            o.reserveCapacity(np + 1)
+            for k in 1...np { o.append(point(st, st.pm * Double(k) / Double(np))) }
+            return o
+        }
+        var kept: (i: Int, np: Int, pts: [P]) = (-1, 0, [])
+        for i in stride(from: strips.count - 2, through: 0, by: -1) {
+            let a = strips[i], b = strips[i + 1]
+            if (a.at.x < -60 && b.at.x < -60) || (a.at.x > W + 60 && b.at.x > W + 60) || (a.at.y < -60 && b.at.y < -60) { continue }
+            let lenM = RX * a.t * a.pm + 0.3 * H0 * a.t
+            let np = max(3, min(26, Int(lenM * a.unit / 1.5)))
+            let ob = kept.i == i + 1 && kept.np == np ? kept.pts : outline(b, np)
+            let oa = outline(a, np)
+            kept = (i, np, oa)
+            let start = 0.10 + 0.16 * ArtNoise.value(a.s * 3.7 + 9)
+            let scale = UInt8(min(255, a.unit))
+            for k in 0..<np {
+                let f = (Double(k) + 0.5) / Double(np)
+                let pa = oa[k], pb = ob[k], qa = oa[k + 1], qb = ob[k + 1]
+                // The piece nearest the camera runs off the side of the screen: it dissolves there instead of being cut.
+                let cx = (pa.x + qa.x) / 2, edge = min(cx, W - cx)
+                let keep = edge >= Double(L.edgeFadePx) ? 16 : max(0, Int(16 * edge / Double(L.edgeFadePx)))
+                if keep == 0 { continue }
+                if f < start {
+                    let col = k == 0 ? sheet[0] : (f < start * 0.5 ? sheet[1] : sheet[2])
+                    back.quad(pa, pb, qb, qa, col, foamKind: 0, keep: keep)
+                } else {
+                    let v = ArtNoise.fbm(a.s * 2.6, f * lenM * 3.4 + a.s * 0.9) + 0.22 * f - 0.10
+                    let tone = L.foamCuts.firstIndex { v < $0 } ?? L.foamCuts.count
+                    back.quad(pa, pb, qb, qa, lipFoam[tone], foamKind: 1, scale: scale, keep: keep)
+                }
+            }
+        }
+    }
+
+    // MARK: - Wake, warning, spray, wipeout, rider
+
+    /// The board leaves a two-line track on the face that fades from white to the palest blue.
+    private func drawWake(_ st: FreeState, _ view: Pose, _ dt: Double) {
         for i in wake.indices { wake[i].age += dt }
         wake.removeAll { $0.age > 1.4 }
         if st.mode != .done && st.mode != .air && view.z <= 0.01 && dt > 0 { wake.append((view.s, view.h, 0)) }
         guard wake.count > 1 else { return }
         for i in 1..<wake.count {
             let a = wake[i - 1], b = wake[i]
-            let c = b.age < 0.35 ? Palette.foam : Palette.line
+            let c = b.age < 0.35 ? wakeTones[0] : wakeTones[1]
             for side in [-0.03, 0.03] {
                 let spread = side * (1 + b.age * 2)
-                back.line(on(a.s, a.h + spread), on(b.s, b.h + spread), c, dither: b.age > 0.8)
+                let wa = wavePoint(a.s, a.h + spread), wb = wavePoint(b.s, b.h + spread)
+                let pa = pix(a.s, wa.x, wa.y), pb = pix(b.s, wb.x, wb.y)
+                back.line((pa.x, pa.y), (pb.x, pb.y), c, dither: b.age > 0.8)
             }
         }
     }
 
     /// The white water closing in behind, off screen at this camera: foam flecks creep up from the bottom edge, densest
-    /// on the bottom row, in the foam and puff colours.
-    private func drawFoamWarning(gapM: Double, time: Double) {
+    /// on the bottom row, in white and pale blue.
+    private func drawFoamWarning(gapM: Double) {
         let rows = foamWarning.rows(gapM: gapM)
         foamRows = rows
         guard rows > 0 else { return }
-        let drift = Int(time * 6)
+        let drift = artTick / 10
         for r in 0..<rows {
             let y = front.h - 1 - r
             // Out of 16: nearly solid at the bottom, thinning to a sparse speckle at the top row.
@@ -259,28 +615,40 @@ final class WaveRenderer: SKNode {
                 let n = ((x &+ drift) &* 73856093) ^ (y &* 19349663) ^ (x &* 83492791)
                 let k = (n >> 4) & 15
                 guard k < density, (x + y) & 1 == 0 || r < rows / 3 else { continue }
-                front.set(x, y, (n >> 9) & 3 == 0 ? Palette.puff : Palette.foam)
+                front.set(x, y, (n >> 9) & 3 == 0 ? warningTones[1] : warningTones[0])
             }
         }
     }
 
-    /// Lip spray as pixel droplets in front of the rider.
-    private func drawSpray(_ spray: Spray?, _ content: GameContent, _ foam: Double) {
+    /// Trick spray (Effects.swift) in the lip spray's style: each drop a small scatter of single white pixels, one in
+    /// twelve of them a 3-pixel cluster, with the pale second tone between.
+    private func drawSpray(_ spray: Spray?) {
         guard let spray = spray else { return }
+        let seed = artTick / max(1, art.spray.everyTicks)
         for (i, d) in spray.drops.enumerated() {
-            let lip = wavePoint(d.s, 1.0, content, foam)
-            let p = project(d.s, lip.x + d.x, lip.y + d.y)
-            let r = Double(p.unit / front.pixel) * d.size * (1 - 0.7 * d.age / spray.life)
-            let c = front.at(p.point)
-            front.disc(c.x, c.y, r, i % 3 == 0 ? Palette.puff : Palette.foam)
+            let lip = wavePoint(d.s, 1.0)
+            let p = pix(d.s, lip.x + d.x, lip.y + d.y)
+            let r = p.unit * d.size * (1 - 0.7 * d.age / spray.life)
+            let n = max(1, min(art.trickSpray.maxPixels, Int(r * art.trickSpray.pixelsPerRadius)))
+            for k in 0..<n {
+                let a = ArtNoise.hash3(i, k, seed) * 2 * .pi, dist = ArtNoise.hash3(k, i, seed &+ 1) * r
+                let x = Int((p.x + cos(a) * dist).rounded(.down)), y = Int((p.y + sin(a) * dist).rounded(.down))
+                let pick = ArtNoise.hash3(x, y, seed &+ 2)
+                if pick < 0.8 {
+                    front.set(x, y, sprayTones[0])
+                    if pick < 0.08 { front.set(x + 1, y, sprayTones[0]); front.set(x, y - 1, sprayTones[0]) }
+                } else {
+                    front.set(x, y, sprayTones[1])
+                }
+            }
         }
     }
 
     /// Wipeouts: the drawings play the fall; here the drawing is thrown or drifts, and the foam rolls over.
     /// Over the top: thrown up and out the back, board and surfer parting, then gone behind the wave.
     /// White water: a wall of foam rolls over the surfer, who tumbles under as the board pops up.
-    private func drawWipeout(_ wipeout: Wipeout?, _ view: Pose, _ content: GameContent, _ time: Double) {
-        let g = onWave(view.s, view.h, content, view.foam)
+    private func drawWipeout(_ wipeout: Wipeout?, _ view: Pose, _ time: Double) {
+        let g = onWave(view.s, view.h)
         let u = g.unit, o = g.point
         func pose(_ pivot: SKNode, _ holder: SKNode, dx: CGFloat, dy: CGFloat, turn: CGFloat, alpha: CGFloat) {
             let centre = CGPoint(x: o.x, y: o.y + 0.5 * u), p = Self.pixelPoints
@@ -309,6 +677,7 @@ final class WaveRenderer: SKNode {
             // The drawings go under and the board pops out; the drawing only drifts with the foam, and fades at the end.
             pose(bodyPivot, bodyHolder, dx: 0.4 * under, dy: -0.2 * under, turn: 0, alpha: max(0, 1 - max(0, p - 0.85) / 0.15))
             pose(boardPivot, boardHolder, dx: 0, dy: 0, turn: 0, alpha: 1)
+            guard paints else { return }
             // The foam swells over the spot (in front of the rider), then thins so the end of it is readable.
             let swell = min(1, p / 0.35), thin = p < 0.75 ? 1 : 1 - (p - 0.75) / 0.25 * 0.6
             for i in 0..<14 {
@@ -317,23 +686,23 @@ final class WaveRenderer: SKNode {
                 let r = u * (0.35 + 0.85 * swell + churn) * thin
                 let x = o.x + u * (cos(a) * ring * swell * 1.5), y = o.y + u * (sin(a) * ring * swell * 0.8 + 0.5 * swell)
                 let q = front.at(CGPoint(x: x, y: y))
-                front.disc(q.x, q.y, Double(r / front.pixel), i % 3 == 0 ? Palette.foam : Palette.puff, rim: Palette.puffShade)
+                front.disc(q.x, q.y, Double(r / front.pixel), i % 3 == 0 ? wipeoutTones[0] : wipeoutTones[1], rim: wipeoutTones[2])
             }
         }
     }
 
-    private func drawSurfer(_ st: FreeState, _ view: Pose, _ content: GameContent, _ look: RiderDraw) {
-        let g = onWave(view.s, view.h, content, view.foam, lift: view.z * 1.4)
+    private func drawSurfer(_ st: FreeState, _ view: Pose, _ look: RiderDraw) {
+        let g = onWave(view.s, view.h, lift: view.z * 1.4)
         // In the air, a dithered shadow on the face below.
-        if view.z > 0.05 {
-            let p = onWave(view.s, view.h, content, view.foam), c = back.at(p.point), u = Double(p.unit / back.pixel)
+        if paints && view.z > 0.05 {
+            let p = onWave(view.s, view.h), c = back.at(p.point), u = Double(p.unit / back.pixel)
             let rx = 0.9 * u, ry = max(0.5, 0.14 * u)
             let y0 = max(0, Int(c.y - ry)), y1 = min(back.h - 1, Int(c.y + ry))
             let x0 = max(0, Int(c.x - rx)), x1 = min(back.w - 1, Int(c.x + rx))
             if c.x.isFinite && c.y.isFinite && y0 <= y1 && x0 <= x1 { for y in y0...y1 {
                 for x in x0...x1 where (x + y) & 1 == 0 {
                     let dx = (Double(x) - c.x) / rx, dy = (Double(y) - c.y) / ry
-                    if dx * dx + dy * dy <= 1 { back.set(x, y, Palette.shadow) }
+                    if dx * dx + dy * dy <= 1 { back.set(x, y, airShadow) }
                 }
             } }
         }

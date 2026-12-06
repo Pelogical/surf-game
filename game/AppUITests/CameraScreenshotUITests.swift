@@ -1,11 +1,11 @@
 // The riding camera in the four cases (regular and goofy, left and right), for the owner to look at without the phone.
-// Writes art/sprites/review/camera/*.png only when the runner has WRITE_SCREENSHOTS=1
+// Writes art/wave/review/camera/*.png only when the runner has WRITE_SCREENSHOTS=1
 // (xcodebuild: TEST_RUNNER_WRITE_SCREENSHOTS=1). Run it on a 390 x 844 simulator (iPhone 16e).
 import XCTest
 
 final class CameraScreenshotUITests: XCTestCase {
     private static let out = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-        .appendingPathComponent("../../art/sprites/review/camera").standardized
+        .appendingPathComponent("../../art/wave/review/camera").standardized
 
     private func screen(_ game: XCUIElement) -> String {
         ((game.value as? String) ?? "").split(separator: ";").first { $0.hasPrefix("screen=") }.map { String($0.dropFirst(7)) } ?? ""

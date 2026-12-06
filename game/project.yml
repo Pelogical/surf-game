@@ -52,6 +52,14 @@ targets:
         buildPhase: resources
       - path: ../art/sprites/rider_mop_shorts-long.png
         buildPhase: resources
+      # The riding view's painted backdrop (style test 01, approved 2026-12-05).
+      - path: ../art/backdrop/01_backdrop.png
+        buildPhase: resources
+      # The white water's two tiles (not yet approved; switched from the debug overlay).
+      - path: ../art/wave/tiles/whitewater-rapids.png
+        buildPhase: resources
+      - path: ../art/wave/tiles/whitewater-swirl.png
+        buildPhase: resources
     dependencies:
       - package: SurfCore
     settings:

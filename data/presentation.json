@@ -51,7 +51,7 @@
     "timingMs": { "trim": 1200, "swing": 420, "regather": 180, "boost": 300, "pump": 300, "paddle": 700, "hold": 1500, "fall": 300, "gone": 700, "turn": 700, "stroke": 500 }
   },
   "ridingCamera": {
-    "note": "Provisional. The riding camera pulled in behind the rider (owner 2026-12-04: the rider must be bigger). From the design round's framing study on a 390 x 844 screen; not yet tried on a device. distM and baseYM keep the wave-size terms in WaveRenderer; refDepthM is the depth drawn at the rider sprite's own scale.",
+    "note": "Provisional. The riding camera pulled in behind the rider (owner 2026-12-04: the rider must be bigger). From the design round's framing study on a 390 x 844 screen; not yet tried on a device. distM and baseYM keep the wave-size terms in WaveRenderer; refDepthM is the depth drawn at the rider sprite's own scale. baseYM 3.98 -> 2.55 on 2026-12-05 for the head-high Newport face (sprint B; the owner-approved lip study's framing).",
     "distM": 7.28,
     "refDepthM": 7.6,
     "yaw": 0.26,
@@ -60,7 +60,7 @@
     "followX": 0.72,
     "baseX": 0.42,
     "followY": 0.75,
-    "baseYM": 3.98
+    "baseYM": 2.55
   },
   "foamWarning": {
     "note": "Provisional, not yet seen by the owner. At the pulled-in camera the white water behind the rider is off screen; foam flecks creep up from the bottom edge as it closes in. Rows are art pixels.",
@@ -130,5 +130,54 @@
   "finish": {
     "note": "Provisional. How long the rider holds the end of a ride (the finish claim, or a closeout's crouch) before the results.",
     "durationMs": 900
+  },
+  "waveArt": {
+    "note": "The riding view's pixel art (owner 2026-12-05, briefs/owner-direction-2026-12-05-art.md). Every colour in the riding view is one of the 32 in palette (style test 01, art/style-test-01/palette.txt on its branch). Shapes and constants are from the owner-approved lip study (tools/art/wave/lipmock.py); values not in the study are Claude's provisional choices, listed in the sprint B report. Heights are fractions of the face (0 foot, 1 crest; negative is out in the flats).",
+    "palette": [
+      "#01041D", "#0A1E39", "#0F2D50", "#3D3232", "#174A86", "#6B595E", "#1361AD", "#B44652",
+      "#2571BE", "#2D72CB", "#217EC0", "#2B8BDF", "#3091D9", "#BF7E59", "#3D95CF", "#EF6459",
+      "#C08A6A", "#EB7B63", "#4BABDA", "#7DA7C4", "#3DAEE9", "#69B8DE", "#51C8ED", "#F1B789",
+      "#9FCDE8", "#8FDAF4", "#E0CDB4", "#BFE4F5", "#ACEAFA", "#CEF3FC", "#E4F6FD", "#F7FEFD"
+    ],
+    "outline": "#0A1E39",
+    "backdrop": {
+      "note": "art/backdrop/01_backdrop.png, 384 x 150, horizon on row 100. Rows above splitRow are the sky layer, the rest the far sea; each shifts by whole art pixels per metre the camera moves across the face.",
+      "file": "01_backdrop.png", "horizonRow": 100, "splitRow": 100, "baseX": 150, "skyPxPerM": 2, "seaPxPerM": 5
+    },
+    "face": {
+      "note": "perWaveHeight: drawn face (flats to crest) per metre of the wave record's height, at a section lip of refLip. 1.214 draws Newport's 1.4 m record as a 1.7 m (head-high) face.",
+      "perWaveHeight": 1.214, "refLip": 0.9,
+      "bands": ["#174A86", "#1361AD", "#2571BE", "#2B8BDF", "#3DAEE9", "#51C8ED", "#8FDAF4", "#ACEAFA"],
+      "bandTops": [0.88, 0.72, 0.55, 0.38, 0.22, 0.10, 0.02],
+      "ribTones": ["#1361AD", "#2571BE", "#2B8BDF", "#3DAEE9", "#51C8ED", "#8FDAF4", "#ACEAFA", "#CEF3FC"],
+      "shadow": "#0F2D50", "shadowTopH": 0.93, "shadowDepthH": 0.24,
+      "foot": ["#ACEAFA", "#8FDAF4", "#69B8DE"], "footTopH": -0.06, "footBottomH": -1.2
+    },
+    "ribs": { "nearSpacingM": 0.55, "farSpacingM": 1.65, "nearRangeM": 12, "keep": 0.55, "dashKeep": 0.72, "fadeBelowH": 0.14, "topH": 0.89, "aheadM": 50 },
+    "glints": { "perMetre": 5, "rangeM": 30, "lowH": -1.5, "highH": -0.15, "colors": ["#F7FEFD", "#E4F6FD"], "twinkleTicks": 10 },
+    "lip": {
+      "featherM": 15, "minThrow": 0.12, "reachX": 0.58, "rise": 0.11, "drop": 0.34,
+      "hookPart": 0.2, "hookX": 1.6, "hookY": 0.30, "aheadM": 55, "stripPx": 1.0,
+      "sheet": ["#51C8ED", "#2B8BDF", "#2571BE"],
+      "foam": ["#F7FEFD", "#BFE4F5", "#9FCDE8", "#7DA7C4"], "foamCuts": [0.47, 0.58, 0.68],
+      "edgeFadePx": 14
+    },
+    "spray": {
+      "colors": ["#F7FEFD", "#E4F6FD"],
+      "reachPerPx": 0.42, "minReachPx": 5, "maxReachPx": 18, "climb": 1.8, "maxClimbPx": 24,
+      "plumeDensity": 0.62, "haloDensity": 0.34, "outlineKeep": 0.45, "clusterEvery": 10, "secondTone": 0.25, "everyTicks": 4
+    },
+    "whiteWater": {
+      "note": "Not yet approved by the owner: two variants behind one switch (debug overlay, WW button). tones: white, palest, pale, light blue, navy (small deep pockets only).",
+      "variants": ["rapids", "swirl"], "default": "rapids", "file": "whitewater-%@.png",
+      "tones": ["#F7FEFD", "#E4F6FD", "#BFE4F5", "#9FCDE8", "#0A1E39"],
+      "texelsPerM": 96, "flowMps": 1.2,
+      "edgeM": 0.6, "topLumpH": 0.12, "lowH": -0.35
+    },
+    "trickSpray": { "pixelsPerRadius": 2.5, "maxPixels": 10 },
+    "warning": ["#F7FEFD", "#BFE4F5"],
+    "wake": ["#F7FEFD", "#E4F6FD"],
+    "airShadow": "#0F2D50",
+    "wipeoutFoam": ["#F7FEFD", "#BFE4F5", "#9FCDE8"]
   }
 }
