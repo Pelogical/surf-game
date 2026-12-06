@@ -79,7 +79,16 @@ needs an Xcode that runs only on Apple silicon, so it cannot upload builds after
   ride is over.
 - **Forward limit.** You cannot outrun the wave past a set distance ahead of the white water. First built at 16 m;
   the owner asked for it closer, and it is 11 m as of rules 0.12.0.
-- **Hand or butt drag** to slow down exists (second finger today).
+- **Hand or butt drag** to slow down exists (second finger today). It is ignored inside the barrel (2026-12-05).
+- **The barrel** (owner, 2026-12-05; `owner-direction-2026-12-05-barrel.md`). It is the best thing a player can do.
+  One thumb: inside, the only job is steering left and right. The sweet spot is about 35 degrees round the curve from
+  the bottom of the screen, higher on bigger waves. Points rack up on screen from depth, time and wave size and bank
+  on the exit; no exit, no points, and a fall inside pays nothing. A deep, long, clean barrel pays about 20 big turns.
+  Slow motion on the pull-in, very powerful haptics. Barrels can happen at any break, more often at bigger ones.
+  **Proposed** (sprint A, not yet tried on the phone): a narrowing band round the sweet spot with a short grace
+  outside it, an upper limit that follows the band's top and a lower limit, an upward drift, reduced steering; lining
+  up in the band near a throwing barrel pulls you in. Newport throws only on its largest waves (1.5 m and over).
+  Numbers in `data/free.json` `tube` and `data/presentation.json` `barrel`, `barrelHaptics`, `slowMotion`.
 - Turns should stay tight and in one spot, with the animation really shown.
 - **Turn rhythm, on every turn: whip, pause, drive.** One fast uninterrupted swing, then a brief regather right
   after the turn ends, then a boost down the face. The pause never sits in the middle of the swing.
@@ -120,7 +129,11 @@ needs an Xcode that runs only on Apple silicon, so it cannot upload builds after
 
 - Over-the-shoulder, three-quarter view from behind the surfer. Side view is abandoned.
 - Camera sits a bit further out, higher, and closer to shore than the first version, for visibility.
-- Barrel camera should eventually look down the line.
+- **Barrel camera** (owner, 2026-12-05): third person, behind the surfer, looking down the line. Not a closed tube:
+  the fold progresses down the line, the lip's edge is clean white pixel spray, the shore side is open (flats, horizon,
+  sky) and the foot of the wave blends smoothly into the flats. Newport waves are about 1.7 m; how tall they are drawn
+  is sprint B's. **Proposed** (sprint A): the barrel view swings in on the pull-in and back on the exit, with a tell
+  (lines up the face, the section standing taller, the lip whitening, building haptic ticks, no text) before it.
 - **Art bar**: a specific portrait pixel snowboarding game is "the perfect example" and "the minimum" for players to
   care about their character. As Claude read that reference: a detailed, shaded, outlined character about a quarter
   of the screen tall whose clothing reads piece by piece, a ground shadow, detailed scenery, almost no HUD.
@@ -155,6 +168,10 @@ white water off screen behind, foam flecks creep up from the bottom edge as it c
 - The biggest turns need big waves. No massive carves on a 3 ft wave.
 - Stance and style are inspired by how real surfers ride.
 - Each of the four board classes gets its own animations. Shortboard is first.
+- **Barrel** (owner, 2026-12-05): falls in the barrel get their own animations. The backside default stance is the rail
+  grab. The board's nose sits 15 degrees off down-the-line toward the lower part of the wave, mirrored with the wave's
+  direction. **Proposed** (sprint A): eight barrel-camera drawings per side (enter, hold, high, low, exit, and falls
+  high, low and into the foam ball), backside on the rail grab until the exit.
 
 **Proposed.** Signature sets: shortboard (check turn, snap, layback hack, air), midlength (drawn carve, roundhouse,
 floater), gun (big-drop stance, drawn bottom turn, power gouge, massive carve), longboard (cross-step, nose ride,
@@ -296,7 +313,9 @@ Ask before building on any of these.
    **Paddle** was floated as an attribute for the lineup and overlaps with Nerve's job of gating bigger waves.
 3. **Common, Uncommon and Rare boards**: fixed designs, or generated like Epic and Legendary?
 4. **Rare big waves in the lineup**: see section 4a.
-5. **Barrels.** Several chosen breaks are barrel waves. Barrel riding is only a test scene.
+5. **Barrels.** Decided on 2026-12-05 (sections 4, 5 and 6). Still open: which of the chosen breaks are barrel
+   waves and how often each throws, how the barrel's provisional numbers feel on the phone, and whether a pull-in
+   that draws a lined-up rider into the pocket is what the owner means by "pull in".
 6. **Campaign**: how it is structured and what unlocks a break. **Competitive mode**: what it is, and how random
    lineup waves stay fair in it.
 7. **Which cosmetic categories ship first**, and when Legendary sci-fi outfits arrive given "normal surf gear first".
