@@ -48,6 +48,9 @@ targets:
         buildPhase: resources
       - path: ../art/sprites/rider_mop_shorts-long.png
         buildPhase: resources
+      # The Created Good Technologies studio intro (made by tools/art/intro).
+      - path: ../art/intro/created-good-ident.mp4
+        buildPhase: resources
     dependencies:
       - package: SurfCore
     settings:
