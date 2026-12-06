@@ -146,8 +146,32 @@ needs an Xcode that runs only on Apple silicon, so it cannot upload builds after
 drawn at exactly 2 points per art pixel. Riding camera (`ridingCamera` in `data/presentation.json`): 7.28 m behind the
 rider (plus the existing big-wave term), world drawn at the sprite's scale 7.6 m in front of the camera, yaw 0.26 rad,
 centre at 0.60 of the frame width, horizon at 0.20 of its height, following 0.72 of the rider's move across from a base
-of 0.42 of the face width, and 0.75 of the rider's height from a base of 3.98 m (plus the big-wave term). With the
-white water off screen behind, foam flecks creep up from the bottom edge as it closes from 8 m to 4 m.
+of 0.42 of the face width, and 0.75 of the rider's height from a base of 2.55 m (was 3.98 m; lowered on 2026-12-05 for
+the head-high wave, plus the big-wave term). With the white water off screen behind, foam flecks creep up from the
+bottom edge as it closes from 8 m to 4 m.
+
+**Decided** (2026-12-05, `briefs/owner-direction-2026-12-05-art.md`).
+
+- The look of style test 01: bright daytime blue, detailed pixel art, about 32 colours (`palette.txt`, now
+  `waveArt.palette` in `data/presentation.json`), clean clusters, hue-shifted ramps of 4 to 6 tones.
+- Realistic scale, nothing mini or cartoonish; the surfer stays 76 art pixels per 1.7 m, exactly as the sprite tool
+  draws them.
+- Newport waves are true head-high: the drawn face is about 1.7 m. The drawing changed, not the rules.
+- 2D pixel art placed and scaled on the app's computed wave shape, so it reads as 3D.
+- The lip arches over toward the shore, furthest over next to the white water, feathering far down the line.
+- Lip foam is one connected, lumpy mass in the woodblock great-wave manner: four tones, a dark navy outline, tips
+  that hook under.
+- Heavy white pixel spray off the lip: thick at the foam, thinning with distance, climbing higher than it spreads.
+- The foot of the wave blends smoothly into the flats.
+
+**Not approved yet.** The white water behind the rider. Wanted: pixel-art rushing white water, mostly white with
+pale and light-blue flow shapes that curve with the water, dark blue only in small deep pockets. Rejected: flat blocks,
+scalloped curls with eyelets, straight vertical streaks, even noise with scattered dark dots. Built as a swappable
+tile; two variants (`rapids`, the default, and `swirl`) switch from the debug overlay.
+
+**Proposed** (2026-12-05, sprint B; not yet seen on the phone). Every other wave-art number in `waveArt` (band
+positions, rib spacing, shadow depth, lip reach and hook, spray reach and density, white-water tiles) is Claude's
+provisional choice, listed in the sprint B report.
 
 ## 6. Animations
 
