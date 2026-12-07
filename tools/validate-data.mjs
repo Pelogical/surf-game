@@ -109,6 +109,10 @@ export function validateAll() {
   try { for (const e of validateFree(readJson('data/free.json'))) err('free.json', e); }
   catch (e) { err('free.json', 'cannot parse: ' + e.message); }
 
+  // player progression: read by the app only (levels, stat ranks, ride rewards, starter boards)
+  try { for (const e of validateProgression(readJson('data/progression.json'), readJson('art/boards/index.json'))) err('progression.json', e); }
+  catch (e) { err('progression.json', 'cannot parse: ' + e.message); }
+
   // haptics and camera: presentation only, bundled by the app
   try { for (const e of validatePresentation(readJson('data/presentation.json'))) err('presentation.json', e); }
   catch (e) { err('presentation.json', 'cannot parse: ' + e.message); }
@@ -287,4 +291,40 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const errors = validateAll();
   if (errors.length) { console.error(errors.join('\n')); console.error(`\n${errors.length} data error(s)`); process.exit(1); }
   console.log('data ok');
+}
+
+
+export function validateProgression(P, boards) {
+  const slug = label => label.replace(/ /g, '_');
+  const out = [];
+  const isInt = v => Number.isInteger(v);
+  const nonNeg = (v, what) => { if (!isInt(v) || v < 0) out.push(`${what} must be a non-negative integer`); };
+  if (!isInt(P.levelCap) || P.levelCap < 2) out.push('levelCap must be an integer >= 2');
+  if (!Array.isArray(P.xpToNext) || P.xpToNext.length !== P.levelCap - 1) out.push('xpToNext needs one entry per level below the cap');
+  else P.xpToNext.forEach((x, i) => { if (!isInt(x) || x <= 0) out.push(`xpToNext[${i}] must be a positive integer`); else if (i && x < P.xpToNext[i - 1]) out.push('xpToNext must not fall'); });
+  const simStats = new Set(['skill', 'speed', 'style']), ids = new Set();
+  for (const s of P.stats || []) {
+    if (ids.has(s.id)) out.push(`duplicate stat ${s.id}`);
+    ids.add(s.id);
+    if (!simStats.has(s.simStat)) out.push(`stat ${s.id} maps to unknown rules stat ${s.simStat}`);
+  }
+  if (!ids.has('style')) out.push('a style stat is required (it carries the XP and coin bonus)');
+  if (!isInt(P.maxRank) || P.maxRank < 1) out.push('maxRank must be a positive integer');
+  if (!Array.isArray(P.rankToSim) || P.rankToSim.length !== P.maxRank + 1) out.push('rankToSim needs maxRank + 1 entries');
+  else P.rankToSim.forEach((v, i) => { if (!isInt(v) || v < 1 || v > 10) out.push(`rankToSim[${i}] must be 1..10`); else if (i && v < P.rankToSim[i - 1]) out.push('rankToSim must not fall'); });
+  nonNeg(P.styleBonusPermillePerRank, 'styleBonusPermillePerRank');
+  nonNeg(P.resetFreeBelowLevel, 'resetFreeBelowLevel');
+  nonNeg(P.resetCostCoins, 'resetCostCoins');
+  const R = P.ride || {};
+  for (const k of ['xpBase', 'coinsBase']) { if (!R[k] || !isInt(R[k].default)) out.push(`ride.${k}.default is required`); else for (const [o, v] of Object.entries(R[k])) nonNeg(v, `ride.${k}.${o}`); }
+  for (const k of ['xpPerScorePoint', 'coinsPerScorePoint', 'scoreCapPoints']) nonNeg(R[k], `ride.${k}`);
+  const parts = { cls: boards.classes, nose: boards.noses, tail: boards.tails, graphic: boards.graphics };
+  const classesSeen = new Set();
+  for (const b of P.starterBoards || []) {
+    for (const [k, list] of Object.entries(parts)) if (!list.some(x => slug(x.label) === b[k])) out.push(`starter board ${b.cls}: unknown ${k} ${b[k]}`);
+    if (!isInt(b.scheme) || b.scheme < 0 || b.scheme >= boards.schemes.length) out.push(`starter board ${b.cls}: scheme out of range`);
+    classesSeen.add(b.cls);
+  }
+  for (const c of boards.classes) if (!classesSeen.has(c.label)) out.push(`every class is free from the start: no starter ${c.label}`);
+  return out;
 }

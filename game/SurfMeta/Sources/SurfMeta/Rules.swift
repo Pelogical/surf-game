@@ -1,0 +1,64 @@
+// The numbers for progression, read from data/progression.json. All provisional; see that file's notes.
+import Foundation
+
+/// A board as a design: its class (which decides how it rides) and the parts that are looks only.
+/// Part names are the ids in art/boards/index.json with spaces as underscores.
+public struct BoardDesign: Codable, Hashable {
+    public let cls: String
+    public let nose: String
+    public let tail: String
+    public let graphic: String
+    /// Index into art/boards/index.json `schemes`. Free to change on Common, Uncommon and Rare boards only.
+    public var scheme: Int
+
+    public init(cls: String, nose: String, tail: String, graphic: String, scheme: Int) {
+        self.cls = cls; self.nose = nose; self.tail = tail; self.graphic = graphic; self.scheme = scheme
+    }
+}
+
+public enum Rarity: String, Codable, CaseIterable {
+    case common, uncommon, rare, epic, legendary
+    /// Decided: colour switching is free on Common, Uncommon and Rare; Epic and Legendary keep one scheme.
+    public var colourFree: Bool { self == .common || self == .uncommon || self == .rare }
+}
+
+public struct ProgressionRules: Decodable, Equatable {
+    public struct Stat: Decodable, Equatable {
+        public let id: String
+        public let label: String
+        /// The rules stat this rank feeds: skill, speed or style (data/free.json `surfer`).
+        public let simStat: String
+        public let blurb: String
+    }
+    public struct Ride: Decodable, Equatable {
+        public let xpBase: [String: Int]
+        public let xpPerScorePoint: Int
+        public let coinsBase: [String: Int]
+        public let coinsPerScorePoint: Int
+        public let scoreCapPoints: Int
+    }
+
+    public let levelCap: Int
+    /// XP needed to go from level i+1 to i+2.
+    public let xpToNext: [Int]
+    public let stats: [Stat]
+    public let maxRank: Int
+    /// The rules value (1...10) for each rank 0...maxRank.
+    public let rankToSim: [Int]
+    public let styleBonusPermillePerRank: Int
+    public let resetFreeBelowLevel: Int
+    public let resetCostCoins: Int
+    public let ride: Ride
+    public let starterBoards: [BoardDesign]
+
+    public static func load(_ url: URL) throws -> ProgressionRules {
+        try JSONDecoder().decode(ProgressionRules.self, from: Data(contentsOf: url))
+    }
+
+    /// The board classes, in the order the starter boards list them.
+    public var boardClasses: [String] { starterBoards.map(\.cls) }
+
+    func xpNeeded(atLevel level: Int) -> Int? {
+        level >= 1 && level < levelCap ? xpToNext[level - 1] : nil
+    }
+}
