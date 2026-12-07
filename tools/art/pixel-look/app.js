@@ -1,6 +1,6 @@
 // SURF.EXE pixel look v2: whole scene rendered at low resolution (130 x 282 art px, 3 pt each) with limited palettes.
 const R1 = window.RIG1, MOVES = window.MOVES;
-const W = 130, H = 282, PX = 3, S = 50;
+const W = 130, H = 282, PX = 3, S = 40;
 const PAL = {
   day: { sky: ['#7EC8F0', '#9ED6F4', '#C2E6F8', '#E4F5FC'], cloud: ['#FFFFFF', '#D8EEF8'], sea: ['#2160A8', '#2C74BC', '#3B8ACB'],
     face: ['#0F2E5C', '#143E78', '#1A5194', '#2366AE', '#2F7EC4', '#4096D4', '#58AEE0'], dash: ['#6CC0EA', '#9AD8F2', '#2A6AB0'],
@@ -16,9 +16,9 @@ function rnd(s) { return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; retu
 const hsh = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 // geometry: horizon, vanishing point down the line (upper right), crest and trough lines
-const HOR = 46, VP = [150, 40];
-const crestY = x => 64 + (VP[1] - 64) * (x / VP[0]) ** 1.0;          // lip line, rises toward VP
-const troughY = x => 238 + (VP[1] - 238) * (x / VP[0]) ** 0.9;       // bottom of the face
+const HOR = 70, VP = [150, 64];
+const crestY = x => 112 + (VP[1] - 112) * (x / VP[0]) ** 1.0;          // lip line, rises toward VP
+const troughY = x => 212 + (VP[1] - 212) * (x / VP[0]) ** 0.9;       // bottom of the face
 let scroll = 0, tms = 0;
 const FLOW = (x, y) => Math.log(Math.hypot(VP[0] - x, VP[1] - y) + 2) * 100; // grows toward the camera
 const LANE = (x, y) => Math.atan2(y - VP[1], VP[0] - x);
@@ -38,7 +38,7 @@ function drawWorld() {
     const b = Math.min(3, Math.floor((y + (hsh(x >> 2, y >> 1) > .7 ? 2 : 0)) / HOR * 4));
     let c = p.sky[3 - b];
     const cl = hsh((x + (tms / 400 | 0)) >> 3, y >> 2) + hsh(x >> 4, y >> 3) * .6;
-    if (y > 8 && y < 28 && cl > 1.38) c = p.cloud[cl > 1.48 ? 0 : 1];
+    if (y > 10 && y < HOR - 14 && cl > 1.3) c = p.cloud[cl > 1.48 ? 0 : 1];
     put(x, y, c);
   }
   if (pal === 'gold') for (let y = HOR - 9; y < HOR; y++) for (let x = 70; x < 92; x++) if (Math.hypot(x - 81, (y - HOR + 1) * 1.3) < 9) put(x, y, p.sun);
@@ -53,15 +53,15 @@ function drawWorld() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (y < troughY(x)) continue;
     const r = Math.min(1, (y - troughY(x)) / 60), base = p.flat[Math.min(2, Math.floor(r * 3))];
-    const lane = Math.floor(ACROSS(x, y) / 2), d = hsh(Math.floor((ALONG(x, y) - scroll * 1.3) / 6), lane);
-    put(x, y, d > .82 ? p.dash[1] : d < .1 ? p.face[5] : base);
+    const row = Math.floor((y - scroll * .5) / 3), d = hsh(Math.floor((x + row * 5) / (5 + r * 6)), row);
+    put(x, y, (y - scroll * .5 | 0) % 3 === 0 && d > .9 ? p.dash[1] : (y - scroll * .5 | 0) % 3 === 0 && d < .05 ? p.face[5] : base);
   }
   // ---- the wave, built from its anatomy (your references, mirrored: curl behind the surfer on the left, shoulder right) ----
   // XC: where the lip starts to pitch. Left of it the lip has thrown out and hangs as a curtain (the barrel);
   // right of it the crest is still standing and gets lower and cleaner toward the shoulder.
-  const XC = 46;
+  const XC = 40;
   const pitch = x => Math.max(0, Math.min(1, (XC - x) / XC));
-  const drop = x => { const q = pitch(x); return 84 * (1 - (1 - q) * (1 - q)) * (.85 + .15 * Math.sin(q * 3)); }; // C-shaped hook                  // how far the thrown lip has fallen
+  const drop = x => { const q = pitch(x); return 62 * (1 - (1 - q) * (1 - q)) * (.85 + .15 * Math.sin(q * 3)); }; // C-shaped hook                  // how far the thrown lip has fallen
   const roll = x => { const t = Math.max(0, Math.min(1, (120 - x) / (120 - XC))); return t * t * (3 - 2 * t); }; // breaking energy
   // face: one flow. Water draws up from the trough and curls into the lip, so the face lines start long and flat
   // down the line and bend up toward the curl; their dashes slide along the lines up and to the left.
@@ -76,9 +76,9 @@ function drawWorld() {
     const bend = .62 * Math.pow((W + 30 - x) / (W + 30), 2.2);
     const L = f + bend, lf = L * 24, band = Math.floor(lf), fr = lf - band;
     if (fr < .26 + f * .12) {
-      const len = 6 + f * 12, seg = Math.floor((x + scroll * (1.1 + f)) / len);
+      const len = 12 + f * 16, seg = Math.floor((x + scroll * (1.1 + f)) / len);
       const h = hsh(band, seg);
-      if (h > .58) c = f > .62 ? p.foam[h > .85 ? 0 : 2] : p.face[Math.min(6, bi + 2)];
+      if (h > .66) c = f > .62 ? p.foam[h > .85 ? 0 : 2] : p.face[Math.min(6, bi + 2)];
     }
     put(x, y, c);
   }
@@ -93,7 +93,7 @@ function drawWorld() {
     for (let k = -hw - th; k < -hw + 3; k++) {
       const y = c0 + k, up = (-hw - k) / th;
       const sx = Math.floor(x + scroll * 1.3), sy = Math.floor(y + scroll * .8);
-      const n = hsh(sx >> 2, sy >> 2) * .8 + hsh(sx >> 1, sy >> 1) * .4 + hsh(sx, sy) * .15;
+      const n = hsh(sx >> 3, sy >> 3) * .7 + hsh(sx >> 2, sy >> 2) * .5;
       if (n > .5 + up * .8 + (1 - br) * .5) putF(x, y, n > 1 ? p.foam[0] : n > .8 ? p.foam[1] : p.foam[2]);
     }
   }
@@ -104,8 +104,8 @@ function drawWorld() {
     for (let y = Math.floor(c0 - 6); y < lead; y++) {
       const g = (y - c0) / Math.max(1, d);                         // 0 top of curtain, 1 leading edge
       let c = p.face[g < .15 ? 5 : g < .6 ? 4 : 3];
-      const st = hsh(x >> 1, Math.floor((y - scroll * 1.6) / 5));  // falling streaks
-      if (st > .8) c = p.face[6]; else if (st < .08) c = p.face[2];
+      const st = hsh(x, Math.floor((y - scroll * 1.6) / 14));  // falling streaks
+      if (st > .86) c = p.face[6]; else if (st < .05) c = p.face[3];
       if (y < c0) { const n = hsh(Math.floor(x + scroll * 1.3) >> 1, (y | 0) >> 1); if (n < .45) continue; putF(x, y, n > .8 ? p.foam[0] : p.foam[1]); continue; }
       put(x, y, c);
     }
@@ -115,18 +115,18 @@ function drawWorld() {
   // explosion + whitewater: the lip lands, blows foam up and rolls toward the camera behind the surfer
   for (let y = 40; y < H; y++) for (let x = -2; x < 60; x++) {
     const lead = crestY(Math.min(x, XC)) + drop(Math.min(x, XC));
-    const wob = 5 * Math.sin(y * .13 - tms / 260) + 3 * Math.sin(y * .31 + tms / 410);
-    const edgeX = XC - 6 + (y - 120) * .05 + wob;                  // right edge of the whitewater
+    const wob = 4 * Math.sin(y * .09 - tms / 300);
+    const edgeX = XC - 4 + (y - 170) * .12 + wob;                  // right edge of the whitewater
     const inBlast = x < XC - 2 && y > lead - 10 && y < lead + 16;  // impact zone right under the curtain
-    const inWash = y > 150 && x < edgeX - (y > 200 ? 0 : (200 - y) * .15);
+    const inWash = y > 168 && x < edgeX - (y > 215 ? 0 : (215 - y) * .2);
     // spray blown up over the top near the curl
     const inPuff = x < XC + 4 && y < crestY(x) - 1 && y > crestY(x) - 40 * Math.pow(Math.max(0, 1 - x / (XC + 4)), .7);
     if (!inBlast && !inWash && !inPuff) continue;
     const sx = x + (scroll * .3 | 0), sy = y - (scroll * (inPuff ? -.9 : .6) | 0);
-    const n = hsh(sx >> 2, sy >> 2) * .8 + hsh(sx >> 1, sy >> 1) * .4 + hsh(sx, sy) * .15;
-    const cut = inPuff ? .55 + (crestY(x) - y) / 40 * .6 : inBlast ? .35 + Math.abs(y - lead) / 30 : .3;
+    const n = hsh(sx >> 3, sy >> 3) * .7 + hsh(sx >> 2, sy >> 2) * .5;
+    const cut = inPuff ? .55 + (crestY(x) - y) / 40 * .6 : inBlast ? .35 + Math.abs(y - lead) / 30 : (edgeX - x < 5 ? .3 : -1);
     if (n < cut && x > 2) continue;
-    putF(x, y, n > .95 ? p.foam[0] : n > .72 ? p.foam[1] : n > .52 ? p.foam[2] : p.foam[3]);
+    putF(x, y, n > .78 ? p.foam[0] : n > .55 ? p.foam[1] : p.foam[2]);
   }
   // same rule as the rider: every foam cluster gets the dark ink outline where it meets water (not against sky)
   for (let y = HOR + 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
@@ -170,7 +170,7 @@ function drawRider() {
   const p = P[pal], fr = frames(), f = fr[fi];
   const total = fr.reduce((a, q) => a + dur(q), 0); let done = 0; for (let i = 0; i < fi; i++) done += dur(fr[i]);
   const u = Math.min(1, (done + ft) / total), pt = (PATH[curMove()] || PATH.trim)(u);
-  const cx = 62 + pt[0], cy = 176 + pt[1], cv = riderSprite(f);
+  const cx = 58 + pt[0] * .7, cy = 178 + pt[1] * .7, cv = riderSprite(f);
   // tail position in art px
   const tx = cx + cv.tail[0] * S, ty = cy + cv.tail[1] * S;
   // board spray: continuous, rate and size scale with speed; burst on the swing
