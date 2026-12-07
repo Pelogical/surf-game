@@ -125,6 +125,7 @@ final class GameScene: SKScene {
 
     override func didMove(to view: SKView) {
         guard session == nil else { return }
+        progress?.defaultTurns = content.surf.free.loadout.turn
         do { session = try GameSession(content: content, options: progress?.rideOptions ?? FreeOptions()) } catch {
             errorLabel.text = "Failed to start: \(error)"
         }
@@ -292,6 +293,7 @@ final class GameScene: SKScene {
                 case .buy(let i):
                     if let p = progress, let packs = p.packRules, i < packs.packs.count { menus.showOdds = false; p.openPack(packs.packs[i].id) }
                 case .odds: menus.showOdds.toggle()
+                case .turn: progress?.nextTurn()
                 case .back: menus.page = .main
                 }
                 settings.save()

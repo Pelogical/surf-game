@@ -20,7 +20,7 @@ final class MenuScreens: SKNode {
     /// Title-screen buttons. A tap on one acts on it; on the main page a tap anywhere else starts the ride.
     enum Button: Hashable {
         case stance, wave, practice, spot, quiver, surfer, packs, stat(Int), reset, back
-        case nextClass, design(Int), more, buy(Int), odds
+        case nextClass, design(Int), more, buy(Int), odds, turn
     }
     /// Quiver page: the first design row shown, and whether the packs page lists the odds.
     var quiverOffset = 0
@@ -53,7 +53,7 @@ final class MenuScreens: SKNode {
         buttonBack.strokeColor = SKColor(white: 1, alpha: 0.6)
         buttonBack.lineWidth = 1
         addChild(buttonBack)
-        let all: [Button] = [.stance, .wave, .practice, .spot, .quiver, .surfer, .packs, .reset, .back, .nextClass, .more, .odds]
+        let all: [Button] = [.stance, .wave, .practice, .spot, .quiver, .surfer, .packs, .reset, .back, .nextClass, .more, .odds, .turn]
             + (0..<Self.maxStats).map { Button.stat($0) } + (0..<Self.designRows).map { Button.design($0) } + (0..<2).map { Button.buy($0) }
         for b in all {
             let l = SKLabelNode(fontNamed: "Courier-Bold")
@@ -147,6 +147,7 @@ final class MenuScreens: SKNode {
             detail.text = p.profile.unspentTokens == 1 ? "1 TOKEN TO SPEND" : "\(p.profile.unspentTokens) TOKENS TO SPEND"
             fill([])
             var rows: [(Button, String)] = p.rules.stats.prefix(Self.maxStats).enumerated().map { (Button.stat($0.offset), p.statLine($0.element)) }
+            if p.canPickTurn { rows.append((.turn, p.turnLine)) }
             rows.append((.reset, p.resetLine))
             rows.append((.back, "BACK"))
             setButtons(rows)

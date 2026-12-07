@@ -29,11 +29,27 @@ final class PlayerProgress {
         return PlayerProgress(rules: rules, packRules: packs, store: store)
     }
 
-    /// The surfer stats for the next ride, from the player's ranks.
+    /// The rules' default turn per speed tier (data/free.json loadout.turn). The scene sets it from the content.
+    var defaultTurns = ["check", "snap", "hack"]
+    /// The tier whose turn the player picks on the surfer page: the max-speed one, where Style's unlocks go.
+    static let pickTier = 2
+
+    /// The surfer stats and turns for the next ride, from the player's ranks and choices.
     var rideOptions: FreeOptions {
         let s = profile.surferStats(rules)
-        return FreeOptions(surfer: SurferStats(skill: s.skill, speed: s.speed, style: s.style))
+        return FreeOptions(surfer: SurferStats(skill: s.skill, speed: s.speed, style: s.style),
+                           turnLoadout: profile.turns(defaults: defaultTurns))
     }
+
+    /// Whether the surfer page offers a choice of big turn (something is unlocked).
+    var canPickTurn: Bool { profile.choices(tier: Self.pickTier, defaults: defaultTurns, rules: rules).count > 1 }
+
+    var turnLine: String {
+        let t = profile.turns(defaults: defaultTurns)
+        return "BIG TURN  " + (Self.pickTier < t.count ? t[Self.pickTier].uppercased() : "")
+    }
+
+    func nextTurn() { profile.nextTurn(tier: Self.pickTier, defaults: defaultTurns, rules: rules); save() }
 
     /// Pays out a finished ride once.
     func finish(_ result: RideResult) {
@@ -44,7 +60,11 @@ final class PlayerProgress {
     func clearAward() { lastAward = nil }
 
     func spendToken(on stat: String) { if profile.spendToken(on: stat, rules: rules) { save() } }
-    func resetTokens() { if profile.resetTokens(rules: rules) { save() } }
+    func resetTokens() {
+        guard profile.resetTokens(rules: rules) else { return }
+        profile.dropLockedTurns(defaults: defaultTurns, rules: rules)
+        save()
+    }
     func nextRideClass() { profile.nextRideClass(rules); save() }
 
     private func save() { try? store?.save(profile) }

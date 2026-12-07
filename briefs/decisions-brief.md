@@ -338,6 +338,16 @@ for breaks. Styles and stances can be inspired by real surfing.
 
 Ask before building on any of these.
 
+**Owner answers, 2026-12-07** (after choosing to build the full game: career, packs, store):
+
+- **Stats:** start with Technique, Stoke and Style only. **Style also unlocks better animations.** (Air and Nerve
+  are not being built for now.)
+- **Paying:** coins are earned only in the beta. Real-money coin purchases come at launch.
+- **Boards:** Common, Uncommon and Rare boards are fixed designs. Epic and Legendary are random (as decided).
+- **Cosmetics:** take inspiration and best practice from other games.
+- **Saves:** on the phone only for now. Accounts come at launch.
+- Still open: campaign structure (item 6) and which breaks are built first.
+
 1. **What breaks cost, if anything.** Deferred by the owner.
 2. **Air and Nerve**: approved in principle, but the names and the level cap of 40 were never confirmed one by one.
    **Paddle** was floated as an attribute for the lineup and overlaps with Nerve's job of gating bigger waves.
