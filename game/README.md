@@ -28,6 +28,10 @@ mechanical measurement, not a judgement of feel.
 Haptics, the camera push, the two wipeouts and the lip spray are tuned in `data/presentation.json`, which the rules never read. The simulator has
 no haptics: they can only be judged on a phone.
 
+## Shipping
+
+TestFlight steps, the icon, privacy manifest and export-compliance settings: `SHIPPING.md`.
+
 ## Running the app
 
 Needs Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen). The project file is generated, not committed.

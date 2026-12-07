@@ -81,6 +81,11 @@ targets:
         INFOPLIST_KEY_UIRequiresFullScreen: YES
         INFOPLIST_KEY_UIStatusBarHidden: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        # App Store / TestFlight readiness (docs/ship/testflight.md). The icon is provisional (tools/art/icon).
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.sports-games
+        # The game uses no encryption beyond what iOS provides, so no export-compliance question on each upload.
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
     scheme:
       testTargets:
         - SurfExeTests
