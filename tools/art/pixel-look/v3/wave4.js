@@ -116,7 +116,7 @@ function water(px, py, reg, X, w, z, y, ny, nz, ph, raw, dist) {
     if (rp > 0.55 && rp < 0.65 && cell > 0.85) v -= 0.8 * dens;
   }
   v = lerp(v, 5.3, fog * 0.75);                                      // distance haze toward the horizon tone
-  let c = R[Math.max(0, Math.min(R.length - 1, Math.floor(v + bay - .5)))];
+  let c = R[Math.max(0, Math.min(R.length - 1, Math.floor(v + (bay - .5) * 0.55)))];
   // --- whitewater and lip edge ---
   if (reg === 3) {
     // spilling: ahead of the pitch the crest only crumbles a little at the very top; pitching: a thick white edge
@@ -173,8 +173,15 @@ function drawWave() {
     }
     prev = row;
   }
-  // dark outline only where foam meets clean water (same rule as the rider), never around open water
-  const p = P[pal];
+  const p = P[pal], RR = RAMP[pal];
+  // silhouette lines: the same rule the rider sprite follows. A pixel on the near side of a depth break gets a
+  // dark line, so the crest, lip and shoulder read as authored shapes rather than soft painting.
+  const sil = new Uint8Array(W * H);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const k = y * W + x, z0 = zbuf[k]; if (z0 > 1e8) continue;
+    for (const n of [k - 1, k + 1, k - W, k + W]) { const z1 = zbuf[n]; if (z1 > 1e8) continue; if (z1 > z0 * 1.22 + 0.8) { sil[k] = 1; break; } }
+  }
+  for (let k = 0; k < W * H; k++) if (sil[k] && rbuf[k] !== FOAM) { const i = k * 4; buf[i] = RR[1][0]; buf[i + 1] = RR[1][1]; buf[i + 2] = RR[1][2]; }
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const k = y * W + x; if (rbuf[k] === FOAM || rbuf[k] === 255) continue;
     if ((rbuf[k - 1] === FOAM || rbuf[k + 1] === FOAM || rbuf[k - W] === FOAM || rbuf[k + W] === FOAM) && rbuf[k] !== 3) put(x, y, RAMP[pal][1]);
@@ -282,18 +289,48 @@ function drawParts() {
     if (zbuf[y * W + x] < pr[2] - 0.3) continue;
     const k = q.a / q.life, c = k > .6 ? p.foam[2] : k > .3 ? p.foam[1] : p.foam[0];
     put(x, y, c);
-    if (q.big && k < .5 && pr[2] < 14) { put(x + 1, y, c); put(x, y + 1, c); put(x + 1, y + 1, c); }
+    if (q.big && k < .5 && pr[2] < 14) { put(x + 1, y, c); put(x, y + 1, p.foam[2]); put(x + 1, y + 1, p.foam[3]); }
   }
 }
+const mix = (c, d, t) => [c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t, c[2] + (d[2] - c[2]) * t];
+const tintCache = new Map();
 function drawRiderSprite(f) {
-  const p = P[pal], pr = proj(rider.X, rider.y, rider.z); if (!pr) return;
+  const p = P[pal], RR = RAMP[pal], pr = proj(rider.X, rider.y, rider.z); if (!pr) return;
   const cv = riderSprite(f), cx = pr[0], cy = pr[1], depth = pr[2];
+  // the rider's outline joins the scene's outline family: deepest ocean navy instead of a separate near-black
+  const OUT = mix(RR[0], [10, 14, 30], 0.35);
+  // lowest board pixel per column: where the rail meets the water
+  const railY = new Int16Array(cv.w).fill(-1);
+  for (let y = 0; y < cv.h; y++) for (let x = 0; x < cv.w; x++) if (cv.part[y * cv.w + x] === 'board') railY[x] = y;
   for (let y = 0; y < cv.h; y++) for (let x = 0; x < cv.w; x++) {
     const part = cv.part[y * cv.w + x]; if (!part || part === 'shadow') continue;
     const X = Math.round(cx - cv.ox + x), Y = Math.round(cy - cv.oy + y);
     if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
     if (zbuf[Y * W + X] < depth - 0.6) continue;
-    put(X, Y, hex(R1.color(part + ':' + cv.tone[y * cv.w + x], cv.look)));
+    let col;
+    if (part === 'ink') col = OUT;
+    else {
+      const key = pal + part + cv.tone[y * cv.w + x];
+      let base = tintCache.get(key);
+      if (!base) {
+        const c0 = hex(R1.color(part + ':' + cv.tone[y * cv.w + x], cv.look)), lum = (c0[0] * .3 + c0[1] * .59 + c0[2] * .11) / 255;
+        // same world light: shadows pick up the deep water tone, everything gets a little ambient sea colour
+        base = mix(mix(c0, RR[3], (1 - lum) * 0.26), RR[6], 0.07); tintCache.set(key, base);
+      }
+      col = base;
+      // cool bounce light off the water onto the legs, board and underside
+      const low = y / cv.h; if (low > 0.55 && !rider.air) col = mix(col, RR[9], (low - 0.55) * 0.42);
+    }
+    put(X, Y, col.map(Math.round));
+  }
+  // board set into the water: the rail's lowest pixels sit in a broken waterline of foam
+  if (!rider.air) for (let x = 0; x < cv.w; x++) {
+    const y = railY[x]; if (y < 0) continue;
+    const X = Math.round(cx - cv.ox + x), Y = Math.round(cy - cv.oy + y);
+    if (X < 0 || Y < 0 || X >= W || Y >= H - 1) continue;
+    const h = hsh(x * 7 + Math.floor(tms / 110), 3);
+    if (h > 0.35) put(X, Y, h > 0.75 ? p.foam[0] : p.foam[1]);
+    if (h > 0.6) put(X, Y + 1, p.foam[2]);
   }
 }
 
