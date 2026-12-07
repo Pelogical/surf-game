@@ -46,6 +46,8 @@ targets:
       # Levels, stat ranks, ride rewards and starter boards (read by SurfMeta, never by the rules).
       - path: ../data/progression.json
         buildPhase: resources
+      - path: ../data/packs.json
+        buildPhase: resources
       - path: ../data/waves/generated/newport-s1001.json
         buildPhase: resources
       - path: ../data/waves/generated/newport-s1002.json

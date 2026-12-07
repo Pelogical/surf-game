@@ -276,18 +276,29 @@ final class GameScene: SKScene {
                 case .wave: settings.wave = settings.wave == .left ? .right : .left
                 case .practice: settings.practice.toggle()
                 case .spot: settings.spot = settings.spot.next
-                case .board: progress?.nextRideClass()
+                case .quiver: menus.page = .quiver; menus.quiverOffset = 0
                 case .surfer: menus.page = .surfer
+                case .packs: menus.page = .packs; menus.showOdds = false; progress?.clearPack()
                 case .stat(let i):
                     if let p = progress, i < p.rules.stats.count { p.spendToken(on: p.rules.stats[i].id) }
                 case .reset: progress?.resetTokens()
+                case .nextClass: progress?.nextRideClass(); menus.quiverOffset = 0
+                case .design(let i):
+                    if let p = progress {
+                        let boards = p.quiverBoards
+                        if menus.quiverOffset + i < boards.count { p.equip(boards[menus.quiverOffset + i].id) }
+                    }
+                case .more: menus.quiverOffset += 4
+                case .buy(let i):
+                    if let p = progress, let packs = p.packRules, i < packs.packs.count { menus.showOdds = false; p.openPack(packs.packs[i].id) }
+                case .odds: menus.showOdds.toggle()
                 case .back: menus.page = .main
                 }
                 settings.save()
                 return
             }
-            // The surfer page only closes with BACK: a stray tap there never starts a ride.
-            if flow.screen == .title && menus.page == .surfer { return }
+            // The surfer, quiver and packs pages only close with BACK: a stray tap there never starts a ride.
+            if flow.screen == .title && menus.page != .main { return }
             switch flow.tap(practice: settings.practice) {
             case .startRide: startRide()
             case .showLineup: openLineup()

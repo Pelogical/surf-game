@@ -13,16 +13,24 @@ final class MenuScreens: SKNode {
     private let prompt = SKLabelNode(fontNamed: "Courier-Bold")
     private let list = SKNode()
 
-    enum Page { case main, surfer }
+    enum Page { case main, surfer, quiver, packs }
     /// Which title page is up. The scene switches it through the buttons.
     var page = Page.main
 
     /// Title-screen buttons. A tap on one acts on it; on the main page a tap anywhere else starts the ride.
-    enum Button: Hashable { case stance, wave, practice, spot, board, surfer, stat(Int), reset, back }
+    enum Button: Hashable {
+        case stance, wave, practice, spot, quiver, surfer, packs, stat(Int), reset, back
+        case nextClass, design(Int), more, buy(Int), odds
+    }
+    /// Quiver page: the first design row shown, and whether the packs page lists the odds.
+    var quiverOffset = 0
+    var showOdds = false
+    private static let designRows = 4
     private var labels: [Button: SKLabelNode] = [:]
     private var shown: [Button] = []
     private let buttonBack = SKShapeNode()
     private var listed: [String] = []
+    private var listedHigh = false
     private var size = CGSize.zero
     private static let rows = 8, columns = 2
     /// Enough stat rows for the five stats approved in principle.
@@ -45,10 +53,11 @@ final class MenuScreens: SKNode {
         buttonBack.strokeColor = SKColor(white: 1, alpha: 0.6)
         buttonBack.lineWidth = 1
         addChild(buttonBack)
-        let all: [Button] = [.stance, .wave, .practice, .spot, .board, .surfer, .reset, .back] + (0..<Self.maxStats).map { .stat($0) }
+        let all: [Button] = [.stance, .wave, .practice, .spot, .quiver, .surfer, .packs, .reset, .back, .nextClass, .more, .odds]
+            + (0..<Self.maxStats).map { Button.stat($0) } + (0..<Self.designRows).map { Button.design($0) } + (0..<2).map { Button.buy($0) }
         for b in all {
             let l = SKLabelNode(fontNamed: "Courier-Bold")
-            l.fontSize = 17
+            l.fontSize = 15
             l.fontColor = .white
             l.verticalAlignmentMode = .center
             l.isHidden = true
@@ -60,7 +69,7 @@ final class MenuScreens: SKNode {
     required init?(coder aDecoder: NSCoder) { fatalError("not used") }
 
     /// Rows start below the middle of the screen, clear of the tap the UI tests use to start a ride, and above the prompt.
-    private var rowStep: CGFloat { min(46, size.height * 0.29 / 6) }
+    private var rowStep: CGFloat { min(46, size.height * 0.29 / 7) }
 
     private func buttonRect(row i: Int) -> CGRect {
         let step = rowStep, h = step - 8
@@ -90,18 +99,21 @@ final class MenuScreens: SKNode {
     }
 
     /// The tricks from the ride, below the surfer: one column, or two when they do not fit.
-    private func fill(_ lines: [String]) {
-        guard lines != listed else { return }
+    /// With `high`, a short single column above the buttons instead (the packs page).
+    private func fill(_ lines: [String], high: Bool = false) {
+        guard lines != listed || high != listedHigh else { return }
         listed = lines
+        listedHigh = high
         list.removeAllChildren()
-        let two = lines.count > Self.rows
+        let two = !high && lines.count > Self.rows
         for (i, text) in lines.enumerated() {
             let label = SKLabelNode(fontNamed: "Courier-Bold")
             label.text = text
-            label.fontSize = two ? 13 : 16
+            label.fontSize = high ? 13 : (two ? 13 : 16)
             label.fontColor = .white
             let x = two ? size.width * (i < Self.rows ? 0.27 : 0.73) : size.width / 2
-            label.position = CGPoint(x: x, y: size.height * 0.31 - CGFloat(i % Self.rows) * 22)
+            label.position = high ? CGPoint(x: x, y: size.height * 0.60 - CGFloat(i) * 18)
+                                  : CGPoint(x: x, y: size.height * 0.31 - CGFloat(i % Self.rows) * 22)
             list.addChild(label)
         }
     }
@@ -139,6 +151,36 @@ final class MenuScreens: SKNode {
             rows.append((.back, "BACK"))
             setButtons(rows)
             prompt.text = "LEVEL UP TO EARN TOKENS"
+        case .title where page == .quiver && progress != nil:
+            let p = progress!
+            heading.fontSize = 36
+            heading.text = "QUIVER"
+            sub.text = p.levelLine
+            big.text = ""
+            detail.text = "RIDING  " + p.profile.rideClass.uppercased()
+            fill([])
+            let boards = p.quiverBoards
+            if quiverOffset >= boards.count { quiverOffset = 0 }
+            let shownBoards = boards.dropFirst(quiverOffset).prefix(Self.designRows)
+            var rows: [(Button, String)] = [(.nextClass, "NEXT CLASS")]
+            rows += shownBoards.enumerated().map { (Button.design($0.offset), p.quiverLine($0.element)) }
+            if boards.count > Self.designRows { rows.append((.more, "MORE  \(quiverOffset / Self.designRows + 1)/\((boards.count + Self.designRows - 1) / Self.designRows)")) }
+            rows.append((.back, "BACK"))
+            setButtons(rows)
+            prompt.text = "TAP A BOARD TO EQUIP IT"
+        case .title where page == .packs && progress?.packRules != nil:
+            let p = progress!, rules = p.packRules!
+            heading.fontSize = 36
+            heading.text = "PACKS"
+            sub.text = p.levelLine
+            big.text = ""
+            detail.text = ""
+            fill(showOdds ? rules.oddsLines("standard") : p.lastPack, high: true)
+            var rows: [(Button, String)] = rules.packs.prefix(2).enumerated().map { (Button.buy($0.offset), "\($0.element.label)  \($0.element.priceCoins)") }
+            rows.append((.odds, showOdds ? "HIDE ODDS" : "SHOW ODDS"))
+            rows.append((.back, "BACK"))
+            setButtons(rows)
+            prompt.text = "COINS ARE EARNED BY RIDING"
         case .title:
             heading.fontSize = 44
             heading.text = "SURF.EXE"
@@ -154,9 +196,10 @@ final class MenuScreens: SKNode {
             // The spot is for practice only: the lineup brings its own waves.
             if settings.practice { rows.append((.spot, "SPOT  " + settings.spot.label)) }
             if let p = progress {
-                rows.append((.board, "BOARD  " + p.profile.rideClass.uppercased()))
+                rows.append((.quiver, "QUIVER  " + p.profile.rideClass.uppercased()))
                 let tokens = p.profile.unspentTokens
                 rows.append((.surfer, tokens > 0 ? "SURFER  \(tokens) TOKEN\(tokens == 1 ? "" : "S")" : "SURFER"))
+                if p.packRules != nil { rows.append((.packs, "PACKS")) }
             }
             setButtons(rows)
             prompt.text = settings.practice ? "TAP TO SURF" : "TAP TO PADDLE OUT"

@@ -6,13 +6,16 @@ import SurfMeta
 
 final class PlayerProgress {
     let rules: ProgressionRules
+    /// Pack prices, odds and contents (data/packs.json). Nil if missing: then no packs are offered.
+    let packRules: PackRules?
     private(set) var profile: PlayerProfile
     private let store: ProfileStore?
     /// What the ride on the results screen paid out.
     private(set) var lastAward: RideAward?
 
-    init(rules: ProgressionRules, store: ProfileStore?) {
+    init(rules: ProgressionRules, packRules: PackRules? = nil, store: ProfileStore?) {
         self.rules = rules
+        self.packRules = packRules
         self.store = store
         profile = store?.loadOrCreate(rules: rules) ?? PlayerProfile.new(rules: rules)
     }
@@ -22,7 +25,8 @@ final class PlayerProgress {
         guard let url = bundle.url(forResource: "progression", withExtension: "json"),
               let rules = try? ProgressionRules.load(url) else { return nil }
         let store = defaults.bool(forKey: "freshProfile") ? nil : try? ProfileStore.standard()
-        return PlayerProgress(rules: rules, store: store)
+        let packs = bundle.url(forResource: "packs", withExtension: "json").flatMap { try? PackRules.load($0) }
+        return PlayerProgress(rules: rules, packRules: packs, store: store)
     }
 
     /// The surfer stats for the next ride, from the player's ranks.
@@ -44,6 +48,56 @@ final class PlayerProgress {
     func nextRideClass() { profile.nextRideClass(rules); save() }
 
     private func save() { try? store?.save(profile) }
+
+    // MARK: packs
+
+    /// What the last pack held, as lines for the packs page.
+    private(set) var lastPack: [String] = []
+
+    /// Buys and opens a pack. Returns false (and says why in `lastPack`) if it cannot.
+    @discardableResult
+    func openPack(_ id: String) -> Bool {
+        guard let rules = packRules else { return false }
+        do {
+            let drops = try profile.openPack(id, rules: rules)
+            lastPack = drops.map(Self.line)
+            save()
+            return true
+        } catch PackError.notEnoughCoins {
+            lastPack = ["NOT ENOUGH COINS"]
+        } catch {
+            lastPack = []
+        }
+        return false
+    }
+
+    func clearPack() { lastPack = [] }
+
+    static func line(_ d: PackDrop) -> String {
+        switch d {
+        case .item(let i):
+            if let b = i.board { return "\(i.rarity.rawValue.uppercased()) \(b.cls.uppercased()) \(b.graphic.uppercased().replacingOccurrences(of: "_", with: " "))" }
+            return "\(i.rarity.rawValue.uppercased()) \(i.cosmeticId?.uppercased() ?? "")"
+        case .duplicate(let r, let c): return "\(r.rawValue.uppercased()) DUPLICATE  +\(c) COINS"
+        case .coins(let r, let c): return "\(r.rawValue.uppercased())  +\(c) COINS"
+        }
+    }
+
+    // MARK: quiver
+
+    /// The owned designs of the class ridden next, equipped first.
+    var quiverBoards: [OwnedItem] {
+        let cls = profile.rideClass, on = profile.quiver[cls]
+        return profile.boards(of: cls).sorted { a, b in (a.id == on ? 0 : 1, a.acquiredAt) < (b.id == on ? 0 : 1, b.acquiredAt) }
+    }
+
+    func quiverLine(_ i: OwnedItem) -> String {
+        guard let b = i.board else { return "" }
+        let mark = profile.quiver[b.cls] == i.id ? "* " : "  "
+        return mark + "\(b.graphic.uppercased().replacingOccurrences(of: "_", with: " ")) \(b.tail.uppercased().replacingOccurrences(of: "_", with: " ")) \(i.rarity.rawValue.prefix(1).uppercased())"
+    }
+
+    func equip(_ id: String) { if profile.equip(id) { save() } }
 
     // MARK: lines for the menus
 
