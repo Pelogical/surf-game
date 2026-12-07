@@ -346,7 +346,10 @@ Ask before building on any of these.
 - **Boards:** Common, Uncommon and Rare boards are fixed designs. Epic and Legendary are random (as decided).
 - **Cosmetics:** take inspiration and best practice from other games.
 - **Saves:** on the phone only for now. Accounts come at launch.
-- Still open: campaign structure (item 6) and which breaks are built first.
+- **Campaign:** a break unlocks when the player reaches its level and scores a perfect 10 (one ride of 10.0 points
+  or more) at the break before. No barrel goals at the small breaks. The biggest break unlocks at level 25.
+  Built in `data/campaign.json`; the levels between are provisional.
+- Still open: which breaks are built first.
 
 1. **What breaks cost, if anything.** Deferred by the owner.
 2. **Air and Nerve**: approved in principle, but the names and the level cap of 40 were never confirmed one by one.
