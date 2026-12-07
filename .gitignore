@@ -5,3 +5,4 @@ game/SurfCore/.swiftpm/
 game/*.xcodeproj/
 research_notes/
 reports/SURF EXE*
+/build/

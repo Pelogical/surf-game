@@ -60,6 +60,9 @@ targets:
         buildPhase: resources
       - path: ../art/wave/tiles/whitewater-swirl.png
         buildPhase: resources
+      # The Created Good Technologies studio intro (made by tools/art/intro).
+      - path: ../art/intro/created-good-ident.mp4
+        buildPhase: resources
     dependencies:
       - package: SurfCore
     settings:
@@ -78,6 +81,11 @@ targets:
         INFOPLIST_KEY_UIRequiresFullScreen: YES
         INFOPLIST_KEY_UIStatusBarHidden: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        # App Store / TestFlight readiness (docs/ship/testflight.md). The icon is provisional (tools/art/icon).
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.sports-games
+        # The game uses no encryption beyond what iOS provides, so no export-compliance question on each upload.
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
     scheme:
       testTargets:
         - SurfExeTests

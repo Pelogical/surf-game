@@ -30,11 +30,24 @@ final class GameViewController: UIViewController {
                 let scene = GameScene(content: try GameContent(bundle: .main), size: skView.bounds.size)
                 game = scene
                 skView.presentScene(scene)
+                showStudioIntro()
             } catch {
                 showFailure(error)
             }
         }
         game?.safeArea = view.safeAreaInsets
+    }
+
+    /// The studio intro plays once, over the title screen, with the scene paused underneath it.
+    private func showStudioIntro() {
+        guard StudioIntro.shouldPlay(), let url = StudioIntro.url() else { return }
+        let intro = StudioIntroView(url: url)
+        intro.frame = view.bounds
+        intro.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        skView.isPaused = true
+        intro.onFinish = { [weak self] in self?.skView.isPaused = false }
+        view.addSubview(intro)
+        intro.play()
     }
 
     private func showFailure(_ error: Error) {
