@@ -1,876 +1,922 @@
 {
- "status": "awaiting_build",
- "note": "SURF.EXE trick library (doc: https://claude.ai/artifact/7iVixoqrZ4Ps48CrmwEJD5). Not read by the sim yet; not listed in manifest.json. wslTypicalX10 = typical WSL wave score x10 when the move is the highlight (airs measured, rest estimated). unlock = stat:rank. status: built = drawing exists; needs_art = drawing only; needs_rules = needs a SurfCore mechanic first.",
- "scoring": {
-  "scale": "0-10 per wave, best two count",
-  "factors": [
-   "difficulty",
-   "sizeTier",
-   "section",
-   "waveSize",
-   "variety",
-   "landing",
-   "flow"
-  ],
-  "targetsX10": {
-   "oneBigTurn": [
-    40,
-    50
-   ],
-   "threeLinkedTurns": 70,
-   "comboWithAirReverse": 80,
-   "deepLongBarrel": [
-    80,
-    100
-   ]
-  }
- },
- "tricks": [
-  {
-   "id": "bottom_turn",
-   "name": "Bottom turn",
-   "family": "bottom_turn",
-   "tier": "small",
-   "difficulty": 1,
-   "wslTypicalX10": null,
-   "minWaveFt": 0,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "built",
-   "note": null
+  "status": "awaiting_build",
+  "note": "SURF.EXE trick library (doc: https://claude.ai/artifact/7iVixoqrZ4Ps48CrmwEJD5). Not read by the sim yet; not listed in manifest.json. wslTypicalX10 = typical WSL wave score x10 when the move is the highlight (airs measured, rest estimated). unlock = stat:rank. status: built = drawing exists; needs_art = drawing only; needs_rules = needs a SurfCore mechanic first. Every trick names its animation in \"move\" (an id in tools/art/sprites/poses.mjs MOVES). needs_rules = animation exists, game rules (rotation, fins-first, foot position, spit) do not.",
+  "scoring": {
+    "scale": "0-10 per wave, best two count",
+    "factors": [
+      "difficulty",
+      "sizeTier",
+      "section",
+      "waveSize",
+      "variety",
+      "landing",
+      "flow"
+    ],
+    "targetsX10": {
+      "oneBigTurn": [
+        40,
+        50
+      ],
+      "threeLinkedTurns": 70,
+      "comboWithAirReverse": 80,
+      "deepLongBarrel": [
+        80,
+        100
+      ]
+    }
   },
-  {
-   "id": "drawn_bottom_turn",
-   "name": "Drawn bottom turn",
-   "family": "bottom_turn",
-   "tier": "medium",
-   "difficulty": 2,
-   "wslTypicalX10": null,
-   "minWaveFt": 3,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "built",
-   "note": null
-  },
-  {
-   "id": "power_bottom_turn",
-   "name": "Deep power bottom turn",
-   "family": "bottom_turn",
-   "tier": "large",
-   "difficulty": 3,
-   "wslTypicalX10": null,
-   "minWaveFt": 6,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "technique:2",
-   "status": "needs_art",
-   "note": null
-  },
-  {
-   "id": "re_entry",
-   "name": "Re-entry",
-   "family": "top_turn",
-   "tier": "small",
-   "difficulty": 2,
-   "wslTypicalX10": [
-    30,
-    50
-   ],
-   "minWaveFt": 0,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "built",
-   "note": null
-  },
-  {
-   "id": "snap",
-   "name": "Snap",
-   "family": "top_turn",
-   "tier": "medium",
-   "difficulty": 3,
-   "wslTypicalX10": [
-    40,
-    60
-   ],
-   "minWaveFt": 0,
-   "boards": [
-    "shortboard",
-    "midlength"
-   ],
-   "unlock": "free",
-   "status": "built",
-   "note": null
-  },
-  {
-   "id": "layback_hack",
-   "name": "Layback hack",
-   "family": "top_turn",
-   "tier": "large",
-   "difficulty": 4,
-   "wslTypicalX10": [
-    50,
-    70
-   ],
-   "minWaveFt": 5,
-   "boards": [
-    "shortboard"
-   ],
-   "unlock": "free",
-   "status": "needs_art",
-   "note": null
-  },
-  {
-   "id": "tail_slide",
-   "name": "Tail slide",
-   "family": "top_turn",
-   "tier": "medium",
-   "difficulty": 3,
-   "wslTypicalX10": [
-    40,
-    60
-   ],
-   "minWaveFt": 0,
-   "boards": [
-    "shortboard"
-   ],
-   "unlock": "technique:4",
-   "status": "needs_art",
-   "note": "alternate"
-  },
-  {
-   "id": "blowtail",
-   "name": "Blowtail",
-   "family": "top_turn",
-   "tier": "large",
-   "difficulty": 4,
-   "wslTypicalX10": [
-    50,
-    70
-   ],
-   "minWaveFt": 4,
-   "boards": [
-    "shortboard"
-   ],
-   "unlock": "technique:6",
-   "status": "needs_art",
-   "note": "alternate"
-  },
-  {
-   "id": "power_gouge",
-   "name": "Power gouge",
-   "family": "top_turn",
-   "tier": "large",
-   "difficulty": 4,
-   "wslTypicalX10": [
-    60,
-    80
-   ],
-   "minWaveFt": 12,
-   "boards": [
-    "gun",
-    "midlength"
-   ],
-   "unlock": "style:4",
-   "status": "needs_art",
-   "note": null
-  },
-  {
-   "id": "massive_carve",
-   "name": "Massive carve",
-   "family": "top_turn",
-   "tier": "max",
-   "difficulty": 5,
-   "wslTypicalX10": [
-    70,
-    90
-   ],
-   "minWaveFt": 15,
-   "boards": [
-    "gun"
-   ],
-   "unlock": "style:8",
-   "status": "needs_art",
-   "note": null
-  },
-  {
-   "id": "cutback",
-   "name": "Cutback",
-   "family": "cutback",
-   "tier": "small",
-   "difficulty": 2,
-   "wslTypicalX10": [
-    30,
-    50
-   ],
-   "minWaveFt": 0,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "built",
-   "note": null
-  },
-  {
-   "id": "roundhouse",
-   "name": "Roundhouse",
-   "family": "cutback",
-   "tier": "medium",
-   "difficulty": 3,
-   "wslTypicalX10": [
-    50,
-    70
-   ],
-   "minWaveFt": 3,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "built",
-   "note": null
-  },
-  {
-   "id": "foam_rebound",
-   "name": "Foam rebound",
-   "family": "cutback",
-   "tier": "large",
-   "difficulty": 4,
-   "wslTypicalX10": [
-    50,
-    70
-   ],
-   "minWaveFt": 4,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "technique:3",
-   "status": "needs_art",
-   "note": null
-  },
-  {
-   "id": "rail_carve",
-   "name": "Rail carve",
-   "family": "carve",
-   "tier": "small",
-   "difficulty": 2,
-   "wslTypicalX10": [
-    30,
-    50
-   ],
-   "minWaveFt": 0,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "built",
-   "note": null
-  },
-  {
-   "id": "power_carve",
-   "name": "Power carve",
-   "family": "carve",
-   "tier": "medium",
-   "difficulty": 3,
-   "wslTypicalX10": [
-    50,
-    60
-   ],
-   "minWaveFt": 4,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "built",
-   "note": null
-  },
-  {
-   "id": "down_carve",
-   "name": "Down carve",
-   "family": "carve",
-   "tier": "large",
-   "difficulty": 4,
-   "wslTypicalX10": [
-    50,
-    70
-   ],
-   "minWaveFt": 6,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "technique:5",
-   "status": "needs_art",
-   "note": "frontside_only"
-  },
-  {
-   "id": "carve_360",
-   "name": "Carve 360",
-   "family": "carve",
-   "tier": "large",
-   "difficulty": 5,
-   "wslTypicalX10": [
-    60,
-    80
-   ],
-   "minWaveFt": 4,
-   "boards": [
-    "shortboard"
-   ],
-   "unlock": "technique:8",
-   "status": "needs_rules",
-   "note": "fins_first_state"
-  },
-  {
-   "id": "foam_climb",
-   "name": "Foam climb",
-   "family": "floater",
-   "tier": "small",
-   "difficulty": 1,
-   "wslTypicalX10": [
-    20,
-    30
-   ],
-   "minWaveFt": 0,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "built",
-   "note": null
-  },
-  {
-   "id": "floater",
-   "name": "Floater",
-   "family": "floater",
-   "tier": "medium",
-   "difficulty": 2,
-   "wslTypicalX10": [
-    30,
-    50
-   ],
-   "minWaveFt": 0,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "built",
-   "note": null
-  },
-  {
-   "id": "long_floater",
-   "name": "Long floater",
-   "family": "floater",
-   "tier": "large",
-   "difficulty": 3,
-   "wslTypicalX10": [
-    40,
-    60
-   ],
-   "minWaveFt": 3,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "built",
-   "note": null
-  },
-  {
-   "id": "straight_air",
-   "name": "Straight air",
-   "family": "air",
-   "tier": "small",
-   "difficulty": 3,
-   "wslTypicalX10": [
-    70,
-    80
-   ],
-   "minWaveFt": 3,
-   "boards": [
-    "shortboard"
-   ],
-   "unlock": "free",
-   "status": "built",
-   "note": null
-  },
-  {
-   "id": "grab_air",
-   "name": "Grab air",
-   "family": "air",
-   "tier": "medium",
-   "difficulty": 4,
-   "wslTypicalX10": [
-    70,
-    80
-   ],
-   "minWaveFt": 3,
-   "boards": [
-    "shortboard"
-   ],
-   "unlock": "air:2",
-   "status": "needs_art",
-   "note": null
-  },
-  {
-   "id": "air_reverse",
-   "name": "Air reverse",
-   "family": "air",
-   "tier": "large",
-   "difficulty": 4,
-   "wslTypicalX10": [
-    70,
-    80
-   ],
-   "minWaveFt": 4,
-   "boards": [
-    "shortboard"
-   ],
-   "unlock": "air:4",
-   "status": "needs_rules",
-   "note": "rotation_and_fins_first_landing"
-  },
-  {
-   "id": "alley_oop",
-   "name": "Alley-oop",
-   "family": "air",
-   "tier": "large",
-   "difficulty": 5,
-   "wslTypicalX10": [
-    70,
-    90
-   ],
-   "minWaveFt": 4,
-   "boards": [
-    "shortboard"
-   ],
-   "unlock": "air:6",
-   "status": "needs_rules",
-   "note": "rotation"
-  },
-  {
-   "id": "full_rotation",
-   "name": "Full rotation",
-   "family": "air",
-   "tier": "max",
-   "difficulty": 5,
-   "wslTypicalX10": [
-    80,
-    95
-   ],
-   "minWaveFt": 5,
-   "boards": [
-    "shortboard"
-   ],
-   "unlock": "air:10",
-   "status": "needs_rules",
-   "note": "rotation"
-  },
-  {
-   "id": "tube_crouch",
-   "name": "Tube crouch or pig-dog",
-   "family": "tube",
-   "tier": "small",
-   "difficulty": 3,
-   "wslTypicalX10": [
-    60,
-    80
-   ],
-   "minWaveFt": 0,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "built",
-   "note": null
-  },
-  {
-   "id": "rail_grab",
-   "name": "Rail grab",
-   "family": "tube",
-   "tier": "medium",
-   "difficulty": 4,
-   "wslTypicalX10": [
-    70,
-    90
-   ],
-   "minWaveFt": 0,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "built",
-   "note": null
-  },
-  {
-   "id": "deep_tube_spit",
-   "name": "Deep tube with spit exit",
-   "family": "tube",
-   "tier": "large",
-   "difficulty": 5,
-   "wslTypicalX10": [
-    80,
-    100
-   ],
-   "minWaveFt": 8,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "style:2",
-   "status": "needs_rules",
-   "note": "spit_effect"
-  },
-  {
-   "id": "tube_stall",
-   "name": "Tube stall",
-   "family": "tube",
-   "tier": "style",
-   "difficulty": 3,
-   "wslTypicalX10": null,
-   "minWaveFt": 0,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "technique:2",
-   "status": "needs_art",
-   "note": null
-  },
-  {
-   "id": "hand_drag",
-   "name": "Hand drag",
-   "family": "style",
-   "tier": "hold",
-   "difficulty": 1,
-   "wslTypicalX10": null,
-   "minWaveFt": 0,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "built",
-   "note": null
-  },
-  {
-   "id": "soul_arch",
-   "name": "Soul arch",
-   "family": "style",
-   "tier": "hold",
-   "difficulty": 1,
-   "wslTypicalX10": null,
-   "minWaveFt": 0,
-   "boards": [
-    "longboard",
-    "midlength"
-   ],
-   "unlock": "style:2",
-   "status": "needs_art",
-   "note": null
-  },
-  {
-   "id": "claim",
-   "name": "Claim",
-   "family": "exit",
-   "tier": "exit",
-   "difficulty": 1,
-   "wslTypicalX10": null,
-   "minWaveFt": 0,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "style:1",
-   "status": "needs_art",
-   "note": null
-  },
-  {
-   "id": "kick_out",
-   "name": "Kick-out",
-   "family": "exit",
-   "tier": "exit",
-   "difficulty": 1,
-   "wslTypicalX10": null,
-   "minWaveFt": 0,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "needs_art",
-   "note": "clean_finish_bonus"
-  },
-  {
-   "id": "late_drop",
-   "name": "Late drop",
-   "family": "gun",
-   "tier": "takeoff",
-   "difficulty": 4,
-   "wslTypicalX10": [
-    70,
-    90
-   ],
-   "minWaveFt": 15,
-   "boards": [
-    "gun"
-   ],
-   "unlock": "free",
-   "status": "needs_art",
-   "note": null
-  },
-  {
-   "id": "straighten_out",
-   "name": "Straighten out",
-   "family": "gun",
-   "tier": "exit",
-   "difficulty": 2,
-   "wslTypicalX10": null,
-   "minWaveFt": 12,
-   "boards": [
-    "gun"
-   ],
-   "unlock": "free",
-   "status": "needs_art",
-   "note": null
-  },
-  {
-   "id": "bail",
-   "name": "Bail and hold-down",
-   "family": "wipeout",
-   "tier": "wipeout",
-   "difficulty": 0,
-   "wslTypicalX10": null,
-   "minWaveFt": 15,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "needs_art",
-   "note": null
-  },
-  {
-   "id": "cross_step",
-   "name": "Cross-step",
-   "family": "longboard",
-   "tier": "walk",
-   "difficulty": 2,
-   "wslTypicalX10": null,
-   "minWaveFt": 0,
-   "boards": [
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "needs_rules",
-   "note": "foot_position"
-  },
-  {
-   "id": "hang_five",
-   "name": "Hang five",
-   "family": "longboard",
-   "tier": "nose",
-   "difficulty": 3,
-   "wslTypicalX10": null,
-   "minWaveFt": 0,
-   "boards": [
-    "longboard"
-   ],
-   "unlock": "technique:2",
-   "status": "needs_rules",
-   "note": "foot_position"
-  },
-  {
-   "id": "hang_ten",
-   "name": "Hang ten",
-   "family": "longboard",
-   "tier": "nose",
-   "difficulty": 4,
-   "wslTypicalX10": null,
-   "minWaveFt": 0,
-   "boards": [
-    "longboard"
-   ],
-   "unlock": "technique:5",
-   "status": "needs_rules",
-   "note": "foot_position"
-  },
-  {
-   "id": "cheater_five",
-   "name": "Cheater five",
-   "family": "longboard",
-   "tier": "nose",
-   "difficulty": 2,
-   "wslTypicalX10": null,
-   "minWaveFt": 0,
-   "boards": [
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "needs_rules",
-   "note": "foot_position"
-  },
-  {
-   "id": "drop_knee",
-   "name": "Drop-knee turn",
-   "family": "longboard",
-   "tier": "turn",
-   "difficulty": 2,
-   "wslTypicalX10": null,
-   "minWaveFt": 0,
-   "boards": [
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "needs_art",
-   "note": null
-  },
-  {
-   "id": "tail_pivot",
-   "name": "Tail pivot",
-   "family": "longboard",
-   "tier": "turn",
-   "difficulty": 2,
-   "wslTypicalX10": null,
-   "minWaveFt": 0,
-   "boards": [
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "needs_art",
-   "note": null
-  },
-  {
-   "id": "mid_roundhouse",
-   "name": "Midlength drawn roundhouse",
-   "family": "cutback",
-   "tier": "medium",
-   "difficulty": 3,
-   "wslTypicalX10": [
-    50,
-    70
-   ],
-   "minWaveFt": 3,
-   "boards": [
-    "midlength"
-   ],
-   "unlock": "free",
-   "status": "needs_art",
-   "note": null
-  },
-  {
-   "id": "wipeout_over_top",
-   "name": "Wipeout over the top",
-   "family": "wipeout",
-   "tier": "wipeout",
-   "difficulty": 0,
-   "wslTypicalX10": null,
-   "minWaveFt": 0,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "built",
-   "note": null
-  },
-  {
-   "id": "wipeout_whitewater",
-   "name": "Wipeout in white water",
-   "family": "wipeout",
-   "tier": "wipeout",
-   "difficulty": 0,
-   "wslTypicalX10": null,
-   "minWaveFt": 0,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "built",
-   "note": null
-  },
-  {
-   "id": "sketchy_landing",
-   "name": "Sketchy landing",
-   "family": "save",
-   "tier": "save",
-   "difficulty": 0,
-   "wslTypicalX10": null,
-   "minWaveFt": 0,
-   "boards": [
-    "shortboard",
-    "midlength",
-    "gun",
-    "longboard"
-   ],
-   "unlock": "free",
-   "status": "needs_art",
-   "note": "half_points"
-  }
- ]
+  "tricks": [
+    {
+      "id": "bottom_turn",
+      "name": "Bottom turn",
+      "family": "bottom_turn",
+      "tier": "small",
+      "difficulty": 1,
+      "wslTypicalX10": null,
+      "minWaveFt": 0,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "bottom_turn"
+    },
+    {
+      "id": "drawn_bottom_turn",
+      "name": "Drawn bottom turn",
+      "family": "bottom_turn",
+      "tier": "medium",
+      "difficulty": 2,
+      "wslTypicalX10": null,
+      "minWaveFt": 3,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "bottom_turn"
+    },
+    {
+      "id": "power_bottom_turn",
+      "name": "Deep power bottom turn",
+      "family": "bottom_turn",
+      "tier": "large",
+      "difficulty": 3,
+      "wslTypicalX10": null,
+      "minWaveFt": 6,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "technique:2",
+      "status": "built",
+      "note": null,
+      "move": "power_bottom_turn"
+    },
+    {
+      "id": "re_entry",
+      "name": "Re-entry",
+      "family": "top_turn",
+      "tier": "small",
+      "difficulty": 2,
+      "wslTypicalX10": [
+        30,
+        50
+      ],
+      "minWaveFt": 0,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "snap"
+    },
+    {
+      "id": "snap",
+      "name": "Snap",
+      "family": "top_turn",
+      "tier": "medium",
+      "difficulty": 3,
+      "wslTypicalX10": [
+        40,
+        60
+      ],
+      "minWaveFt": 0,
+      "boards": [
+        "shortboard",
+        "midlength"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "snap"
+    },
+    {
+      "id": "layback_hack",
+      "name": "Layback hack",
+      "family": "top_turn",
+      "tier": "large",
+      "difficulty": 4,
+      "wslTypicalX10": [
+        50,
+        70
+      ],
+      "minWaveFt": 5,
+      "boards": [
+        "shortboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "layback_hack"
+    },
+    {
+      "id": "tail_slide",
+      "name": "Tail slide",
+      "family": "top_turn",
+      "tier": "medium",
+      "difficulty": 3,
+      "wslTypicalX10": [
+        40,
+        60
+      ],
+      "minWaveFt": 0,
+      "boards": [
+        "shortboard"
+      ],
+      "unlock": "technique:4",
+      "status": "built",
+      "note": "alternate",
+      "move": "tail_slide"
+    },
+    {
+      "id": "blowtail",
+      "name": "Blowtail",
+      "family": "top_turn",
+      "tier": "large",
+      "difficulty": 4,
+      "wslTypicalX10": [
+        50,
+        70
+      ],
+      "minWaveFt": 4,
+      "boards": [
+        "shortboard"
+      ],
+      "unlock": "technique:6",
+      "status": "built",
+      "note": "alternate",
+      "move": "blowtail"
+    },
+    {
+      "id": "power_gouge",
+      "name": "Power gouge",
+      "family": "top_turn",
+      "tier": "large",
+      "difficulty": 4,
+      "wslTypicalX10": [
+        60,
+        80
+      ],
+      "minWaveFt": 12,
+      "boards": [
+        "gun",
+        "midlength"
+      ],
+      "unlock": "style:4",
+      "status": "built",
+      "note": null,
+      "move": "power_gouge"
+    },
+    {
+      "id": "massive_carve",
+      "name": "Massive carve",
+      "family": "top_turn",
+      "tier": "max",
+      "difficulty": 5,
+      "wslTypicalX10": [
+        70,
+        90
+      ],
+      "minWaveFt": 15,
+      "boards": [
+        "gun"
+      ],
+      "unlock": "style:8",
+      "status": "built",
+      "note": null,
+      "move": "massive_carve"
+    },
+    {
+      "id": "cutback",
+      "name": "Cutback",
+      "family": "cutback",
+      "tier": "small",
+      "difficulty": 2,
+      "wslTypicalX10": [
+        30,
+        50
+      ],
+      "minWaveFt": 0,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "cutback"
+    },
+    {
+      "id": "roundhouse",
+      "name": "Roundhouse",
+      "family": "cutback",
+      "tier": "medium",
+      "difficulty": 3,
+      "wslTypicalX10": [
+        50,
+        70
+      ],
+      "minWaveFt": 3,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "held_wrap"
+    },
+    {
+      "id": "foam_rebound",
+      "name": "Foam rebound",
+      "family": "cutback",
+      "tier": "large",
+      "difficulty": 4,
+      "wslTypicalX10": [
+        50,
+        70
+      ],
+      "minWaveFt": 4,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "technique:3",
+      "status": "built",
+      "note": null,
+      "move": "foam_rebound"
+    },
+    {
+      "id": "rail_carve",
+      "name": "Rail carve",
+      "family": "carve",
+      "tier": "small",
+      "difficulty": 2,
+      "wslTypicalX10": [
+        30,
+        50
+      ],
+      "minWaveFt": 0,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "carve"
+    },
+    {
+      "id": "power_carve",
+      "name": "Power carve",
+      "family": "carve",
+      "tier": "medium",
+      "difficulty": 3,
+      "wslTypicalX10": [
+        50,
+        60
+      ],
+      "minWaveFt": 4,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "carve"
+    },
+    {
+      "id": "down_carve",
+      "name": "Down carve",
+      "family": "carve",
+      "tier": "large",
+      "difficulty": 4,
+      "wslTypicalX10": [
+        50,
+        70
+      ],
+      "minWaveFt": 6,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "technique:5",
+      "status": "built",
+      "note": "frontside_only",
+      "move": "down_carve"
+    },
+    {
+      "id": "carve_360",
+      "name": "Carve 360",
+      "family": "carve",
+      "tier": "large",
+      "difficulty": 5,
+      "wslTypicalX10": [
+        60,
+        80
+      ],
+      "minWaveFt": 4,
+      "boards": [
+        "shortboard"
+      ],
+      "unlock": "technique:8",
+      "status": "needs_rules",
+      "note": "fins_first_state",
+      "move": "carve_360"
+    },
+    {
+      "id": "foam_climb",
+      "name": "Foam climb",
+      "family": "floater",
+      "tier": "small",
+      "difficulty": 1,
+      "wslTypicalX10": [
+        20,
+        30
+      ],
+      "minWaveFt": 0,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "floater"
+    },
+    {
+      "id": "floater",
+      "name": "Floater",
+      "family": "floater",
+      "tier": "medium",
+      "difficulty": 2,
+      "wslTypicalX10": [
+        30,
+        50
+      ],
+      "minWaveFt": 0,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "floater"
+    },
+    {
+      "id": "long_floater",
+      "name": "Long floater",
+      "family": "floater",
+      "tier": "large",
+      "difficulty": 3,
+      "wslTypicalX10": [
+        40,
+        60
+      ],
+      "minWaveFt": 3,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "floater"
+    },
+    {
+      "id": "straight_air",
+      "name": "Straight air",
+      "family": "air",
+      "tier": "small",
+      "difficulty": 3,
+      "wslTypicalX10": [
+        70,
+        80
+      ],
+      "minWaveFt": 3,
+      "boards": [
+        "shortboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "air"
+    },
+    {
+      "id": "grab_air",
+      "name": "Grab air",
+      "family": "air",
+      "tier": "medium",
+      "difficulty": 4,
+      "wslTypicalX10": [
+        70,
+        80
+      ],
+      "minWaveFt": 3,
+      "boards": [
+        "shortboard"
+      ],
+      "unlock": "air:2",
+      "status": "built",
+      "note": null,
+      "move": "grab_air"
+    },
+    {
+      "id": "air_reverse",
+      "name": "Air reverse",
+      "family": "air",
+      "tier": "large",
+      "difficulty": 4,
+      "wslTypicalX10": [
+        70,
+        80
+      ],
+      "minWaveFt": 4,
+      "boards": [
+        "shortboard"
+      ],
+      "unlock": "air:4",
+      "status": "needs_rules",
+      "note": "rotation_and_fins_first_landing",
+      "move": "air_reverse"
+    },
+    {
+      "id": "alley_oop",
+      "name": "Alley-oop",
+      "family": "air",
+      "tier": "large",
+      "difficulty": 5,
+      "wslTypicalX10": [
+        70,
+        90
+      ],
+      "minWaveFt": 4,
+      "boards": [
+        "shortboard"
+      ],
+      "unlock": "air:6",
+      "status": "needs_rules",
+      "note": "rotation",
+      "move": "alley_oop"
+    },
+    {
+      "id": "full_rotation",
+      "name": "Full rotation",
+      "family": "air",
+      "tier": "max",
+      "difficulty": 5,
+      "wslTypicalX10": [
+        80,
+        95
+      ],
+      "minWaveFt": 5,
+      "boards": [
+        "shortboard"
+      ],
+      "unlock": "air:10",
+      "status": "needs_rules",
+      "note": "rotation",
+      "move": "full_rotation"
+    },
+    {
+      "id": "tube_crouch",
+      "name": "Tube crouch or pig-dog",
+      "family": "tube",
+      "tier": "small",
+      "difficulty": 3,
+      "wslTypicalX10": [
+        60,
+        80
+      ],
+      "minWaveFt": 0,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "tube_cam"
+    },
+    {
+      "id": "rail_grab",
+      "name": "Rail grab",
+      "family": "tube",
+      "tier": "medium",
+      "difficulty": 4,
+      "wslTypicalX10": [
+        70,
+        90
+      ],
+      "minWaveFt": 0,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "tube_cam"
+    },
+    {
+      "id": "deep_tube_spit",
+      "name": "Deep tube with spit exit",
+      "family": "tube",
+      "tier": "large",
+      "difficulty": 5,
+      "wslTypicalX10": [
+        80,
+        100
+      ],
+      "minWaveFt": 8,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "style:2",
+      "status": "needs_rules",
+      "note": "spit_effect",
+      "move": "deep_tube_spit"
+    },
+    {
+      "id": "tube_stall",
+      "name": "Tube stall",
+      "family": "tube",
+      "tier": "style",
+      "difficulty": 3,
+      "wslTypicalX10": null,
+      "minWaveFt": 0,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "technique:2",
+      "status": "built",
+      "note": null,
+      "move": "tube_stall"
+    },
+    {
+      "id": "hand_drag",
+      "name": "Hand drag",
+      "family": "style",
+      "tier": "hold",
+      "difficulty": 1,
+      "wslTypicalX10": null,
+      "minWaveFt": 0,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "hand_drag"
+    },
+    {
+      "id": "soul_arch",
+      "name": "Soul arch",
+      "family": "style",
+      "tier": "hold",
+      "difficulty": 1,
+      "wslTypicalX10": null,
+      "minWaveFt": 0,
+      "boards": [
+        "longboard",
+        "midlength"
+      ],
+      "unlock": "style:2",
+      "status": "built",
+      "note": null,
+      "move": "soul_arch"
+    },
+    {
+      "id": "claim",
+      "name": "Claim",
+      "family": "exit",
+      "tier": "exit",
+      "difficulty": 1,
+      "wslTypicalX10": null,
+      "minWaveFt": 0,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "style:1",
+      "status": "built",
+      "note": null,
+      "move": "finish"
+    },
+    {
+      "id": "kick_out",
+      "name": "Kick-out",
+      "family": "exit",
+      "tier": "exit",
+      "difficulty": 1,
+      "wslTypicalX10": null,
+      "minWaveFt": 0,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": "clean_finish_bonus",
+      "move": "kick_out"
+    },
+    {
+      "id": "late_drop",
+      "name": "Late drop",
+      "family": "gun",
+      "tier": "takeoff",
+      "difficulty": 4,
+      "wslTypicalX10": [
+        70,
+        90
+      ],
+      "minWaveFt": 15,
+      "boards": [
+        "gun"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "late_drop"
+    },
+    {
+      "id": "straighten_out",
+      "name": "Straighten out",
+      "family": "gun",
+      "tier": "exit",
+      "difficulty": 2,
+      "wslTypicalX10": null,
+      "minWaveFt": 12,
+      "boards": [
+        "gun"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "straighten_out"
+    },
+    {
+      "id": "bail",
+      "name": "Bail and hold-down",
+      "family": "wipeout",
+      "tier": "wipeout",
+      "difficulty": 0,
+      "wslTypicalX10": null,
+      "minWaveFt": 15,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "bail"
+    },
+    {
+      "id": "cross_step",
+      "name": "Cross-step",
+      "family": "longboard",
+      "tier": "walk",
+      "difficulty": 2,
+      "wslTypicalX10": null,
+      "minWaveFt": 0,
+      "boards": [
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "needs_rules",
+      "note": "foot_position",
+      "move": "cross_step"
+    },
+    {
+      "id": "hang_five",
+      "name": "Hang five",
+      "family": "longboard",
+      "tier": "nose",
+      "difficulty": 3,
+      "wslTypicalX10": null,
+      "minWaveFt": 0,
+      "boards": [
+        "longboard"
+      ],
+      "unlock": "technique:2",
+      "status": "needs_rules",
+      "note": "foot_position",
+      "move": "hang_five"
+    },
+    {
+      "id": "hang_ten",
+      "name": "Hang ten",
+      "family": "longboard",
+      "tier": "nose",
+      "difficulty": 4,
+      "wslTypicalX10": null,
+      "minWaveFt": 0,
+      "boards": [
+        "longboard"
+      ],
+      "unlock": "technique:5",
+      "status": "needs_rules",
+      "note": "foot_position",
+      "move": "hang_ten"
+    },
+    {
+      "id": "cheater_five",
+      "name": "Cheater five",
+      "family": "longboard",
+      "tier": "nose",
+      "difficulty": 2,
+      "wslTypicalX10": null,
+      "minWaveFt": 0,
+      "boards": [
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "needs_rules",
+      "note": "foot_position",
+      "move": "cheater_five"
+    },
+    {
+      "id": "drop_knee",
+      "name": "Drop-knee turn",
+      "family": "longboard",
+      "tier": "turn",
+      "difficulty": 2,
+      "wslTypicalX10": null,
+      "minWaveFt": 0,
+      "boards": [
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "drop_knee"
+    },
+    {
+      "id": "tail_pivot",
+      "name": "Tail pivot",
+      "family": "longboard",
+      "tier": "turn",
+      "difficulty": 2,
+      "wslTypicalX10": null,
+      "minWaveFt": 0,
+      "boards": [
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "tail_pivot"
+    },
+    {
+      "id": "mid_roundhouse",
+      "name": "Midlength drawn roundhouse",
+      "family": "cutback",
+      "tier": "medium",
+      "difficulty": 3,
+      "wslTypicalX10": [
+        50,
+        70
+      ],
+      "minWaveFt": 3,
+      "boards": [
+        "midlength"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "mid_roundhouse"
+    },
+    {
+      "id": "wipeout_over_top",
+      "name": "Wipeout over the top",
+      "family": "wipeout",
+      "tier": "wipeout",
+      "difficulty": 0,
+      "wslTypicalX10": null,
+      "minWaveFt": 0,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "wipeout_over_top"
+    },
+    {
+      "id": "wipeout_whitewater",
+      "name": "Wipeout in white water",
+      "family": "wipeout",
+      "tier": "wipeout",
+      "difficulty": 0,
+      "wslTypicalX10": null,
+      "minWaveFt": 0,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": null,
+      "move": "wipeout_whitewater"
+    },
+    {
+      "id": "sketchy_landing",
+      "name": "Sketchy landing",
+      "family": "save",
+      "tier": "save",
+      "difficulty": 0,
+      "wslTypicalX10": null,
+      "minWaveFt": 0,
+      "boards": [
+        "shortboard",
+        "midlength",
+        "gun",
+        "longboard"
+      ],
+      "unlock": "free",
+      "status": "built",
+      "note": "half_points",
+      "move": "sketchy_landing"
+    }
+  ]
 }

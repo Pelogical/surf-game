@@ -6,7 +6,7 @@ import G from '../rig.mjs';
 import { encodeIndexed, encodeRGB, decode, crc32, crc32Table } from '../png.mjs';
 import crypto from 'node:crypto';
 import { paletteIndex, PART_ORDER, N_INDICES, defaultPalette, OUT, VARIANTS, renderCell, toIndices } from '../build.mjs';
-import { DRAWINGS, COLUMNS, KEY_COLUMNS, IB_COLUMNS, LINEUP_COLUMNS, SMOOTH_KEY_COLUMNS, SMOOTH_IB_COLUMNS, TUBECAM_KEY_COLUMNS, TUBECAM_IB_COLUMNS, BRIDGES, MOVES, PROVISIONAL, SIDES, blend } from '../poses.mjs';
+import { DRAWINGS, COLUMNS, KEY_COLUMNS, IB_COLUMNS, LINEUP_COLUMNS, SMOOTH_KEY_COLUMNS, SMOOTH_IB_COLUMNS, TUBECAM_KEY_COLUMNS, TUBECAM_IB_COLUMNS, TRICK_KEY_COLUMNS, TRICK_IB_COLUMNS, BRIDGES, MOVES, PROVISIONAL, SIDES, blend } from '../poses.mjs';
 
 test('every key drawing the owner reviewed renders pixel-identical (except recorded changes)', () => {
   const { cells, changes } = JSON.parse(fs.readFileSync(new URL('./approved.json', import.meta.url), 'utf8'));
@@ -30,18 +30,19 @@ test('the set: 45 key drawings, one in-between after every key, kinds and phases
   assert.deepEqual(COLUMNS.slice(0, KEY_COLUMNS.length), KEY_COLUMNS, 'key columns keep their sheet positions');
   assert.deepEqual(COLUMNS.slice(KEY_COLUMNS.length, KEY_COLUMNS.length + IB_COLUMNS.length), IB_COLUMNS,
     'riding in-betweens keep their sheet positions; the lineup drawings come after them');
-  assert.equal(Object.keys(MOVES).length, 29);
+  assert.equal(Object.keys(MOVES).length, 57);
   for (const [id, mv] of Object.entries(MOVES)) {
     assert.equal(mv.kinds.length, mv.frames.length, `${id}: kinds`);
     assert.equal(mv.phases.length, mv.frames.length, `${id}: phases`);
     mv.frames.forEach((f, i) => {
       assert.ok(COLUMNS.includes(f), `${id}: unknown frame ${f}`);
       assert.equal(mv.kinds[i], i % 2 ? DRAWINGS[f].kind : 'key', `${id}: frame ${i} kind`);
-      if (i % 2 === 0) assert.ok(KEY_COLUMNS.includes(f) || SMOOTH_KEY_COLUMNS.includes(f) || TUBECAM_KEY_COLUMNS.includes(f) || (DRAWINGS[f].lineup && !DRAWINGS[f].kind), `${id}: frame ${i} should be a key`);
+      if (i % 2 === 0) assert.ok(KEY_COLUMNS.includes(f) || SMOOTH_KEY_COLUMNS.includes(f) || TUBECAM_KEY_COLUMNS.includes(f) || TRICK_KEY_COLUMNS.includes(f) || (DRAWINGS[f].lineup && !DRAWINGS[f].kind), `${id}: frame ${i} should be a key`);
     });
     const keys = mv.frames.filter((_, i) => mv.kinds[i] === 'key');
     assert.equal(mv.frames.length, 2 * keys.length, `${id}: N keys must give 2N frames`);
-    assert.ok(keys.filter((f) => f !== 'C' && f !== 'pump_tall' && f !== 'trim').length <= 3, `${id}: too many drawings`);
+    // trick-library moves (opportunity 100+) chain approved keys, so spins and the 360 carve run longer
+    if (mv.opportunity < 100) assert.ok(keys.filter((f) => f !== 'C' && f !== 'pump_tall' && f !== 'trim').length <= 3, `${id}: too many drawings`);
   }
   for (const id of ['trim', 'tube', 'hand_drag']) assert.equal(MOVES[id].frames.length, 2);
   assert.equal(MOVES.held_wrap.held.key, 'wrap');
@@ -194,7 +195,8 @@ test('the barrel camera set (sprint A): eight keys per side after every older co
   assert.deepEqual(TUBECAM_KEY_COLUMNS, ['tubecam_enter', 'tubecam_hold', 'tubecam_high', 'tubecam_low', 'tubecam_exit',
     'tubecam_fall_high', 'tubecam_fall_low', 'tubecam_fall_foam']);
   const n = TUBECAM_KEY_COLUMNS.length + TUBECAM_IB_COLUMNS.length;
-  assert.deepEqual(COLUMNS.slice(-n), [...TUBECAM_KEY_COLUMNS, ...TUBECAM_IB_COLUMNS], 'appended last');
+  const t = TRICK_KEY_COLUMNS.length + TRICK_IB_COLUMNS.length;
+  assert.deepEqual(COLUMNS.slice(-n - t, -t), [...TUBECAM_KEY_COLUMNS, ...TUBECAM_IB_COLUMNS], 'after every older column, before the trick library');
   for (const c of [...TUBECAM_KEY_COLUMNS, ...TUBECAM_IB_COLUMNS]) {
     assert.ok(!DRAWINGS[c].shared, `${c} is drawn per side`);
     for (const s of SIDES) assert.ok(PROVISIONAL[s].includes(c), `${s} ${c} should be provisional`);
@@ -203,4 +205,12 @@ test('the barrel camera set (sprint A): eight keys per side after every older co
   for (const s of SIDES) assert.equal(+(DRAWINGS.trim.FS && 14.3 - DRAWINGS.tubecam_hold[s].th).toFixed(1), 15);
   assert.equal(BRIDGES.tubecam_enter, 'trim__tubecam_enter');
   for (const id of ['tube_cam', 'tube_cam_high', 'tube_cam_low']) assert.ok(MOVES[id].held, `${id} holds`);
+});
+
+test('the trick library set: every trick in data/trick_library.json names a move, new columns appended last and provisional', () => {
+  const lib = JSON.parse(fs.readFileSync(new URL('../../../../data/trick_library.json', import.meta.url), 'utf8'));
+  for (const t of lib.tricks) assert.ok(MOVES[t.move], `${t.id}: move ${t.move} missing`);
+  const t = [...TRICK_KEY_COLUMNS, ...TRICK_IB_COLUMNS];
+  assert.deepEqual(COLUMNS.slice(-t.length), t, 'appended last');
+  for (const c of t) for (const s of SIDES) assert.ok(PROVISIONAL[s].includes(c), `${s} ${c} should be provisional`);
 });

@@ -5,7 +5,17 @@ function seg(id, opts, get, set) {
 window.addEventListener('load', () => {
   seg('ctlSize', [[3, '3 ft'], [6, '6 ft'], [10, '10 ft'], [15, '15 ft'], [25, '25 ft']], () => waveFt, v => setSize(v));
   seg('ctlPal', [['day', 'Daytime blue'], ['gold', 'Golden hour']], () => pal, v => pal = v);
-  seg('ctlMove', [[null, 'Ride reel'], ['trim', 'Trim'], ['pump', 'Pump'], ['bottom_turn', 'Bottom turn'], ['snap', 'Snap'], ['cutback', 'Cutback'], ['carve', 'Carve'], ['air', 'Air'], ['floater', 'Floater']], () => moveSel, v => moveSel = v);
+  { // every move, grouped: the reel, the base set, then the trick library by family
+    const el = document.getElementById('ctlMove'); el.innerHTML = '';
+    const sel = document.createElement('select'); sel.style.cssText = 'font:inherit;padding:6px 8px;border-radius:8px;max-width:100%';
+    const add = (parent, v, l) => { const o = document.createElement('option'); o.value = v; o.textContent = l; parent.appendChild(o); };
+    add(sel, '', 'Ride reel (base moves)');
+    const groups = {};
+    for (const [id, m] of Object.entries(MOVES)) { const g = m.trick ? 'Trick library: ' + m.family.replace(/_/g, ' ') : 'Base set'; (groups[g] = groups[g] || []).push([id, m.name]); }
+    for (const [g, list] of Object.entries(groups)) { const og = document.createElement('optgroup'); og.label = g; for (const [id, n] of list) add(og, id, n); sel.appendChild(og); }
+    sel.onchange = () => { moveSel = sel.value || null; fi = 0; ft = 0; };
+    el.appendChild(sel);
+  }
   const sp = document.getElementById('speed'), so = document.getElementById('speedOut');
   sp.oninput = () => { speed = sp.value / 100; so.textContent = Math.round(speed * 100) + '%'; }; sp.oninput();
   const pb = document.getElementById('pause'); pb.onclick = () => { playing = !playing; pb.textContent = playing ? 'Pause' : 'Play'; };

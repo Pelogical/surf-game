@@ -479,16 +479,154 @@ const TUBECAM_MOVES = {
 };
 BRIDGES.tubecam_enter = 'trim__tubecam_enter';
 
+// ---------- trick library (data/trick_library.json): every trick that had no animation ----------
+// Authored 2026-12-07 for the owner's "take care of the animations". All provisional, all FS and BS (shared where a
+// rider is off the board). Each trick is a move with the trick's id; moves reuse approved keys wherever the real
+// manoeuvre shares a phase with one (a layback starts as a snap, a foam rebound goes through the wrap). New keys only
+// where the body does something no existing drawing shows. Wall side: +Y for FS (toes to the wall), -Y for BS.
+const TK = {};
+const side2 = (f, src) => ({ FS: f('FS', 1), BS: f('BS', -1), src });
+const from = (col, side, ch) => Object.assign(noFx(keyPose(col, side)), ch);
+const C_TH = (side) => keyPose('C', side).th;
+// bottom turns and top turns
+TK.pbt_hold = side2((s, W) => from('bottom_hold', s, { th: 40, ro: 34, P: [-0.03, 0.04 * W, 0.25], sp: [0.3, 0.12 * W, 0.95],
+  hf: [0.45, 0.35 * W, 0.6], hb: [-0.15, 0.42 * W, 0.02], lk: [0.6, 0.6 * W, 0.5] }), 'authored: bottom turn buried on the rail, trailing hand in the water');
+TK.layback = side2((s, W) => from('snap_pause', s, { th: 95, pi: 30, ro: -45, P: [0, -0.1 * W, 0.2], sp: [-0.35, -0.3 * W, 0.88],
+  hf: [0.35, 0.2 * W, 0.8], hb: [-0.4, -0.35 * W, 0.0], lk: [0.4, 0.6 * W, 0.3] }), 'authored: thrown back onto the heels, back hand on the water');
+TK.tailslide = side2((s, W) => from('snap_pause', s, { th: keyPose('snap_pause', s).th + 45, pi: 5, ro: -5, P: [0, 0, 0.34],
+  sp: [0.12, 0, 1], hf: [0.42, 0.3, 0.55], hb: [-0.42, -0.25, 0.55], lk: [0.6, 0.5 * W, 0] }), 'authored: fins free, board sideways, arms wide');
+TK.blowtail = side2((s, W) => from('snap_pause', s, { th: keyPose('snap_pause', s).th + 35, pi: -6, ro: -48, P: [0, 0, 0.26],
+  sp: [0.35, 0, 0.9], hf: [0.42, 0.1 * W, 0.35], hb: [0.05, -0.2 * W, 0.25], lk: [0.5, 0.7 * W, 0] }), 'authored: tail blown out over the lip, compressed');
+TK.gouge = side2((s, W) => from('carve_pause', s, { th: -70, ro: -46, P: [0, keyPose('carve_pause', s).P[1], 0.28],
+  hb: [-0.32, keyPose('carve_pause', s).hb[1], 0.72] }), 'authored: gun gouge, rail buried, back arm high');
+TK.massive_carve = side2((s, W) => { const b = keyPose('carve_pause', s); return from('carve_pause', s, { th: -80, ro: -52, P: [0, b.P[1] * 1.2, 0.24],
+  sp: [0.25, b.sp[1] * 1.3, 0.8], hf: [0.5, b.hf[1], 0.04], hb: [-0.35, b.hb[1], 0.65] }); }, 'authored: max carve, front hand dragging the face');
+// cutbacks and carves
+TK.foam_rebound = side2((s, W) => from('wrap', s, { th: -165, pi: 14, ro: -30, P: [0, 0, 0.28], sp: [0.3, 0, 0.92],
+  hf: [0.3, -0.3 * W, 0.7], hb: [-0.35, 0.3 * W, 0.7], lk: [0.6, -0.5 * W, 0.4] }), 'authored: climbing the foam, arms up to rebound');
+TK.down_carve = side2((s, W) => from('bottom_hold', s, { th: -30, pi: -10, ro: 18, P: [0, 0.04 * W, 0.27], sp: [0.3, 0.3 * W, 0.9],
+  hf: [0.5, 0.35 * W, 0.2], hb: [-0.2, 0.45 * W, 0.4], lk: [0.7, 0.5 * W, -0.3] }), 'authored: carving down the face on the inside rail');
+TK.mr_wrap = side2((s) => { const p = blend(keyPose('wrap', s), keyPose('carve_pause', s), 0.4); p.P = [p.P[0], p.P[1], p.P[2] + 0.03]; return p; },
+  'authored: midlength roundhouse, longer and taller than the shortboard wrap');
+TK.c360_slide = side2((s) => Object.assign(clone(keyPose('wrap', s)), { th: -210, pi: 0, ro: -10 }), 'authored: 360 carve, past the wrap, fins letting go');
+TK.c360_back = side2((s) => Object.assign(clone(keyPose('wrap', s)), { th: -290, pi: 0, ro: -5, P: [0, 0, 0.3] }), 'authored: 360 carve, fins first, coming round');
+// airs
+TK.grab = side2((s, W) => from('air_tuck', s, { hf: [0.05, 0.13 * W, 0.08], hb: [-0.4, -0.2 * W, 0.5], lift: 0.6 }), 'authored: tucked, front hand on the rail');
+TK.oop_90 = side2((s) => spun(keyPose('air_tuck', s), -90), 'authored: air_tuck with th - 90 (alley-oop direction)');
+TK.oop_180 = side2((s) => spun(keyPose('air_tuck', s), -180), 'authored: air_tuck with th - 180');
+TK.reverse_land = side2((s) => Object.assign(spun(keyPose('C', s), 180), { P: [0, keyPose('C', s).P[1], 0.27], pi: 0 }), 'authored: landed fins first, absorbing');
+TK.sketchy_land = side2((s, W) => from('C', s, { ro: 12, P: [0, 0.06 * W, 0.22], sp: [0.45, 0.2 * W, 0.85], hf: [0.55, 0.45 * W, 0.75],
+  hb: [-0.45, -0.4 * W, 0.7], lk: [0.8, 0, -0.3] }), 'authored: landed off balance, arms flung');
+TK.sketchy_wobble = side2((s, W) => from('C', s, { ro: -18, P: [0, -0.04 * W, 0.26], sp: [0.3, -0.25 * W, 0.9], hf: [0.35, -0.35 * W, 0.85],
+  hb: [-0.3, 0.45 * W, 0.4], lk: [0.9, 0, -0.1] }), 'authored: wobble the other way before catching it');
+// tubes
+TK.tube_spit = side2((s, W) => from('tubecam_hold', s, { P: [-0.03, keyPose('tubecam_hold', s).P[1], 0.17], sp: [0.62, 0.1 * W, 0.7],
+  hf: [0.3, 0.1 * W, 0.22], hb: [0, -0.1 * W, 0.08], lk: [1, 0, 0.1] }), 'authored: deepest crouch as the spit blows past');
+TK.tube_stall = side2((s, W) => from('tube', s, { pi: 8, P: [-0.06, keyPose('tube', s).P[1], 0.2], hb: [-0.15, 0.48 * W, -0.02] }), 'authored: tail weighted, trailing hand in the wall to slow');
+// style, exits, gun
+TK.soul_arch = side2((s, W) => from('trim', s, { P: [0.02, 0, 0.44], sp: [-0.22, 0, 0.98], hf: [-0.1, 0.25, 0.3], hb: [-0.3, -0.2, 0.3],
+  lk: [1, 0, 0.35] }), 'authored: chest out, hips forward, hands low behind');
+TK.kick_pivot = side2((s, W) => from('trim', s, { th: 70, pi: 50, ro: -10, P: [0.05, 0, 0.36], sp: [0.1, 0, 1], hf: [0.5, 0, 0.7],
+  hb: [-0.3, 0, 0.6], lk: [0.5, 0.5 * W, 0.4] }), 'authored: stepping back, pivoting up the face to leave the wave');
+TK.kick_over = side2((s, W) => from('trim', s, { th: 100, pi: 20, ro: 0, P: [0, 0, 0.42], sp: [0, 0, 1], hf: [0.3, 0.2, 0.75],
+  hb: [-0.3, -0.2, 0.75], lk: [0.3, 0.7 * W, 0.3], board: { at: [0.05, 0, -0.06], th: 120, pi: 65, ro: -35 } }), 'authored: over the back, board kicked up and away');
+TK.late_drop = side2((s, W) => from('C', s, { th: -25, pi: -32, ro: 0, P: [0, 0, 0.27], sp: [0.35, 0, 0.93], hf: [0.4, 0.3 * W, 0.55],
+  hb: [-0.3, -0.3 * W, 0.55], lk: [0.9, 0.2 * W, -0.3], lift: 0.12 }), 'authored: free-falling the late drop, nose down');
+TK.straighten = side2((s, W) => from('trim', s, { th: -75, pi: 0, ro: 0, P: [-0.02, 0, 0.26], sp: [0.45, 0, 0.88], hf: [0.3, 0.15, 0.25],
+  hb: [-0.05, -0.15, 0.2], lk: [1, -0.4 * W, 0.1] }), 'authored: pointed at the beach, low, hands by the rails');
+// longboard footwork (on the rider's board; the longboard class renders a longer deck)
+TK.cs_a = side2((s, W) => from('trim', s, { th: 8, pi: -4, ro: 0, P: [0.05, 0, 0.42], fa: [0.12, 0.03, 0.035], ba: [0.18, -0.02, 0.1],
+  sp: [0.05, 0, 1], hf: [0.3, 0.25, 0.55], hb: [-0.2, -0.2, 0.55], lk: [1, 0.2 * W, 0.1] }), 'authored: cross-step, back foot crossing over');
+TK.cs_b = side2((s, W) => from('trim', s, { th: 8, pi: -4, ro: 0, P: [0.22, 0, 0.42], fa: [0.34, 0.03, 0.035], ba: [0.2, -0.03, 0.035],
+  sp: [0.05, 0, 1], hf: [0.42, 0.25, 0.5], hb: [-0.05, -0.25, 0.5], lk: [1, 0.2 * W, 0.1] }), 'authored: cross-step, feet together up the board');
+TK.hang_five = side2((s, W) => from('trim', s, { th: 6, pi: -3, ro: 0, P: [0.3, 0, 0.42], fa: [0.5, 0.02, 0.035], ba: [0.18, -0.03, 0.035],
+  sp: [0.02, 0, 1], hf: [0.4, 0.25, 0.5], hb: [0.05, -0.3, 0.45], lk: [1, 0.1 * W, 0.1] }), 'authored: front toes over the nose');
+TK.hang_ten = side2((s, W) => from('trim', s, { th: 6, pi: -4, ro: 0, P: [0.42, 0, 0.43], fa: [0.5, 0.05, 0.035], ba: [0.48, -0.06, 0.035],
+  sp: [-0.08, 0, 1], hf: [0.25, 0.2, 0.32], hb: [0.2, -0.22, 0.32], lk: [1, 0, 0.15] }), 'authored: both feet on the nose, slight arch');
+TK.cheater_five = side2((s, W) => from('trim', s, { th: 6, pi: -3, ro: 0, P: [0.25, 0, 0.27], fa: [0.42, 0.03, 0.035], ba: [0.05, -0.03, 0.035],
+  sp: [0.35, 0, 0.94], hf: [0.5, 0.2, 0.35], hb: [0.05, -0.25, 0.3], lk: [1, 0.1 * W, 0] }), 'authored: crouched forward, front foot at the nose');
+TK.dk_set = side2((s, W) => from('trim', s, { th: -20, ro: -10, P: [-0.02, 0, 0.34], sw: -50 }), 'authored: twisting into the drop-knee');
+TK.drop_knee = side2((s, W) => from('trim', s, { th: -60, ro: -25, P: [-0.05, 0, 0.2], kb: [-0.4, 0, -1], ba: [-0.3, -0.02, 0.035],
+  sp: [0.3, -0.1 * W, 0.92], hf: [0.45, -0.3 * W, 0.45], hb: [-0.35, 0.2 * W, 0.5], lk: [0.7, -0.5 * W, 0] }), 'authored: back knee down to the deck, turning');
+TK.tp_step = side2((s, W) => from('trim', s, { th: 15, pi: 22, P: [-0.18, 0, 0.36], ba: [-0.42, 0, 0.035], hf: [0.4, 0.2, 0.7],
+  hb: [-0.4, -0.2, 0.65] }), 'authored: stepped back on the tail, nose lifting');
+TK.tail_pivot = side2((s, W) => from('trim', s, { th: -55, pi: 28, ro: -10, P: [-0.18, 0, 0.34], ba: [-0.42, 0, 0.035],
+  hf: [0.45, -0.3 * W, 0.6], hb: [-0.4, 0.2 * W, 0.6], lk: [0.6, -0.6 * W, 0] }), 'authored: pivoting the nose round on the tail');
+TK.kick_gone = side2((s, W) => Object.assign(clone(TK.kick_over[s]), { P: [0, 0, 0.3], clip: 0.32 }), 'authored: sinking behind the back of the wave');
+// wipeouts
+TK.bail_dive = { shared: { th: 0, pi: 0, ro: 0, P: [0.3, 0, 0.5], hy: 0, sp: [0.85, 0, 0.5], sw: 0, st: 0, hf: [0.85, 0.1, 0.5],
+  hb: [0.8, -0.1, 0.5], lk: [1, 0, -0.2], fa: [0.05, 0.05, 0.3], ba: [-0.08, -0.05, 0.36], board: { at: [-0.25, 0, 0], th: 20, pi: 15, ro: -20 } },
+  src: 'authored: diving off the board, board left behind' };
+for (const [id, d] of Object.entries(TK)) DRAWINGS[id] = { ...d, prov: d.shared ? ['shared'] : ['FS', 'BS'], video: d.shared ? ['shared'] : ['FS', 'BS'] };
+export const TRICK_KEY_COLUMNS = Object.keys(TK);
+
+// moves: trick id -> frames and phases. Built from approved keys plus the new ones above.
+const TRICK_MOVES = {
+  power_bottom_turn: { frames: ['bottom_lean', 'pbt_hold', 'pump_tall'], phases: ['swing', 'regather', 'boost'] },
+  layback_hack:      { frames: ['snap_whip', 'layback', 'C'], phases: ['swing', 'regather', 'boost'] },
+  tail_slide:        { frames: ['snap_whip', 'tailslide', 'C'], phases: ['swing', 'regather', 'boost'] },
+  blowtail:          { frames: ['snap_whip', 'blowtail', 'C'], phases: ['swing', 'regather', 'boost'] },
+  power_gouge:       { frames: ['carve_whip', 'gouge', 'C'], phases: ['swing', 'regather', 'boost'] },
+  massive_carve:     { frames: ['carve_whip', 'massive_carve', 'carve_pause', 'C'], phases: ['swing', 'hold', 'regather', 'boost'] },
+  foam_rebound:      { frames: ['cutback_whip', 'wrap', 'foam_rebound', 'C'], phases: ['swing', 'swing', 'regather', 'boost'] },
+  down_carve:        { frames: ['carve_whip', 'down_carve', 'C'], phases: ['swing', 'regather', 'boost'] },
+  carve_360:         { frames: ['carve_whip', 'carve_pause', 'wrap', 'c360_slide', 'c360_back', 'C'], phases: ['swing', 'swing', 'swing', 'swing', 'regather', 'boost'] },
+  mid_roundhouse:    { frames: ['cutback_whip', 'mr_wrap', 'cutback_pause', 'C'], phases: ['swing', 'hold', 'regather', 'boost'] },
+  grab_air:          { frames: ['air_pop', 'grab', 'C'], phases: ['swing', 'regather', 'boost'] },
+  air_reverse:       { frames: ['air_pop', 'air_spin_90', 'air_spin_180', 'reverse_land', 'C'], phases: ['swing', 'swing', 'swing', 'regather', 'boost'] },
+  alley_oop:         { frames: ['air_pop', 'oop_90', 'oop_180', 'reverse_land', 'C'], phases: ['swing', 'swing', 'swing', 'regather', 'boost'] },
+  full_rotation:     { frames: ['air_pop', 'air_spin_90', 'air_spin_180', 'air_spin_270', 'air_tuck', 'C'], phases: ['swing', 'swing', 'swing', 'swing', 'regather', 'boost'] },
+  sketchy_landing:   { frames: ['sketchy_land', 'sketchy_wobble', 'C'], phases: ['fall', 'regather', 'boost'] },
+  deep_tube_spit:    { frames: ['tubecam_enter', 'tubecam_hold', 'tube_spit', 'tubecam_exit'], phases: ['regather', 'hold', 'hold', 'boost'] },
+  tube_stall:        { frames: ['tube_stall'], phases: ['hold'], held: 'tube_stall' },
+  soul_arch:         { frames: ['soul_arch'], phases: ['hold'], held: 'soul_arch' },
+  kick_out:          { frames: ['kick_pivot', 'kick_over', 'kick_gone'], phases: ['swing', 'fall', 'gone'], end: true },
+  late_drop:         { frames: ['prone', 'lunge', 'late_drop', 'C'], phases: ['paddle', 'regather', 'fall', 'boost'] },
+  straighten_out:    { frames: ['straighten'], phases: ['hold'], held: 'straighten' },
+  bail:              { frames: ['bail_dive', 'wipe_ww_swallowed', 'wipe_ww_popout'], phases: ['fall', 'fall', 'gone'] },
+  cross_step:        { frames: ['cs_a', 'cs_b'], phases: ['trim', 'trim'], after: 'hang_five' },
+  hang_five:         { frames: ['hang_five'], phases: ['hold'], held: 'hang_five' },
+  hang_ten:          { frames: ['hang_ten'], phases: ['hold'], held: 'hang_ten' },
+  cheater_five:      { frames: ['cheater_five'], phases: ['hold'], held: 'cheater_five' },
+  drop_knee:         { frames: ['dk_set', 'drop_knee', 'pump_tall'], phases: ['swing', 'regather', 'boost'] },
+  tail_pivot:        { frames: ['tp_step', 'tail_pivot', 'C'], phases: ['swing', 'regather', 'boost'] },
+};
+// in-betweens: every consecutive pair that has none yet, the entry bridge from trim, and breathing for held keys
+const TRICK_IB = [];
+const needIB = (a, b) => { if (!DRAWINGS[`${a}__${b}`]) { addInbetween(a, b); TRICK_IB.push(`${a}__${b}`); } };
+for (const [id, mv] of Object.entries(TRICK_MOVES)) {
+  mv.opportunity = 100 + Object.keys(TRICK_MOVES).indexOf(id);
+  const held = [].concat(mv.held || []);
+  mv.frames.forEach((f, i) => {
+    const next = mv.frames[i + 1] || mv.after || 'trim';
+    if (held.includes(f)) {
+      const b = `${f}__breathe`;
+      if (!DRAWINGS[b]) { const d = DRAWINGS[f]; const br = (p) => bump(p, (q) => { q.P[2] -= 0.013; q.sp[0] += 0.03; if (q.hf) q.hf[2] -= 0.012; });
+        DRAWINGS[b] = { FS: br(d.FS), BS: br(d.BS), src: `breathe of ${f}`, prov: ['FS', 'BS'], kind: 'breathe', from: f }; TRICK_IB.push(b); }
+    } else if (mv.end && i === mv.frames.length - 1) {
+      const a = `${f}__after`;
+      if (!DRAWINGS[a]) { DRAWINGS[a] = { FS: Object.assign(clone(DRAWINGS[f].FS), { clip: 0.45 }), BS: Object.assign(clone(DRAWINGS[f].BS), { clip: 0.45 }),
+        src: `authored: after ${f}`, prov: ['FS', 'BS'], kind: 'inbetween', from: f }; TRICK_IB.push(a); }
+    } else needIB(f, next);
+  });
+  const first = mv.frames[0];
+  if (first !== 'trim' && !DRAWINGS[first].shared && !BRIDGES[first] && !['prone', 'C'].includes(first)) { needIB('trim', first); BRIDGES[first] = `trim__${first}`; }
+  if (DRAWINGS[first].shared && first !== 'prone' && !BRIDGES[first]) { needIB('trim', first); BRIDGES[first] = `trim__${first}`; }
+}
+// the 360 carve keeps turning the same way out of its last key (a plain blend would unwind it)
+for (const s of SIDES) DRAWINGS.c360_back__C[s].th = (keyPose('c360_back', s).th + C_TH(s) - 360) / 2;
+export const TRICK_IB_COLUMNS = TRICK_IB.filter((c) => DRAWINGS[c]);
+
 // Appended after every riding column, so no riding drawing moves on the sheet.
 export const COLUMNS = [...KEY_COLUMNS, ...IB_COLUMNS, ...LINEUP_COLUMNS, ...SMOOTH_KEY_COLUMNS, ...SMOOTH_IB_COLUMNS,
-  ...TUBECAM_KEY_COLUMNS, ...TUBECAM_IB_COLUMNS];
+  ...TUBECAM_KEY_COLUMNS, ...TUBECAM_IB_COLUMNS, ...TRICK_KEY_COLUMNS, ...TRICK_IB_COLUMNS];
 export const FIXED = FIX;
 
 // Moves with every frame in order. kinds: 'key' (the drawings the owner reviewed), 'inbetween' (after a key, leading
 // into the next frame; after a move's last key it leads into trim), 'breathe' (alternates with a held key).
 // The game can play keys only (filter kinds === 'key') or all frames.
 // A move may hold more than one key (steer: up and down); `held` names the first, `alsoHeld` the rest.
-export const MOVES = Object.fromEntries(Object.entries({ ...KEY_MOVES, ...LINEUP_MOVES, ...SMOOTH_MOVES, ...TUBECAM_MOVES }).map(([id, mv]) => {
+export const MOVES = Object.fromEntries(Object.entries({ ...KEY_MOVES, ...LINEUP_MOVES, ...SMOOTH_MOVES, ...TUBECAM_MOVES, ...TRICK_MOVES }).map(([id, mv]) => {
   const frames = [], kinds = [], phases = [], heldKeys = [].concat(mv.held || []);
   mv.frames.forEach((f, i) => {
     const next = mv.frames[i + 1] || mv.after || 'trim';

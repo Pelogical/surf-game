@@ -338,12 +338,23 @@ function drawRiderSprite(f) {
   }
 }
 
+// where on the face each move travels: its own path if it has one, else its family's
+const FAM = { bottom_turn: 'bottom_turn', top_turn: 'snap', cutback: 'cutback', carve: 'carve', floater: 'floater', air: 'air' };
+const XPATH = {
+  kick_out: u => [4 * u, -70 * Math.sin(Math.min(1, u * 1.3) * 1.57)], late_drop: u => [0, -55 * (1 - u)],
+  straighten_out: u => [0, 30], bail: u => [0, 10 * u], tube_stall: u => [0, -4], deep_tube_spit: u => [0, -4],
+  sketchy_landing: u => [0, -10 * (1 - u)], massive_carve: u => [-10 * Math.sin(u * 3.14), -34 * Math.sin(u * 3.14)],
+  carve_360: u => [-12 * Math.sin(u * 3.14), -30 * Math.sin(u * 3.14)], foam_rebound: u => [-16 * Math.sin(u * 3.14), 20 * Math.sin(u * 3.14)],
+  down_carve: u => [-4 * Math.sin(u * 3.14), 22 * Math.sin(u * 3.14)], drop_knee: u => [-10 * Math.sin(u * 3.14), -12 * Math.sin(u * 3.14)],
+  tail_pivot: u => [-8 * Math.sin(u * 3.14), -10 * Math.sin(u * 3.14)],
+};
+function pathFor(m) { return PATH[m] || XPATH[m] || PATH[FAM[(MOVES[m] || {}).family]] || PATH.trim; }
 let last = 0;
 function frame(t) {
   const dt = Math.min(50, t - (last || t)) / 1000; last = t;
   const fr = frames(), f = fr[fi];
   const total = fr.reduce((a, q) => a + dur(q), 0); let done = 0; for (let i = 0; i < fi; i++) done += dur(fr[i]);
-  const u = Math.min(1, (done + ft) / total), pt = (PATH[curMove()] || PATH.trim)(u);
+  const u = Math.min(1, (done + ft) / total), pt = pathFor(curMove())(u);
   if (playing) {
     tms += dt * 1000; stepRider(dt * 1000);
     Xb += PEEL * dt; flowT += dt * 1.5 * Math.sqrt(H0 / 3); propT += dt * 0.6; FWC.clear();

@@ -24,6 +24,6 @@ function frames() { return MOVES[curMove()].FS; }
 function dur(f) { const n = frames().filter(q => q.ph === f.ph).length; return (PH[f.ph] || 300) / n; }
 function stepRider(dt) {
   ft += dt; const fr = frames();
-  if (ft >= dur(fr[fi])) { ft = 0; fi++; if (fi >= fr.length) { fi = 0; if (!moveSel) ri++; const m = curMove(); if (NAMES[m]) toast = { t: 0, s: NAMES[m] }; } }
+  if (ft >= dur(fr[fi])) { ft = 0; fi++; if (fi >= fr.length) { fi = 0; if (!moveSel) ri++; const m = curMove(); if (NAMES[m] || (MOVES[m] && MOVES[m].trick)) toast = { t: 0, s: NAMES[m] || MOVES[m].name.toUpperCase() }; } }
 }
 const NAMES = { snap: 'SNAP', cutback: 'CUTBACK', carve: 'POWER CARVE', air: 'STRAIGHT AIR', floater: 'FLOATER', bottom_turn: 'BOTTOM TURN' };

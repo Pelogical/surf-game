@@ -106,7 +106,8 @@ const du = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((t, e) =>
   t + (e.isDirectory() ? du(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
 const review = du(path.join(OUT, 'review'));
 const bytes = du(OUT) - review;
-check(bytes < 2 * 1024 * 1024, `art/sprites sheets and manifest are ${bytes} bytes (limit 2 MB)`);
+// Raised from 2 MB to 4 MB on 2026-12-07 when the trick library (29 more moves) doubled the cell count.
+check(bytes < 4 * 1024 * 1024, `art/sprites sheets and manifest are ${bytes} bytes (limit 4 MB)`);
 
 console.log(`sprites-check: build ${ms} ms, art/sprites ${(bytes / 1024).toFixed(0)} KB shipped + ${(review / 1024).toFixed(0)} KB review, ${passes} checks passed, ${fails.length} failed`);
 if (fails.length) {
