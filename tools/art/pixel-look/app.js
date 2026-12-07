@@ -1,0 +1,174 @@
+// SURF.EXE pixel look v2: whole scene rendered at low resolution (130 x 282 art px, 3 pt each) with limited palettes.
+const R1 = window.RIG1, MOVES = window.MOVES;
+const W = 130, H = 282, PX = 3, S = 50;
+const PAL = {
+  day: { sky: ['#7EC8F0', '#9ED6F4', '#C2E6F8', '#E4F5FC'], cloud: ['#FFFFFF', '#D8EEF8'], sea: ['#2160A8', '#2C74BC', '#3B8ACB'],
+    face: ['#0F2E5C', '#143E78', '#1A5194', '#2366AE', '#2F7EC4', '#4096D4', '#58AEE0'], dash: ['#6CC0EA', '#9AD8F2', '#2A6AB0'],
+    flat: ['#3C9AD6', '#58B2E2', '#7CC8EC'], foam: ['#FFFFFF', '#E6FBFF', '#A8E8F8', '#5FB6E6'], ink: '#0B2448', sun: '#FFF6D0', glint: '#E6FBFF' },
+  gold: { sky: ['#56688A', '#A8707A', '#E08A5C', '#F4B46A'], cloud: ['#F6C27A', '#D9806A'], sea: ['#2A3F66', '#34587A', '#3F6E86'],
+    face: ['#132A44', '#183652', '#1F4762', '#285A72', '#346E80', '#46848C', '#5E9A98'], dash: ['#F4C47A', '#FFE6A8', '#2C4C66'],
+    flat: ['#4A7E8C', '#5E9294', '#7AA8A0'], foam: ['#FFF4DC', '#F2E2C8', '#B8C8C8', '#7A98A4'], ink: '#101E34', sun: '#FFF2B0', glint: '#FFE6A8' },
+};
+let pal = 'day', speed = 0.7, playing = true, moveSel = null;
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const P = {}; for (const k in PAL) { P[k] = {}; for (const [n, v] of Object.entries(PAL[k])) P[k][n] = Array.isArray(v) ? v.map(hex) : hex(v); }
+function rnd(s) { return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+const hsh = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+// geometry: horizon, vanishing point down the line (upper right), crest and trough lines
+const HOR = 46, VP = [150, 40];
+const crestY = x => 64 + (VP[1] - 64) * (x / VP[0]) ** 1.0;          // lip line, rises toward VP
+const troughY = x => 238 + (VP[1] - 238) * (x / VP[0]) ** 0.9;       // bottom of the face
+let scroll = 0, tms = 0;
+const buf = new Uint8ClampedArray(W * H * 4);
+const mask = new Uint8Array(W * H);
+const putF = (x, y, c) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; put(x, y, c); mask[y * W + x] = 1; };
+const put = (x, y, c, a = 255) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const i = (y * W + x) * 4; buf[i] = c[0]; buf[i + 1] = c[1]; buf[i + 2] = c[2]; buf[i + 3] = a; };
+
+function drawWorld() {
+  const p = P[pal]; mask.fill(0);
+  // sky with blocky cloud clusters
+  for (let y = 0; y < HOR; y++) for (let x = 0; x < W; x++) {
+    const b = Math.min(3, Math.floor((y + (hsh(x >> 2, y >> 1) > .7 ? 2 : 0)) / HOR * 4));
+    let c = p.sky[3 - b];
+    const cl = hsh((x + (tms / 400 | 0)) >> 3, y >> 2) + hsh(x >> 4, y >> 3) * .6;
+    if (y > 8 && y < 28 && cl > 1.38) c = p.cloud[cl > 1.48 ? 0 : 1];
+    put(x, y, c);
+  }
+  if (pal === 'gold') for (let y = HOR - 9; y < HOR; y++) for (let x = 70; x < 92; x++) if (Math.hypot(x - 81, (y - HOR + 1) * 1.3) < 9) put(x, y, p.sun);
+  // far sea: horizontal dash rows
+  for (let y = HOR; y < H; y++) for (let x = 0; x < W; x++) {
+    const r = (y - HOR) / (H - HOR), base = p.sea[Math.min(2, Math.floor(r * 3))];
+    const d = hsh(((x + (y * 7)) / (3 + r * 6)) | 0, y);
+    put(x, y, d > .86 ? p.dash[0] : d < .08 ? p.dash[2] : base);
+    if (pal === 'gold' && Math.abs(x - 81) < 6 + r * 10 && d > .6) put(x, y, p.glint);
+  }
+  // flat water in front of the face (lower area), dashes scroll toward the camera with speed
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (y < troughY(x)) continue;
+    const r = Math.min(1, (y - troughY(x)) / 60), base = p.flat[Math.min(2, Math.floor(r * 3))];
+    const lane = Math.floor((y + scroll * .6) / 2), d = hsh(((x - scroll * 1.4) / 5) | 0, lane);
+    put(x, y, d > .82 ? p.dash[1] : d < .1 ? p.face[5] : base);
+  }
+  // wave face: bands toward the VP, each with dashes that stream from the VP toward the camera
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c0 = crestY(x), t0 = troughY(x);
+    if (y < c0 || y >= t0) continue;
+    const f = (y - c0) / (t0 - c0);                 // 0 at the lip, 1 at the bottom
+    const bi = Math.min(6, Math.floor(Math.pow(f, .8) * 7 + (hsh(x, y) > .9 ? 1 : 0) * .5));
+    let c = p.face[bi];
+    // streaks: aligned with the lines to the VP; u = distance from VP (scrolls), v = which band line
+    const u = Math.hypot(VP[0] - x, VP[1] - y), v = Math.floor(f * 22);
+    const s = hsh(Math.floor((u - scroll * 2.2) / (4 + (1 - f) * 2)), v);
+    if (s > .8) c = f > .5 ? p.dash[0] : p.face[Math.min(6, bi + 2)];
+    else if (s < .06) c = p.face[Math.max(0, bi - 1)];
+    put(x, y, c);
+  }
+  // lip: thick pixel foam that pitches toward the shore, scattered Great-Wave pixel noise, outlined clusters
+  for (let x = -4; x < W + 4; x++) {
+    const c0 = crestY(x), th = 9 + 7 * (1 - x / VP[0]), sx = x + (scroll * 1.8 | 0);
+    for (let k = -th; k < th * .55; k++) {
+      const y = c0 + k, n = hsh(sx >> 2, (y | 0) >> 2) * .8 + hsh(sx >> 1, (y | 0) >> 1) * .4 + hsh(sx, y | 0) * .15;
+      const edge = Math.abs(k) / th;
+      if (n > .42 + edge * .7) putF(x, y, n > 1.0 ? p.foam[0] : n > .8 ? p.foam[1] : p.foam[2]);
+      else if (n > .34 + edge * .7 && k > 0) putF(x, y, p.foam[3]);
+    }
+    // spray dots above the lip
+    for (let i = 0; i < 2; i++) { const h = hsh(x * 3 + i, (tms / 120 | 0)); if (h > .9) put(x, c0 - th - h * 10, p.foam[h > .96 ? 0 : 1]); }
+  }
+  // white water bottom-left (behind the surfer)
+  for (let y = 180; y < H; y++) for (let x = 0; x < 40; x++) {
+    const edge = 40 - (y - 180) * .1 - 8 * Math.sin(y * .15 + tms / 300);
+    if (x > edge) continue;
+    const sy = y + (scroll * .7 | 0), n = hsh(x >> 2, sy >> 2) * .8 + hsh(x >> 1, sy >> 1) * .4 + hsh(x, sy) * .15;
+    if (n < .3 && x > 4) continue;
+    putF(x, y, n > .95 ? p.foam[0] : n > .7 ? p.foam[1] : n > .5 ? p.foam[2] : p.foam[3]);
+  }
+  // same rule as the rider: every foam cluster gets the dark ink outline where it meets water (not against sky)
+  for (let y = HOR + 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x; if (mask[i]) continue;
+    if (mask[i - 1] || mask[i + 1] || mask[i - W] || mask[i + W]) put(x, y, p.ink);
+  }
+  // lip line: a 1 px ink edge under the crest where the face starts, like the rider's outline
+  for (let x = 0; x < W; x++) { const y = Math.ceil(crestY(x) + 7 * .55); if (!mask[y * W + x]) put(x, y, p.ink); }
+}
+
+// ---------- rider ----------
+const cache = new Map();
+function riderSprite(f) {
+  const key = f.c + '|' + f.o.goofy;
+  if (cache.has(key)) return cache.get(key);
+  const cv = R1.sprite(f.p, { skin: 'skinTan', hair: 'mop', hairCol: 'hairBrown', shortsCol: 'coral' }, S, Object.assign({}, f.o, { noFx: 1 }));
+  cache.set(key, cv); return cv;
+}
+const PH = { trim: 700, swing: 420, regather: 180, boost: 300, pump: 300, hold: 1300, fall: 320, gone: 700 };
+const PATH = {
+  trim: u => [0, 0], bottom_turn: u => [-6 * Math.sin(u * 3.14), 26 * Math.sin(u * 3.14)],
+  snap: u => [4 * Math.sin(u * 3.14), -58 * Math.sin(Math.min(1, u * 1.4) * 1.57) * (1 - Math.max(0, u - .55) / .45)],
+  cutback: u => [-14 * Math.sin(u * 3.14), -16 * Math.sin(u * 3.14)], carve: u => [-8 * Math.sin(u * 3.14), -28 * Math.sin(u * 3.14)],
+  air: u => [4 * u, -84 * Math.sin(u * 3.14)], floater: u => [6 * u, -62 * Math.sin(Math.min(1, u * 1.2) * 1.57) * (1 - Math.max(0, u - .7) / .3)],
+  pump: u => [0, -6 * Math.sin(u * 6.28)], hand_drag: u => [0, -6],
+};
+const REEL = ['trim', 'pump', 'bottom_turn', 'snap', 'trim', 'bottom_turn', 'cutback', 'trim', 'carve', 'bottom_turn', 'air', 'trim', 'bottom_turn', 'floater', 'trim', 'hand_drag'];
+let ri = 0, fi = 0, ft = 0, toast = null;
+const parts = [];
+function curMove() { return moveSel || REEL[ri % REEL.length]; }
+function frames() { return MOVES[curMove()].FS; }
+function dur(f) { const n = frames().filter(q => q.ph === f.ph).length; return (PH[f.ph] || 300) / n; }
+function stepRider(dt) {
+  ft += dt; const fr = frames();
+  if (ft >= dur(fr[fi])) { ft = 0; fi++; if (fi >= fr.length) { fi = 0; if (!moveSel) ri++; const m = curMove(); if (NAMES[m]) toast = { t: 0, s: NAMES[m] }; } }
+}
+const NAMES = { snap: 'SNAP', cutback: 'CUTBACK', carve: 'POWER CARVE', air: 'STRAIGHT AIR', floater: 'FLOATER', bottom_turn: 'BOTTOM TURN' };
+function drawRider() {
+  const p = P[pal], fr = frames(), f = fr[fi];
+  const total = fr.reduce((a, q) => a + dur(q), 0); let done = 0; for (let i = 0; i < fi; i++) done += dur(fr[i]);
+  const u = Math.min(1, (done + ft) / total), pt = (PATH[curMove()] || PATH.trim)(u);
+  const cx = 62 + pt[0], cy = 176 + pt[1], cv = riderSprite(f);
+  // tail position in art px
+  const tx = cx + cv.tail[0] * S, ty = cy + cv.tail[1] * S;
+  // board spray: continuous, rate and size scale with speed; burst on the swing
+  if (playing) {
+    const swing = f.ph === 'swing' || f.ph === 'regather';
+    const n = Math.round(speed * speed * 9 + (swing ? speed * 16 : 0));
+    const R = Math.random;
+    for (let i = 0; i < n; i++) {
+      const a = swing ? -2.6 + R() * 1.8 : -2.9 + R() * .9;       // up-back fan on turns, low trail otherwise
+      const v = (.4 + R() * 1.1) * (0.6 + speed * 1.6);
+      parts.push({ x: tx + (R() - .5) * 2, y: ty + (R() - .5) * 2, vx: Math.cos(a) * v - speed * .8, vy: Math.sin(a) * v * (swing ? 1.5 : .8), a: 0, life: 12 + R() * 26 * speed, big: R() < (swing ? .3 : .12) });
+    }
+  }
+  // shadow + sprite
+  for (let y = 0; y < cv.h; y++) for (let x = 0; x < cv.w; x++) {
+    const part = cv.part[y * cv.w + x]; if (!part) continue;
+    const X = Math.round(cx - cv.ox + x), Y = Math.round(cy - cv.oy + y);
+    if (part === 'shadow') { put(X, Y, p.face[0]); continue; }
+    put(X, Y, hex(R1.color(part + ':' + cv.tone[y * cv.w + x], cv.look)));
+  }
+  for (const q of parts) { if (playing) { q.x += q.vx; q.y += q.vy; q.vy += .12; q.vx *= .94; q.x -= speed * .9; q.y += speed * .5; q.a++; } }
+  for (let i = parts.length - 1; i >= 0; i--) if (parts[i].a > parts[i].life) parts.splice(i, 1);
+  for (const q of parts) { const c = q.a > q.life * .6 ? p.foam[2] : q.a > q.life * .3 ? p.foam[1] : p.foam[0]; put(q.x, q.y, c); if (q.big && q.a < 6) { put(q.x + 1, q.y, c); put(q.x, q.y + 1, c); put(q.x + 1, q.y + 1, c); } }
+}
+
+let last = 0;
+function frame(t) {
+  const dt = Math.min(50, t - (last || t)); last = t;
+  if (playing) { tms += dt; scroll += dt * .03 * (0.3 + speed * 1.7); stepRider(dt); }
+  drawWorld(); drawRider();
+  const c = document.getElementById('scr'), x = c.getContext('2d');
+  x.putImageData(new ImageData(buf, W, H), 0, 0);
+  if (toast) { toast.t += dt; const a = Math.max(0, 1 - toast.t / 1300); x.globalAlpha = a; x.font = '8px Silkscreen, monospace'; x.textAlign = 'center'; x.fillStyle = '#0B2448'; x.fillText(toast.s, 66, 25); x.fillStyle = '#FCD265'; x.fillText(toast.s, 65, 24); x.globalAlpha = 1; if (a <= 0) toast = null; }
+  requestAnimationFrame(frame);
+}
+function seg(id, opts, get, set) {
+  const el = document.getElementById(id); el.innerHTML = '';
+  for (const [v, l] of opts) { const b = document.createElement('button'); b.textContent = l; if (get() === v) b.className = 'on'; b.onclick = () => { set(v); fi = 0; ft = 0; seg(id, opts, get, set); }; el.appendChild(b); }
+}
+window.addEventListener('load', () => {
+  seg('ctlPal', [['day', 'Daytime blue'], ['gold', 'Golden hour']], () => pal, v => pal = v);
+  seg('ctlMove', [[null, 'Ride reel'], ['trim', 'Trim'], ['bottom_turn', 'Bottom turn'], ['snap', 'Snap'], ['cutback', 'Cutback'], ['carve', 'Carve'], ['air', 'Air'], ['floater', 'Floater']], () => moveSel, v => moveSel = v);
+  const sp = document.getElementById('speed'), so = document.getElementById('speedOut');
+  sp.oninput = () => { speed = sp.value / 100; so.textContent = Math.round(speed * 100) + '%'; }; sp.oninput();
+  const pb = document.getElementById('pause'); pb.onclick = () => { playing = !playing; pb.textContent = playing ? 'Pause' : 'Play'; };
+  requestAnimationFrame(frame);
+});
