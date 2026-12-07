@@ -15,7 +15,7 @@ const sstep = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 
 // lifecycle phase of the cross-section at X. <0 ahead (swell, shoulder, steepening), 0 pocket,
 // 0..1 lip pitching over the trough, 1 impact, >1 whitewater and dissipation.
-const phase = X => (Xb - X) / LP;
+const phase = X => Math.min(0.96, (Xb - X) / LP);   // capped: whitewater behind is not shown on this camera
 
 // one cross-section: list of [z, y, region, w] where w is distance along the curve from the lip
 // tip (water flows toward the tip on both sides). Regions: 0 flat 1 back 2 face 3 crest/lip top
@@ -225,7 +225,7 @@ function emitSpray(f) {
 function emitImpact(dt) {
   // where the lip lands right now: the section at phase 1. New whitewater appears there and moves down the line with Xb.
   const X1 = Xb - LP, R = Math.random, S2 = section(X1 + 0.01);
-  for (let i = 0; i < 26 * dt; i++) wparts.push({
+  if (0) for (let i = 0; i < 26 * dt; i++) wparts.push({
     x: X1 + (R() - .5) * 1.6, y: 0.1, z: H0 * 0.95 + (R() - .3) * .8,
     vx: (R() - .5) * 1.2, vy: 3.5 + R() * 4, vz: 1.5 + R() * 2.5, life: 0.6 + R() * .6, a: 0, big: R() < .35, foam: 1 });
   // blown spray off the top of the throwing lip (offshore wind feathering)
