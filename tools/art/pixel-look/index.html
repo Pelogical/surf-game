@@ -310,54 +310,77 @@ function drawWorld() {
     const lane = Math.floor(ACROSS(x, y) / 2), d = hsh(Math.floor((ALONG(x, y) - scroll * 1.3) / 6), lane);
     put(x, y, d > .82 ? p.dash[1] : d < .1 ? p.face[5] : base);
   }
-  // wave face: bands toward the VP, each with dashes that stream from the VP toward the camera
+  // ---- the wave, built from its anatomy (your references, mirrored: curl behind the surfer on the left, shoulder right) ----
+  // XC: where the lip starts to pitch. Left of it the lip has thrown out and hangs as a curtain (the barrel);
+  // right of it the crest is still standing and gets lower and cleaner toward the shoulder.
+  const XC = 46;
+  const pitch = x => Math.max(0, Math.min(1, (XC - x) / XC));
+  const drop = x => { const q = pitch(x); return 84 * (1 - (1 - q) * (1 - q)) * (.85 + .15 * Math.sin(q * 3)); }; // C-shaped hook                  // how far the thrown lip has fallen
+  const roll = x => { const t = Math.max(0, Math.min(1, (120 - x) / (120 - XC))); return t * t * (3 - 2 * t); }; // breaking energy
+  // face: one flow. Water draws up from the trough and curls into the lip, so the face lines start long and flat
+  // down the line and bend up toward the curl; their dashes slide along the lines up and to the left.
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const c0 = crestY(x), t0 = troughY(x);
     if (y < c0 || y >= t0) continue;
-    const f = (y - c0) / (t0 - c0);                 // 0 at the lip, 1 at the bottom
-    const bi = Math.min(6, Math.floor(Math.pow(f, .8) * 7 + (hsh(x, y) > .9 ? 1 : 0) * .5));
+    const f = (y - c0) / (t0 - c0);                                // 0 at the crest, 1 at the trough
+    const near = Math.max(0, 1 - Math.hypot((x - XC) / 50, f * 1.6)); // pocket under the lip, near the curl
+    let bi = Math.min(6, Math.floor(Math.pow(f, .7) * 5 + 1.5) - Math.round(near * 2.5));
+    bi = Math.max(0, bi);
     let c = p.face[bi];
-    // streaks: aligned with the lines to the VP; u = distance from VP (scrolls), v = which band line
-    const u = Math.hypot(VP[0] - x, VP[1] - y), v = Math.floor(f * 22);
-    const s = hsh(Math.floor((ALONG(x, y) - scroll * (1.2 + (1 - f) * 1.4)) / (3 + (1 - f) * 4)), Math.floor(ACROSS(x, y) / (1.5 + f)));
-    if (s > .8) c = f > .5 ? p.dash[0] : p.face[Math.min(6, bi + 2)];
-    else if (s < .06) c = p.face[Math.max(0, bi - 1)];
+    const bend = .62 * Math.pow((W + 30 - x) / (W + 30), 2.2);
+    const L = f + bend, lf = L * 24, band = Math.floor(lf), fr = lf - band;
+    if (fr < .26 + f * .12) {
+      const len = 6 + f * 12, seg = Math.floor((x + scroll * (1.1 + f)) / len);
+      const h = hsh(band, seg);
+      if (h > .58) c = f > .62 ? p.foam[h > .85 ? 0 : 2] : p.face[Math.min(6, bi + 2)];
+    }
     put(x, y, c);
   }
-  // lip: the face draws up into a feathering crest; it only throws and curls over where it is breaking (near the
-  // surfer), tall there and tapering to nothing down the line, with foam streaming up and to the right as it peels
-  for (let x = -4; x < W + 4; x++) {
-    const c0 = crestY(x), br = BRK(x);
-    // clean crest: a rising water lip with a light feathering edge
-    const hw = 2 + Math.round(3 * (1 - br));
-    for (let k = 1; k <= hw; k++) put(x, c0 - k, k === hw ? p.face[3] : p.face[1]);
+  // standing crest and lip roll (right of the curl): a rising band of water, white roll on top where it is breaking
+  for (let x = XC - 2; x < W + 4; x++) {
+    const c0 = crestY(x), br = roll(x);
+    const hw = 2 + Math.round(4 * br);
+    for (let k = 1; k <= hw; k++) put(x, c0 - k, p.face[k > hw - 1 ? 4 : 2]);
     put(x, c0 - hw - 1, p.ink);
-    if (br <= 0) continue;
-    const th = 3 + 20 * br;                                       // throw height
-    const lean = 0.55 * br;                                       // curl leans right over the face
-    for (let k = -th; k < th * .35; k++) {
-      const y = c0 + k, up = Math.max(0, -k) / th;                // 0 at crest, 1 at the top of the throw
-      const xx = x - up * up * th * lean;                         // higher pixels sit further right: the curl
-      const sx = Math.floor(xx - scroll * 1.2), sy = Math.floor(y + scroll * 1.6);
+    if (br < .05) continue;
+    const th = 2 + 9 * br;
+    for (let k = -hw - th; k < -hw + 3; k++) {
+      const y = c0 + k, up = (-hw - k) / th;
+      const sx = Math.floor(x + scroll * 1.3), sy = Math.floor(y + scroll * .8);
       const n = hsh(sx >> 2, sy >> 2) * .8 + hsh(sx >> 1, sy >> 1) * .4 + hsh(sx, sy) * .15;
-      const edge = (k < 0 ? up * 1.05 : k / (th * .35) * .8) + (1 - br) * .35;
-      if (n > .45 + edge * .7) putF(x, y, n > 1.0 ? p.foam[0] : n > .8 ? p.foam[1] : p.foam[2]);
-      else if (n > .37 + edge * .7 && k > 0) putF(x, y, p.foam[3]);
-    }
-    // spray feathering off the top of the throw, drifting up and right
-    for (let i = 0; i < 3; i++) {
-      const h = hsh(x * 5 + i, 7); if (h < 1 - br * .5) continue;
-      const ph = ((tms / 45 + h * 400) % 16);
-      put(x + ph * .6, c0 - th - ph, p.foam[ph < 6 ? 0 : 1]);
+      if (n > .5 + up * .8 + (1 - br) * .5) putF(x, y, n > 1 ? p.foam[0] : n > .8 ? p.foam[1] : p.foam[2]);
     }
   }
-  // white water bottom-left (behind the surfer)
-  for (let y = 180; y < H; y++) for (let x = 0; x < 40; x++) {
-    const edge = 40 - (y - 180) * .1 - 8 * Math.sin(y * .15 - tms / 300);
-    if (x > edge) continue;
-    const sx = x + (scroll * .35 | 0), sy = y - (scroll * .6 | 0), n = hsh(sx >> 2, sy >> 2) * .8 + hsh(sx >> 1, sy >> 1) * .4 + hsh(sx, sy) * .15;
-    if (n < .3 && x > 4) continue;
-    putF(x, y, n > .95 ? p.foam[0] : n > .7 ? p.foam[1] : n > .5 ? p.foam[2] : p.foam[3]);
+  // the thrown lip (barrel curtain) left of XC: hangs from the crest, light where the sun comes through,
+  // streaks falling with the water, a white roll on top and the impact foam where it lands
+  for (let x = -2; x < XC; x++) {
+    const c0 = crestY(x), d = drop(x), lead = c0 + d;
+    for (let y = Math.floor(c0 - 6); y < lead; y++) {
+      const g = (y - c0) / Math.max(1, d);                         // 0 top of curtain, 1 leading edge
+      let c = p.face[g < .15 ? 5 : g < .6 ? 4 : 3];
+      const st = hsh(x >> 1, Math.floor((y - scroll * 1.6) / 5));  // falling streaks
+      if (st > .8) c = p.face[6]; else if (st < .08) c = p.face[2];
+      if (y < c0) { const n = hsh(Math.floor(x + scroll * 1.3) >> 1, (y | 0) >> 1); if (n < .45) continue; putF(x, y, n > .8 ? p.foam[0] : p.foam[1]); continue; }
+      put(x, y, c);
+    }
+    // inside edge of the curtain: dark shadow line where the tube opens
+    put(x + 1, lead - 1, p.face[0]); put(x + 1, lead, p.face[0]);
+  }
+  // explosion + whitewater: the lip lands, blows foam up and rolls toward the camera behind the surfer
+  for (let y = 40; y < H; y++) for (let x = -2; x < 60; x++) {
+    const lead = crestY(Math.min(x, XC)) + drop(Math.min(x, XC));
+    const wob = 5 * Math.sin(y * .13 - tms / 260) + 3 * Math.sin(y * .31 + tms / 410);
+    const edgeX = XC - 6 + (y - 120) * .05 + wob;                  // right edge of the whitewater
+    const inBlast = x < XC - 2 && y > lead - 10 && y < lead + 16;  // impact zone right under the curtain
+    const inWash = y > 150 && x < edgeX - (y > 200 ? 0 : (200 - y) * .15);
+    // spray blown up over the top near the curl
+    const inPuff = x < XC + 4 && y < crestY(x) - 1 && y > crestY(x) - 40 * Math.pow(Math.max(0, 1 - x / (XC + 4)), .7);
+    if (!inBlast && !inWash && !inPuff) continue;
+    const sx = x + (scroll * .3 | 0), sy = y - (scroll * (inPuff ? -.9 : .6) | 0);
+    const n = hsh(sx >> 2, sy >> 2) * .8 + hsh(sx >> 1, sy >> 1) * .4 + hsh(sx, sy) * .15;
+    const cut = inPuff ? .55 + (crestY(x) - y) / 40 * .6 : inBlast ? .35 + Math.abs(y - lead) / 30 : .3;
+    if (n < cut && x > 2) continue;
+    putF(x, y, n > .95 ? p.foam[0] : n > .72 ? p.foam[1] : n > .52 ? p.foam[2] : p.foam[3]);
   }
   // same rule as the rider: every foam cluster gets the dark ink outline where it meets water (not against sky)
   for (let y = HOR + 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
