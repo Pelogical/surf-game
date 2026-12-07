@@ -418,7 +418,7 @@ function water(px, py, reg, X, w, z, y, ny, nz, ph, raw, dist) {
     if (rp > 0.55 && rp < 0.65 && cell > 0.85) v -= 0.8 * dens;
   }
   v = lerp(v, 5.3, fog * 0.75);                                      // distance haze toward the horizon tone
-  let c = R[Math.max(0, Math.min(R.length - 1, Math.floor(v + (bay - .5) * 0.55)))];
+  let c = R[Math.max(0, Math.min(R.length - 1, Math.floor(v + (bay - .5) * 0.35)))];
   // --- whitewater and lip edge ---
   if (reg === 3) {
     // spilling: ahead of the pitch the crest only crumbles a little at the very top; pitching: a thick white edge
