@@ -9,7 +9,9 @@ final class PlayerProgressTests: XCTestCase {
     private func progress() throws -> PlayerProgress {
         let url = try XCTUnwrap(Bundle.main.url(forResource: "progression", withExtension: "json"), "data/progression.json is bundled")
         let packs = try XCTUnwrap(Bundle.main.url(forResource: "packs", withExtension: "json"), "data/packs.json is bundled")
-        return PlayerProgress(rules: try ProgressionRules.load(url), packRules: try PackRules.load(packs), store: nil)
+        let campaign = try XCTUnwrap(Bundle.main.url(forResource: "campaign", withExtension: "json"), "data/campaign.json is bundled")
+        return PlayerProgress(rules: try ProgressionRules.load(url), packRules: try PackRules.load(packs),
+                              campaign: try CampaignRules.load(campaign), store: nil)
     }
 
     func testANewPlayerRidesAtTheCurrentTuning() throws {
@@ -87,5 +89,13 @@ final class PlayerProgressTests: XCTestCase {
             XCTAssertEqual(menus.hit(CGPoint(x: 187, y: 667 * 0.44)) != nil, true, "\(page): the first row is a button")
             XCTAssertNil(menus.hit(CGPoint(x: 187, y: 333)), "\(page): the middle is clear")
         }
+    }
+
+    func testAPerfectTenAtNewportCountsTowardMalibu() throws {
+        let p = try progress()
+        XCTAssertEqual(p.campaignLine, "NEXT: MALIBU  LVL 2 + A 10 AT NEWPORT")
+        p.finish(RideResult(outcome: "completed", scoreMilli: 10_200, tricks: [], ticks: 1_800), at: "newport")
+        XCTAssertTrue(p.awardLine(try XCTUnwrap(p.lastAward)).hasSuffix("PERFECT 10!"))
+        XCTAssertFalse(p.campaignLine.contains("A 10 AT NEWPORT"))
     }
 }

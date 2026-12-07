@@ -48,6 +48,8 @@ targets:
         buildPhase: resources
       - path: ../data/packs.json
         buildPhase: resources
+      - path: ../data/campaign.json
+        buildPhase: resources
       - path: ../data/waves/generated/newport-s1001.json
         buildPhase: resources
       - path: ../data/waves/generated/newport-s1002.json

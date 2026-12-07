@@ -1,0 +1,84 @@
+{
+  "status": "provisional",
+  "note": "Campaign (owner 2026-12-07): a break unlocks when the player has reached its level and has scored a perfect 10 on one ride at the break before it. No barrel goals at the small breaks. The biggest break, Mavericks, unlocks at level 25. Levels between are provisional. Only Newport has wave data; the rest are listed so the path shows, with playable false until each is built.",
+  "perfectScoreMilli": 10000,
+  "breaks": [
+    {
+      "id": "newport",
+      "name": "Newport",
+      "group": "easy",
+      "level": 1,
+      "playable": true
+    },
+    {
+      "id": "malibu",
+      "name": "Malibu",
+      "group": "easy",
+      "level": 2,
+      "playable": false
+    },
+    {
+      "id": "lower_trestles",
+      "name": "Lower Trestles",
+      "group": "easy",
+      "level": 4,
+      "playable": false
+    },
+    {
+      "id": "snapper_rocks",
+      "name": "Snapper Rocks",
+      "group": "easy",
+      "level": 6,
+      "playable": false
+    },
+    {
+      "id": "jeffreys_bay",
+      "name": "Jeffreys Bay",
+      "group": "medium",
+      "level": 8,
+      "playable": false
+    },
+    {
+      "id": "uluwatu",
+      "name": "Uluwatu",
+      "group": "medium",
+      "level": 10,
+      "playable": false
+    },
+    {
+      "id": "pipeline",
+      "name": "Pipeline",
+      "group": "medium",
+      "level": 13,
+      "playable": false
+    },
+    {
+      "id": "teahupoo",
+      "name": "Teahupo’o",
+      "group": "medium",
+      "level": 16,
+      "playable": false
+    },
+    {
+      "id": "waimea_bay",
+      "name": "Waimea Bay",
+      "group": "hard",
+      "level": 19,
+      "playable": false
+    },
+    {
+      "id": "jaws",
+      "name": "Jaws",
+      "group": "hard",
+      "level": 22,
+      "playable": false
+    },
+    {
+      "id": "mavericks",
+      "name": "Mavericks",
+      "group": "hard",
+      "level": 25,
+      "playable": false
+    }
+  ]
+}

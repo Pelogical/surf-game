@@ -8,14 +8,19 @@ final class PlayerProgress {
     let rules: ProgressionRules
     /// Pack prices, odds and contents (data/packs.json). Nil if missing: then no packs are offered.
     let packRules: PackRules?
+    /// Which breaks unlock when (data/campaign.json). Nil if missing: then no campaign line shows.
+    let campaign: CampaignRules?
+    /// Set when the last ride scored the first perfect 10 at its break.
+    private(set) var lastPerfect = false
     private(set) var profile: PlayerProfile
     private let store: ProfileStore?
     /// What the ride on the results screen paid out.
     private(set) var lastAward: RideAward?
 
-    init(rules: ProgressionRules, packRules: PackRules? = nil, store: ProfileStore?) {
+    init(rules: ProgressionRules, packRules: PackRules? = nil, campaign: CampaignRules? = nil, store: ProfileStore?) {
         self.rules = rules
         self.packRules = packRules
+        self.campaign = campaign
         self.store = store
         profile = store?.loadOrCreate(rules: rules) ?? PlayerProfile.new(rules: rules)
     }
@@ -26,7 +31,8 @@ final class PlayerProgress {
               let rules = try? ProgressionRules.load(url) else { return nil }
         let store = defaults.bool(forKey: "freshProfile") ? nil : try? ProfileStore.standard()
         let packs = bundle.url(forResource: "packs", withExtension: "json").flatMap { try? PackRules.load($0) }
-        return PlayerProgress(rules: rules, packRules: packs, store: store)
+        let campaign = bundle.url(forResource: "campaign", withExtension: "json").flatMap { try? CampaignRules.load($0) }
+        return PlayerProgress(rules: rules, packRules: packs, campaign: campaign, store: store)
     }
 
     /// The rules' default turn per speed tier (data/free.json loadout.turn). The scene sets it from the content.
@@ -52,8 +58,9 @@ final class PlayerProgress {
     func nextTurn() { profile.nextTurn(tier: Self.pickTier, defaults: defaultTurns, rules: rules); save() }
 
     /// Pays out a finished ride once.
-    func finish(_ result: RideResult) {
+    func finish(_ result: RideResult, at breakId: String = "") {
         lastAward = profile.award(outcome: result.outcome, scoreMilli: result.scoreMilli, rules: rules)
+        lastPerfect = campaign.map { profile.recordScore(result.scoreMilli, at: breakId, campaign: $0) } ?? false
         save()
     }
 
@@ -129,6 +136,18 @@ final class PlayerProgress {
 
     func awardLine(_ a: RideAward) -> String {
         "+\(a.xp) XP  +\(a.coins) COINS" + (a.levelsGained > 0 ? "  LEVEL UP! LVL \(a.newLevel)" : "")
+            + (lastPerfect ? "  PERFECT 10!" : "")
+    }
+
+    /// The next break to unlock and what it still needs, for the title screen.
+    var campaignLine: String {
+        guard let c = campaign else { return "" }
+        guard let g = profile.nextGoal(c) else { return "EVERY BREAK UNLOCKED" }
+        var needs: [String] = []
+        if g.needsLevel { needs.append("LVL \(g.next.level)") }
+        if let at = g.needsPerfectAt { needs.append("A 10 AT \(at.uppercased())") }
+        let name = g.next.name.uppercased()
+        return needs.isEmpty ? "\(name) UNLOCKED" : "NEXT: \(name)  " + needs.joined(separator: " + ")
     }
 
     func statLine(_ stat: ProgressionRules.Stat) -> String {

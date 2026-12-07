@@ -427,7 +427,7 @@ final class GameScene: SKScene {
                      delay: wipeout?.duration ?? Double(content.presentation.finish.durationMs) / 1000)
         if case .results(let r) = flow.screen, paidRide != r {
             paidRide = r
-            progress?.finish(r)
+            progress?.finish(r, at: session.content.wave.breakId)
         }
         if flow.screen == .title { paidRide = nil }
         menus.show(flow.screen, breakName: session.content.wave.breakId.uppercased(), settings: settings, progress: progress)

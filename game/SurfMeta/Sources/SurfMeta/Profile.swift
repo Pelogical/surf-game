@@ -54,13 +54,15 @@ public struct PlayerProfile: Codable, Equatable {
     public var packs: PackState?
     /// Turn animation per speed tier, where the player changed the default. Optional so older saves load.
     public var turnLoadout: [String]?
+    /// Breaks with a perfect 10 (read through `perfectBreaks`). Optional so older saves load.
+    public var perfects: [String]?
 
     /// A new player: level 1, nothing spent, and one board for every class (all four are free from the start).
     public static func new(rules: ProgressionRules, now: Date = Date(), seed: UInt64 = UInt64.random(in: 0...UInt64.max),
                            makeID: () -> String = { UUID().uuidString }) -> PlayerProfile {
         var p = PlayerProfile(version: currentVersion, level: 1, xp: 0, unspentTokens: 0, ranks: [:], coins: 0,
                               inventory: [], quiver: [:], rideClass: rules.boardClasses.first ?? "shortboard",
-                              rides: 0, bestScoreMilli: 0, packs: PackState(seed: seed), turnLoadout: nil)
+                              rides: 0, bestScoreMilli: 0, packs: PackState(seed: seed), turnLoadout: nil, perfects: nil)
         for d in rules.starterBoards {
             let item = p.add(board: d, rarity: .common, source: "starter", now: now, id: makeID())
             p.quiver[d.cls] = item.id

@@ -114,6 +114,16 @@ export function validateAll() {
   catch (e) { err('progression.json', 'cannot parse: ' + e.message); }
   try { for (const e of validatePacks(readJson('data/packs.json'), readJson('art/boards/index.json'))) err('packs.json', e); }
   catch (e) { err('packs.json', 'cannot parse: ' + e.message); }
+  try {
+    const C = readJson('data/campaign.json'), P = readJson('data/progression.json');
+    if (!(C.perfectScoreMilli > 0)) err('campaign.json', 'perfectScoreMilli must be positive');
+    if (!C.breaks.length || C.breaks[0].level !== 1) err('campaign.json', 'the first break must open at level 1');
+    C.breaks.forEach((b, i) => {
+      if (i && b.level < C.breaks[i - 1].level) err('campaign.json', `${b.id}: levels must not fall`);
+      if (b.level > P.levelCap) err('campaign.json', `${b.id}: level ${b.level} is above the level cap`);
+    });
+    if (C.breaks.at(-1).level !== 25) err('campaign.json', 'owner: the biggest break unlocks at level 25');
+  } catch (e) { err('campaign.json', 'cannot parse: ' + e.message); }
 
   // haptics and camera: presentation only, bundled by the app
   try { for (const e of validatePresentation(readJson('data/presentation.json'))) err('presentation.json', e); }

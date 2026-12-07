@@ -188,6 +188,8 @@ final class MenuScreens: SKNode {
             sub.text = breakName
             big.text = ""
             detail.text = progress?.levelLine ?? ""
+            big.fontSize = 13
+            big.text = progress?.campaignLine ?? ""
             fill([])
             var rows: [(Button, String)] = [
                 (.stance, "STANCE  " + settings.stance.rawValue.uppercased()),
@@ -213,6 +215,7 @@ final class MenuScreens: SKNode {
             default: heading.text = "WIPEOUT"
             }
             sub.text = "SCORE"
+            big.fontSize = 72
             big.text = String(format: "%.1f", Double(r.scoreMilli) / 1000)
             detail.text = "\(r.tricks.count) TRICK\(r.tricks.count == 1 ? "" : "S")  \(r.ticks / 60) S"
             if let p = progress, let a = p.lastAward { reward.text = p.awardLine(a) }
