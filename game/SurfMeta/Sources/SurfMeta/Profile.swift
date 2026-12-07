@@ -52,13 +52,15 @@ public struct PlayerProfile: Codable, Equatable {
     public var bestScoreMilli: Int
     /// Pack counters and seed (read through `packState`). Optional so saves from before packs still load.
     public var packs: PackState?
+    /// Turn animation per speed tier, where the player changed the default. Optional so older saves load.
+    public var turnLoadout: [String]?
 
     /// A new player: level 1, nothing spent, and one board for every class (all four are free from the start).
     public static func new(rules: ProgressionRules, now: Date = Date(), seed: UInt64 = UInt64.random(in: 0...UInt64.max),
                            makeID: () -> String = { UUID().uuidString }) -> PlayerProfile {
         var p = PlayerProfile(version: currentVersion, level: 1, xp: 0, unspentTokens: 0, ranks: [:], coins: 0,
                               inventory: [], quiver: [:], rideClass: rules.boardClasses.first ?? "shortboard",
-                              rides: 0, bestScoreMilli: 0, packs: PackState(seed: seed))
+                              rides: 0, bestScoreMilli: 0, packs: PackState(seed: seed), turnLoadout: nil)
         for d in rules.starterBoards {
             let item = p.add(board: d, rarity: .common, source: "starter", now: now, id: makeID())
             p.quiver[d.cls] = item.id
@@ -102,6 +104,42 @@ public struct PlayerProfile: Codable, Equatable {
         ranks = [:]
         unspentTokens += spent
         return true
+    }
+
+    // MARK: animations
+
+    /// Animations the player's ranks have unlocked for `tier`, in unlock order.
+    public func unlockedAnimations(tier: Int, rules: ProgressionRules) -> [String] {
+        (rules.animationUnlocks ?? []).filter { $0.tier == tier && rank($0.stat) >= $0.rank }.map(\.animation)
+    }
+
+    /// The turn animations a ride uses: the player's choices over `defaults` (data/free.json loadout.turn).
+    public func turns(defaults: [String]) -> [String] {
+        guard let mine = turnLoadout, mine.count == defaults.count else { return defaults }
+        return mine
+    }
+
+    /// The animations that can go in `tier`: the default, then whatever ranks have unlocked.
+    public func choices(tier: Int, defaults: [String], rules: ProgressionRules) -> [String] {
+        guard tier >= 0, tier < defaults.count else { return [] }
+        return [defaults[tier]] + unlockedAnimations(tier: tier, rules: rules)
+    }
+
+    /// Equips the next animation available for `tier`.
+    public mutating func nextTurn(tier: Int, defaults: [String], rules: ProgressionRules) {
+        let options = choices(tier: tier, defaults: defaults, rules: rules)
+        guard options.count > 1 else { return }
+        var current = turns(defaults: defaults)
+        let i = options.firstIndex(of: current[tier]) ?? 0
+        current[tier] = options[(i + 1) % options.count]
+        turnLoadout = current == defaults ? nil : current
+    }
+
+    /// Drops any equipped animation the ranks no longer unlock (after a token reset).
+    public mutating func dropLockedTurns(defaults: [String], rules: ProgressionRules) {
+        guard var current = turnLoadout, current.count == defaults.count else { turnLoadout = nil; return }
+        for t in 0..<current.count where !choices(tier: t, defaults: defaults, rules: rules).contains(current[t]) { current[t] = defaults[t] }
+        turnLoadout = current == defaults ? nil : current
     }
 
     // MARK: rides

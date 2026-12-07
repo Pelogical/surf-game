@@ -146,3 +146,30 @@ final class ProfileTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: dir.appendingPathComponent("profile-unreadable.json").path))
     }
 }
+
+final class AnimationUnlockTests: XCTestCase {
+    let defaults = ["check", "snap", "hack"]
+
+    func testStyleUnlocksBetterTurnsForTheTopTier() throws {
+        let rules = try ProgressionRules.load(ProfileTests.repo.appendingPathComponent("data/progression.json"))
+        var p = PlayerProfile.new(rules: rules, seed: 1)
+        XCTAssertEqual(p.choices(tier: 2, defaults: defaults, rules: rules), ["hack"])
+        p.nextTurn(tier: 2, defaults: defaults, rules: rules)
+        XCTAssertNil(p.turnLoadout, "nothing to change to yet")
+
+        p.unspentTokens = 10
+        for _ in 0..<10 { p.spendToken(on: "style", rules: rules) }
+        XCTAssertEqual(p.choices(tier: 2, defaults: defaults, rules: rules), ["hack", "gouge", "massive"])
+        XCTAssertEqual(p.choices(tier: 0, defaults: defaults, rules: rules), ["check"])
+        p.nextTurn(tier: 2, defaults: defaults, rules: rules)
+        XCTAssertEqual(p.turns(defaults: defaults), ["check", "snap", "gouge"])
+        p.nextTurn(tier: 2, defaults: defaults, rules: rules)
+        p.nextTurn(tier: 2, defaults: defaults, rules: rules)
+        XCTAssertNil(p.turnLoadout, "back round to the default")
+
+        p.nextTurn(tier: 2, defaults: defaults, rules: rules)
+        p.resetTokens(rules: rules)
+        p.dropLockedTurns(defaults: defaults, rules: rules)
+        XCTAssertEqual(p.turns(defaults: defaults), defaults, "a reset takes the unlock back")
+    }
+}

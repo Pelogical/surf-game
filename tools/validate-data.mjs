@@ -328,6 +328,13 @@ export function validateProgression(P, boards) {
     classesSeen.add(b.cls);
   }
   for (const c of boards.classes) if (!classesSeen.has(c.label)) out.push(`every class is free from the start: no starter ${c.label}`);
+  const turns = new Set(readJson('data/free.json').animations.turn.map(a => a.id));
+  for (const u of P.animationUnlocks || []) {
+    if (!turns.has(u.animation)) out.push(`animationUnlocks: unknown turn animation ${u.animation}`);
+    if (!ids.has(u.stat)) out.push(`animationUnlocks ${u.animation}: unknown stat ${u.stat}`);
+    if (!(u.rank >= 1 && u.rank <= P.maxRank)) out.push(`animationUnlocks ${u.animation}: rank must be 1..maxRank`);
+    if (!(u.tier >= 0 && u.tier <= 2)) out.push(`animationUnlocks ${u.animation}: tier must be 0..2`);
+  }
   return out;
 }
 

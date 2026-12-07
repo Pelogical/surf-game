@@ -52,6 +52,16 @@ public struct ProgressionRules: Decodable, Equatable {
     public let starterBoards: [BoardDesign]
     /// Outfits every player owns from the start.
     public let starterCosmetics: [String]?
+    /// Better animations a stat rank unlocks for a speed tier (owner 2026-12-07: Style unlocks better animations).
+    public let animationUnlocks: [AnimationUnlock]?
+
+    public struct AnimationUnlock: Decodable, Equatable {
+        public let animation: String
+        public let stat: String
+        public let rank: Int
+        /// Speed tier it can be equipped in (0 small, 1 solid, 2 max).
+        public let tier: Int
+    }
 
     public static func load(_ url: URL) throws -> ProgressionRules {
         try JSONDecoder().decode(ProgressionRules.self, from: Data(contentsOf: url))

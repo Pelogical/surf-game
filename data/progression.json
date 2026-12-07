@@ -121,5 +121,20 @@
   "starterCosmetics": [
     "shorts-long"
   ],
-  "starterCosmeticsNote": "The outfit the rider wears today. Owned from the start, so packs never hand it out as new."
+  "starterCosmeticsNote": "The outfit the rider wears today. Owned from the start, so packs never hand it out as new.",
+  "animationUnlocks": [
+    {
+      "animation": "gouge",
+      "stat": "style",
+      "rank": 4,
+      "tier": 2
+    },
+    {
+      "animation": "massive",
+      "stat": "style",
+      "rank": 8,
+      "tier": 2
+    }
+  ],
+  "animationUnlocksNote": "Owner 2026-12-07: Style also unlocks better animations. An unlocked animation can be equipped in its speed tier (2 = max speed) in place of the default from data/free.json loadout. Each still needs its wave height (minWaveHeightMm): on a wave too small the rules use the biggest one that fits, so a massive carve waits for a big break. Ranks provisional."
 }
