@@ -8,6 +8,8 @@ options:
 packages:
   SurfCore:
     path: SurfCore
+  SurfMeta:
+    path: SurfMeta
 settings:
   base:
     DEVELOPMENT_TEAM: 3V8DT3XBH6
@@ -41,6 +43,9 @@ targets:
       # The lineup and the other Newport waves that come through it.
       - path: ../data/lineup.json
         buildPhase: resources
+      # Levels, stat ranks, ride rewards and starter boards (read by SurfMeta, never by the rules).
+      - path: ../data/progression.json
+        buildPhase: resources
       - path: ../data/waves/generated/newport-s1001.json
         buildPhase: resources
       - path: ../data/waves/generated/newport-s1002.json
@@ -65,6 +70,7 @@ targets:
         buildPhase: resources
     dependencies:
       - package: SurfCore
+      - package: SurfMeta
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pelogical.surfexe
@@ -98,6 +104,7 @@ targets:
     dependencies:
       - target: SURF.EXE
       - package: SurfCore
+      - package: SurfMeta
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pelogical.surfexe.tests

@@ -35,18 +35,24 @@ final class GameSession {
     /// slow motion only runs fewer of them per real second, so a replay is the same with it on or off.
     var timeScale = 1.0
 
-    init(content: GameContent) throws {
+    /// The surfer stats and loadout each ride starts with (the player's ranks). Kept for every restart.
+    private(set) var options: FreeOptions
+
+    init(content: GameContent, options: FreeOptions = FreeOptions()) throws {
         self.content = content
-        sim = try FreeSim(content: content.surf, wave: content.wave)
+        self.options = options
+        sim = try FreeSim(content: content.surf, wave: content.wave, options: options)
         previous = Pose(sim.st)
     }
 
     var finished: Bool { sim.st.mode == .done }
 
     /// A new ride; with `content`, on another wave (the one caught in the lineup).
-    func restart(content next: GameContent? = nil) throws {
+    /// With `options`, the surfer changed since the last ride (a token spent).
+    func restart(content next: GameContent? = nil, options nextOptions: FreeOptions? = nil) throws {
         if let next = next { content = next }
-        sim = try FreeSim(content: content.surf, wave: content.wave)
+        if let o = nextOptions { options = o }
+        sim = try FreeSim(content: content.surf, wave: content.wave, options: options)
         previous = Pose(sim.st)
         accumulator = 0
         timeScale = 1

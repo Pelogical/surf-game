@@ -9,7 +9,8 @@ Owner decision 2026-12-04: the shipped game is a native iOS app (Swift + SpriteK
 | `project.yml`, `App/` | The iPhone app: title, ride and results screens, one-thumb input, 60 Hz driver, one Newport wave | First slice. Rider and wave in pixel art |
 | `AppTests/`, `AppUITests/` | Input, driver and screen-flow tests, the recorded-touch parity check; simulator drag and screen tests | |
 | `App/StudioIntro.swift` | The Created Good Technologies intro film, played once at launch over the title; a tap skips it | Final film approved by the owner 2026-12-05 |
-| (not yet built) | Spot select (beyond the practice spot), quiver, customisation, sound, Game Center | Not started |
+| `SurfMeta/`, `App/PlayerProgress.swift` | Levels, stat tokens, coins, board inventory and quiver, on-device save | First slice, 2026-12-07 |
+| (not yet built) | Spot select (beyond the practice spot), quiver screen, packs, store, customisation, sound, Game Center | Not started |
 
 Contract: `tests/fixtures/free/*.json` (recorded by `node tools/make-free-fixtures.mjs`). The Swift core must reproduce
 every per-tick checksum. When `data/free.json` or `prototype/sim/free.js` changes results, regenerate the fixtures and
@@ -27,6 +28,18 @@ mechanical measurement, not a judgement of feel.
 
 Haptics, the camera push, the two wipeouts and the lip spray are tuned in `data/presentation.json`, which the rules never read. The simulator has
 no haptics: they can only be judged on a phone.
+
+## Progression (2026-12-07)
+
+`SurfMeta/` is a Foundation-only Swift package (tested on Linux by the `surf-meta` workflow) for the player's level,
+XP, stat tokens, coins, board inventory and quiver, saved as JSON in Application Support. Numbers are in
+`data/progression.json` (provisional; `npm run validate-data` checks it). `App/PlayerProgress.swift` connects it to
+the game: a ride starts with the surfer stats from the player's ranks (rank 0 rides at 5, today's tuning), the
+results screen pays XP and coins once, and the title shows the level, a BOARD button (the class ridden next) and a
+SURFER page for spending tokens. Launch argument `-freshProfile YES` plays without loading or saving; the UI tests set
+it. Board classes do not ride differently yet (`boardClassesRide` in the data is `unimplemented`).
+
+    swift test --package-path game/SurfMeta
 
 ## Shipping
 

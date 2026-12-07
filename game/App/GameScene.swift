@@ -1,6 +1,7 @@
 import SpriteKit
 import UIKit
 import SurfCore
+import SurfMeta
 
 /// The title screen, the ride with its speed meter and score, and the results. GameFlow says which is up.
 final class GameScene: SKScene {
@@ -37,6 +38,10 @@ final class GameScene: SKScene {
     private var flow = GameFlow()
     private var menuTouches: [ObjectIdentifier: CGPoint] = [:]     // fingers that went down on a menu, and where
     private(set) var settings = Settings.load()
+    /// Level, stat tokens, coins and boards, saved on the phone. Nil only if the bundled progression data is missing.
+    let progress = PlayerProgress.bundled()
+    /// The ride whose rewards have been paid, so each ride pays once.
+    private var paidRide: RideResult?
     private var animator: RiderAnimator?
     private var riderFrame: RiderFrame?
 
@@ -120,7 +125,7 @@ final class GameScene: SKScene {
 
     override func didMove(to view: SKView) {
         guard session == nil else { return }
-        do { session = try GameSession(content: content) } catch {
+        do { session = try GameSession(content: content, options: progress?.rideOptions ?? FreeOptions()) } catch {
             errorLabel.text = "Failed to start: \(error)"
         }
         addChild(renderer)
@@ -271,10 +276,18 @@ final class GameScene: SKScene {
                 case .wave: settings.wave = settings.wave == .left ? .right : .left
                 case .practice: settings.practice.toggle()
                 case .spot: settings.spot = settings.spot.next
+                case .board: progress?.nextRideClass()
+                case .surfer: menus.page = .surfer
+                case .stat(let i):
+                    if let p = progress, i < p.rules.stats.count { p.spendToken(on: p.rules.stats[i].id) }
+                case .reset: progress?.resetTokens()
+                case .back: menus.page = .main
                 }
                 settings.save()
                 return
             }
+            // The surfer page only closes with BACK: a stray tap there never starts a ride.
+            if flow.screen == .title && menus.page == .surfer { return }
             switch flow.tap(practice: settings.practice) {
             case .startRide: startRide()
             case .showLineup: openLineup()
@@ -315,7 +328,8 @@ final class GameScene: SKScene {
 
     private func startRide(content next: GameContent? = nil, fromLineup: Bool = false) {
         // Practice rides the chosen spot; the lineup brings its own wave.
-        try? session?.restart(content: next ?? (settings.practice ? content.riding(practice: settings.spot.file) : content))
+        try? session?.restart(content: next ?? (settings.practice ? content.riding(practice: settings.spot.file) : content),
+                              options: progress?.rideOptions)
         moment.reset()
         slow = SlowMotion(tuning: content.presentation.slowMotion)
         barrelView.reset()
@@ -398,7 +412,12 @@ final class GameScene: SKScene {
         spray.advance(dt)
         flow.advance(dt, ended: session.finished && !barrelFalling ? RideResult(outcome: session.sim.outcome, scoreMilli: st.score, tricks: landed, ticks: st.tick) : nil,
                      delay: wipeout?.duration ?? Double(content.presentation.finish.durationMs) / 1000)
-        menus.show(flow.screen, breakName: session.content.wave.breakId.uppercased(), settings: settings)
+        if case .results(let r) = flow.screen, paidRide != r {
+            paidRide = r
+            progress?.finish(r)
+        }
+        if flow.screen == .title { paidRide = nil }
+        menus.show(flow.screen, breakName: session.content.wave.breakId.uppercased(), settings: settings, progress: progress)
         var look = WaveRenderer.RiderDraw(side: settings.side)
         if var a = animator {
             a.barrelView = moment.view > 0.5
