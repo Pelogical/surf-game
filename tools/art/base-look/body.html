@@ -1,0 +1,54 @@
+<section class="band">
+  <h2>The surfer: final model next to the approved one</h2>
+  <p>Same rig, same poses, same frame counts, so every animation you already approved carries over. The final model adds a fourth shade on every colour, real back and chest anatomy (spine, shoulder blades, lats), broader shoulders and a slimmer waist, closer to the SpriteCook surfer you liked on Dec 5 while staying animatable and dressable.</p>
+  <div class="sheets">
+    <div class="sheet"><h3>Final model (proposed)</h3><div class="row" id="sheetNew"></div></div>
+    <div class="sheet"><h3>Current model (approved Dec 4)</h3><div class="row" id="sheetOld"></div></div>
+  </div>
+</section>
+<section class="band" style="background:var(--panel)">
+  <h2>Cosmetics: one of each rarity</h2>
+  <p>Each card is a template the generator will spin into many items. Commons are a new shape, Uncommons add a small design, Rares a full print, Epics a locked colour scheme, Legendaries move and glow. Tap a card to wear it on the phone above. Colours follow your rule: free on Common to Rare, fixed on Epic and Legendary.</p>
+  <div id="cards"></div>
+  <p class="foot">Legendary glow is a palette cycle on the print, so it costs no extra drawings and runs on every frame of every trick.</p>
+</section>
+<section class="band twocol">
+  <div>
+    <h2>What I'll generate once you say go</h2>
+    <table class="stack"><thead><tr><th>Category</th><th>Common</th><th>Uncommon</th><th>Rare</th><th>Epic</th><th>Legendary</th></tr></thead><tbody>
+      <tr><td>Boardshorts</td><td class="n">4 cuts</td><td class="n">14</td><td class="n">12</td><td class="n">8</td><td class="n">4</td></tr>
+      <tr><td>Wetsuits and springsuits</td><td class="n">3 cuts</td><td class="n">8</td><td class="n">6</td><td class="n">4</td><td class="n">2</td></tr>
+      <tr><td>Rashguards and vests</td><td class="n">2 cuts</td><td class="n">6</td><td class="n">6</td><td class="n">3</td><td class="n">1</td></tr>
+      <tr><td>Head (hood, cap, headband)</td><td class="n">3</td><td class="n">4</td><td class="n">3</td><td class="n">2</td><td class="n">1</td></tr>
+      <tr><td>Boards, 4 classes</td><td class="n">fixed set</td><td class="n">fixed set</td><td class="n">fixed set</td><td class="n">generated</td><td class="n">generated</td></tr>
+      <tr><td>Hair (all free)</td><td class="n" colspan="5">8 styles, any colour</td></tr>
+      <tr><td>Skin tones (free)</td><td class="n" colspan="5">6 ramps</td></tr>
+    </tbody></table>
+    <p class="mut">About 110 wearables, every one rendered on all 29 moves, both sides and all hair styles by the rig, plus a contact sheet per item for you to veto. No SpriteCook credits used.</p>
+  </div>
+  <div>
+    <h2>Wave and effects in the same pass</h2>
+    <p>The wave on the phone is the Sprint B build as it is today. The bulk pass adds the pieces you asked for that are still missing:</p>
+    <ul>
+      <li>Turn spray that scales with the speed tier (the white fan you see on the phone, drawn as pixel particles in game).</li>
+      <li>A rail trail behind the board while carving and trimming.</li>
+      <li>Lip spray thrown off the crest on top turns and floaters.</li>
+      <li>Board shadow on the face, and a splash on air landings.</li>
+    </ul>
+    <p class="mut">White water stays parked, as you said on Dec 5.</p>
+  </div>
+</section>
+<section class="band" style="background:var(--panel)">
+  <h2>Trick library at a glance</h2>
+  <p>Each family has three speed tiers, and you equip one animation per tier. Difficulty is 1 to 5 for a real surfer. The score column is what a pro would typically get on the WSL 0 to 10 scale when that move is the highlight of the wave, which is how the game will judge rides too. The full library, with sources, is in the doc.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Family</th><th>Small</th><th>Medium</th><th>Large</th><th>Real difficulty</th><th>Typical WSL wave</th></tr></thead><tbody id="tricks"></tbody></table></div>
+</section>
+<section class="band ask">
+  <h2>What I need from you</h2>
+  <ol>
+    <li>Final model or current model for the rider?</li>
+    <li>Do the five rarity templates read right? Anything you'd swap (for example a different Legendary than the circuit glow)?</li>
+    <li>OK to start the bulk run: the cosmetics in the table, then the new trick animations in the order in the trick doc?</li>
+  </ol>
+</section>
+<section class="band foot">Rendered live from <code>tools/art/sprites</code> poses with a candidate rig v2. Wave backdrop is a Sprint B screenshot with the old rider painted out. Spray here is a page-side stand-in for the game's particle system.</section>

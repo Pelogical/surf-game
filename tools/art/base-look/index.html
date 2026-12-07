@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>SURF.EXE base look</title>
+<meta name="claude:search" content="A preview page for a portrait pixel-art surfing game. A phone-sized screen plays the rider's tricks live on the wave at three speeds, beside a side-by-side model sheet, a grid of cosmetics in five rarities that you can tap to put on the rider, and a summary of the planned trick library and bulk art run.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a studio art review, confident and plain, written for one owner deciding "go".
+   IDEA: the game's own cartridge box: the live phone is the cover, the back of the box lists what's inside.
+   PICTURE: the phone screen running the rider live on the real Sprint B wave.
+   COLOUR and TYPE: wave blue field, sand panels, coral accent; Silkscreen pixel titles, Inter body.
+   LAYOUT: phone and controls first, then model sheet, cosmetics grid, bulk plan, trick table, questions. */
+:root{color-scheme:light dark;--bg:light-dark(#F4EBDD,#0B1B2A);--ink:light-dark(#14202B,#EEF2F6);--mut:light-dark(#5B6772,#9FB0BF);--sea:#1F7FC4;--deep:light-dark(#0E3A5C,#06111C);--panel:light-dark(#FFF8EE,#12283B);--line:light-dark(#E2D5C1,#22405A);--acc:#F0564A}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Silkscreen,ui-monospace,monospace;font-weight:700;line-height:1.05;text-wrap:balance;margin:0 0 12px}
+h1{font-size:clamp(30px,5vw,48px)}h2{font-size:clamp(24px,3.2vw,34px)}
+p{max-width:68ch}.mut{color:var(--mut)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.hero{background:var(--deep);color:#EEF2F6;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+.hero .mut{color:#A9C2D6}
+.phonebox{width:min(390px,100%);aspect-ratio:390/844;border:10px solid #05080C;border-radius:44px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.45)}
+#phone{width:100%;height:100%;display:block;image-rendering:pixelated}
+.ctl{margin:14px 0}.ctl b{display:block;font-size:13px;color:#A9C2D6;font-weight:600;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,#pause{font:600 14px Inter,sans-serif;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid #2B5576;background:#123049;color:#EEF2F6;cursor:pointer}
+.seg button.on{background:#FCD265;color:#14202B;border-color:#FCD265}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#nowmove{font-size:13px;color:#A9C2D6;min-height:1.5em}
+.sheets{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.sheet h3{margin:0 0 8px;font-size:17px}
+.row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+figure{margin:0;text-align:center;background:#1C6A78;border-radius:10px;padding:4px 2px 8px}
+figure canvas{width:100%;height:auto;image-rendering:pixelated}
+figcaption{font-size:13px;color:#E9F4F1;line-height:1.25}figcaption span{color:#A9D6CF}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{font:inherit;color:inherit;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.card canvas{width:100%;aspect-ratio:1;background:radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--rc) 35%,#1C6A78),#123049 75%);border-radius:10px;image-rendering:pixelated;margin-bottom:6px}
+.card.on{border-color:var(--rc);box-shadow:0 0 0 3px color-mix(in srgb,var(--rc) 40%,transparent)}
+.rar{font:700 13px Inter;color:var(--rc);filter:brightness(.8)}
+:root[data-theme=dark] .rar{filter:none}
+.nm{font-weight:700}.ct,.nt{font-size:13px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--panel)}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.ask{background:var(--sea);color:#fff}.ask ol{max-width:70ch;padding-left:1.2em}.ask li{margin:8px 0}
+.foot{font-size:13px;color:var(--mut)}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.phonebox{margin:0 auto}.twocol{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.phonebox{box-shadow:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<section class="band hero">
+  <div class="phonebox"><canvas id="phone" width="390" height="844"></canvas></div>
+  <div>
+    <h1>SURF.EXE base look, ready for your OK</h1>
+    <p class="mut">This is the template everything else gets generated from. The rider on the phone is drawn live by the game's own code rig, on the real Sprint B wave, so whatever you approve here is exactly what the bulk run produces. Tap the cosmetics further down to dress him.</p>
+    <div class="ctl"><b>Rider model</b><div class="seg" id="ctlModel"></div></div>
+    <div class="ctl"><b>Speed tier (decides which version of a trick plays)</b><div class="seg" id="ctlTier"></div></div>
+    <div class="ctl"><b>Stance and wave direction</b><div class="seg" id="ctlStance"></div></div>
+    <div class="ctl"><b>Trick</b><div class="seg" id="ctlMove"></div></div>
+    <button id="pause">Pause</button>
+    <p id="nowmove"></p>
+  </div>
+</section>
+<section class="band">
+  <h2>The surfer: final model next to the approved one</h2>
+  <p>Same rig, same poses, same frame counts, so every animation you already approved carries over. The final model adds a fourth shade on every colour, real back and chest anatomy (spine, shoulder blades, lats), broader shoulders and a slimmer waist, closer to the SpriteCook surfer you liked on Dec 5 while staying animatable and dressable.</p>
+  <div class="sheets">
+    <div class="sheet"><h3>Final model (proposed)</h3><div class="row" id="sheetNew"></div></div>
+    <div class="sheet"><h3>Current model (approved Dec 4)</h3><div class="row" id="sheetOld"></div></div>
+  </div>
+</section>
+<section class="band" style="background:var(--panel)">
+  <h2>Cosmetics: one of each rarity</h2>
+  <p>Each card is a template the generator will spin into many items. Commons are a new shape, Uncommons add a small design, Rares a full print, Epics a locked colour scheme, Legendaries move and glow. Tap a card to wear it on the phone above. Colours follow your rule: free on Common to Rare, fixed on Epic and Legendary.</p>
+  <div id="cards"></div>
+  <p class="foot">Legendary glow is a palette cycle on the print, so it costs no extra drawings and runs on every frame of every trick.</p>
+</section>
+<section class="band twocol">
+  <div>
+    <h2>What I'll generate once you say go</h2>
+    <table class="stack"><thead><tr><th>Category</th><th>Common</th><th>Uncommon</th><th>Rare</th><th>Epic</th><th>Legendary</th></tr></thead><tbody>
+      <tr><td>Boardshorts</td><td class="n">4 cuts</td><td class="n">14</td><td class="n">12</td><td class="n">8</td><td class="n">4</td></tr>
+      <tr><td>Wetsuits and springsuits</td><td class="n">3 cuts</td><td class="n">8</td><td class="n">6</td><td class="n">4</td><td class="n">2</td></tr>
+      <tr><td>Rashguards and vests</td><td class="n">2 cuts</td><td class="n">6</td><td class="n">6</td><td class="n">3</td><td class="n">1</td></tr>
+      <tr><td>Head (hood, cap, headband)</td><td class="n">3</td><td class="n">4</td><td class="n">3</td><td class="n">2</td><td class="n">1</td></tr>
+      <tr><td>Boards, 4 classes</td><td class="n">fixed set</td><td class="n">fixed set</td><td class="n">fixed set</td><td class="n">generated</td><td class="n">generated</td></tr>
+      <tr><td>Hair (all free)</td><td class="n" colspan="5">8 styles, any colour</td></tr>
+      <tr><td>Skin tones (free)</td><td class="n" colspan="5">6 ramps</td></tr>
+    </tbody></table>
+    <p class="mut">About 110 wearables, every one rendered on all 29 moves, both sides and all hair styles by the rig, plus a contact sheet per item for you to veto. No SpriteCook credits used.</p>
+  </div>
+  <div>
+    <h2>Wave and effects in the same pass</h2>
+    <p>The wave on the phone is the Sprint B build as it is today. The bulk pass adds the pieces you asked for that are still missing:</p>
+    <ul>
+      <li>Turn spray that scales with the speed tier (the white fan you see on the phone, drawn as pixel particles in game).</li>
+      <li>A rail trail behind the board while carving and trimming.</li>
+      <li>Lip spray thrown off the crest on top turns and floaters.</li>
+      <li>Board shadow on the face, and a splash on air landings.</li>
+    </ul>
+    <p class="mut">White water stays parked, as you said on Dec 5.</p>
+  </div>
+</section>
+<section class="band" style="background:var(--panel)">
+  <h2>Trick library at a glance</h2>
+  <p>Each family has three speed tiers, and you equip one animation per tier. Difficulty is 1 to 5 for a real surfer. The score column is what a pro would typically get on the WSL 0 to 10 scale when that move is the highlight of the wave, which is how the game will judge rides too. The full library, with sources, is in the doc.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Family</th><th>Small</th><th>Medium</th><th>Large</th><th>Real difficulty</th><th>Typical WSL wave</th></tr></thead><tbody id="tricks"></tbody></table></div>
+</section>
+<section class="band ask">
+  <h2>What I need from you</h2>
+  <ol>
+    <li>Final model or current model for the rider?</li>
+    <li>Do the five rarity templates read right? Anything you'd swap (for example a different Legendary than the circuit glow)?</li>
+    <li>OK to start the bulk run: the cosmetics in the table, then the new trick animations in the order in the trick doc?</li>
+  </ol>
+</section>
+<section class="band foot">Rendered live from <code>tools/art/sprites</code> poses with a candidate rig v2. Wave backdrop is a Sprint B screenshot with the old rider painted out. Spray here is a page-side stand-in for the game's particle system.</section>
+<script>window.BG="data:image/png;base64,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";window.MOVES={"trim":{"FS":[{"p":{"th":8,"pi":0,"ro":-6,"P":[-0.02,0.05,0.39],"hy":-10,"sp":[0.06,0.12,1],"sw":-25,"st":0,"hf":[0.36,0.2,0.5],"hb":[-0.3,0.22,0.42],"lk":[1,0.35,0.05],"fx":"trail"},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"trim","c":"trim"},{"p":{"th":8,"pi":0,"ro":-6,"P":[-0.02,0.05,0.375],"hy":-10,"sp":[0.09,0.12,1],"sw":-25,"st":0,"hf":[0.36,0.2,0.485],"hb":[-0.3,0.22,0.40499999999999997],"lk":[1,0.35,0.05]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"trim","c":"trim__breathe"}],"BS":[{"p":{"th":8,"pi":0,"ro":-6,"P":[-0.02,-0.04,0.39],"hy":-8,"sp":[0.08,0.05,1],"sw":-20,"st":0,"hf":[0.4,-0.05,0.52],"hb":[-0.3,0.12,0.45],"lk":[1,-0.3,0.05],"fx":"trail"},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"trim","c":"trim"},{"p":{"th":8,"pi":0,"ro":-6,"P":[-0.02,-0.04,0.375],"hy":-8,"sp":[0.11,0.05,1],"sw":-20,"st":0,"hf":[0.4,-0.05,0.505],"hb":[-0.3,0.12,0.435],"lk":[1,-0.3,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"trim","c":"trim__breathe"}]},"takeoff":{"FS":[{"p":{"th":35,"pi":0,"ro":0,"P":[-0.14,0,0.1],"hy":90,"sp":[1,0,0.1],"sw":90,"st":0,"hf":[0.36,0.2,-0.02],"hb":[0.02,-0.22,0.06],"lk":[1,0,0.35],"fa":[-0.58,0.06,0.07],"ba":[-0.58,-0.06,0.07],"kf":[0,0,1],"kb":[0,0,1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"paddle","c":"prone"},{"p":{"th":2.5,"pi":-8,"ro":2,"P":[-0.04000000000000001,0.025,0.185],"hy":-50,"sp":[0.66,0.09,0.515],"sw":-55,"st":0,"hf":[0.44,-0.010000000000000009,0.265],"hb":[-0.11,0.26,0.21],"lk":[1,0.15,0.22499999999999998],"fa":[-0.175,-0.03,0.052500000000000005],"ba":[-0.425,0.03,0.052500000000000005],"kf":[0.175,0.5,0.625],"kb":[-0.175,0.5,0.625]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"paddle","c":"prone__lunge"},{"p":{"th":-30,"pi":-16,"ro":4,"P":[0.06,0.05,0.27],"hy":-10,"sp":[0.32,0.18,0.93],"sw":-20,"st":0,"hf":[0.52,0.18,0.55],"hb":[-0.24,0.3,0.36],"lk":[1,0.3,0.1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"regather","c":"lunge"},{"p":{"th":-29,"pi":-17,"ro":-2,"P":[0.03,0.035,0.275],"hy":-10,"sp":[0.28500000000000003,0.14,0.925],"sw":-22.5,"st":0,"hf":[0.45,0.14,0.47500000000000003],"hb":[-0.28,0.275,0.38],"lk":[1,0.2,0]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"regather","c":"lunge__C"},{"p":{"th":-28,"pi":-18,"ro":-8,"P":[0,0.02,0.28],"hy":-10,"sp":[0.25,0.1,0.92],"sw":-25,"st":0,"hf":[0.38,0.1,0.4],"hb":[-0.32,0.25,0.4],"lk":[1,0.1,-0.1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"boost","c":"C"},{"p":{"th":-10,"pi":-9,"ro":-7,"P":[-0.01,0.035,0.335],"hy":-10,"sp":[0.155,0.11,0.96],"sw":-25,"st":0,"hf":[0.37,0.15000000000000002,0.45],"hb":[-0.31,0.235,0.41000000000000003],"lk":[1,0.22499999999999998,-0.024999999999999994]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"boost","c":"C__trim"}],"BS":[{"p":{"th":35,"pi":0,"ro":0,"P":[-0.14,0,0.1],"hy":90,"sp":[1,0,0.1],"sw":90,"st":0,"hf":[0.36,0.2,-0.02],"hb":[0.02,-0.22,0.06],"lk":[1,0,0.35],"fa":[-0.58,0.06,0.07],"ba":[-0.58,-0.06,0.07],"kf":[0,0,1],"kb":[0,0,1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"paddle","c":"prone"},{"p":{"th":2.5,"pi":-8,"ro":2,"P":[-0.05,-0.01,0.18],"hy":40,"sp":[0.71,0.125,0.485],"sw":32.5,"st":0,"hf":[0.41000000000000003,0.025000000000000022,0.24000000000000002],"hb":[0.02,-0.035,0.055],"lk":[1,-0.125,0.22499999999999998],"fa":[-0.175,0.03,0.052500000000000005],"ba":[-0.425,-0.03,0.052500000000000005],"kf":[0.175,0.5,0.625],"kb":[-0.175,0.5,0.625]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"paddle","c":"prone__lunge"},{"p":{"th":-30,"pi":-16,"ro":4,"P":[0.04,-0.02,0.26],"hy":-10,"sp":[0.42,0.25,0.87],"sw":-25,"st":0,"hf":[0.46,-0.15,0.5],"hb":[0.02,0.15,0.05],"lk":[1,-0.25,0.1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"regather","c":"lunge"},{"p":{"th":-20,"pi":-14,"ro":-1,"P":[0.03,-0.03,0.24],"hy":-9,"sp":[0.435,0.15,0.86],"sw":-22.5,"st":0,"hf":[0.48,-0.135,0.4],"hb":[-0.07999999999999999,0.175,0.14500000000000002],"lk":[1,-0.275,0.07500000000000001]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"regather","c":"lunge__C"},{"p":{"th":-10,"pi":-12,"ro":-6,"P":[0.02,-0.04,0.22],"hy":-8,"sp":[0.45,0.05,0.85],"sw":-20,"st":0,"hf":[0.5,-0.12,0.3],"hb":[-0.18,0.2,0.24],"lk":[1,-0.3,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"boost","c":"C"},{"p":{"th":-1,"pi":-6,"ro":-6,"P":[0,-0.04,0.305],"hy":-8,"sp":[0.265,0.05,0.925],"sw":-20,"st":0,"hf":[0.45,-0.08499999999999999,0.41000000000000003],"hb":[-0.24,0.16,0.345],"lk":[1,-0.3,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"boost","c":"C__trim"}]},"pump":{"FS":[{"p":{"th":30,"pi":12,"ro":8,"P":[-0.02,0.05,0.43],"hy":-10,"sp":[0.1,0.12,1],"sw":-15,"st":0,"hf":[0.5,0.2,0.66],"hb":[0.08,0.3,0.6],"lk":[1,0.35,0.15]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"pump","c":"pump_tall"},{"p":{"th":1,"pi":-3,"ro":0,"P":[-0.01,0.035,0.355],"hy":-10,"sp":[0.175,0.11,0.96],"sw":-20,"st":0,"hf":[0.44,0.15000000000000002,0.53],"hb":[-0.12000000000000001,0.275,0.5],"lk":[1,0.22499999999999998,0.024999999999999994]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"pump","c":"pump_tall__C"},{"p":{"th":-28,"pi":-18,"ro":-8,"P":[0,0.02,0.28],"hy":-10,"sp":[0.25,0.1,0.92],"sw":-25,"st":0,"hf":[0.38,0.1,0.4],"hb":[-0.32,0.25,0.4],"lk":[1,0.1,-0.1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"pump","c":"C"},{"p":{"th":-10,"pi":-9,"ro":-7,"P":[-0.01,0.035,0.335],"hy":-10,"sp":[0.155,0.11,0.96],"sw":-25,"st":0,"hf":[0.37,0.15000000000000002,0.45],"hb":[-0.31,0.235,0.41000000000000003],"lk":[1,0.22499999999999998,-0.024999999999999994]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"pump","c":"C__trim"}],"BS":[{"p":{"th":30,"pi":12,"ro":8,"P":[-0.02,-0.04,0.42],"hy":-8,"sp":[0.08,0.05,1],"sw":-28,"st":0,"hf":[0.42,-0.05,0.56],"hb":[-0.18,0.1,0.5],"lk":[1,-0.3,0.1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"pump","c":"pump_tall"},{"p":{"th":10,"pi":0,"ro":1,"P":[0,-0.04,0.32],"hy":-8,"sp":[0.265,0.05,0.925],"sw":-24,"st":0,"hf":[0.45999999999999996,-0.08499999999999999,0.43000000000000005],"hb":[-0.18,0.15000000000000002,0.37],"lk":[1,-0.3,0.07500000000000001]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"pump","c":"pump_tall__C"},{"p":{"th":-10,"pi":-12,"ro":-6,"P":[0.02,-0.04,0.22],"hy":-8,"sp":[0.45,0.05,0.85],"sw":-20,"st":0,"hf":[0.5,-0.12,0.3],"hb":[-0.18,0.2,0.24],"lk":[1,-0.3,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"pump","c":"C"},{"p":{"th":-1,"pi":-6,"ro":-6,"P":[0,-0.04,0.305],"hy":-8,"sp":[0.265,0.05,0.925],"sw":-20,"st":0,"hf":[0.45,-0.08499999999999999,0.41000000000000003],"hb":[-0.24,0.16,0.345],"lk":[1,-0.3,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"pump","c":"C__trim"}]},"bottom_turn":{"FS":[{"p":{"th":21.5,"pi":3,"ro":11,"P":[-0.02,0.045,0.335],"hy":-7.5,"sp":[0.14,0.09,1],"sw":-17.5,"st":0.075,"hf":[0.39,0.25,0.5900000000000001],"hb":[-0.25,0.29,0.26],"lk":[0.85,0.45,0.25]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"bottom_lean"},{"p":{"th":28.25,"pi":4.5,"ro":19.5,"P":[-0.02,0.042499999999999996,0.3075],"hy":-6.25,"sp":[0.18,0.075,1],"sw":-13.75,"st":0.11249999999999999,"hf":[0.405,0.275,0.635],"hb":[-0.225,0.32499999999999996,0.18],"lk":[0.7749999999999999,0.5,0.35]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"bottom_lean__bottom_hold"},{"p":{"th":35,"pi":6,"ro":28,"P":[-0.02,0.04,0.28],"hy":-5,"sp":[0.22,0.06,1],"sw":-10,"st":0.15,"hf":[0.42,0.3,0.68],"hb":[-0.2,0.36,0.1],"lk":[0.7,0.55,0.45]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"regather","c":"bottom_hold"},{"p":{"th":32.5,"pi":9,"ro":18,"P":[-0.02,0.045,0.355],"hy":-7.5,"sp":[0.16,0.09,1],"sw":-12.5,"st":0.075,"hf":[0.45999999999999996,0.25,0.67],"hb":[-0.06,0.32999999999999996,0.35],"lk":[0.85,0.45,0.3]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"regather","c":"bottom_hold__pump_tall"},{"p":{"th":30,"pi":12,"ro":8,"P":[-0.02,0.05,0.43],"hy":-10,"sp":[0.1,0.12,1],"sw":-15,"st":0,"hf":[0.5,0.2,0.66],"hb":[0.08,0.3,0.6],"lk":[1,0.35,0.15]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"boost","c":"pump_tall"},{"p":{"th":19,"pi":6,"ro":1,"P":[-0.02,0.05,0.41000000000000003],"hy":-10,"sp":[0.08,0.12,1],"sw":-20,"st":0,"hf":[0.43,0.2,0.5800000000000001],"hb":[-0.11,0.26,0.51],"lk":[1,0.35,0.1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"boost","c":"pump_tall__trim"}],"BS":[{"p":{"th":21.5,"pi":3,"ro":11,"P":[-0.035,-0.045,0.33999999999999997],"hy":-11.5,"sp":[0.19,0.035,1],"sw":-32.5,"st":0,"hf":[0.4,-0.16500000000000004,0.51],"hb":[-0.31,0.11,0.365],"lk":[0.775,-0.525,0.2]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"bottom_lean"},{"p":{"th":28.25,"pi":4.5,"ro":19.5,"P":[-0.0425,-0.0475,0.31499999999999995],"hy":-13.25,"sp":[0.245,0.027500000000000004,1],"sw":-38.75,"st":0,"hf":[0.4,-0.22250000000000003,0.505],"hb":[-0.315,0.10500000000000001,0.3225],"lk":[0.6625000000000001,-0.6375,0.275]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"bottom_lean__bottom_hold"},{"p":{"th":35,"pi":6,"ro":28,"P":[-0.05,-0.05,0.29],"hy":-15,"sp":[0.3,0.02,1],"sw":-45,"st":0,"hf":[0.4,-0.28,0.5],"hb":[-0.32,0.1,0.28],"lk":[0.55,-0.75,0.35]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"regather","c":"bottom_hold"},{"p":{"th":32.5,"pi":9,"ro":18,"P":[-0.035,-0.045,0.355],"hy":-11.5,"sp":[0.19,0.035,1],"sw":-36.5,"st":0,"hf":[0.41000000000000003,-0.165,0.53],"hb":[-0.25,0.1,0.39],"lk":[0.775,-0.525,0.22499999999999998]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"regather","c":"bottom_hold__pump_tall"},{"p":{"th":30,"pi":12,"ro":8,"P":[-0.02,-0.04,0.42],"hy":-8,"sp":[0.08,0.05,1],"sw":-28,"st":0,"hf":[0.42,-0.05,0.56],"hb":[-0.18,0.1,0.5],"lk":[1,-0.3,0.1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"boost","c":"pump_tall"},{"p":{"th":19,"pi":6,"ro":1,"P":[-0.02,-0.04,0.405],"hy":-8,"sp":[0.08,0.05,1],"sw":-24,"st":0,"hf":[0.41000000000000003,-0.05,0.54],"hb":[-0.24,0.11,0.475],"lk":[1,-0.3,0.07500000000000001]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"boost","c":"pump_tall__trim"}]},"snap":{"FS":[{"p":{"th":82,"pi":48,"ro":0,"P":[0.04,0.02,0.33],"hy":-10,"sp":[0.2,0.05,0.97],"sw":-25,"st":0,"hf":[0.3,0.05,0.6],"hb":[-0.35,0.1,0.5],"lk":[0.3,-0.2,0.3]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"snap_whip"},{"p":{"th":58.5,"pi":41.5,"ro":-15,"P":[0.07,-0.015000000000000003,0.37],"hy":-20,"sp":[0.125,-0.05,0.96],"sw":-47.5,"st":-0.05,"hf":[0.21,-0.185,0.55],"hb":[-0.355,-0.06,0.65],"lk":[0.3,-0.55,0.024999999999999967]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"snap_whip__snap_pause"},{"p":{"th":35,"pi":35,"ro":-30,"P":[0.1,-0.05,0.41],"hy":-30,"sp":[0.05,-0.15,0.95],"sw":-70,"st":-0.1,"hf":[0.12,-0.42,0.5],"hb":[-0.36,-0.22,0.8],"lk":[0.3,-0.9,-0.25]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"regather","c":"snap_pause"},{"p":{"th":-25,"pi":-10,"ro":-22,"P":[0.04,-0.04,0.33],"hy":-25,"sp":[0.15,-0.08,0.95],"sw":-50,"st":-0.05,"hf":[0.3,-0.35,0.45],"hb":[-0.36,-0.1,0.6],"lk":[0.8,-0.5,-0.2]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"regather","c":"snap_pause__C"},{"p":{"th":-28,"pi":-18,"ro":-8,"P":[0,0.02,0.28],"hy":-10,"sp":[0.25,0.1,0.92],"sw":-25,"st":0,"hf":[0.38,0.1,0.4],"hb":[-0.32,0.25,0.4],"lk":[1,0.1,-0.1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"boost","c":"C"},{"p":{"th":-10,"pi":-9,"ro":-7,"P":[-0.01,0.035,0.335],"hy":-10,"sp":[0.155,0.11,0.96],"sw":-25,"st":0,"hf":[0.37,0.15000000000000002,0.45],"hb":[-0.31,0.235,0.41000000000000003],"lk":[1,0.22499999999999998,-0.024999999999999994]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"boost","c":"C__trim"}],"BS":[{"p":{"th":80,"pi":48,"ro":6.5,"P":[0.02500000000000001,0,0.345],"hy":0,"sp":[0.21,0.1,0.975],"sw":-7.5,"st":-0.1,"hf":[0.4,-0.06,0.74],"hb":[-0.33999999999999997,0.05,0.55],"lk":[0.5,0.050000000000000044,0.04999999999999999]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"snap_whip"},{"p":{"th":65,"pi":46.5,"ro":-4.25,"P":[0.0625,0.025,0.3725],"hy":7.5,"sp":[0.16499999999999998,0.14,0.9624999999999999],"sw":11.25,"st":-0.15000000000000002,"hf":[0.39,0.15,0.54],"hb":[-0.35,0.025,0.685],"lk":[0.475,0.45,-0.1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"snap_whip__snap_pause"},{"p":{"th":50,"pi":45,"ro":-15,"P":[0.1,0.05,0.4],"hy":15,"sp":[0.12,0.18,0.95],"sw":30,"st":-0.2,"hf":[0.38,0.36,0.34],"hb":[-0.36,0,0.82],"lk":[0.45,0.85,-0.25],"fx":"fan"},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"regather","c":"snap_pause"},{"p":{"th":20,"pi":16.5,"ro":-10.5,"P":[0.060000000000000005,0.0050000000000000044,0.31],"hy":3.5,"sp":[0.28500000000000003,0.11499999999999999,0.8999999999999999],"sw":5,"st":-0.1,"hf":[0.44,0.12,0.32],"hb":[-0.27,0.1,0.53],"lk":[0.7250000000000001,0.275,-0.1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"regather","c":"snap_pause__C"},{"p":{"th":-10,"pi":-12,"ro":-6,"P":[0.02,-0.04,0.22],"hy":-8,"sp":[0.45,0.05,0.85],"sw":-20,"st":0,"hf":[0.5,-0.12,0.3],"hb":[-0.18,0.2,0.24],"lk":[1,-0.3,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"boost","c":"C"},{"p":{"th":-1,"pi":-6,"ro":-6,"P":[0,-0.04,0.305],"hy":-8,"sp":[0.265,0.05,0.925],"sw":-20,"st":0,"hf":[0.45,-0.08499999999999999,0.41000000000000003],"hb":[-0.24,0.16,0.345],"lk":[1,-0.3,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"boost","c":"C__trim"}]},"cutback":{"FS":[{"p":{"th":-50,"pi":-8,"ro":-25,"P":[0,-0.03,0.34],"hy":-15,"sp":[0.1,-0.2,0.95],"sw":-40,"st":0,"hf":[0.4,-0.35,0.5],"hb":[-0.35,0,0.55],"lk":[0.7,-0.6,0]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"cutback_whip"},{"p":{"th":-80,"pi":-6.5,"ro":-28.5,"P":[0,-0.04,0.32],"hy":-17.5,"sp":[0.1,-0.275,0.925],"sw":-47.5,"st":0,"hf":[0.42500000000000004,-0.32499999999999996,0.425],"hb":[-0.32499999999999996,-0.05,0.525],"lk":[0.75,-0.5,0]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"cutback_whip__cutback_pause"},{"p":{"th":-110,"pi":-5,"ro":-32,"P":[0,-0.05,0.3],"hy":-20,"sp":[0.1,-0.35,0.9],"sw":-55,"st":0,"hf":[0.45,-0.3,0.35],"hb":[-0.3,-0.1,0.5],"lk":[0.8,-0.4,0]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"regather","c":"cutback_pause"},{"p":{"th":-69,"pi":-11.5,"ro":-20,"P":[0,-0.015,0.29000000000000004],"hy":-15,"sp":[0.175,-0.125,0.91],"sw":-40,"st":0,"hf":[0.41500000000000004,-0.09999999999999998,0.375],"hb":[-0.31,0.07499999999999998,0.45],"lk":[0.9,-0.15000000000000002,-0.05]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"regather","c":"cutback_pause__C"},{"p":{"th":-28,"pi":-18,"ro":-8,"P":[0,0.02,0.28],"hy":-10,"sp":[0.25,0.1,0.92],"sw":-25,"st":0,"hf":[0.38,0.1,0.4],"hb":[-0.32,0.25,0.4],"lk":[1,0.1,-0.1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"boost","c":"C"},{"p":{"th":-10,"pi":-9,"ro":-7,"P":[-0.01,0.035,0.335],"hy":-10,"sp":[0.155,0.11,0.96],"sw":-25,"st":0,"hf":[0.37,0.15000000000000002,0.45],"hb":[-0.31,0.235,0.41000000000000003],"lk":[1,0.22499999999999998,-0.024999999999999994]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"boost","c":"C__trim"}],"BS":[{"p":{"th":-50,"pi":-8,"ro":-22,"P":[0,0.05,0.32],"hy":-10,"sp":[0.2,0.2,0.95],"sw":-15,"st":0,"hf":[0.42,0.2,0.45],"hb":[-0.3,-0.2,0.5],"lk":[0.8,0.4,0.1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"cutback_whip"},{"p":{"th":-80,"pi":-6.5,"ro":-26,"P":[-0.01,0.065,0.30000000000000004],"hy":-10,"sp":[0.225,0.25,0.925],"sw":-12.5,"st":0,"hf":[0.435,0.25,0.375],"hb":[-0.275,-0.15000000000000002,0.5],"lk":[0.8500000000000001,0.35,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"cutback_whip__cutback_pause"},{"p":{"th":-110,"pi":-5,"ro":-30,"P":[-0.02,0.08,0.28],"hy":-10,"sp":[0.25,0.3,0.9],"sw":-10,"st":0,"hf":[0.45,0.3,0.3],"hb":[-0.25,-0.1,0.5],"lk":[0.9,0.3,0]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"regather","c":"cutback_pause"},{"p":{"th":-60,"pi":-8.5,"ro":-18,"P":[0,0.020000000000000004,0.25],"hy":-9,"sp":[0.35,0.175,0.875],"sw":-15,"st":0,"hf":[0.475,0.09,0.3],"hb":[-0.215,0.05000000000000002,0.37],"lk":[0.95,0,0.025]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"regather","c":"cutback_pause__C"},{"p":{"th":-10,"pi":-12,"ro":-6,"P":[0.02,-0.04,0.22],"hy":-8,"sp":[0.45,0.05,0.85],"sw":-20,"st":0,"hf":[0.5,-0.12,0.3],"hb":[-0.18,0.2,0.24],"lk":[1,-0.3,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"boost","c":"C"},{"p":{"th":-1,"pi":-6,"ro":-6,"P":[0,-0.04,0.305],"hy":-8,"sp":[0.265,0.05,0.925],"sw":-20,"st":0,"hf":[0.45,-0.08499999999999999,0.41000000000000003],"hb":[-0.24,0.16,0.345],"lk":[1,-0.3,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"boost","c":"C__trim"}]},"held_wrap":{"FS":[{"p":{"th":-50,"pi":-8,"ro":-25,"P":[0,-0.03,0.34],"hy":-15,"sp":[0.1,-0.2,0.95],"sw":-40,"st":0,"hf":[0.4,-0.35,0.5],"hb":[-0.35,0,0.55],"lk":[0.7,-0.6,0]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"cutback_whip"},{"p":{"th":-100,"pi":-6.5,"ro":-31.5,"P":[0,-0.045,0.31000000000000005],"hy":-17.5,"sp":[0.1,-0.275,0.925],"sw":-50,"st":0,"hf":[0.25,-0.4,0.45],"hb":[-0.35,0.05,0.5],"lk":[0.44999999999999996,-0.75,0]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"cutback_whip__wrap"},{"p":{"th":-150,"pi":-5,"ro":-38,"P":[0,-0.06,0.28],"hy":-20,"sp":[0.1,-0.35,0.9],"sw":-60,"st":0,"hf":[0.1,-0.45,0.4],"hb":[-0.35,0.1,0.45],"lk":[0.2,-0.9,0]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"hold","c":"wrap"},{"p":{"th":-140,"pi":-5,"ro":-36.5,"P":[0,-0.057499999999999996,0.28500000000000003],"hy":-20,"sp":[0.1,-0.35,0.9],"sw":-58.75,"st":0,"hf":[0.1875,-0.4125,0.3875],"hb":[-0.33749999999999997,0.05,0.4625],"lk":[0.35000000000000003,-0.775,0]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"hold","c":"wrap__breathe"},{"p":{"th":-110,"pi":-5,"ro":-32,"P":[0,-0.05,0.3],"hy":-20,"sp":[0.1,-0.35,0.9],"sw":-55,"st":0,"hf":[0.45,-0.3,0.35],"hb":[-0.3,-0.1,0.5],"lk":[0.8,-0.4,0]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"regather","c":"cutback_pause"},{"p":{"th":-69,"pi":-11.5,"ro":-20,"P":[0,-0.015,0.29000000000000004],"hy":-15,"sp":[0.175,-0.125,0.91],"sw":-40,"st":0,"hf":[0.41500000000000004,-0.09999999999999998,0.375],"hb":[-0.31,0.07499999999999998,0.45],"lk":[0.9,-0.15000000000000002,-0.05]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"regather","c":"cutback_pause__C"},{"p":{"th":-28,"pi":-18,"ro":-8,"P":[0,0.02,0.28],"hy":-10,"sp":[0.25,0.1,0.92],"sw":-25,"st":0,"hf":[0.38,0.1,0.4],"hb":[-0.32,0.25,0.4],"lk":[1,0.1,-0.1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"boost","c":"C"},{"p":{"th":-10,"pi":-9,"ro":-7,"P":[-0.01,0.035,0.335],"hy":-10,"sp":[0.155,0.11,0.96],"sw":-25,"st":0,"hf":[0.37,0.15000000000000002,0.45],"hb":[-0.31,0.235,0.41000000000000003],"lk":[1,0.22499999999999998,-0.024999999999999994]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"boost","c":"C__trim"}],"BS":[{"p":{"th":-50,"pi":-8,"ro":-22,"P":[0,0.05,0.32],"hy":-10,"sp":[0.2,0.2,0.95],"sw":-15,"st":0,"hf":[0.42,0.2,0.45],"hb":[-0.3,-0.2,0.5],"lk":[0.8,0.4,0.1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"cutback_whip"},{"p":{"th":-100,"pi":-6.5,"ro":-29,"P":[-0.01,0.065,0.29500000000000004],"hy":-10,"sp":[0.225,0.275,0.925],"sw":-12.5,"st":0,"hf":[0.435,0.225,0.4],"hb":[-0.3,-0.15000000000000002,0.475],"lk":[0.8500000000000001,0.375,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"cutback_whip__wrap"},{"p":{"th":-150,"pi":-5,"ro":-36,"P":[-0.02,0.08,0.27],"hy":-10,"sp":[0.25,0.35,0.9],"sw":-10,"st":0,"hf":[0.45,0.25,0.35],"hb":[-0.3,-0.1,0.45],"lk":[0.9,0.35,0]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"hold","c":"wrap"},{"p":{"th":-140,"pi":-5,"ro":-34.5,"P":[-0.02,0.08,0.2725],"hy":-10,"sp":[0.25,0.33749999999999997,0.9],"sw":-10,"st":0,"hf":[0.45,0.2625,0.33749999999999997],"hb":[-0.2875,-0.1,0.4625],"lk":[0.9,0.33749999999999997,0]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"hold","c":"wrap__breathe"},{"p":{"th":-110,"pi":-5,"ro":-30,"P":[-0.02,0.08,0.28],"hy":-10,"sp":[0.25,0.3,0.9],"sw":-10,"st":0,"hf":[0.45,0.3,0.3],"hb":[-0.25,-0.1,0.5],"lk":[0.9,0.3,0]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"regather","c":"cutback_pause"},{"p":{"th":-60,"pi":-8.5,"ro":-18,"P":[0,0.020000000000000004,0.25],"hy":-9,"sp":[0.35,0.175,0.875],"sw":-15,"st":0,"hf":[0.475,0.09,0.3],"hb":[-0.215,0.05000000000000002,0.37],"lk":[0.95,0,0.025]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"regather","c":"cutback_pause__C"},{"p":{"th":-10,"pi":-12,"ro":-6,"P":[0.02,-0.04,0.22],"hy":-8,"sp":[0.45,0.05,0.85],"sw":-20,"st":0,"hf":[0.5,-0.12,0.3],"hb":[-0.18,0.2,0.24],"lk":[1,-0.3,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"boost","c":"C"},{"p":{"th":-1,"pi":-6,"ro":-6,"P":[0,-0.04,0.305],"hy":-8,"sp":[0.265,0.05,0.925],"sw":-20,"st":0,"hf":[0.45,-0.08499999999999999,0.41000000000000003],"hb":[-0.24,0.16,0.345],"lk":[1,-0.3,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"boost","c":"C__trim"}]},"carve":{"FS":[{"p":{"th":10,"pi":15,"ro":-25,"P":[0,-0.03,0.33],"hy":-15,"sp":[0.1,-0.25,0.95],"sw":-35,"st":0,"hf":[0.45,-0.3,0.4],"hb":[-0.3,0.1,0.5],"lk":[0.8,-0.4,0]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"carve_whip"},{"p":{"th":-25,"pi":2.5,"ro":-35,"P":[0,-0.045,0.30000000000000004],"hy":-15,"sp":[0.125,-0.35,0.8999999999999999],"sw":-37.5,"st":0,"hf":[0.475,-0.32499999999999996,0.275],"hb":[-0.3,0.125,0.525],"lk":[0.8,-0.45,-0.15]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"carve_whip__carve_pause"},{"p":{"th":-60,"pi":-10,"ro":-45,"P":[0,-0.06,0.27],"hy":-15,"sp":[0.15,-0.45,0.85],"sw":-40,"st":0,"hf":[0.5,-0.35,0.15],"hb":[-0.3,0.15,0.55],"lk":[0.8,-0.5,-0.3]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"regather","c":"carve_pause"},{"p":{"th":-44,"pi":-14,"ro":-26.5,"P":[0,-0.019999999999999997,0.275],"hy":-12.5,"sp":[0.2,-0.175,0.885],"sw":-32.5,"st":0,"hf":[0.44,-0.125,0.275],"hb":[-0.31,0.2,0.47500000000000003],"lk":[0.9,-0.2,-0.2]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"regather","c":"carve_pause__C"},{"p":{"th":-28,"pi":-18,"ro":-8,"P":[0,0.02,0.28],"hy":-10,"sp":[0.25,0.1,0.92],"sw":-25,"st":0,"hf":[0.38,0.1,0.4],"hb":[-0.32,0.25,0.4],"lk":[1,0.1,-0.1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"boost","c":"C"},{"p":{"th":-10,"pi":-9,"ro":-7,"P":[-0.01,0.035,0.335],"hy":-10,"sp":[0.155,0.11,0.96],"sw":-25,"st":0,"hf":[0.37,0.15000000000000002,0.45],"hb":[-0.31,0.235,0.41000000000000003],"lk":[1,0.22499999999999998,-0.024999999999999994]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"boost","c":"C__trim"}],"BS":[{"p":{"th":10,"pi":15,"ro":-25,"P":[0,0.05,0.33],"hy":-10,"sp":[0.2,0.25,0.95],"sw":-15,"st":0,"hf":[0.45,0.25,0.35],"hb":[-0.3,-0.15,0.5],"lk":[0.8,0.3,0]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"carve_whip"},{"p":{"th":-25,"pi":2.5,"ro":-35,"P":[0,0.065,0.29500000000000004],"hy":-10,"sp":[0.25,0.325,0.8999999999999999],"sw":-12.5,"st":0,"hf":[0.475,0.275,0.235],"hb":[-0.3,-0.15,0.5],"lk":[0.8,0.35,-0.15]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"carve_whip__carve_pause"},{"p":{"th":-60,"pi":-10,"ro":-45,"P":[0,0.08,0.26],"hy":-10,"sp":[0.3,0.4,0.85],"sw":-10,"st":0,"hf":[0.5,0.3,0.12],"hb":[-0.3,-0.15,0.5],"lk":[0.8,0.4,-0.3]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"regather","c":"carve_pause"},{"p":{"th":-35,"pi":-11,"ro":-25.5,"P":[0.01,0.020000000000000004,0.24],"hy":-9,"sp":[0.375,0.225,0.85],"sw":-15,"st":0,"hf":[0.5,0.09,0.21],"hb":[-0.24,0.024999999999999994,0.37],"lk":[0.9,0.050000000000000044,-0.125]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"regather","c":"carve_pause__C"},{"p":{"th":-10,"pi":-12,"ro":-6,"P":[0.02,-0.04,0.22],"hy":-8,"sp":[0.45,0.05,0.85],"sw":-20,"st":0,"hf":[0.5,-0.12,0.3],"hb":[-0.18,0.2,0.24],"lk":[1,-0.3,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"boost","c":"C"},{"p":{"th":-1,"pi":-6,"ro":-6,"P":[0,-0.04,0.305],"hy":-8,"sp":[0.265,0.05,0.925],"sw":-20,"st":0,"hf":[0.45,-0.08499999999999999,0.41000000000000003],"hb":[-0.24,0.16,0.345],"lk":[1,-0.3,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"boost","c":"C__trim"}]},"floater":{"FS":[{"p":{"th":60,"pi":35,"ro":0,"P":[0,0.05,0.33],"hy":-10,"sp":[0.2,0.1,0.97],"sw":-20,"st":0,"hf":[0.45,0.15,0.55],"hb":[-0.2,0.2,0.5],"lk":[0.8,0.2,0.1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"floater_climb"},{"p":{"th":27.5,"pi":17.5,"ro":-2.5,"P":[0,0.045,0.30000000000000004],"hy":-10,"sp":[0.25,0.07500000000000001,0.96],"sw":-20,"st":0,"hf":[0.475,0.2,0.47500000000000003],"hb":[-0.04000000000000001,0.29000000000000004,0.43],"lk":[0.9,0.225,0.05]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"floater_climb__floater_flat"},{"p":{"th":-5,"pi":0,"ro":-5,"P":[0,0.04,0.27],"hy":-10,"sp":[0.3,0.05,0.95],"sw":-20,"st":0,"hf":[0.5,0.25,0.4],"hb":[0.12,0.38,0.36],"lk":[1,0.25,0]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"regather","c":"floater_flat"},{"p":{"th":-16.5,"pi":-9,"ro":-6.5,"P":[0,0.03,0.275],"hy":-10,"sp":[0.275,0.07500000000000001,0.935],"sw":-22.5,"st":0,"hf":[0.44,0.175,0.4],"hb":[-0.1,0.315,0.38],"lk":[1,0.175,-0.05]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"regather","c":"floater_flat__C"},{"p":{"th":-28,"pi":-18,"ro":-8,"P":[0,0.02,0.28],"hy":-10,"sp":[0.25,0.1,0.92],"sw":-25,"st":0,"hf":[0.38,0.1,0.4],"hb":[-0.32,0.25,0.4],"lk":[1,0.1,-0.1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"boost","c":"C"},{"p":{"th":-10,"pi":-9,"ro":-7,"P":[-0.01,0.035,0.335],"hy":-10,"sp":[0.155,0.11,0.96],"sw":-25,"st":0,"hf":[0.37,0.15000000000000002,0.45],"hb":[-0.31,0.235,0.41000000000000003],"lk":[1,0.22499999999999998,-0.024999999999999994]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"boost","c":"C__trim"}],"BS":[{"p":{"th":60,"pi":35,"ro":0,"P":[0,-0.03,0.33],"hy":-8,"sp":[0.2,0.05,0.97],"sw":-25,"st":0,"hf":[0.45,-0.1,0.55],"hb":[-0.2,0.15,0.5],"lk":[0.8,-0.25,0.1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"floater_climb"},{"p":{"th":27.5,"pi":22.5,"ro":-2.5,"P":[0,-0.03,0.30000000000000004],"hy":-8,"sp":[0.25,0.035,0.96],"sw":-25,"st":0,"hf":[0.435,-0.2,0.5],"hb":[-0.15000000000000002,0.25,0.475],"lk":[0.9,-0.25,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"floater_climb__floater_flat"},{"p":{"th":-5,"pi":10,"ro":-5,"P":[0,-0.03,0.27],"hy":-8,"sp":[0.3,0.02,0.95],"sw":-25,"st":0,"hf":[0.42,-0.3,0.45],"hb":[-0.1,0.35,0.45],"lk":[1,-0.25,0]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"regather","c":"floater_flat"},{"p":{"th":-7.5,"pi":-1,"ro":-5.5,"P":[0.01,-0.035,0.245],"hy":-8,"sp":[0.375,0.035,0.8999999999999999],"sw":-22.5,"st":0,"hf":[0.45999999999999996,-0.21,0.375],"hb":[-0.14,0.275,0.345],"lk":[1,-0.275,0.025]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"regather","c":"floater_flat__C"},{"p":{"th":-10,"pi":-12,"ro":-6,"P":[0.02,-0.04,0.22],"hy":-8,"sp":[0.45,0.05,0.85],"sw":-20,"st":0,"hf":[0.5,-0.12,0.3],"hb":[-0.18,0.2,0.24],"lk":[1,-0.3,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"boost","c":"C"},{"p":{"th":-1,"pi":-6,"ro":-6,"P":[0,-0.04,0.305],"hy":-8,"sp":[0.265,0.05,0.925],"sw":-20,"st":0,"hf":[0.45,-0.08499999999999999,0.41000000000000003],"hb":[-0.24,0.16,0.345],"lk":[1,-0.3,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"boost","c":"C__trim"}]},"air":{"FS":[{"p":{"th":35,"pi":30,"ro":-20,"P":[0,0.06,0.38],"hy":-10,"sp":[0.15,0.22,0.95],"sw":-15,"st":0,"hf":[0.42,-0.18,0.42],"hb":[-0.04,0.15,0.03],"lk":[0.7,0.5,-0.3],"lift":0.2},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"air_pop"},{"p":{"th":26.5,"pi":20,"ro":-25,"P":[0.01,0.055,0.255],"hy":-10,"sp":[0.375,0.185,0.85],"sw":-15,"st":0,"hf":[0.32,-0.03,0.32],"hb":[-0.07,0.16499999999999998,0.115],"lk":[0.7,0.5,-0.3],"lift":0.375,"kf":[0.275,0.75,0.625],"kb":[-0.07499999999999996,0.75,0.625]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"air_pop__air_tuck"},{"p":{"th":18,"pi":10,"ro":-30,"P":[0.02,0.05,0.13],"hy":-10,"sp":[0.6,0.15,0.75],"sw":-15,"st":0,"hf":[0.22,0.12,0.22],"hb":[-0.1,0.18,0.2],"lk":[0.7,0.5,-0.3],"lift":0.55,"kf":[0.2,0.5,1],"kb":[0.2,0.5,1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"regather","c":"air_tuck"},{"p":{"th":-5,"pi":-4,"ro":-19,"P":[0.01,0.035,0.20500000000000002],"hy":-10,"sp":[0.425,0.125,0.835],"sw":-20,"st":0,"hf":[0.3,0.11,0.31],"hb":[-0.21000000000000002,0.215,0.30000000000000004],"lk":[0.85,0.3,-0.2],"lift":0.275,"kf":[0.275,0.75,0.625],"kb":[-0.07500000000000001,0.75,0.625]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"regather","c":"air_tuck__C"},{"p":{"th":-28,"pi":-18,"ro":-8,"P":[0,0.02,0.28],"hy":-10,"sp":[0.25,0.1,0.92],"sw":-25,"st":0,"hf":[0.38,0.1,0.4],"hb":[-0.32,0.25,0.4],"lk":[1,0.1,-0.1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"boost","c":"C"},{"p":{"th":-10,"pi":-9,"ro":-7,"P":[-0.01,0.035,0.335],"hy":-10,"sp":[0.155,0.11,0.96],"sw":-25,"st":0,"hf":[0.37,0.15000000000000002,0.45],"hb":[-0.31,0.235,0.41000000000000003],"lk":[1,0.22499999999999998,-0.024999999999999994]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"boost","c":"C__trim"}],"BS":[{"p":{"th":35,"pi":30,"ro":-20,"P":[0,0.05,0.38],"hy":-10,"sp":[0.2,0.2,0.95],"sw":-30,"st":0,"hf":[0.1,0.15,0.03],"hb":[-0.3,-0.2,0.6],"lk":[0.5,-0.75,-0.3],"lift":0.2},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"air_pop"},{"p":{"th":26.5,"pi":20,"ro":-25,"P":[0.01,0.05,0.255],"hy":-10,"sp":[0.4,0.175,0.85],"sw":-30,"st":0,"hf":[0.15000000000000002,0.04999999999999999,0.125],"hb":[-0.21,-0.07500000000000001,0.41],"lk":[0.5,-0.75,-0.3],"lift":0.375,"kf":[0.275,0.75,0.625],"kb":[-0.07499999999999996,0.75,0.625]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"air_pop__air_tuck"},{"p":{"th":18,"pi":10,"ro":-30,"P":[0.02,0.05,0.13],"hy":-10,"sp":[0.6,0.15,0.75],"sw":-30,"st":0,"hf":[0.2,-0.05,0.22],"hb":[-0.12,0.05,0.22],"lk":[0.5,-0.75,-0.3],"lift":0.55,"kf":[0.2,0.5,1],"kb":[0.2,0.5,1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"regather","c":"air_tuck"},{"p":{"th":4,"pi":-1,"ro":-18,"P":[0.02,0.0050000000000000044,0.175],"hy":-9,"sp":[0.525,0.1,0.8],"sw":-25,"st":0,"hf":[0.35,-0.08499999999999999,0.26],"hb":[-0.15,0.125,0.22999999999999998],"lk":[0.75,-0.525,-0.125],"lift":0.275,"kf":[0.275,0.75,0.625],"kb":[-0.07500000000000001,0.75,0.625]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"regather","c":"air_tuck__C"},{"p":{"th":-10,"pi":-12,"ro":-6,"P":[0.02,-0.04,0.22],"hy":-8,"sp":[0.45,0.05,0.85],"sw":-20,"st":0,"hf":[0.5,-0.12,0.3],"hb":[-0.18,0.2,0.24],"lk":[1,-0.3,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"boost","c":"C"},{"p":{"th":-1,"pi":-6,"ro":-6,"P":[0,-0.04,0.305],"hy":-8,"sp":[0.265,0.05,0.925],"sw":-20,"st":0,"hf":[0.45,-0.08499999999999999,0.41000000000000003],"hb":[-0.24,0.16,0.345],"lk":[1,-0.3,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"boost","c":"C__trim"}]},"air_spin":{"FS":[{"p":{"th":108,"pi":10,"ro":-30,"P":[0.02,0.05,0.13],"hy":-10,"sp":[0.6,0.15,0.75],"sw":-15,"st":0,"hf":[0.22,0.12,0.22],"hb":[-0.1,0.18,0.2],"lk":[0.7,0.5,-0.3],"lift":0.55,"kf":[0.2,0.5,1],"kb":[0.2,0.5,1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"air_spin_90"},{"p":{"th":153,"pi":10,"ro":-30,"P":[0.02,0.05,0.13],"hy":-10,"sp":[0.6,0.15,0.75],"sw":-15,"st":0,"hf":[0.22,0.12,0.22],"hb":[-0.1,0.18,0.2],"lk":[0.7,0.5,-0.3],"lift":0.55,"kf":[0.2,0.5,1],"kb":[0.2,0.5,1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"air_spin_90__air_spin_180"},{"p":{"th":198,"pi":10,"ro":-30,"P":[0.02,0.05,0.13],"hy":-10,"sp":[0.6,0.15,0.75],"sw":-15,"st":0,"hf":[0.22,0.12,0.22],"hb":[-0.1,0.18,0.2],"lk":[0.7,0.5,-0.3],"lift":0.55,"kf":[0.2,0.5,1],"kb":[0.2,0.5,1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"air_spin_180"},{"p":{"th":243,"pi":10,"ro":-30,"P":[0.02,0.05,0.13],"hy":-10,"sp":[0.6,0.15,0.75],"sw":-15,"st":0,"hf":[0.22,0.12,0.22],"hb":[-0.1,0.18,0.2],"lk":[0.7,0.5,-0.3],"lift":0.55,"kf":[0.2,0.5,1],"kb":[0.2,0.5,1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"air_spin_180__air_spin_270"},{"p":{"th":288,"pi":10,"ro":-30,"P":[0.02,0.05,0.13],"hy":-10,"sp":[0.6,0.15,0.75],"sw":-15,"st":0,"hf":[0.22,0.12,0.22],"hb":[-0.1,0.18,0.2],"lk":[0.7,0.5,-0.3],"lift":0.55,"kf":[0.2,0.5,1],"kb":[0.2,0.5,1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"air_spin_270"},{"p":{"th":333,"pi":10,"ro":-30,"P":[0.02,0.05,0.13],"hy":-10,"sp":[0.6,0.15,0.75],"sw":-15,"st":0,"hf":[0.22,0.12,0.22],"hb":[-0.1,0.18,0.2],"lk":[0.7,0.5,-0.3],"lift":0.55,"kf":[0.2,0.5,1],"kb":[0.2,0.5,1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"swing","c":"air_spin_270__air_tuck"}],"BS":[{"p":{"th":108,"pi":10,"ro":-30,"P":[0.02,0.05,0.13],"hy":-10,"sp":[0.6,0.15,0.75],"sw":-30,"st":0,"hf":[0.2,-0.05,0.22],"hb":[-0.12,0.05,0.22],"lk":[0.5,-0.75,-0.3],"lift":0.55,"kf":[0.2,0.5,1],"kb":[0.2,0.5,1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"air_spin_90"},{"p":{"th":153,"pi":10,"ro":-30,"P":[0.02,0.05,0.13],"hy":-10,"sp":[0.6,0.15,0.75],"sw":-30,"st":0,"hf":[0.2,-0.05,0.22],"hb":[-0.12,0.05,0.22],"lk":[0.5,-0.75,-0.3],"lift":0.55,"kf":[0.2,0.5,1],"kb":[0.2,0.5,1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"air_spin_90__air_spin_180"},{"p":{"th":198,"pi":10,"ro":-30,"P":[0.02,0.05,0.13],"hy":-10,"sp":[0.6,0.15,0.75],"sw":-30,"st":0,"hf":[0.2,-0.05,0.22],"hb":[-0.12,0.05,0.22],"lk":[0.5,-0.75,-0.3],"lift":0.55,"kf":[0.2,0.5,1],"kb":[0.2,0.5,1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"air_spin_180"},{"p":{"th":243,"pi":10,"ro":-30,"P":[0.02,0.05,0.13],"hy":-10,"sp":[0.6,0.15,0.75],"sw":-30,"st":0,"hf":[0.2,-0.05,0.22],"hb":[-0.12,0.05,0.22],"lk":[0.5,-0.75,-0.3],"lift":0.55,"kf":[0.2,0.5,1],"kb":[0.2,0.5,1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"air_spin_180__air_spin_270"},{"p":{"th":288,"pi":10,"ro":-30,"P":[0.02,0.05,0.13],"hy":-10,"sp":[0.6,0.15,0.75],"sw":-30,"st":0,"hf":[0.2,-0.05,0.22],"hb":[-0.12,0.05,0.22],"lk":[0.5,-0.75,-0.3],"lift":0.55,"kf":[0.2,0.5,1],"kb":[0.2,0.5,1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"air_spin_270"},{"p":{"th":333,"pi":10,"ro":-30,"P":[0.02,0.05,0.13],"hy":-10,"sp":[0.6,0.15,0.75],"sw":-30,"st":0,"hf":[0.2,-0.05,0.22],"hb":[-0.12,0.05,0.22],"lk":[0.5,-0.75,-0.3],"lift":0.55,"kf":[0.2,0.5,1],"kb":[0.2,0.5,1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"swing","c":"air_spin_270__air_tuck"}]},"tube":{"FS":[{"p":{"th":4,"pi":0,"ro":-22,"P":[-0.04,0.07,0.22],"hy":0,"sp":[0.5,0.15,0.8],"sw":-20,"st":0,"hf":[0.4,0.14,0.3],"hb":[-0.2,-0.14,0.02],"lk":[1,0.1,0.1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"hold","c":"tube"},{"p":{"th":4,"pi":0,"ro":-22,"P":[-0.04,0.07,0.208],"hy":0,"sp":[0.54,0.15,0.8],"sw":-20,"st":0,"hf":[0.4,0.14,0.29],"hb":[-0.2,-0.14,0.02],"lk":[1,0.1,0.1]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"hold","c":"tube__breathe"}],"BS":[{"p":{"th":4,"pi":0,"ro":-22,"P":[-0.02,0.03,0.2],"hy":10,"sp":[0.55,0.2,0.75],"sw":5,"st":0,"hf":[0.34,-0.3,0.28],"hb":[0.06,0.15,0.03],"lk":[1,-0.2,0.1],"kb":[-0.2,0.4,-1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"hold","c":"tube"},{"p":{"th":4,"pi":0,"ro":-22,"P":[-0.02,0.03,0.188],"hy":10,"sp":[0.5900000000000001,0.2,0.75],"sw":5,"st":0,"hf":[0.34,-0.3,0.27],"hb":[0.06,0.15,0.03],"lk":[1,-0.2,0.1],"kb":[-0.2,0.4,-1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"hold","c":"tube__breathe"}]},"hand_drag":{"FS":[{"p":{"th":5,"pi":0,"ro":25,"P":[-0.02,0.1,0.3],"hy":-10,"sp":[0.1,0.45,0.88],"sw":-25,"st":0,"hf":[0.4,0.1,0.5],"hb":[-0.08,0.48,0],"lk":[1,0.3,0]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"hold","c":"drag"},{"p":{"th":5,"pi":0,"ro":25,"P":[-0.02,0.1,0.288],"hy":-10,"sp":[0.1,0.45,0.88],"sw":-25,"st":0,"hf":[0.4,0.1,0.5],"hb":[-0.13,0.48,0],"lk":[1,0.3,0]},"o":{"goofy":1,"noFx":1,"noShadow":1},"ph":"hold","c":"drag__breathe"}],"BS":[{"p":{"th":5,"pi":0,"ro":20,"P":[-0.04,-0.1,0.21],"hy":-10,"sp":[0.3,0.15,0.9],"sw":-20,"st":0,"hf":[0.45,0.05,0.4],"hb":[-0.25,-0.25,0.15],"lk":[1,-0.2,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"hold","c":"drag"},{"p":{"th":5,"pi":0,"ro":20,"P":[-0.04,-0.1,0.19799999999999998],"hy":-10,"sp":[0.3,0.15,0.9],"sw":-20,"st":0,"hf":[0.45,0.05,0.4],"hb":[-0.3,-0.25,0.15],"lk":[1,-0.2,0.05]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"hold","c":"drag__breathe"}]},"wipeout_over_top":{"FS":[{"p":{"th":70,"pi":50,"ro":-25,"P":[0.02,0,0.4],"hy":-10,"sp":[-0.15,0,1],"sw":-20,"st":0,"hf":[0.3,-0.4,0.7],"hb":[-0.35,0.35,0.75],"lk":[0.5,0,0.3]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"fall","c":"wipe_top_stranded"},{"p":{"th":55,"pi":35,"ro":-32.5,"P":[0.01,0,0.41000000000000003],"hy":5,"sp":[-0.22499999999999998,0.05,0.975],"sw":-5,"st":0.1,"hf":[0.25,-0.42500000000000004,0.675],"hb":[-0.3,0.375,0.725],"lk":[0.4,0,0.44999999999999996],"fa":[0.175,0.04,0.0775],"ba":[-0.21000000000000002,-0.025,0.11750000000000001],"board":{"at":[0.05,-0.175,-0.125],"th":80,"pi":55,"ro":-42.5}},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"fall","c":"wipe_top_stranded__wipe_top_separate"},{"p":{"th":40,"pi":20,"ro":-40,"P":[0,0,0.42],"hy":20,"sp":[-0.3,0.1,0.95],"sw":10,"st":0.2,"hf":[0.2,-0.45,0.65],"hb":[-0.25,0.4,0.7],"lk":[0.3,0,0.6],"fa":[0.12,0.08,0.12],"ba":[-0.15,-0.05,0.2],"board":{"at":[0.1,-0.35,-0.25],"th":90,"pi":60,"ro":-60}},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"fall","c":"wipe_top_separate"},{"p":{"th":20,"pi":10,"ro":-20,"P":[0,0,0.41000000000000003],"hy":10,"sp":[-0.15,0.05,0.975],"sw":5,"st":0.1,"hf":[0.25,-0.225,0.575],"hb":[-0.275,0.2,0.6],"lk":[0.6499999999999999,0,0.3],"fa":[0.175,0.04,0.0775],"ba":[-0.21000000000000002,-0.025,0.11750000000000001],"board":{"at":[0.05,-0.175,-0.125],"th":95,"pi":37.5,"ro":60}},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"fall","c":"wipe_top_separate__wipe_top_gone"},{"p":{"th":0,"pi":0,"ro":0,"P":[0,0,0.4],"hy":0,"sp":[0,0,1],"sw":0,"st":0,"hf":[0.3,0,0.5],"hb":[-0.3,0,0.5],"lk":[1,0,0],"show":["board"],"board":{"at":[0,0,0],"th":100,"pi":15,"ro":180}},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"gone","c":"wipe_top_gone"},{"p":{"th":0,"pi":0,"ro":0,"P":[0,0,0.4],"hy":0,"sp":[0,0,1],"sw":0,"st":0,"hf":[0.3,0,0.5],"hb":[-0.3,0,0.5],"lk":[1,0,0],"show":["board"],"board":{"at":[0,0,-0.05],"th":140,"pi":-5,"ro":215},"clip":0.12},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"gone","c":"wipe_top_gone__after"}],"BS":[{"p":{"th":70,"pi":50,"ro":-25,"P":[0.02,0,0.4],"hy":-10,"sp":[-0.15,0,1],"sw":-20,"st":0,"hf":[0.3,-0.4,0.7],"hb":[-0.35,0.35,0.75],"lk":[0.5,0,0.3]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"fall","c":"wipe_top_stranded"},{"p":{"th":55,"pi":35,"ro":-32.5,"P":[0.01,0,0.41000000000000003],"hy":5,"sp":[-0.22499999999999998,0.05,0.975],"sw":-5,"st":0.1,"hf":[0.25,-0.42500000000000004,0.675],"hb":[-0.3,0.375,0.725],"lk":[0.4,0,0.44999999999999996],"fa":[0.175,0.04,0.0775],"ba":[-0.21000000000000002,-0.025,0.11750000000000001],"board":{"at":[0.05,-0.175,-0.125],"th":80,"pi":55,"ro":-42.5}},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"fall","c":"wipe_top_stranded__wipe_top_separate"},{"p":{"th":40,"pi":20,"ro":-40,"P":[0,0,0.42],"hy":20,"sp":[-0.3,0.1,0.95],"sw":10,"st":0.2,"hf":[0.2,-0.45,0.65],"hb":[-0.25,0.4,0.7],"lk":[0.3,0,0.6],"fa":[0.12,0.08,0.12],"ba":[-0.15,-0.05,0.2],"board":{"at":[0.1,-0.35,-0.25],"th":90,"pi":60,"ro":-60}},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"fall","c":"wipe_top_separate"},{"p":{"th":20,"pi":10,"ro":-20,"P":[0,0,0.41000000000000003],"hy":10,"sp":[-0.15,0.05,0.975],"sw":5,"st":0.1,"hf":[0.25,-0.225,0.575],"hb":[-0.275,0.2,0.6],"lk":[0.6499999999999999,0,0.3],"fa":[0.175,0.04,0.0775],"ba":[-0.21000000000000002,-0.025,0.11750000000000001],"board":{"at":[0.05,-0.175,-0.125],"th":95,"pi":37.5,"ro":60}},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"fall","c":"wipe_top_separate__wipe_top_gone"},{"p":{"th":0,"pi":0,"ro":0,"P":[0,0,0.4],"hy":0,"sp":[0,0,1],"sw":0,"st":0,"hf":[0.3,0,0.5],"hb":[-0.3,0,0.5],"lk":[1,0,0],"show":["board"],"board":{"at":[0,0,0],"th":100,"pi":15,"ro":180}},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"gone","c":"wipe_top_gone"},{"p":{"th":0,"pi":0,"ro":0,"P":[0,0,0.4],"hy":0,"sp":[0,0,1],"sw":0,"st":0,"hf":[0.3,0,0.5],"hb":[-0.3,0,0.5],"lk":[1,0,0],"show":["board"],"board":{"at":[0,0,-0.05],"th":140,"pi":-5,"ro":215},"clip":0.12},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"gone","c":"wipe_top_gone__after"}]},"wipeout_whitewater":{"FS":[{"p":{"th":-45,"pi":-25,"ro":0,"P":[0.12,0,0.4],"hy":-10,"sp":[0.6,0.15,0.75],"sw":-10,"st":0,"hf":[0.32,0.12,0.72],"hb":[0.18,-0.14,0.75],"lk":[1,0,-0.2]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"fall","c":"wipe_ww_bucked"},{"p":{"th":-45,"pi":-12.5,"ro":0,"P":[0.11,0,0.275],"hy":-10,"sp":[0.7,0.075,0.525],"sw":-10,"st":0,"hf":[0.21000000000000002,0.11,0.835],"hb":[0.19,-0.12000000000000001,0.4],"lk":[1,0,-0.25],"board":{"at":[0.225,-0.15,0.15],"th":-45,"pi":10,"ro":0},"clip":-0.15},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"fall","c":"wipe_ww_bucked__wipe_ww_swallowed"},{"p":{"th":-45,"pi":0,"ro":0,"P":[0.1,0,0.15],"hy":-10,"sp":[0.8,0,0.3],"sw":-10,"st":0,"hf":[0.1,0.1,0.95],"hb":[0.2,-0.1,0.05],"lk":[1,0,-0.3],"clip":-0.3,"show":["armF","armB","torso","legF","legB","board"],"board":{"at":[0.45,-0.3,0.3],"th":-45,"pi":45,"ro":0}},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"fall","c":"wipe_ww_swallowed"},{"p":{"th":-22.5,"pi":0,"ro":0,"P":[0.05,0,0.275],"hy":-5,"sp":[0.4,0,0.6499999999999999],"sw":-5,"st":0,"hf":[0.2,0.05,0.725],"hb":[-0.04999999999999999,-0.05,0.275],"lk":[1,0,-0.15],"board":{"at":[0.225,-0.15,0.22499999999999998],"th":-57.5,"pi":42.5,"ro":5},"show":["board","armF"],"clip":-0.1},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"fall","c":"wipe_ww_swallowed__wipe_ww_popout"},{"p":{"th":0,"pi":0,"ro":0,"P":[0,0,0.4],"hy":0,"sp":[0,0,1],"sw":0,"st":0,"hf":[0.3,0,0.5],"hb":[-0.3,0,0.5],"lk":[1,0,0],"show":["board"],"clip":0.05,"board":{"at":[0,0,0.15],"th":-70,"pi":40,"ro":10}},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"gone","c":"wipe_ww_popout"},{"p":{"th":0,"pi":0,"ro":0,"P":[0,0,0.4],"hy":0,"sp":[0,0,1],"sw":0,"st":0,"hf":[0.3,0,0.5],"hb":[-0.3,0,0.5],"lk":[1,0,0],"show":["board"],"clip":0.05,"board":{"at":[0,0,0.05],"th":-80,"pi":20,"ro":10}},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"gone","c":"wipe_ww_popout__after"}],"BS":[{"p":{"th":-45,"pi":-25,"ro":0,"P":[0.12,0,0.4],"hy":-10,"sp":[0.6,0.15,0.75],"sw":-10,"st":0,"hf":[0.32,0.12,0.72],"hb":[0.18,-0.14,0.75],"lk":[1,0,-0.2]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"fall","c":"wipe_ww_bucked"},{"p":{"th":-45,"pi":-12.5,"ro":0,"P":[0.11,0,0.275],"hy":-10,"sp":[0.7,0.075,0.525],"sw":-10,"st":0,"hf":[0.21000000000000002,0.11,0.835],"hb":[0.19,-0.12000000000000001,0.4],"lk":[1,0,-0.25],"board":{"at":[0.225,-0.15,0.15],"th":-45,"pi":10,"ro":0},"clip":-0.15},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"fall","c":"wipe_ww_bucked__wipe_ww_swallowed"},{"p":{"th":-45,"pi":0,"ro":0,"P":[0.1,0,0.15],"hy":-10,"sp":[0.8,0,0.3],"sw":-10,"st":0,"hf":[0.1,0.1,0.95],"hb":[0.2,-0.1,0.05],"lk":[1,0,-0.3],"clip":-0.3,"show":["armF","armB","torso","legF","legB","board"],"board":{"at":[0.45,-0.3,0.3],"th":-45,"pi":45,"ro":0}},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"fall","c":"wipe_ww_swallowed"},{"p":{"th":-22.5,"pi":0,"ro":0,"P":[0.05,0,0.275],"hy":-5,"sp":[0.4,0,0.6499999999999999],"sw":-5,"st":0,"hf":[0.2,0.05,0.725],"hb":[-0.04999999999999999,-0.05,0.275],"lk":[1,0,-0.15],"board":{"at":[0.225,-0.15,0.22499999999999998],"th":-57.5,"pi":42.5,"ro":5},"show":["board","armF"],"clip":-0.1},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"fall","c":"wipe_ww_swallowed__wipe_ww_popout"},{"p":{"th":0,"pi":0,"ro":0,"P":[0,0,0.4],"hy":0,"sp":[0,0,1],"sw":0,"st":0,"hf":[0.3,0,0.5],"hb":[-0.3,0,0.5],"lk":[1,0,0],"show":["board"],"clip":0.05,"board":{"at":[0,0,0.15],"th":-70,"pi":40,"ro":10}},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"gone","c":"wipe_ww_popout"},{"p":{"th":0,"pi":0,"ro":0,"P":[0,0,0.4],"hy":0,"sp":[0,0,1],"sw":0,"st":0,"hf":[0.3,0,0.5],"hb":[-0.3,0,0.5],"lk":[1,0,0],"show":["board"],"clip":0.05,"board":{"at":[0,0,0.05],"th":-80,"pi":20,"ro":10}},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"gone","c":"wipe_ww_popout__after"}]},"lineup_paddle":{"FS":[{"p":{"th":59.3,"pi":0,"ro":0,"P":[-0.14,0,0.1],"hy":90,"sp":[1,0,0.1],"sw":90,"st":0,"hf":[0.42,0.21,-0.06],"hb":[0,-0.2,-0.12],"lk":[1,0,0.4],"fa":[-0.58,0.06,0.07],"ba":[-0.58,-0.06,0.07],"kf":[0,0,1],"kb":[0,0,1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"stroke","c":"paddle_a"},{"p":{"th":59.3,"pi":0,"ro":0,"P":[-0.14,0,0.1],"hy":90,"sp":[1,0,0.1],"sw":90,"st":0,"hf":[0.21,0.20500000000000002,-0.09],"hb":[0.21,-0.20500000000000002,-0.09],"lk":[1,0,0.4],"fa":[-0.58,0.06,0.07],"ba":[-0.58,-0.06,0.07],"kf":[0,0,1],"kb":[0,0,1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"stroke","c":"paddle_a__paddle_b"},{"p":{"th":59.3,"pi":0,"ro":0,"P":[-0.14,0,0.1],"hy":90,"sp":[1,0,0.1],"sw":90,"st":0,"hf":[0,0.2,-0.12],"hb":[0.42,-0.21,-0.06],"lk":[1,0,0.4],"fa":[-0.58,0.06,0.07],"ba":[-0.58,-0.06,0.07],"kf":[0,0,1],"kb":[0,0,1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"stroke","c":"paddle_b"},{"p":{"th":59.3,"pi":0,"ro":0,"P":[-0.14,0,0.1],"hy":90,"sp":[1,0,0.1],"sw":90,"st":0,"hf":[0.21,0.20500000000000002,-0.009999999999999995],"hb":[0.21,-0.20500000000000002,-0.009999999999999995],"lk":[1,0,0.4],"fa":[-0.58,0.06,0.07],"ba":[-0.58,-0.06,0.07],"kf":[0,0,1],"kb":[0,0,1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"stroke","c":"paddle_b__paddle_a"}],"BS":[{"p":{"th":59.3,"pi":0,"ro":0,"P":[-0.14,0,0.1],"hy":90,"sp":[1,0,0.1],"sw":90,"st":0,"hf":[0.42,0.21,-0.06],"hb":[0,-0.2,-0.12],"lk":[1,0,0.4],"fa":[-0.58,0.06,0.07],"ba":[-0.58,-0.06,0.07],"kf":[0,0,1],"kb":[0,0,1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"stroke","c":"paddle_a"},{"p":{"th":59.3,"pi":0,"ro":0,"P":[-0.14,0,0.1],"hy":90,"sp":[1,0,0.1],"sw":90,"st":0,"hf":[0.21,0.20500000000000002,-0.09],"hb":[0.21,-0.20500000000000002,-0.09],"lk":[1,0,0.4],"fa":[-0.58,0.06,0.07],"ba":[-0.58,-0.06,0.07],"kf":[0,0,1],"kb":[0,0,1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"stroke","c":"paddle_a__paddle_b"},{"p":{"th":59.3,"pi":0,"ro":0,"P":[-0.14,0,0.1],"hy":90,"sp":[1,0,0.1],"sw":90,"st":0,"hf":[0,0.2,-0.12],"hb":[0.42,-0.21,-0.06],"lk":[1,0,0.4],"fa":[-0.58,0.06,0.07],"ba":[-0.58,-0.06,0.07],"kf":[0,0,1],"kb":[0,0,1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"stroke","c":"paddle_b"},{"p":{"th":59.3,"pi":0,"ro":0,"P":[-0.14,0,0.1],"hy":90,"sp":[1,0,0.1],"sw":90,"st":0,"hf":[0.21,0.20500000000000002,-0.009999999999999995],"hb":[0.21,-0.20500000000000002,-0.009999999999999995],"lk":[1,0,0.4],"fa":[-0.58,0.06,0.07],"ba":[-0.58,-0.06,0.07],"kf":[0,0,1],"kb":[0,0,1]},"o":{"goofy":0,"noFx":1,"noShadow":1},"ph":"stroke","c":"paddle_b__paddle_a"}]}};</script>
+<script>
+window.RIG1=(function(){
+// Copy of reference/rig-preview.js (frozen) as an ES module. Changes: skeleton and mixPose are exported; opt-in pose
+// fields fa/ba (ankle targets), kf (front knee hint), board {at,th,pi,ro} (board apart from the body), show (groups
+// to keep), clip (hide below a line). A pose without those fields renders exactly as the reference.
+const G2=(function(){
+const INK='#1A1F3A',D=Math.PI/180;
+const RAMP={skinLight:['#FFE9A3','#F2C58A','#C98860'],skinTan:['#F2C58A','#C98860','#8A5A3A'],skinDeep:['#B07A4E','#7A4638','#4E2A2A'],
+hairBrown:['#8A5A2E','#3A2416','#2B1A14'],hairBlond:['#FFE9A3','#FCD265','#C9953A'],hairBlack:['#48506F','#2C324E','#1A1F3A'],
+pink:['#FF8FA3','#FF5D7A','#B8407A'],violet:['#B8407A','#7B2B7F','#4A1A6B'],teal:['#BFF3E0','#63D6C0','#2BB3A6'],gold:['#FFE9A3','#FCD265','#F79A4B'],
+coral:['#F2A19A','#E8615F','#B8407A'],orange:['#FCD265','#F79A4B','#E8615F'],navy:['#48506F','#2C324E','#1A1F3A'],
+deck:['#FAF4E6','#F7EFE2','#ACA8A9'],pad:['#48506F','#2C324E','#1A1F3A'],bottom:['#F7EFE2','#D8D2CC','#ACA8A9']};
+const LOOK={skin:'skinLight',hair:'mop',hairCol:'hairBrown',shorts:'long',shortsCol:'pink',suit:null,suitCol:'navy',panelCol:'coral',gfx:'stripe',gfxCol:'coral',gfx2Col:'navy'};
+const LAYER={skin:'body (skin)',hair:'hair',shorts:'boardshorts',suit:'wetsuit',panel:'wetsuit',deck:'board',gfx:'board',gfx2:'board',pad:'board',bottom:'board',ink:'outline',fx:'spray',shadow:'shadow'};
+function color(code,look){const[p,t]=code.split(':');if(p==='ink')return INK;if(p==='fx')return+t?'#BFF3E0':'#F4FFF9';if(p==='shadow')return'#123A58';
+ const k={skin:look.skin,hair:look.hairCol,shorts:look.shortsCol,suit:look.suitCol,panel:look.panelCol,gfx:look.gfxCol,gfx2:look.gfx2Col}[p]||p;return RAMP[k][+t]}
+const V={a:(p,q)=>p.map((v,i)=>v+q[i]),s:(p,q)=>p.map((v,i)=>v-q[i]),m:(p,k)=>p.map(v=>v*k),d:(p,q)=>p.reduce((t,v,i)=>t+v*q[i],0),l:p=>Math.hypot(...p),n:p=>{const L=Math.hypot(...p)||1;return p.map(v=>v/L)},mix:(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t)};
+const AZ=.25,EL=.56,CE=Math.cos(EL),SE=Math.sin(EL);
+const view=w=>{const xr=w[0]*Math.cos(AZ)+w[1]*Math.sin(AZ),dp=-w[0]*Math.sin(AZ)+w[1]*Math.cos(AZ);return[xr,-(w[2]*CE+dp*SE),dp*CE-w[2]*SE]};
+// Poses: stance space, units of body height. X toward nose, Y toward toes, Z up. Board: th = heading toward the wave, pi = nose up, ro = bank toward the wave (deg).
+const POSES={
+trimFS:{th:8,pi:0,ro:-6,P:[-.02,.05,.39],hy:-10,sp:[.06,.12,1],sw:-25,st:0,hf:[.36,.2,.5],hb:[-.3,.22,.42],lk:[1,.35,.05],fx:'trail'},
+trimBS:{th:8,pi:0,ro:-6,P:[-.02,-.04,.39],hy:-8,sp:[.08,.05,1],sw:-20,st:0,hf:[.4,-.05,.52],hb:[-.3,.12,.45],lk:[1,-.3,.05],fx:'trail'},
+bottomFS:{th:35,pi:6,ro:28,P:[-.02,.04,.28],hy:-5,sp:[.22,.06,1],sw:-10,st:.15,hf:[.42,.3,.68],hb:[-.2,.36,.1],lk:[.7,.55,.45],fx:'trail'},
+bottomBS:{th:35,pi:6,ro:28,P:[-.05,-.05,.29],hy:-15,sp:[.3,.02,1],sw:-45,st:0,hf:[.4,-.28,.5],hb:[-.32,.1,.28],lk:[.55,-.75,.35],fx:'trail'},
+topFS:{th:50,pi:45,ro:-15,P:[.1,-.05,.4],hy:-25,sp:[.05,-.18,.95],sw:-65,st:-.1,hf:[.15,-.42,.52],hb:[-.36,-.2,.78],lk:[.35,-.9,-.25],fx:'fan'},
+topBS:{th:50,pi:45,ro:-15,P:[.1,.05,.4],hy:15,sp:[.12,.18,.95],sw:30,st:-.2,hf:[.38,.36,.34],hb:[-.36,0,.82],lk:[.45,.85,-.25],fx:'fan'},
+airFS:{th:35,pi:30,ro:-20,P:[0,.06,.25],hy:-10,sp:[.15,.22,.95],sw:-15,st:0,hf:[.36,-.08,.62],hb:[-.04,.15,.03],lk:[.7,.5,-.3],lift:.45},
+airBS:{th:35,pi:30,ro:-20,P:[0,.05,.25],hy:-10,sp:[.2,.2,.95],sw:-30,st:0,hf:[.1,.15,.03],hb:[-.3,-.2,.6],lk:[.5,-.75,-.3],lift:.45},
+barrelFS:{th:4,pi:0,ro:-22,P:[-.04,.07,.22],hy:0,sp:[.5,.15,.8],sw:-20,st:0,hf:[.4,.14,.3],hb:[-.2,-.14,.02],lk:[1,.1,.1],fx:'trail'},
+barrelBS:{th:4,pi:0,ro:-22,P:[-.02,.03,.2],hy:10,sp:[.55,.2,.75],sw:5,st:0,hf:[.34,-.3,.28],hb:[.06,.15,.03],lk:[1,-.2,.1],kb:[-.2,.4,-1],fx:'trail'}};
+// Frontside snap keyframes [frame, pose, h on face]
+const SNAP=[[0,{th:40,pi:12,ro:20,P:[-.02,.08,.36],hy:-5,sp:[.2,.22,.95],sw:-15,st:.05,hf:[.4,.28,.6],hb:[-.3,.3,.35],lk:[.6,.6,.45]},.42],
+[3,{th:65,pi:28,ro:12,P:[-.02,.08,.26],hy:0,sp:[.3,.25,.9],sw:5,st:.05,hf:[.34,.3,.42],hb:[-.36,.22,.3],lk:[.5,.6,.6]},.74],
+[5,{th:82,pi:48,ro:0,P:[.04,.02,.33],hy:-10,sp:[.2,.05,.97],sw:-25,st:0,hf:[.3,.05,.6],hb:[-.35,.1,.5],lk:[.3,-.2,.3]},.97],
+[7,{th:35,pi:35,ro:-30,P:[.1,-.05,.41],hy:-30,sp:[.05,-.15,.95],sw:-70,st:-.1,hf:[.12,-.42,.5],hb:[-.36,-.22,.8],lk:[.3,-.9,-.25]},1.0],
+[9,{th:-25,pi:-10,ro:-22,P:[.04,-.04,.33],hy:-25,sp:[.15,-.08,.95],sw:-50,st:-.05,hf:[.3,-.35,.45],hb:[-.36,-.1,.6],lk:[.8,-.5,-.2]},.9],
+[12,{th:-28,pi:-18,ro:-8,P:[0,.02,.28],hy:-10,sp:[.25,.1,.92],sw:-25,st:0,hf:[.38,.1,.4],hb:[-.32,.25,.4],lk:[1,.1,-.1]},.62],
+[15,{th:0,pi:0,ro:-6,P:[-.02,.04,.41],hy:-10,sp:[.06,.12,1],sw:-25,st:0,hf:[.36,.2,.5],hb:[-.3,.22,.42],lk:[1,.35,.05]},.42]];
+const SNAPN=['Approach','Compression','Lip contact','Extension + tail release','Directional spray','Recovery','Trim'];
+function mixPose(a,b,t){const o={};for(const k in a)o[k]=Array.isArray(a[k])?V.mix(a[k],b[k],t):typeof a[k]==='number'?a[k]+(b[k]-a[k])*t:a[k];return o}
+function snapAt(f){let i=0;while(i<SNAP.length-2&&f>=SNAP[i+1][0])i++;const A=SNAP[i],B=SNAP[i+1],u=Math.min(1,Math.max(0,(f-A[0])/(B[0]-A[0]))),t=u*u*(3-2*u);return{pose:mixPose(A[1],B[1],t),h:A[2]+(B[2]-A[2])*t,key:f===A[0]?i:f===B[0]?i+1:-1}}
+function ik(a,c,l1,l2,hint){let d=V.s(c,a),L=V.l(d);const dir=V.n(d);L=Math.min(L,l1+l2-1e-3);const al=(l1*l1-l2*l2+L*L)/(2*L),hg=Math.sqrt(Math.max(0,l1*l1-al*al));let pr=V.s(hint,V.m(dir,V.d(hint,dir)));pr=V.n(pr);return[V.a(V.a(a,V.m(dir,al)),V.m(pr,hg)),V.a(a,V.m(dir,L))]}
+function frame(p){const t=p.th*D,f=p.pi*D,r=p.ro*D,X=[-Math.sin(t),Math.cos(t),0],Y=[Math.cos(t),Math.sin(t),0],Z=[0,0,1];
+ const X1=V.a(V.m(X,Math.cos(f)),V.m(Z,Math.sin(f))),Z1=V.a(V.m(X,-Math.sin(f)),V.m(Z,Math.cos(f)));
+ return{X:X1,Y:V.a(V.m(Y,Math.cos(r)),V.m(Z1,Math.sin(r))),Z:V.a(V.m(Y,-Math.sin(r)),V.m(Z1,Math.cos(r)))}}
+function skeleton(p){const hy=p.hy*D,sw=p.sw*D,hA=[Math.cos(hy),Math.sin(hy),0],P=p.P,J={};
+ J.hF=V.a(P,V.m(hA,.075));J.hB=V.s(P,V.m(hA,.075));J.aF=p.fa||[.23,0,.035];J.aB=p.ba||[-.27,0,.035];
+ [J.kF,J.aF]=ik(J.hF,J.aF,.245,.245,p.kf||[.35,1,.25]);[J.kB,J.aB]=ik(J.hB,J.aB,.245,.245,p.kb||[-.35,1,.25]);
+ const sd=V.n(p.sp);J.sd=sd;J.N=V.a(P,V.m(sd,.3));const sA=V.n([Math.cos(sw),Math.sin(sw),p.st||0]),ch=[-Math.sin(sw),Math.cos(sw),0];
+ J.sF=V.a(V.a(J.N,V.m(sA,.14)),V.m(sd,-.025));J.sB=V.a(V.s(J.N,V.m(sA,.14)),V.m(sd,-.025));
+ [J.eF,J.wF]=ik(J.sF,p.hf,.16,.155,V.a(V.m(ch,-.6),[.35,0,-1]));[J.eB,J.wB]=ik(J.sB,p.hb,.16,.155,V.a(V.m(ch,-.6),[-.35,0,-1]));
+ J.up=V.n(V.a(V.m(sd,.6),[0,0,.4]));J.H=V.a(J.N,V.m(J.up,.1));J.lk=V.n(p.lk);J.P=P;return J}
+function canvas(w,h){return{w,h,part:new Array(w*h).fill(null),tone:new Array(w*h).fill(0),grp:new Array(w*h).fill(null)}}
+function put(cv,sh,S){const m=[],x0=Math.max(0,Math.floor(sh.bb[0])),y0=Math.max(0,Math.floor(sh.bb[1])),x1=Math.min(cv.w-1,Math.ceil(sh.bb[2])),y1=Math.min(cv.h-1,Math.ceil(sh.bb[3]));
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const r=sh.f([x+.5,y+.5]);if(r)m.push([x,y,r])}
+ const set=new Set(m.map(e=>e[1]*cv.w+e[0]));
+ for(const[x,y,r]of m){const i=y*cv.w+x;let part=r.part||sh.part,t=r.tone;if(t==null){const n=r.n,nz=Math.sqrt(Math.max(0,1-n[0]*n[0]-n[1]*n[1])),d=-n[1]*CE+nz*SE;t=d>.62?0:d<.02?2:1}
+  const g0=cv.grp[i];if(sh.sep&&g0&&g0!==sh.grp&&!(sh.root&&r.t<.3)&&!(cv.part[i]===part&&(g0==='torso'||sh.grp==='torso'))){const edge=!set.has(i-1)||!set.has(i+1)||!set.has(i-cv.w)||!set.has(i+cv.w);if(edge){if(S>=45)part='ink';else t=2}}
+  cv.part[i]=part;cv.tone[i]=t;cv.grp[i]=sh.grp}}
+function cap(a,b,ra,rb,o){const ab=V.s(b,a),l2=V.d(ab,ab)||1e-6,R=Math.max(ra,rb)+1,sl=Math.sqrt(l2);
+ return Object.assign({sep:1,bb:[Math.min(a[0],b[0])-R,Math.min(a[1],b[1])-R,Math.max(a[0],b[0])+R,Math.max(a[1],b[1])+R],f:p=>{const tr=V.d(V.s(p,a),ab)/l2,t=Math.max(0,Math.min(1,tr)),q=V.a(a,V.m(ab,t)),r=Math.max(.75,ra+(rb-ra)*t),v=V.s(p,q);
+  if(o.sq){if(tr<0||tr>1+.5/sl)return null;if(Math.abs(v[0]*ab[1]-v[1]*ab[0])/sl>r)return null}else if(V.l(v)>r)return null;return{n:V.m(v,1/r),t:tr}}},o)}
+const GFX={stripe:(t,u)=>u<-.3&&u>-.78?'gfx':null,dip:(t,u)=>t>.38?'gfx':t>.3?'gfx2':null,slash:(t,u)=>{const k=t-u*.4;return Math.abs(k-.05)<.17?'gfx':Math.abs(k+.24)<.05?'gfx2':null}};
+function boardShape(c,hv,wv,mode,look,big,fu){const det=hv[0]*wv[1]-hv[1]*wv[0],R=V.l(hv)+V.l(wv)+2;
+ return{part:'deck',grp:'board',slot:'board',bb:[c[0]-R,c[1]-R,c[0]+R,c[1]+R],f:p=>{const v=V.s(p,c),t=(v[0]*wv[1]-v[1]*wv[0])/det;let u=(hv[0]*v[1]-hv[1]*v[0])/det;if(Math.abs(t)>1)return null;
+  const pr=t>0?Math.pow(Math.cos(t*Math.PI/2),.62):1-.4*Math.pow(Math.max(0,(-t-.55)/.45),2);if(Math.abs(u)>pr)return null;u*=fu;
+  if(mode==='shadow')return{part:'shadow',tone:0};if(mode==='rail')return{part:'deck',tone:2};
+  if(mode==='bottom'){if((Math.abs(t+.78)<.07&&Math.abs(Math.abs(u)-.6)<.13)||(Math.abs(t+.88)<.06&&Math.abs(u)<.1))return{part:'ink',tone:0};return{part:'bottom',tone:Math.abs(u)<.06&&big?2:1}}
+  if(t<-.5&&Math.abs(u)<.8*pr)return{part:'pad',tone:big&&(Math.abs(u)<.07||Math.abs((t*8)%1)<.2)?2:1};
+  const g=GFX[look.gfx](t,u);if(g)return{part:g,tone:1};if(big&&Math.abs(u)<.05)return{part:'deck',tone:2};if(big&&Math.abs(t-.2)<.03&&Math.abs(u-.45)<.12)return{part:'gfx2',tone:1};return{part:'deck',tone:Math.abs(u)>.8*pr?0:1}}}}
+function rnd(seed){let s=seed;return()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff}}
+// One rider + board sprite. S = px per body height. opt: goofy, only (slot), noFx, noShadow, parts (spray particles [[x,y,tone]] in body heights)
+function sprite(p,look,S,opt){opt=opt||{};look=Object.assign({},LOOK,look);const big=S>=45,W=Math.ceil(S*2.3),H=Math.ceil(S*2.1),ox=Math.round(W/2),oy=Math.round(H*.7),cv=canvas(W,H);cv.ox=ox;cv.oy=oy;
+ const F=frame(p),sg=opt.goofy?-1:1,J=skeleton(p),tw=q=>V.a(V.a(V.m(F.X,q[0]),V.m(F.Y,sg*q[1])),V.m(F.Z,q[2])),tv=q=>view(tw(q)),px=q=>{const v=tv(q);return[ox+v[0]*S,oy+v[1]*S]},dep=q=>tv(q)[2];
+ const only=opt.only,list=[],r=k=>k*S;
+ const C=(a,b,ra,rb,part,grp,slot,o)=>list.push(Object.assign(cap(px(a),px(b),r(ra),r(rb),Object.assign({part,grp,slot},o||{})),{z:(dep(a)+dep(b))/2+((o&&o.zb)||0)}));
+ const suit=look.suit,full=suit==='full',bp=suit?'suit':'skin',bs=suit?'suit':'body';
+ for(const s of['F','B']){const h=J['h'+s],k=J['k'+s],a=J['a'+s],g='leg'+s,toe=s==='F'?[.035,.07,0]:[0,.08,0];
+  C(k,a,.04,.028,'skin',g,'body');if(full)C(k,V.mix(k,a,.92),.041,.03,'suit',g,'suit',{zb:-.001});
+  C(V.s(a,[toe[0]*.4,toe[1]*.4,.012]),V.a(a,[toe[0],toe[1],-.012]),.026,.022,'skin',g,'body',{zb:-.002});
+  C(h,k,.058,.044,'skin',g,'body',{root:1});if(suit)C(h,full?k:V.mix(h,k,.62),.059,full?.045:.05,'suit',g,'suit',{root:1,sq:!full,zb:-.001});
+  if(!suit&&look.shorts){const lg=look.shorts==='long';C(h,V.mix(h,k,lg?1.1:.9),lg?.07:.07,lg?.074:.066,'shorts',g,'shorts',{root:1,sq:1,zb:-.003})}}
+ C(J.hF,J.hB,.08,.08,suit?'suit':look.shorts?'shorts':'skin','torso',suit?'suit':'shorts',{zb:-.002});
+ const w0=V.a(J.P,V.m(J.sd,.07)),n0=V.s(J.N,V.m(J.sd,.05));C(w0,n0,.074,.09,bp,'torso',bs);C(J.sF,J.sB,.045,.045,bp,'torso',bs,{zb:-.001});
+ if(!suit&&look.shorts)C(V.a(J.hF,V.m(J.sd,.05)),V.a(J.hB,V.m(J.sd,.05)),.078,.078,'shorts','torso','shorts',{zb:-.004,band:1});
+ // short shorts only: a waist raised above the hips with a waistband, drawn straight after the torso (over its skin,
+ // under anything nearer the camera). Seen from behind and above, the torso otherwise hides the whole waist.
+ if(!suit&&look.shorts==='short'){const zT=(dep(w0)+dep(n0))/2,at=(a,b,z)=>({zb:z-(dep(a)+dep(b))/2}),
+  bA=V.a(J.hF,V.m(J.sd,.08)),bB=V.a(J.hB,V.m(J.sd,.08)),wA=V.a(J.hF,V.m(J.sd,.05)),wB=V.a(J.hB,V.m(J.sd,.05));
+  C(bA,bB,.079,.079,'shorts','torso','shorts',Object.assign(at(bA,bB,zT-.0004),{band:1}));C(wA,wB,.08,.08,'shorts','torso','shorts',at(wA,wB,zT-.0006))}
+ for(const s of['F','B']){const sh=J['s'+s],e=J['e'+s],w=J['w'+s],g='arm'+s,hd=V.a(w,V.m(V.n(V.s(w,e)),.03));
+  C(sh,e,.038,.03,'skin',g,'body',{root:1});C(e,w,.03,.023,'skin',g,'body',{zb:-.001});C(w,hd,.027,.025,'skin',g,'body',{zb:-.002});
+  if(suit){C(sh,e,.04,.032,'panel',g,'suit',{root:1,zb:-.003});if(full)C(e,V.mix(e,w,.95),.031,.025,'suit',g,'suit',{zb:-.004})}}
+ C(J.N,J.H,.03,.03,'skin','head','body',{root:1});
+ // head: sphere, face where the surface faces the look direction
+ const hc=px(J.H),hr=r(.068),rx=hr*.92,ry=hr*1.06,lv=tv(J.lk),uv=tv(J.up),hs=look.hair,hx=hs==='crop'?1.08:hs==='mop'?1.3:1.16,bk=V.n([-J.lk[0],-J.lk[1],0]);
+ if(hs==='mop')C(V.a(J.H,V.m(bk,.03)),V.a(V.a(J.H,V.m(bk,.07)),V.m(J.up,-.075)),.05,.034,'hair','head','hair',{zb:.002});
+ if(hs==='long')C(V.a(J.H,V.m(bk,.035)),V.a(V.s(J.N,V.m(J.sd,.13)),V.m(bk,.075)),.062,.04,'hair','head','hair',{zb:.002});
+ const headAt=(slot)=>({part:'hair',grp:'head',slot,sep:1,z:dep(J.H)-.01-(slot==='hair'?.001:0),bb:[hc[0]-rx*hx-1,hc[1]-ry*hx-1,hc[0]+rx*hx+1,hc[1]+ry*hx+1],f:q=>{const e=[(q[0]-hc[0])/rx,(q[1]-hc[1])/ry],d2=e[0]*e[0]+e[1]*e[1];
+  if(d2<=1){const n3=[e[0],e[1],-Math.sqrt(1-d2)],fc=V.d(n3,lv),tp=V.d(n3,uv);if(fc>.28&&!(tp>.5&&fc<.85))return slot==='hair'?null:{part:'skin',n:e,t:1};return slot==='hair'?{part:'hair',n:e,t:1}:{part:'skin',n:e,t:1}}
+  if(slot==='hair'&&d2<=hx*hx){const n3=[e[0]/hx,e[1]/hx,0];if(V.d(n3,lv)>.55||V.d(n3,uv)<-.6&&hs==='crop')return null;return{part:'hair',n:[e[0]/hx,e[1]/hx],t:1}}return null}});
+ list.push(headAt('body'));list.push(headAt('hair'));
+ list.sort((a,b)=>b.z-a.z);
+ // board
+ const FB=p.board?frame(p.board):F,c=p.board?px(p.board.at):[ox,oy],hv=V.m(view(FB.X),.52*S).slice(0,2),wv=V.m(view(FB.Y),.135*S).slice(0,2),toCam=[Math.sin(AZ)*CE,-Math.cos(AZ)*CE,SE],deckUp=V.d(FB.Z,toCam)>0,th=V.m(view(FB.Z),-(deckUp?1:-1)*Math.max(1,S*.03)).slice(0,2),fu=opt.goofy?-1:1,bOK=(!only||only==='board')&&(!p.show||p.show.includes('board'));
+ if(!opt.noShadow&&!only)put(cv,boardShape(V.a(c,[S*.03,S*(.06+(p.lift||0)*.8)]),hv,V.m(wv,1.15),'shadow',look,big,1),S);
+ const drawBoard=()=>{if(!bOK)return;put(cv,boardShape(V.a(c,th),hv,wv,'rail',look,big,fu),S);put(cv,boardShape(c,hv,wv,deckUp?'deck':'bottom',look,big,fu),S)};
+ if(deckUp)drawBoard();
+ for(const sh of list){if(only&&sh.slot!==only)continue;if(p.show&&!p.show.includes(sh.grp))continue;const f0=sh.f;if(sh.band)sh.f=q=>{const v=f0(q);return v&&{tone:2,t:v.t,n:v.n}};put(cv,sh,S)}
+ if(!deckUp)drawBoard();
+ const tail=V.s(c,V.m(hv,.95)),nh=V.n(hv),wd=V.n(wv),pts=[],dab=(q,z,t)=>{for(let dy=0;dy<z;dy++)for(let dx=0;dx<z;dx++)pts.push([Math.round(q[0])+dx,Math.round(q[1])+dy,t])};
+ if(!opt.noFx&&!only){const R=rnd(7+Math.round(p.th)),z2=S>=45?2:1;
+  if(p.fx==='trail')for(let i=0;i<S*.6;i++){const k=i/(S*.6);if(R()<k*.6)continue;dab(V.a(V.a(tail,V.m(nh,-k*S*.6)),V.m(wd,(R()-.5)*V.l(wv)*(1+k*3))),k<.4?z2+1:z2,k>.5?1:0)}
+  if(p.fx==='fan')for(let i=0;i<S*1.4;i++){const a=-2.9+R()*1.5,d=(.1+Math.pow(R(),1.3)*.6)*S;dab(V.a(tail,[Math.cos(a)*d,Math.sin(a)*d]),d<S*.3?z2+1:z2,d>S*.4?1:0)}
+  for(const q of opt.parts||[])dab([ox+q[0]*S,oy+q[1]*S],q[3]>.5?z2+1:z2,q[2])}
+ for(const[x,y,t]of pts){if(x<0||y<0||x>=W||y>=H)continue;const k=y*W+x;if(cv.part[k]&&cv.part[k]!=='shadow')continue;cv.part[k]='fx';cv.tone[k]=t}
+ // optional: hide everything below a screen line (p.clip, body heights below the pivot). p.show skips groups above.
+ if(p.clip!=null)for(let i=oy*W+Math.ceil(p.clip*S)*W;i<W*H;i++)if(i>=0){cv.part[i]=null;cv.tone[i]=0}
+ // full dark outline
+ const solid=i=>cv.part[i]&&cv.part[i]!=='fx'&&cv.part[i]!=='shadow',ad=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(solid(i))continue;if((x>0&&solid(i-1))||(x<W-1&&solid(i+1))||(y>0&&solid(i-W))||(y<H-1&&solid(i+W)))ad.push(i)}for(const i of ad){cv.part[i]='ink';cv.tone[i]=0}
+ cv.tail=[(tail[0]-ox)/S,(tail[1]-oy)/S];cv.look=look;return cv}
+function mirror(cv){const o=canvas(cv.w,cv.h);for(let y=0;y<cv.h;y++)for(let x=0;x<cv.w;x++){const a=y*cv.w+x,b=y*cv.w+(cv.w-1-x);o.part[b]=cv.part[a];o.tone[b]=cv.tone[a]}o.ox=cv.w-1-cv.ox;o.oy=cv.oy;o.look=cv.look;return o}
+// snap animation frames with a simple spray particle system (rider-relative, body heights)
+function snapFrames(n){const out=[],ps=[],R=rnd(5);let prev=null;
+ for(let f=0;f<n;f++){const k=snapAt(f),cv0=sprite(k.pose,{},40,{noFx:1,noShadow:1,goofy:1}),tail=cv0.tail;
+  if(prev&&f>=5&&f<=10){const vx=tail[0]-prev[0],vy=tail[1]-prev[1],sp=Math.hypot(vx,vy),m=f>=6&&f<=9?26:8;for(let i=0;i<m;i++){const a=Math.atan2(vy,vx)+(R()-.5)*1.3,s=sp*(.5+R()*1.1)+.04;ps.push({x:tail[0]+(R()-.5)*.08,y:tail[1]+(R()-.5)*.08,vx:Math.cos(a)*s,vy:Math.sin(a)*s-.07,age:0,big:R()})}}
+  for(const q of ps){q.x+=q.vx;q.y+=q.vy;q.vy+=.022;q.vx*=.86;q.y+=.012;q.age++}
+  out.push({f,pose:k.pose,h:k.h,key:k.key,parts:ps.filter(q=>q.age<7).map(q=>[q.x,q.y,q.age>3?1:0,q.age<3?q.big:0])});prev=tail}return out}
+// ---------- Newport scene, build camera with framing config ----------
+const SEC=[[0,40,30,.9,'open_wall'],[40,34,60,1.1,'bowl'],[74,34,94,1.0,'ramp'],[108,34,128,.76,'crumble'],[142,34,162,1.1,'bowl'],[176,40,196,.95,'closeout']];
+const sm=x=>{const t=Math.min(1,Math.max(0,x));return t*t*(3-2*t)},lp=(a,b,t)=>a+(b-a)*t;
+function lipFrac(s,foam){let i=0;while(i<SEC.length-1&&s>=SEC[i][0]+SEC[i][1])i++;const c=SEC[i];let f=c[3];const toEnd=c[0]+c[1]-s,toStart=s-c[0];
+ if(toEnd<4&&i<SEC.length-1)f=lp(SEC[i+1][3],f,sm(.5+toEnd/8));if(toStart<4&&i>0)f=lp(SEC[i-1][3],f,sm(.5+toStart/8));const d=s-c[2];
+ if(c[4]==='bowl')f+=.2*Math.exp(-(d*d)/30);else if(c[4]==='ramp'){if(d>-8&&d<=0)f+=.34*sm((d+8)/8);else if(d>0&&d<1.6)f+=.34*(1-d/1.6)}else if(c[4]==='crumble')f-=.12*Math.exp(-(d*d)/60);
+ if(s<0)f*=sm(1+s/6);if(s<foam)f=lp(f,.42+.05*Math.sin(s*1.7),sm((foam-s)/2.5));return f}
+const SCN={W:195,H:422,sky:['#2B1055','#4A1A6B','#7B2B7F','#B8407A','#E8615F','#F79A4B','#FCD265'],bands:['#1B6470','#BFF3E0','#63D6C0','#2BB3A6','#1B8C93','#17687F','#164A6B'],sea:'#1C6A78',foam:'#F4FFF9',puff:'#BFE6DC'};
+const CAM={current:{dist:20,focal:324,yaw:.2,cx:.56,hor:.26,fx:.5,kx:.62,ky:8.8,fy:.55},
+medium:{dist:7.28,focal:300,yaw:.26,cx:.6,hor:.2,fx:.72,kx:.42,ky:3.98,fy:.75},
+close:{dist:5.68,focal:330,yaw:.3,cx:.62,hor:.17,fx:.8,kx:.373,ky:3.29,fy:.8}};
+function camera(v,cf){const fW=216,fH=384,sc=Math.max(390/fW,844/fH),offX=(390-fW*sc)/2,k=sc/2,faceW=7*.85,faceH=3.5,hor=fH*cf.hor;
+ const wp=(s,hq)=>[(.5-hq)*faceW,hq>0?Math.pow(Math.min(hq,1.1),1.8)*faceH*lipFrac(s,v.foam):0];
+ const sa=wp(v.s,v.h),camX=sa[0]*cf.fx+faceW*cf.kx,camY=sa[1]*cf.fy+cf.ky,camS=v.s-cf.dist,focal=cf.focal,cx=fW*cf.cx;
+ const proj=(s,x,y)=>{const dx=x-camX,dz0=s-camS,xr=dx*Math.cos(cf.yaw)+dz0*Math.sin(cf.yaw),dz=Math.max(.7,-dx*Math.sin(cf.yaw)+dz0*Math.cos(cf.yaw));return{p:[(offX+(cx+xr*focal/dz)*sc)/2,((hor+(camY-y)*focal/dz)*sc)/2],u:focal/dz*k}};
+ return{on:(s,hq,lift)=>{const w=wp(s,hq);return proj(s,w[0],w[1]+(lift||0))},camS,horY:hor*k}}
+function scene(v,cf,mir){const C=camera(v,cf),W=SCN.W,H=SCN.H,g=new Array(W*H).fill(null),E=[-3.2,0,.18,.36,.54,.72,.88,1];
+ const hy=Math.round(C.horY);for(let y=0;y<H;y++)for(let x=0;x<W;x++)g[y*W+x]=y<hy?'sky'+Math.min(6,Math.floor(y/hy*7)):'sea';
+ const quad=(pts,code)=>{const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.max(0,Math.floor(Math.min(...xs))),x1=Math.min(W-1,Math.ceil(Math.max(...xs))),y0=Math.max(0,Math.floor(Math.min(...ys))),y1=Math.min(H-1,Math.ceil(Math.max(...ys)));
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const p=[x+.5,y+.5];let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])ins=!ins}if(ins)g[y*W+x]=code}};
+ const line=(a,c,code,th,dith)=>{const n=Math.ceil(Math.max(Math.abs(c[0]-a[0]),Math.abs(c[1]-a[1])))||1;for(let t=0;t<=n;t++){const x=Math.round(a[0]+(c[0]-a[0])*t/n),y=Math.round(a[1]+(c[1]-a[1])*t/n);for(let d=0;d<th;d++){const X=x+d;if(X>=0&&y>=0&&X<W&&y<H&&(!dith||(x+y)%2===0))g[y*W+X]=code}}};
+ const sl=[];let dz=1.2;while(dz<150){sl.push(C.camS+dz);dz*=1.1}
+ const rows=sl.map(s=>E.map(e=>C.on(s,e).p));
+ for(let i=rows.length-2;i>=0;i--)for(let b=0;b<7;b++)quad([rows[i][b],rows[i][b+1],rows[i+1][b+1],rows[i+1][b]],'band'+b);
+ for(let m=Math.ceil(C.camS/3)*3+3;m<C.camS+60;m+=3)for(let b=1;b<7;b++)line(C.on(m,E[b]).p,C.on(m,E[b+1]).p,'line',1,1);
+ const wh=sl.filter(s=>s<v.foam).concat([v.foam]);for(let i=0;i<wh.length-1;i++)for(let j=0;j<8;j++)quad([C.on(wh[i],j/8).p,C.on(wh[i],(j+1)/8).p,C.on(wh[i+1],(j+1)/8).p,C.on(wh[i+1],j/8).p],'foam');
+ const R=rnd(11);for(let i=0;i<W*H;i++)if(g[i]==='foam'){const x=i%W;if(R()<.02&&g[i+1]==='foam'&&x%2===0)g[i]=g[i+1]='puff'}
+ for(let i=0;i<=6;i++){const q=C.on(v.foam,i/6,.3*Math.sin(i*1.7)),rr=Math.min(q.u*.6,26);for(let y=Math.floor(q.p[1]-rr);y<=q.p[1]+rr;y++)for(let x=Math.floor(q.p[0]-rr);x<=q.p[0]+rr;x++){if(x<0||y<0||x>=W||y>=H)continue;const d=Math.hypot(x+.5-q.p[0],y+.5-q.p[1]);if(d<=rr)g[y*W+x]=d>rr*.6&&(y+.5>q.p[1])?'puff':'foam'}}
+ for(let i=0;i<rows.length-1;i++)line(rows[i][7],rows[i+1][7],'foam',2,0);
+ const rp=C.on(v.s,v.h,v.lift||0);let rider=rp.p;
+ if(mir){for(let y=0;y<H;y++)for(let x=0;x<W/2;x++){const a=y*W+x,b=y*W+(W-1-x),t=g[a];g[a]=g[b];g[b]=t}rider=[W-rider[0],rider[1]]}
+ return{w:W,h:H,g,rider,u:rp.u}}
+const sceneColor=c=>c.startsWith('sky')?SCN.sky[+c[3]]:c.startsWith('band')?SCN.bands[+c[4]]:c==='sea'?SCN.sea:c==='foam'?SCN.foam:c==='puff'?SCN.puff:c==='line'?'#A9EAD6':'#000000';
+function rects(w,h,get){const out={},used=new Uint8Array(w*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,c=get(i);if(!c||used[i])continue;let x2=x;while(x2+1<w&&get(y*w+x2+1)===c&&!used[y*w+x2+1])x2++;let y2=y;o:while(y2+1<h){for(let k=x;k<=x2;k++)if(get((y2+1)*w+k)!==c||used[(y2+1)*w+k])break o;y2++}
+  for(let yy=y;yy<=y2;yy++)for(let xx=x;xx<=x2;xx++)used[yy*w+xx]=1;(out[c]=out[c]||[]).push([x,y,x2-x+1,y2-y+1])}return out}
+const code=cv=>i=>cv.part[i]?cv.part[i]+':'+cv.tone[i]:null;
+return{RAMP,LOOK,LAYER,POSES,SNAP,SNAPN,CAM,SCN,color,sprite,mirror,snapAt,snapFrames,scene,camera,sceneColor,rects,code,skeleton,mixPose}})();
+return G2;
+})();
+
+</script>
+<script>
+window.RIG2=(function(){
+// Copy of reference/rig-preview.js (frozen) as an ES module. Changes: skeleton and mixPose are exported; opt-in pose
+// fields fa/ba (ankle targets), kf (front knee hint), board {at,th,pi,ro} (board apart from the body), show (groups
+// to keep), clip (hide below a line). A pose without those fields renders exactly as the reference.
+const G2=(function(){
+const INK='#1A1F3A',D=Math.PI/180;
+const RAMP={skinLight:['#FFE2B8','#F2C08E','#D99A6C','#A8664A'],skinTan:['#F6C99A','#DDA06E','#B4744C','#7E4A32'],skinDeep:['#C08A60','#93603F','#6B4030','#45261E'],
+acid:['#E9FFB0','#B7F04A','#5FB82E','#2E6B2A'],cyan:['#D8FFFF','#5CF2FF','#1FA8D8','#1A4F8A'],sand:['#FFF2D6','#EBD3A8','#C4A57A','#8A6E4E'],black:['#5A6078','#33384E','#22263A','#141726'],white:['#FFFFFF','#EEF2F6','#C9D1DB','#8E99A8'],red:['#FF9C8A','#F0564A','#B8303A','#7A1E2E'],
+hairBrown:['#9A6A3A','#6A4424','#40281A','#24160F'],hairBlond:['#FFF0B8','#F4CF6A','#C9953A','#8A5E28'],hairBlack:['#545C7A','#353B57','#22273F','#151829'],
+pink:['#FF8FA3','#FF5D7A','#B8407A','#B8407A'],violet:['#B8407A','#7B2B7F','#4A1A6B','#4A1A6B'],teal:['#BFF3E0','#63D6C0','#2BB3A6','#2BB3A6'],gold:['#FFE9A3','#FCD265','#F79A4B','#F79A4B'],
+coral:['#F2A19A','#E8615F','#B8407A','#B8407A'],orange:['#FCD265','#F79A4B','#E8615F','#E8615F'],navy:['#48506F','#2C324E','#1A1F3A','#1A1F3A'],
+deck:['#FAF4E6','#F7EFE2','#ACA8A9','#ACA8A9'],pad:['#48506F','#2C324E','#1A1F3A','#1A1F3A'],bottom:['#F7EFE2','#D8D2CC','#ACA8A9','#ACA8A9']};
+const LOOK={skin:'skinLight',hair:'mop',hairCol:'hairBrown',shorts:'long',shortsCol:'pink',suit:null,suitCol:'navy',panelCol:'coral',gfx:'stripe',gfxCol:'coral',gfx2Col:'navy'};
+const LAYER={skin:'body (skin)',hair:'hair',shorts:'boardshorts',suit:'wetsuit',panel:'wetsuit',deck:'board',gfx:'board',gfx2:'board',pad:'board',bottom:'board',ink:'outline',fx:'spray',shadow:'shadow'};
+function color(code,look){const[p,t]=code.split(':');if(p==='ink')return INK;if(p==='fx')return+t?'#BFF3E0':'#F4FFF9';if(p==='shadow')return'#123A58';
+ const k={skin:look.skin,hair:look.hairCol,shorts:look.shortsCol,suit:look.suitCol,panel:look.panelCol,gfx:look.gfxCol,gfx2:look.gfx2Col,acc:look.accCol||'gold',acc2:look.acc2Col||'white'}[p]||p;return RAMP[k][+t]}
+const V={a:(p,q)=>p.map((v,i)=>v+q[i]),s:(p,q)=>p.map((v,i)=>v-q[i]),m:(p,k)=>p.map(v=>v*k),d:(p,q)=>p.reduce((t,v,i)=>t+v*q[i],0),l:p=>Math.hypot(...p),n:p=>{const L=Math.hypot(...p)||1;return p.map(v=>v/L)},mix:(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t)};
+const AZ=.25,EL=.56,CE=Math.cos(EL),SE=Math.sin(EL);
+const view=w=>{const xr=w[0]*Math.cos(AZ)+w[1]*Math.sin(AZ),dp=-w[0]*Math.sin(AZ)+w[1]*Math.cos(AZ);return[xr,-(w[2]*CE+dp*SE),dp*CE-w[2]*SE]};
+// Poses: stance space, units of body height. X toward nose, Y toward toes, Z up. Board: th = heading toward the wave, pi = nose up, ro = bank toward the wave (deg).
+const POSES={
+trimFS:{th:8,pi:0,ro:-6,P:[-.02,.05,.39],hy:-10,sp:[.06,.12,1],sw:-25,st:0,hf:[.36,.2,.5],hb:[-.3,.22,.42],lk:[1,.35,.05],fx:'trail'},
+trimBS:{th:8,pi:0,ro:-6,P:[-.02,-.04,.39],hy:-8,sp:[.08,.05,1],sw:-20,st:0,hf:[.4,-.05,.52],hb:[-.3,.12,.45],lk:[1,-.3,.05],fx:'trail'},
+bottomFS:{th:35,pi:6,ro:28,P:[-.02,.04,.28],hy:-5,sp:[.22,.06,1],sw:-10,st:.15,hf:[.42,.3,.68],hb:[-.2,.36,.1],lk:[.7,.55,.45],fx:'trail'},
+bottomBS:{th:35,pi:6,ro:28,P:[-.05,-.05,.29],hy:-15,sp:[.3,.02,1],sw:-45,st:0,hf:[.4,-.28,.5],hb:[-.32,.1,.28],lk:[.55,-.75,.35],fx:'trail'},
+topFS:{th:50,pi:45,ro:-15,P:[.1,-.05,.4],hy:-25,sp:[.05,-.18,.95],sw:-65,st:-.1,hf:[.15,-.42,.52],hb:[-.36,-.2,.78],lk:[.35,-.9,-.25],fx:'fan'},
+topBS:{th:50,pi:45,ro:-15,P:[.1,.05,.4],hy:15,sp:[.12,.18,.95],sw:30,st:-.2,hf:[.38,.36,.34],hb:[-.36,0,.82],lk:[.45,.85,-.25],fx:'fan'},
+airFS:{th:35,pi:30,ro:-20,P:[0,.06,.25],hy:-10,sp:[.15,.22,.95],sw:-15,st:0,hf:[.36,-.08,.62],hb:[-.04,.15,.03],lk:[.7,.5,-.3],lift:.45},
+airBS:{th:35,pi:30,ro:-20,P:[0,.05,.25],hy:-10,sp:[.2,.2,.95],sw:-30,st:0,hf:[.1,.15,.03],hb:[-.3,-.2,.6],lk:[.5,-.75,-.3],lift:.45},
+barrelFS:{th:4,pi:0,ro:-22,P:[-.04,.07,.22],hy:0,sp:[.5,.15,.8],sw:-20,st:0,hf:[.4,.14,.3],hb:[-.2,-.14,.02],lk:[1,.1,.1],fx:'trail'},
+barrelBS:{th:4,pi:0,ro:-22,P:[-.02,.03,.2],hy:10,sp:[.55,.2,.75],sw:5,st:0,hf:[.34,-.3,.28],hb:[.06,.15,.03],lk:[1,-.2,.1],kb:[-.2,.4,-1],fx:'trail'}};
+// Frontside snap keyframes [frame, pose, h on face]
+const SNAP=[[0,{th:40,pi:12,ro:20,P:[-.02,.08,.36],hy:-5,sp:[.2,.22,.95],sw:-15,st:.05,hf:[.4,.28,.6],hb:[-.3,.3,.35],lk:[.6,.6,.45]},.42],
+[3,{th:65,pi:28,ro:12,P:[-.02,.08,.26],hy:0,sp:[.3,.25,.9],sw:5,st:.05,hf:[.34,.3,.42],hb:[-.36,.22,.3],lk:[.5,.6,.6]},.74],
+[5,{th:82,pi:48,ro:0,P:[.04,.02,.33],hy:-10,sp:[.2,.05,.97],sw:-25,st:0,hf:[.3,.05,.6],hb:[-.35,.1,.5],lk:[.3,-.2,.3]},.97],
+[7,{th:35,pi:35,ro:-30,P:[.1,-.05,.41],hy:-30,sp:[.05,-.15,.95],sw:-70,st:-.1,hf:[.12,-.42,.5],hb:[-.36,-.22,.8],lk:[.3,-.9,-.25]},1.0],
+[9,{th:-25,pi:-10,ro:-22,P:[.04,-.04,.33],hy:-25,sp:[.15,-.08,.95],sw:-50,st:-.05,hf:[.3,-.35,.45],hb:[-.36,-.1,.6],lk:[.8,-.5,-.2]},.9],
+[12,{th:-28,pi:-18,ro:-8,P:[0,.02,.28],hy:-10,sp:[.25,.1,.92],sw:-25,st:0,hf:[.38,.1,.4],hb:[-.32,.25,.4],lk:[1,.1,-.1]},.62],
+[15,{th:0,pi:0,ro:-6,P:[-.02,.04,.41],hy:-10,sp:[.06,.12,1],sw:-25,st:0,hf:[.36,.2,.5],hb:[-.3,.22,.42],lk:[1,.35,.05]},.42]];
+const SNAPN=['Approach','Compression','Lip contact','Extension + tail release','Directional spray','Recovery','Trim'];
+function mixPose(a,b,t){const o={};for(const k in a)o[k]=Array.isArray(a[k])?V.mix(a[k],b[k],t):typeof a[k]==='number'?a[k]+(b[k]-a[k])*t:a[k];return o}
+function snapAt(f){let i=0;while(i<SNAP.length-2&&f>=SNAP[i+1][0])i++;const A=SNAP[i],B=SNAP[i+1],u=Math.min(1,Math.max(0,(f-A[0])/(B[0]-A[0]))),t=u*u*(3-2*u);return{pose:mixPose(A[1],B[1],t),h:A[2]+(B[2]-A[2])*t,key:f===A[0]?i:f===B[0]?i+1:-1}}
+function ik(a,c,l1,l2,hint){let d=V.s(c,a),L=V.l(d);const dir=V.n(d);L=Math.min(L,l1+l2-1e-3);const al=(l1*l1-l2*l2+L*L)/(2*L),hg=Math.sqrt(Math.max(0,l1*l1-al*al));let pr=V.s(hint,V.m(dir,V.d(hint,dir)));pr=V.n(pr);return[V.a(V.a(a,V.m(dir,al)),V.m(pr,hg)),V.a(a,V.m(dir,L))]}
+function frame(p){const t=p.th*D,f=p.pi*D,r=p.ro*D,X=[-Math.sin(t),Math.cos(t),0],Y=[Math.cos(t),Math.sin(t),0],Z=[0,0,1];
+ const X1=V.a(V.m(X,Math.cos(f)),V.m(Z,Math.sin(f))),Z1=V.a(V.m(X,-Math.sin(f)),V.m(Z,Math.cos(f)));
+ return{X:X1,Y:V.a(V.m(Y,Math.cos(r)),V.m(Z1,Math.sin(r))),Z:V.a(V.m(Y,-Math.sin(r)),V.m(Z1,Math.cos(r)))}}
+function skeleton(p){const hy=p.hy*D,sw=p.sw*D,hA=[Math.cos(hy),Math.sin(hy),0],P=p.P,J={};
+ J.hF=V.a(P,V.m(hA,.075));J.hB=V.s(P,V.m(hA,.075));J.aF=p.fa||[.23,0,.035];J.aB=p.ba||[-.27,0,.035];
+ [J.kF,J.aF]=ik(J.hF,J.aF,.245,.245,p.kf||[.35,1,.25]);[J.kB,J.aB]=ik(J.hB,J.aB,.245,.245,p.kb||[-.35,1,.25]);
+ const sd=V.n(p.sp);J.sd=sd;J.N=V.a(P,V.m(sd,.3));const sA=V.n([Math.cos(sw),Math.sin(sw),p.st||0]),ch=[-Math.sin(sw),Math.cos(sw),0];
+ J.sF=V.a(V.a(J.N,V.m(sA,.155)),V.m(sd,-.03));J.sB=V.a(V.s(J.N,V.m(sA,.155)),V.m(sd,-.03));
+ [J.eF,J.wF]=ik(J.sF,p.hf,.16,.155,V.a(V.m(ch,-.6),[.35,0,-1]));[J.eB,J.wB]=ik(J.sB,p.hb,.16,.155,V.a(V.m(ch,-.6),[-.35,0,-1]));
+ J.up=V.n(V.a(V.m(sd,.6),[0,0,.4]));J.H=V.a(J.N,V.m(J.up,.1));J.lk=V.n(p.lk);J.P=P;return J}
+function canvas(w,h){return{w,h,part:new Array(w*h).fill(null),tone:new Array(w*h).fill(0),grp:new Array(w*h).fill(null)}}
+function put(cv,sh,S){const m=[],x0=Math.max(0,Math.floor(sh.bb[0])),y0=Math.max(0,Math.floor(sh.bb[1])),x1=Math.min(cv.w-1,Math.ceil(sh.bb[2])),y1=Math.min(cv.h-1,Math.ceil(sh.bb[3]));
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const r=sh.f([x+.5,y+.5]);if(r)m.push([x,y,r])}
+ const set=new Set(m.map(e=>e[1]*cv.w+e[0]));
+ for(const[x,y,r]of m){const i=y*cv.w+x;let part=r.part||sh.part,t=r.tone;if(t==null){const n=r.n,nz=Math.sqrt(Math.max(0,1-n[0]*n[0]-n[1]*n[1])),d=-n[1]*CE+nz*SE;t=d>.78?0:d>.45?1:d>.08?2:3}
+  const g0=cv.grp[i];if(sh.sep&&g0&&g0!==sh.grp&&!(sh.root&&r.t<.3)&&!(cv.part[i]===part&&(g0==='torso'||sh.grp==='torso'))){const edge=!set.has(i-1)||!set.has(i+1)||!set.has(i-cv.w)||!set.has(i+cv.w);if(edge){if(S>=45)part='ink';else t=2}}
+  if(sh.decor&&part!=='ink'){const d=sh.decor(r,t,part,x,y);if(d){if(d.part)part=d.part;if(d.tone!=null)t=d.tone}}cv.part[i]=part;cv.tone[i]=Math.max(0,Math.min(3,t));cv.grp[i]=sh.grp}}
+function cap(a,b,ra,rb,o){const ab=V.s(b,a),l2=V.d(ab,ab)||1e-6,R=Math.max(ra,rb)+1,sl=Math.sqrt(l2);
+ return Object.assign({sep:1,bb:[Math.min(a[0],b[0])-R,Math.min(a[1],b[1])-R,Math.max(a[0],b[0])+R,Math.max(a[1],b[1])+R],f:p=>{const tr=V.d(V.s(p,a),ab)/l2,t=Math.max(0,Math.min(1,tr)),q=V.a(a,V.m(ab,t)),r=Math.max(.75,ra+(rb-ra)*t),v=V.s(p,q);
+  if(o.sq){if(tr<0||tr>1+.5/sl)return null;if(Math.abs(v[0]*ab[1]-v[1]*ab[0])/sl>r)return null}else if(V.l(v)>r)return null;return{n:V.m(v,1/r),t:tr,s:(v[0]*ab[1]-v[1]*ab[0])/(sl*r)}}},o)}
+const GFX={stripe:(t,u)=>u<-.3&&u>-.78?'gfx':null,dip:(t,u)=>t>.38?'gfx':t>.3?'gfx2':null,slash:(t,u)=>{const k=t-u*.4;return Math.abs(k-.05)<.17?'gfx':Math.abs(k+.24)<.05?'gfx2':null}};
+function boardShape(c,hv,wv,mode,look,big,fu){const det=hv[0]*wv[1]-hv[1]*wv[0],R=V.l(hv)+V.l(wv)+2;
+ return{part:'deck',grp:'board',slot:'board',bb:[c[0]-R,c[1]-R,c[0]+R,c[1]+R],f:p=>{const v=V.s(p,c),t=(v[0]*wv[1]-v[1]*wv[0])/det;let u=(hv[0]*v[1]-hv[1]*v[0])/det;if(Math.abs(t)>1)return null;
+  const pr=t>0?Math.pow(Math.cos(t*Math.PI/2),look.noseK||.62):1-.4*Math.pow(Math.max(0,(-t-.55)/.45),2);if(Math.abs(u)>pr)return null;u*=fu;
+  if(mode==='shadow')return{part:'shadow',tone:0};if(mode==='rail')return{part:'deck',tone:2};
+  if(mode==='bottom'){if((Math.abs(t+.78)<.07&&Math.abs(Math.abs(u)-.6)<.13)||(Math.abs(t+.88)<.06&&Math.abs(u)<.1))return{part:'ink',tone:0};return{part:'bottom',tone:Math.abs(u)<.06&&big?2:1}}
+  if(t<-.5&&Math.abs(u)<.8*pr)return{part:'pad',tone:big&&(Math.abs(u)<.07||Math.abs((t*8)%1)<.2)?2:1};
+  const g=GFX[look.gfx](t,u);if(g)return{part:g,tone:1};if(big&&Math.abs(u)<.05)return{part:'deck',tone:2};if(big&&Math.abs(t-.2)<.03&&Math.abs(u-.45)<.12)return{part:'gfx2',tone:1};return{part:'deck',tone:Math.abs(u)>.8*pr?0:1}}}}
+function rnd(seed){let s=seed;return()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff}}
+// One rider + board sprite. S = px per body height. opt: goofy, only (slot), noFx, noShadow, parts (spray particles [[x,y,tone]] in body heights)
+function sprite(p,look,S,opt){opt=opt||{};look=Object.assign({},LOOK,look);const big=S>=45,W=Math.ceil(S*2.3),H=Math.ceil(S*2.1),ox=Math.round(W/2),oy=Math.round(H*.7),cv=canvas(W,H);cv.ox=ox;cv.oy=oy;
+ const F=frame(p),sg=opt.goofy?-1:1,J=skeleton(p),tw=q=>V.a(V.a(V.m(F.X,q[0]),V.m(F.Y,sg*q[1])),V.m(F.Z,q[2])),tv=q=>view(tw(q)),px=q=>{const v=tv(q);return[ox+v[0]*S,oy+v[1]*S]},dep=q=>tv(q)[2];
+ const only=opt.only,list=[],r=k=>k*S;
+ const C=(a,b,ra,rb,part,grp,slot,o)=>list.push(Object.assign(cap(px(a),px(b),r(ra),r(rb),Object.assign({part,grp,slot},o||{})),{z:(dep(a)+dep(b))/2+((o&&o.zb)||0)}));
+ const hsh=(a,b)=>{let h=(a*374761393+b*668265263)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967296};
+ const swr=p.sw*D,chS=[-Math.sin(swr),Math.cos(swr),0],back=dep(V.a(J.N,V.m(chS,.1)))>dep(J.N);
+ const anat=(r,t,part)=>{if(part!=='skin'||!look.anat)return null;const a=r.t,q=r.s;if(a==null||q==null)return null;
+  if(back){if(Math.abs(q)<.11&&a>.12&&a<.82)return{tone:t+1};
+   if(a>.62&&a<.86&&Math.abs(q)>.28&&Math.abs(q)<.62)return{tone:t-1};
+   if(a>.5&&a<.62&&Math.abs(q)>.25&&Math.abs(q)<.7)return{tone:t+1};
+   if(a<.3&&Math.abs(q)>.55)return{tone:t+1};return null}
+  if(a>.55&&a<.62&&Math.abs(q)<.72)return{tone:t+1};if(Math.abs(q)<.06&&a>.6&&a<.9)return{tone:t+1};
+  if(a<.45&&a>.15&&Math.abs(q)<.3&&Math.abs((a*10)%1.4-.7)<.12)return{tone:t+1};return null};
+ const PAT={
+  piping:(k,a,q,x,y)=>k!=='hip'&&Math.abs(q)>.6?{part:'acc',tone:1}:(k==='legF'&&a>.42&&a<.6&&q>-.15&&q<.3?{part:'acc2',tone:1}:null),
+  stripe:(k,a,q,x,y)=>k==='hip'&&Math.abs(q)<.3?{part:'acc',tone:1}:null,
+  hibiscus:(k,a,q,x,y)=>{const u=a*(k==='hip'?2.4:2.6)+(k==='legB'?.5:0),v=(q+1)*(k==='hip'?.8:1.1),cu=Math.floor(u),cv=Math.floor(v),fu=u-cu-(.3+.4*hsh(cu,cv)),fv=v-cv-(.3+.4*hsh(cv,cu+7)),d=Math.hypot(fu,fv*1.3);
+   if(hsh(cu,cv+3)<.2)return null;if(d<.1)return{part:'acc2',tone:0};const an=Math.atan2(fv,fu),pet=.36+.13*Math.cos(an*5);return d<pet?{part:'acc',tone:d<pet*.6?0:1}:null},
+  sunset:(k,a,q,x,y)=>{const g=k==='hip'?(q+1)*.18:.36+a*.64,dz=((x+y)&1)*.05;return g+dz<.4?{part:'shorts',tone:1}:g+dz<.72?{part:'acc',tone:1}:{part:'acc2',tone:1}},
+  circuit:(k,a,q,x,y)=>{const ph=look.phase||0,u=k==='hip'?q:a,on=Math.abs(q-.25)<.12||(k!=='hip'&&Math.abs(((a*5)%1)-.5)<.1&&q>.25)||(k==='hip'&&Math.abs(q)<.15);
+   if(!on)return{part:'shorts',tone:3};const w=((u*1.6-ph)%1+1)%1;return{part:'acc',tone:w<.12?0:w<.3?1:w<.55?2:3}},
+  camo:(k,a,q,x,y)=>{const n=hsh(Math.floor((a*4+(k==='legB'?2:0))),Math.floor((q+1)*2))+.3*hsh(Math.floor(a*9),Math.floor((q+1)*4));return n>.95?{part:'acc2',tone:1}:n>.6?{part:'acc',tone:1}:null}};
+ const patDecor=(key,kind)=>(r,t,part,x,y)=>{const pk=look[key];if(!pk||!PAT[pk]||(part!=='shorts'&&part!=='suit'))return null;const d=PAT[pk](kind,r.t??0,r.s??0,x,y);if(d&&pk!=='circuit'&&pk!=='sunset'&&d.tone!=null)d.tone=Math.min(3,d.tone+(t>1?1:0));return d};
+ const suit=look.suit,full=suit==='full',bp=suit?'suit':'skin',bs=suit?'suit':'body';
+ for(const s of['F','B']){const h=J['h'+s],k=J['k'+s],a=J['a'+s],g='leg'+s,toe=s==='F'?[.035,.07,0]:[0,.08,0];
+  C(k,a,.04,.028,'skin',g,'body');if(full)C(k,V.mix(k,a,.92),.041,.03,'suit',g,'suit',{zb:-.001});
+  C(V.s(a,[toe[0]*.4,toe[1]*.4,.012]),V.a(a,[toe[0],toe[1],-.012]),.026,.022,'skin',g,'body',{zb:-.002});
+  C(h,k,.058,.044,'skin',g,'body',{root:1});if(suit)C(h,full?k:V.mix(h,k,.62),.059,full?.045:.05,'suit',g,'suit',{root:1,sq:!full,zb:-.001,decor:patDecor('suitPat','leg'+s)});
+  if(!suit&&look.shorts){const lg=look.shorts==='long';C(h,V.mix(h,k,lg?1.1:.9),lg?.07:.07,lg?.074:.066,'shorts',g,'shorts',{root:1,sq:1,zb:-.003,decor:patDecor('pat','leg'+s)})}}
+ C(J.hF,J.hB,.08,.08,suit?'suit':look.shorts?'shorts':'skin','torso',suit?'suit':'shorts',{zb:-.002,decor:patDecor(suit?'suitPat':'pat','hip')});
+ const w0=V.a(J.P,V.m(J.sd,.07)),n0=V.s(J.N,V.m(J.sd,.05));C(w0,n0,.07,.1,bp,'torso',bs,{decor:suit?patDecor('suitPat','torso'):anat});C(J.sF,J.sB,.045,.045,bp,'torso',bs,{zb:-.001});
+ if(!suit&&look.shorts)C(V.a(J.hF,V.m(J.sd,.05)),V.a(J.hB,V.m(J.sd,.05)),.078,.078,'shorts','torso','shorts',{zb:-.004,band:1,decor:look.pat==='circuit'?patDecor('pat','hip'):null});
+ // short shorts only: a waist raised above the hips with a waistband, drawn straight after the torso (over its skin,
+ // under anything nearer the camera). Seen from behind and above, the torso otherwise hides the whole waist.
+ if(!suit&&look.shorts==='short'){const zT=(dep(w0)+dep(n0))/2,at=(a,b,z)=>({zb:z-(dep(a)+dep(b))/2}),
+  bA=V.a(J.hF,V.m(J.sd,.08)),bB=V.a(J.hB,V.m(J.sd,.08)),wA=V.a(J.hF,V.m(J.sd,.05)),wB=V.a(J.hB,V.m(J.sd,.05));
+  C(bA,bB,.079,.079,'shorts','torso','shorts',Object.assign(at(bA,bB,zT-.0004),{band:1}));C(wA,wB,.08,.08,'shorts','torso','shorts',at(wA,wB,zT-.0006))}
+ for(const s of['F','B']){const sh=J['s'+s],e=J['e'+s],w=J['w'+s],g='arm'+s,hd=V.a(w,V.m(V.n(V.s(w,e)),.03));
+  C(sh,e,.042,.032,'skin',g,'body',{root:1});C(e,w,.03,.023,'skin',g,'body',{zb:-.001});C(w,hd,.027,.025,'skin',g,'body',{zb:-.002});
+  if(suit){C(sh,e,.04,.032,'panel',g,'suit',{root:1,zb:-.003});if(full)C(e,V.mix(e,w,.95),.031,.025,'suit',g,'suit',{zb:-.004})}}
+ C(J.N,J.H,.032,.03,look.head==='hood'?'suit':'skin','head','body',{root:1});
+ // head: sphere, face where the surface faces the look direction
+ const hc=px(J.H),hr=r(.068),rx=hr*.92,ry=hr*1.06,lv=tv(J.lk),uv=tv(J.up),hs=look.hair,hx=hs==='crop'?1.08:hs==='mop'?1.3:1.16,bk=V.n([-J.lk[0],-J.lk[1],0]);
+ if(look.head!=='hood'&&hs==='mop')C(V.a(J.H,V.m(bk,.03)),V.a(V.a(J.H,V.m(bk,.07)),V.m(J.up,-.075)),.05,.034,'hair','head','hair',{zb:.002});
+ if(look.head!=='hood'&&hs==='long')C(V.a(J.H,V.m(bk,.035)),V.a(V.s(J.N,V.m(J.sd,.13)),V.m(bk,.075)),.062,.04,'hair','head','hair',{zb:.002});
+ const headAt=(slot)=>({part:'hair',grp:'head',slot,sep:1,z:dep(J.H)-.01-(slot==='hair'?.001:0),bb:[hc[0]-rx*hx-1,hc[1]-ry*hx-1,hc[0]+rx*hx+1,hc[1]+ry*hx+1],f:q=>{const e=[(q[0]-hc[0])/rx,(q[1]-hc[1])/ry],d2=e[0]*e[0]+e[1]*e[1];
+  if(d2<=1){const n3=[e[0],e[1],-Math.sqrt(1-d2)],fc=V.d(n3,lv),tp=V.d(n3,uv);if(look.head==='hood'){if(slot==='hair')return null;return fc>.5&&tp<.55?{part:'skin',n:e,t:1}:{part:'suit',n:e,t:1}}if(fc>.28&&!(tp>.5&&fc<.85))return slot==='hair'?null:{part:'skin',n:e,t:1};return slot==='hair'?{part:'hair',n:e,t:1}:{part:'skin',n:e,t:1}}
+  if(slot==='hair'&&d2<=hx*hx){const n3=[e[0]/hx,e[1]/hx,0];if(V.d(n3,lv)>.55||V.d(n3,uv)<-.6&&hs==='crop')return null;return{part:'hair',n:[e[0]/hx,e[1]/hx],t:1}}return null}});
+ list.push(headAt('body'));list.push(headAt('hair'));
+ list.sort((a,b)=>b.z-a.z);
+ // board
+ const FB=p.board?frame(p.board):F,c=p.board?px(p.board.at):[ox,oy],BC={short:[1,1,.62],mid:[1.2,1.12,.5],gun:[1.4,.98,.75],long:[1.62,1.28,.38]}[look.board||'short'],_nk=(look.noseK=look.noseK||BC[2]),hv=V.m(view(FB.X),.52*S*BC[0]).slice(0,2),wv=V.m(view(FB.Y),.135*S*BC[1]).slice(0,2),toCam=[Math.sin(AZ)*CE,-Math.cos(AZ)*CE,SE],deckUp=V.d(FB.Z,toCam)>0,th=V.m(view(FB.Z),-(deckUp?1:-1)*Math.max(1,S*.03)).slice(0,2),fu=opt.goofy?-1:1,bOK=(!only||only==='board')&&(!p.show||p.show.includes('board'));
+ if(!opt.noShadow&&!only)put(cv,boardShape(V.a(c,[S*.03,S*(.06+(p.lift||0)*.8)]),hv,V.m(wv,1.15),'shadow',look,big,1),S);
+ const drawBoard=()=>{if(!bOK)return;put(cv,boardShape(V.a(c,th),hv,wv,'rail',look,big,fu),S);put(cv,boardShape(c,hv,wv,deckUp?'deck':'bottom',look,big,fu),S)};
+ if(deckUp)drawBoard();
+ for(const sh of list){if(only&&sh.slot!==only)continue;if(p.show&&!p.show.includes(sh.grp))continue;const f0=sh.f;if(sh.band)sh.f=q=>{const v=f0(q);return v&&{tone:2,t:v.t,n:v.n}};put(cv,sh,S)}
+ if(!deckUp)drawBoard();
+ const tail=V.s(c,V.m(hv,.95)),nh=V.n(hv),wd=V.n(wv),pts=[],dab=(q,z,t)=>{for(let dy=0;dy<z;dy++)for(let dx=0;dx<z;dx++)pts.push([Math.round(q[0])+dx,Math.round(q[1])+dy,t])};
+ if(!opt.noFx&&!only){const R=rnd(7+Math.round(p.th)),z2=S>=45?2:1;
+  if(p.fx==='trail')for(let i=0;i<S*.6;i++){const k=i/(S*.6);if(R()<k*.6)continue;dab(V.a(V.a(tail,V.m(nh,-k*S*.6)),V.m(wd,(R()-.5)*V.l(wv)*(1+k*3))),k<.4?z2+1:z2,k>.5?1:0)}
+  if(p.fx==='fan')for(let i=0;i<S*1.4;i++){const a=-2.9+R()*1.5,d=(.1+Math.pow(R(),1.3)*.6)*S;dab(V.a(tail,[Math.cos(a)*d,Math.sin(a)*d]),d<S*.3?z2+1:z2,d>S*.4?1:0)}
+  for(const q of opt.parts||[])dab([ox+q[0]*S,oy+q[1]*S],q[3]>.5?z2+1:z2,q[2])}
+ for(const[x,y,t]of pts){if(x<0||y<0||x>=W||y>=H)continue;const k=y*W+x;if(cv.part[k]&&cv.part[k]!=='shadow')continue;cv.part[k]='fx';cv.tone[k]=t}
+ // optional: hide everything below a screen line (p.clip, body heights below the pivot). p.show skips groups above.
+ if(p.clip!=null)for(let i=oy*W+Math.ceil(p.clip*S)*W;i<W*H;i++)if(i>=0){cv.part[i]=null;cv.tone[i]=0}
+ // full dark outline
+ const solid=i=>cv.part[i]&&cv.part[i]!=='fx'&&cv.part[i]!=='shadow',ad=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(solid(i))continue;if((x>0&&solid(i-1))||(x<W-1&&solid(i+1))||(y>0&&solid(i-W))||(y<H-1&&solid(i+W)))ad.push(i)}for(const i of ad){cv.part[i]='ink';cv.tone[i]=0}
+ cv.tail=[(tail[0]-ox)/S,(tail[1]-oy)/S];cv.look=look;return cv}
+function mirror(cv){const o=canvas(cv.w,cv.h);for(let y=0;y<cv.h;y++)for(let x=0;x<cv.w;x++){const a=y*cv.w+x,b=y*cv.w+(cv.w-1-x);o.part[b]=cv.part[a];o.tone[b]=cv.tone[a]}o.ox=cv.w-1-cv.ox;o.oy=cv.oy;o.look=cv.look;return o}
+// snap animation frames with a simple spray particle system (rider-relative, body heights)
+function snapFrames(n){const out=[],ps=[],R=rnd(5);let prev=null;
+ for(let f=0;f<n;f++){const k=snapAt(f),cv0=sprite(k.pose,{},40,{noFx:1,noShadow:1,goofy:1}),tail=cv0.tail;
+  if(prev&&f>=5&&f<=10){const vx=tail[0]-prev[0],vy=tail[1]-prev[1],sp=Math.hypot(vx,vy),m=f>=6&&f<=9?26:8;for(let i=0;i<m;i++){const a=Math.atan2(vy,vx)+(R()-.5)*1.3,s=sp*(.5+R()*1.1)+.04;ps.push({x:tail[0]+(R()-.5)*.08,y:tail[1]+(R()-.5)*.08,vx:Math.cos(a)*s,vy:Math.sin(a)*s-.07,age:0,big:R()})}}
+  for(const q of ps){q.x+=q.vx;q.y+=q.vy;q.vy+=.022;q.vx*=.86;q.y+=.012;q.age++}
+  out.push({f,pose:k.pose,h:k.h,key:k.key,parts:ps.filter(q=>q.age<7).map(q=>[q.x,q.y,q.age>3?1:0,q.age<3?q.big:0])});prev=tail}return out}
+// ---------- Newport scene, build camera with framing config ----------
+const SEC=[[0,40,30,.9,'open_wall'],[40,34,60,1.1,'bowl'],[74,34,94,1.0,'ramp'],[108,34,128,.76,'crumble'],[142,34,162,1.1,'bowl'],[176,40,196,.95,'closeout']];
+const sm=x=>{const t=Math.min(1,Math.max(0,x));return t*t*(3-2*t)},lp=(a,b,t)=>a+(b-a)*t;
+function lipFrac(s,foam){let i=0;while(i<SEC.length-1&&s>=SEC[i][0]+SEC[i][1])i++;const c=SEC[i];let f=c[3];const toEnd=c[0]+c[1]-s,toStart=s-c[0];
+ if(toEnd<4&&i<SEC.length-1)f=lp(SEC[i+1][3],f,sm(.5+toEnd/8));if(toStart<4&&i>0)f=lp(SEC[i-1][3],f,sm(.5+toStart/8));const d=s-c[2];
+ if(c[4]==='bowl')f+=.2*Math.exp(-(d*d)/30);else if(c[4]==='ramp'){if(d>-8&&d<=0)f+=.34*sm((d+8)/8);else if(d>0&&d<1.6)f+=.34*(1-d/1.6)}else if(c[4]==='crumble')f-=.12*Math.exp(-(d*d)/60);
+ if(s<0)f*=sm(1+s/6);if(s<foam)f=lp(f,.42+.05*Math.sin(s*1.7),sm((foam-s)/2.5));return f}
+const SCN={W:195,H:422,sky:['#2B1055','#4A1A6B','#7B2B7F','#B8407A','#E8615F','#F79A4B','#FCD265'],bands:['#1B6470','#BFF3E0','#63D6C0','#2BB3A6','#1B8C93','#17687F','#164A6B'],sea:'#1C6A78',foam:'#F4FFF9',puff:'#BFE6DC'};
+const CAM={current:{dist:20,focal:324,yaw:.2,cx:.56,hor:.26,fx:.5,kx:.62,ky:8.8,fy:.55},
+medium:{dist:7.28,focal:300,yaw:.26,cx:.6,hor:.2,fx:.72,kx:.42,ky:3.98,fy:.75},
+close:{dist:5.68,focal:330,yaw:.3,cx:.62,hor:.17,fx:.8,kx:.373,ky:3.29,fy:.8}};
+function camera(v,cf){const fW=216,fH=384,sc=Math.max(390/fW,844/fH),offX=(390-fW*sc)/2,k=sc/2,faceW=7*.85,faceH=3.5,hor=fH*cf.hor;
+ const wp=(s,hq)=>[(.5-hq)*faceW,hq>0?Math.pow(Math.min(hq,1.1),1.8)*faceH*lipFrac(s,v.foam):0];
+ const sa=wp(v.s,v.h),camX=sa[0]*cf.fx+faceW*cf.kx,camY=sa[1]*cf.fy+cf.ky,camS=v.s-cf.dist,focal=cf.focal,cx=fW*cf.cx;
+ const proj=(s,x,y)=>{const dx=x-camX,dz0=s-camS,xr=dx*Math.cos(cf.yaw)+dz0*Math.sin(cf.yaw),dz=Math.max(.7,-dx*Math.sin(cf.yaw)+dz0*Math.cos(cf.yaw));return{p:[(offX+(cx+xr*focal/dz)*sc)/2,((hor+(camY-y)*focal/dz)*sc)/2],u:focal/dz*k}};
+ return{on:(s,hq,lift)=>{const w=wp(s,hq);return proj(s,w[0],w[1]+(lift||0))},camS,horY:hor*k}}
+function scene(v,cf,mir){const C=camera(v,cf),W=SCN.W,H=SCN.H,g=new Array(W*H).fill(null),E=[-3.2,0,.18,.36,.54,.72,.88,1];
+ const hy=Math.round(C.horY);for(let y=0;y<H;y++)for(let x=0;x<W;x++)g[y*W+x]=y<hy?'sky'+Math.min(6,Math.floor(y/hy*7)):'sea';
+ const quad=(pts,code)=>{const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.max(0,Math.floor(Math.min(...xs))),x1=Math.min(W-1,Math.ceil(Math.max(...xs))),y0=Math.max(0,Math.floor(Math.min(...ys))),y1=Math.min(H-1,Math.ceil(Math.max(...ys)));
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const p=[x+.5,y+.5];let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])ins=!ins}if(ins)g[y*W+x]=code}};
+ const line=(a,c,code,th,dith)=>{const n=Math.ceil(Math.max(Math.abs(c[0]-a[0]),Math.abs(c[1]-a[1])))||1;for(let t=0;t<=n;t++){const x=Math.round(a[0]+(c[0]-a[0])*t/n),y=Math.round(a[1]+(c[1]-a[1])*t/n);for(let d=0;d<th;d++){const X=x+d;if(X>=0&&y>=0&&X<W&&y<H&&(!dith||(x+y)%2===0))g[y*W+X]=code}}};
+ const sl=[];let dz=1.2;while(dz<150){sl.push(C.camS+dz);dz*=1.1}
+ const rows=sl.map(s=>E.map(e=>C.on(s,e).p));
+ for(let i=rows.length-2;i>=0;i--)for(let b=0;b<7;b++)quad([rows[i][b],rows[i][b+1],rows[i+1][b+1],rows[i+1][b]],'band'+b);
+ for(let m=Math.ceil(C.camS/3)*3+3;m<C.camS+60;m+=3)for(let b=1;b<7;b++)line(C.on(m,E[b]).p,C.on(m,E[b+1]).p,'line',1,1);
+ const wh=sl.filter(s=>s<v.foam).concat([v.foam]);for(let i=0;i<wh.length-1;i++)for(let j=0;j<8;j++)quad([C.on(wh[i],j/8).p,C.on(wh[i],(j+1)/8).p,C.on(wh[i+1],(j+1)/8).p,C.on(wh[i+1],j/8).p],'foam');
+ const R=rnd(11);for(let i=0;i<W*H;i++)if(g[i]==='foam'){const x=i%W;if(R()<.02&&g[i+1]==='foam'&&x%2===0)g[i]=g[i+1]='puff'}
+ for(let i=0;i<=6;i++){const q=C.on(v.foam,i/6,.3*Math.sin(i*1.7)),rr=Math.min(q.u*.6,26);for(let y=Math.floor(q.p[1]-rr);y<=q.p[1]+rr;y++)for(let x=Math.floor(q.p[0]-rr);x<=q.p[0]+rr;x++){if(x<0||y<0||x>=W||y>=H)continue;const d=Math.hypot(x+.5-q.p[0],y+.5-q.p[1]);if(d<=rr)g[y*W+x]=d>rr*.6&&(y+.5>q.p[1])?'puff':'foam'}}
+ for(let i=0;i<rows.length-1;i++)line(rows[i][7],rows[i+1][7],'foam',2,0);
+ const rp=C.on(v.s,v.h,v.lift||0);let rider=rp.p;
+ if(mir){for(let y=0;y<H;y++)for(let x=0;x<W/2;x++){const a=y*W+x,b=y*W+(W-1-x),t=g[a];g[a]=g[b];g[b]=t}rider=[W-rider[0],rider[1]]}
+ return{w:W,h:H,g,rider,u:rp.u}}
+const sceneColor=c=>c.startsWith('sky')?SCN.sky[+c[3]]:c.startsWith('band')?SCN.bands[+c[4]]:c==='sea'?SCN.sea:c==='foam'?SCN.foam:c==='puff'?SCN.puff:c==='line'?'#A9EAD6':'#000000';
+function rects(w,h,get){const out={},used=new Uint8Array(w*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,c=get(i);if(!c||used[i])continue;let x2=x;while(x2+1<w&&get(y*w+x2+1)===c&&!used[y*w+x2+1])x2++;let y2=y;o:while(y2+1<h){for(let k=x;k<=x2;k++)if(get((y2+1)*w+k)!==c||used[(y2+1)*w+k])break o;y2++}
+  for(let yy=y;yy<=y2;yy++)for(let xx=x;xx<=x2;xx++)used[yy*w+xx]=1;(out[c]=out[c]||[]).push([x,y,x2-x+1,y2-y+1])}return out}
+const code=cv=>i=>cv.part[i]?cv.part[i]+':'+cv.tone[i]:null;
+return{RAMP,LOOK,LAYER,POSES,SNAP,SNAPN,CAM,SCN,color,sprite,mirror,snapAt,snapFrames,scene,camera,sceneColor,rects,code,skeleton,mixPose}})();
+return G2;
+})();
+
+</script>
+<script>
+{
+const TRICKS=[
+['Bottom turn','Bottom turn','Drawn bottom turn','Deep power bottom turn','1 to 3','Link move, not scored alone'],
+['Top turn','Re-entry','Snap','Layback hack','2 to 4','4 to 6 for one big turn'],
+['Cutback','Cutback','Roundhouse','Foam rebound','2 to 4','5 to 7 when it lands in the pocket'],
+['Carve','Rail carve','Power carve','Down carve','2 to 4','5 to 7 on a big open face'],
+['Floater','Foam climb','Floater','Long floater','2 to 3','2 to 5, filler unless over a big section'],
+['Air','Straight air','Grab air','Air reverse','3 to 5','6 to 8, air reverses average about 7'],
+['Air rotation (new)','Alley-oop','Air reverse 360','Full rotation or rodeo','5','7 to 9.5 when landed clean'],
+['Tail release (new)','Tail slide','Blowtail','Fins-free snap','3 to 4','5 to 7'],
+['Tube','Crouch or pig-dog','Rail grab','Deep tube with spit exit','3 to 5','8 to 10 for a deep, long one'],
+['Style holds (new)','Hand drag','Soul arch','Claim on exit','1 to 2','Adds style points, not a score by itself'],
+['Gun only (new)','Late drop','Big wave bottom turn','Bail and hold-down','4 to 5','8 to 10 at Jaws or Mavericks'],
+['Longboard only (new)','Cross-step','Hang five','Hang ten','2 to 4','Judged on a separate longboard scale'],
+];
+window.addEventListener('load',()=>{document.getElementById('tricks').innerHTML=TRICKS.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')});
+
+}
+</script>
+<script>
+{
+// SURF.EXE base look. Renders the rider live with the code rig (current approved RIG1, final candidate RIG2).
+const MOVES = window.MOVES, R1 = window.RIG1, R2 = window.RIG2;
+const S = 76;
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const cache = new Map();
+function render(G, pose, look, opts, key) {
+  if (key && cache.has(key)) return cache.get(key);
+  if (G === R1) { look = Object.assign({}, look); for (const k of ['shortsCol', 'suitCol', 'panelCol', 'gfxCol', 'gfx2Col']) if (look[k] && !R1.RAMP[look[k]]) look[k] = 'coral'; if (look.skin && !R1.RAMP[look.skin]) look.skin = 'skinTan'; }
+  const cv = G.sprite(pose, look, S, Object.assign({ noFx: 1 }, opts));
+  const c = document.createElement('canvas'); c.width = cv.w; c.height = cv.h;
+  const x = c.getContext('2d'), im = x.createImageData(cv.w, cv.h);
+  for (let i = 0; i < cv.part.length; i++) {
+    const p = cv.part[i]; if (!p) continue;
+    const [r, g, b] = hex(G.color(p + ':' + cv.tone[i], cv.look));
+    im.data.set([r, g, b, p === 'shadow' ? 110 : 255], i * 4);
+  }
+  x.putImageData(im, 0, 0);
+  let bx0 = cv.w, by0 = cv.h, bx1 = 0, by1 = 0;
+  for (let i = 0; i < cv.part.length; i++) if (cv.part[i]) { const X = i % cv.w, Y = (i / cv.w) | 0; if (X < bx0) bx0 = X; if (X > bx1) bx1 = X; if (Y < by0) by0 = Y; if (Y > by1) by1 = Y; }
+  const out = { c, ox: cv.ox, oy: cv.oy, tail: cv.tail, bb: [bx0, by0, bx1 + 1, by1 + 1] };
+  if (key) cache.set(key, out);
+  return out;
+}
+
+// ---------- outfits ----------
+const BASE = { anat: 1, skin: 'skinTan', hair: 'mop', hairCol: 'hairBrown' };
+const RAR = { Common: '#B9C2CF', Uncommon: '#5FD38A', Rare: '#4DA3FF', Epic: '#B66BFF', Legendary: '#FFB23F' };
+const ITEMS = [
+  { cat: 'Boardshorts', name: 'Classic long cut', rar: 'Common', look: { shorts: 'long', shortsCol: 'red' }, note: 'Shape only. Any colour.' },
+  { cat: 'Boardshorts', name: 'Short cut', rar: 'Common', look: { shorts: 'short', shortsCol: 'navy' }, note: 'Shape only. Any colour.' },
+  { cat: 'Boardshorts', name: 'Side piping', rar: 'Uncommon', look: { shorts: 'long', shortsCol: 'navy', pat: 'piping', accCol: 'white', acc2Col: 'red' }, note: 'Small design. Any colour.' },
+  { cat: 'Boardshorts', name: 'Hibiscus', rar: 'Rare', look: { shorts: 'long', shortsCol: 'teal', pat: 'hibiscus', accCol: 'white', acc2Col: 'gold' }, note: 'Full print. Any colour.' },
+  { cat: 'Boardshorts', name: 'Golden hour', rar: 'Epic', look: { shorts: 'long', shortsCol: 'violet', pat: 'sunset', accCol: 'orange', acc2Col: 'gold' }, note: 'Fixed colours.' },
+  { cat: 'Boardshorts', name: 'Mainframe', rar: 'Legendary', look: { shorts: 'long', shortsCol: 'black', pat: 'circuit', accCol: 'cyan' }, anim: 1, note: 'Fixed colours. Animated glow.' },
+  { cat: 'Wetsuit', name: 'Full suit', rar: 'Common', look: { suit: 'full', suitCol: 'black', panelCol: 'black' }, note: 'Shape only. Any colour.' },
+  { cat: 'Wetsuit', name: 'Springsuit, colour arms', rar: 'Uncommon', look: { suit: 'spring', suitCol: 'navy', panelCol: 'coral' }, note: 'Small design. Any colour.' },
+  { cat: 'Wetsuit', name: 'Reef camo', rar: 'Rare', look: { suit: 'full', suitCol: 'teal', panelCol: 'navy', suitPat: 'camo', accCol: 'navy', acc2Col: 'sand' }, note: 'Full print. Any colour.' },
+  { cat: 'Head', name: 'Wetsuit hood', rar: 'Uncommon', look: { suit: 'full', suitCol: 'black', panelCol: 'black', head: 'hood' }, note: 'Goes with any suit.' },
+  { cat: 'Board', name: 'Shortboard', rar: 'Common', look: { board: 'short', gfx: 'stripe' }, pose: 'carve', note: 'Free class. Quickest turns.' },
+  { cat: 'Board', name: 'Midlength', rar: 'Common', look: { board: 'mid', gfx: 'dip', gfxCol: 'teal', gfx2Col: 'navy' }, pose: 'carve', note: 'Free class. Drawn-out lines.' },
+  { cat: 'Board', name: 'Gun', rar: 'Common', look: { board: 'gun', gfx: 'slash', gfxCol: 'gold', gfx2Col: 'red' }, pose: 'carve', note: 'Free class. Big waves.' },
+  { cat: 'Board', name: 'Longboard', rar: 'Common', look: { board: 'long', gfx: 'stripe', gfxCol: 'navy' }, pose: 'carve', note: 'Free class. Glide and nose.' },
+];
+let outfit = 0, model = 'final', tier = 1, stance = 'goofy-left', playing = true;
+
+// ---------- ride reel ----------
+const TIERS = [
+  { name: 'Small', t: 1.0, spray: 10, shake: 1, lift: 0.8 },
+  { name: 'Medium', t: 1.2, spray: 22, shake: 2, lift: 1.0 },
+  { name: 'Large', t: 1.45, spray: 40, shake: 4, lift: 1.25 },
+];
+const NAMES = {
+  bottom_turn: ['Bottom turn', 'Drawn bottom turn', 'Deep bottom turn'],
+  snap: ['Re-entry', 'Snap', 'Layback hack'],
+  cutback: ['Cutback', 'Roundhouse', 'Foam rebound'],
+  carve: ['Rail carve', 'Power carve', 'Down carve'],
+  floater: ['Foam climb', 'Floater', 'Long floater'],
+  air: ['Straight air', 'Grab air', 'Tweaked air'],
+  air_spin: ['Air reverse', 'Air reverse', 'Full rotation'],
+  held_wrap: ['Wrap', 'Roundhouse wrap', 'Full roundhouse'],
+  hand_drag: ['Hand drag', 'Hand drag', 'Hand drag'],
+  tube: ['Tube ride', 'Deep tube', 'Deep tube'],
+};
+const PH = { trim: 600, swing: 420, regather: 180, boost: 300, pump: 300, hold: 1300, fall: 320, gone: 700, paddle: 350 };
+// screen path per move: y offset (up is negative), x offset, in points, as a function of progress 0..1
+const PATH = {
+  trim: u => [0, 0], pump: u => [Math.sin(u * 6.28) * 6, -Math.sin(u * 6.28) * 14],
+  bottom_turn: u => [-10 * Math.sin(u * 3.14), 70 * Math.sin(u * 3.14)],
+  snap: u => [8 * Math.sin(u * 3.14), -150 * Math.sin(Math.min(1, u * 1.4) * 3.14 * 0.5) * (1 - Math.max(0, u - .55) / .45)],
+  cutback: u => [-40 * Math.sin(u * 3.14), -40 * Math.sin(u * 3.14)],
+  held_wrap: u => [-60 * Math.sin(u * 3.14), -30 * Math.sin(u * 3.14)],
+  carve: u => [-25 * Math.sin(u * 3.14), -70 * Math.sin(u * 3.14)],
+  floater: u => [20 * u, -170 * Math.sin(Math.min(1, u * 1.2) * 1.57) * (1 - Math.max(0, u - .7) / .3)],
+  air: u => [10 * u, -230 * Math.sin(u * 3.14)],
+  air_spin: u => [10 * u, -240 * Math.sin(u * 3.14)],
+  hand_drag: u => [0, -20], tube: u => [0, -60], wipeout_over_top: u => [10 * u, -200 * u],
+  wipeout_whitewater: u => [0, 0], takeoff: u => [0, 40 * (1 - u)], lineup_paddle: u => [0, 0],
+};
+const REEL = ['trim', 'bottom_turn', 'snap', 'trim', 'pump', 'bottom_turn', 'cutback', 'trim', 'carve', 'bottom_turn', 'air', 'trim', 'bottom_turn', 'floater', 'trim', 'bottom_turn', 'air_spin', 'trim', 'hand_drag'];
+let reelMove = null; // when set, loop this move instead of the reel
+let reelI = 0, frameI = 0, frameT = 0, last = 0, toast = null, shake = 0;
+const particles = [];
+const bg = new Image(); bg.src = window.BG;
+
+function sideFor() { return stance === 'goofy-left' || stance === 'regular-right' ? 'FS' : 'BS'; }
+function mirrored() { return stance.endsWith('right'); }
+function curMove() { return reelMove || REEL[reelI % REEL.length]; }
+function frames() { return MOVES[curMove()][sideFor()]; }
+function frameDur(f) {
+  const fr = frames(), n = fr.filter(q => q.ph === f.ph).length;
+  const T = TIERS[tier];
+  return (PH[f.ph] || 300) / n * (f.ph === 'trim' || f.ph === 'hold' ? 1 : T.t);
+}
+function look() { return Object.assign({}, BASE, model === 'final' ? {} : { anat: 0, skin: 'skinLight' }, ITEMS[outfit].look, ITEMS[outfit].anim ? { phase: (performance.now() / 1400) % 1 } : {}); }
+
+function step(dt) {
+  if (!playing) return;
+  frameT += dt;
+  const fr = frames();
+  if (frameT >= frameDur(fr[frameI])) {
+    frameT = 0; frameI++;
+    const f = fr[frameI - 1];
+    if (f && f.ph === 'swing' && (!fr[frameI] || fr[frameI].ph !== 'swing')) { shake = TIERS[tier].shake; }
+    if (frameI >= fr.length) {
+      frameI = 0;
+      if (!reelMove) reelI++;
+      const m = curMove(); if (NAMES[m]) toast = { text: NAMES[m][tier], t: 0 };
+    }
+  }
+}
+
+function draw() {
+  const cvs = document.getElementById('phone'), x = cvs.getContext('2d');
+  x.imageSmoothingEnabled = false;
+  const sx = (Math.random() - .5) * shake * 2, sy = (Math.random() - .5) * shake * 2; shake *= 0.85; if (shake < .3) shake = 0;
+  x.save(); x.translate(sx, sy);
+  if (mirrored()) { x.save(); x.translate(390, 0); x.scale(-1, 1); x.drawImage(bg, 0, 0); x.restore(); } else x.drawImage(bg, 0, 0);
+  const fr = frames(), f = fr[frameI], G = model === 'final' ? R2 : R1, lk = look();
+  const total = fr.reduce((a, q) => a + frameDur(q), 0); let done = 0; for (let i = 0; i < frameI; i++) done += frameDur(fr[i]);
+  const u = Math.min(1, (done + frameT) / total), pth = (PATH[curMove()] || PATH.trim)(u), L = TIERS[tier].lift;
+  const key = [model, curMove(), sideFor(), frameI, outfit, lk.phase ? Math.floor(lk.phase * 12) : 0].join('|');
+  const spr = render(G, f.p, lk, f.o, key);
+  const m = mirrored(), cx = 205 + pth[0] * (m ? -1 : 1), cy = 470 + pth[1] * L;
+  // particles from the tail during the swing
+  if (playing && (f.ph === 'swing' || f.ph === 'regather') && f.c !== 'trim') {
+    const n = Math.round(TIERS[tier].spray / 6);
+    const tx = cx + (m ? -1 : 1) * spr.tail[0] * S * 2 * (f.o.goofy ? 1 : 1), ty = cy + spr.tail[1] * S * 2;
+    for (let i = 0; i < n; i++) particles.push({ x: tx, y: ty, vx: (Math.random() - .5) * 6 + (m ? 2 : -2), vy: -Math.random() * 6 - 2, a: 0, big: Math.random() < .3 });
+  }
+  if (playing && (f.ph === 'trim' || f.ph === 'hold')) {
+    const tx = cx + (m ? -1 : 1) * spr.tail[0] * S * 2, ty = cy + spr.tail[1] * S * 2;
+    if (Math.random() < .6) particles.push({ x: tx, y: ty, vx: (m ? 1 : -1) * (1 + Math.random()), vy: Math.random() * .6, a: 0, big: 0 });
+  }
+  x.save(); x.translate(cx, cy); if (m) x.scale(-1, 1);
+  x.drawImage(spr.c, -spr.ox * 2, -spr.oy * 2, spr.c.width * 2, spr.c.height * 2); x.restore();
+  for (const p of particles) { p.x += p.vx; p.y += p.vy; p.vy += .35; p.vx *= .95; p.a++; }
+  for (let i = particles.length - 1; i >= 0; i--) if (particles[i].a > 22) particles.splice(i, 1);
+  for (const p of particles) { x.fillStyle = p.a > 12 ? '#BFF3E0' : '#F4FFF9'; const z = p.big && p.a < 10 ? 4 : 2; x.fillRect(Math.round(p.x / 2) * 2, Math.round(p.y / 2) * 2, z, z); }
+  if (toast) {
+    toast.t += 16; const a = Math.max(0, 1 - toast.t / 1400);
+    x.globalAlpha = a; x.font = 'bold 22px "Press Start 2P", ui-monospace, monospace'; x.textAlign = 'center';
+    x.fillStyle = '#1A1F3A'; x.fillText(toast.text.toUpperCase(), 197, 162); x.fillStyle = '#FCD265'; x.fillText(toast.text.toUpperCase(), 195, 160);
+    x.globalAlpha = 1; if (a <= 0) toast = null;
+  }
+  x.restore();
+  document.getElementById('nowmove').textContent = (NAMES[curMove()] ? NAMES[curMove()][tier] : curMove().replace('_', ' ')) + ' · ' + f.c.replace(/__/g, ' → ').replace(/_/g, ' ') + ' (' + f.ph + ')';
+}
+
+function loop(t) { const dt = Math.min(50, t - (last || t)); last = t; step(dt); draw(); requestAnimationFrame(loop); }
+
+// ---------- cards ----------
+function fit(x, spr, W, H, top, bottom, cut) {
+  const [a, b, c, d0] = spr.bb, d = cut ? Math.round(d0 - (d0 - b) * cut) : d0, w = c - a, h = d - b, sc = Math.max(1, Math.floor(Math.min(W * 0.9 / w, (H - top - bottom) / h) * 2) / 2);
+  x.imageSmoothingEnabled = false;
+  x.drawImage(spr.c, a, b, w, h, Math.round((W - w * sc) / 2), Math.round(top + (H - top - bottom - h * sc) / 2), w * sc, h * sc);
+}
+function cardCanvas(item, model, phase) {
+  const G = model === 'final' ? R2 : R1;
+  const f = item.pose === 'carve' ? MOVES.bottom_turn.FS[2] : MOVES.trim.BS[0];
+  const pose = f.p, opts = f.o;
+  const lk = Object.assign({}, BASE, item.look, phase != null ? { phase } : {});
+  return render(G, pose, lk, Object.assign({}, opts, { noShadow: 0 }), null);
+}
+function buildCards() {
+  const wrap = document.getElementById('cards'); wrap.innerHTML = '';
+  ITEMS.forEach((it, i) => {
+    const d = document.createElement('button'); d.className = 'card' + (i === outfit ? ' on' : ''); d.style.setProperty('--rc', RAR[it.rar]);
+    const c = document.createElement('canvas'); c.width = 150; c.height = 150; d.appendChild(c);
+    d.insertAdjacentHTML('beforeend', `<div class="rar">${it.rar}</div><div class="nm">${it.name}</div><div class="ct">${it.cat}</div><div class="nt">${it.note}</div>`);
+    d.onclick = () => { outfit = i; buildCards(); };
+    wrap.appendChild(d); it._c = c;
+  });
+}
+function drawCards(t) {
+  for (const it of ITEMS) {
+    if (!it._c) continue; if (it._drawn && !it.anim) continue;
+    const spr = cardCanvas(it, 'final', it.anim ? (t / 1400) % 1 : null), x = it._c.getContext('2d');
+    x.imageSmoothingEnabled = false; x.clearRect(0, 0, 150, 150);
+    fit(x, spr, 150, 150, 6, 0, it.pose ? 0 : 0.3); it._drawn = 1;
+  }
+  requestAnimationFrame(drawCards);
+}
+// ---------- model sheet ----------
+function buildSheet() {
+  const keys = [['trim', 0, 'Trim'], ['bottom_turn', 1, 'Bottom turn'], ['snap', 2, 'Top turn pause'], ['carve', 2, 'Carve'], ['air', 2, 'Air'], ['tube', 0, 'Tube']];
+  for (const [id, row] of [['sheetOld', 'current'], ['sheetNew', 'final']]) {
+    const el = document.getElementById(id); el.innerHTML = '';
+    for (const side of ['FS', 'BS']) for (const [mv, fi, label] of keys) {
+      const f = MOVES[mv][side][Math.min(fi, MOVES[mv][side].length - 1)];
+      const G = row === 'final' ? R2 : R1, lk = Object.assign({}, BASE, row === 'final' ? {} : { anat: 0, skin: 'skinLight' }, { shorts: 'long', shortsCol: 'red' });
+      const spr = render(G, f.p, lk, f.o, null);
+      const c = document.createElement('canvas'); c.width = 130; c.height = 150; const x = c.getContext('2d');
+      fit(x, spr, 130, 150, 6, 6);
+      const fig = document.createElement('figure'); fig.appendChild(c); fig.insertAdjacentHTML('beforeend', `<figcaption>${label}<br><span>${side === 'FS' ? 'frontside' : 'backside'}</span></figcaption>`); el.appendChild(fig);
+    }
+  }
+}
+// ---------- controls ----------
+function seg(id, opts, get, set) {
+  const el = document.getElementById(id); el.innerHTML = '';
+  for (const [v, label] of opts) { const b = document.createElement('button'); b.textContent = label; if (get() === v) b.className = 'on'; b.onclick = () => { set(v); seg(id, opts, get, set); frameI = 0; frameT = 0; }; el.appendChild(b); }
+}
+function controls() {
+  seg('ctlModel', [['final', 'Final model'], ['current', 'Current (approved Dec 4)']], () => model, v => model = v);
+  seg('ctlTier', [[0, 'Small'], [1, 'Medium'], [2, 'Large']], () => tier, v => tier = v);
+  seg('ctlStance', [['goofy-left', 'Goofy · left'], ['regular-left', 'Regular · left'], ['regular-right', 'Regular · right'], ['goofy-right', 'Goofy · right']], () => stance, v => stance = v);
+  seg('ctlMove', [[null, 'Ride reel'], ['snap', 'Top turn'], ['cutback', 'Cutback'], ['carve', 'Carve'], ['held_wrap', 'Roundhouse'], ['floater', 'Floater'], ['air', 'Air'], ['air_spin', 'Air reverse'], ['tube', 'Tube'], ['hand_drag', 'Hand drag'], ['wipeout_over_top', 'Wipeout: over top'], ['wipeout_whitewater', 'Wipeout: white water']], () => reelMove, v => { reelMove = v; reelI = 0; });
+  const pb = document.getElementById('pause'); pb.onclick = () => { playing = !playing; pb.textContent = playing ? 'Pause' : 'Play'; };
+}
+window.addEventListener('load', () => { controls(); buildCards(); buildSheet(); requestAnimationFrame(loop); requestAnimationFrame(drawCards); });
+
+}
+</script>
+</body></html>

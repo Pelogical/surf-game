@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>SURF.EXE base look</title>
+<meta name="claude:search" content="A preview page for a portrait pixel-art surfing game. A phone-sized screen plays the rider's tricks live on the wave at three speeds, beside a side-by-side model sheet, a grid of cosmetics in five rarities that you can tap to put on the rider, and a summary of the planned trick library and bulk art run.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a studio art review, confident and plain, written for one owner deciding "go".
+   IDEA: the game's own cartridge box: the live phone is the cover, the back of the box lists what's inside.
+   PICTURE: the phone screen running the rider live on the real Sprint B wave.
+   COLOUR and TYPE: wave blue field, sand panels, coral accent; Silkscreen pixel titles, Inter body.
+   LAYOUT: phone and controls first, then model sheet, cosmetics grid, bulk plan, trick table, questions. */
+:root{color-scheme:light dark;--bg:light-dark(#F4EBDD,#0B1B2A);--ink:light-dark(#14202B,#EEF2F6);--mut:light-dark(#5B6772,#9FB0BF);--sea:#1F7FC4;--deep:light-dark(#0E3A5C,#06111C);--panel:light-dark(#FFF8EE,#12283B);--line:light-dark(#E2D5C1,#22405A);--acc:#F0564A}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Silkscreen,ui-monospace,monospace;font-weight:700;line-height:1.05;text-wrap:balance;margin:0 0 12px}
+h1{font-size:clamp(30px,5vw,48px)}h2{font-size:clamp(24px,3.2vw,34px)}
+p{max-width:68ch}.mut{color:var(--mut)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.hero{background:var(--deep);color:#EEF2F6;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+.hero .mut{color:#A9C2D6}
+.phonebox{width:min(390px,100%);aspect-ratio:390/844;border:10px solid #05080C;border-radius:44px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.45)}
+#phone{width:100%;height:100%;display:block;image-rendering:pixelated}
+.ctl{margin:14px 0}.ctl b{display:block;font-size:13px;color:#A9C2D6;font-weight:600;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,#pause{font:600 14px Inter,sans-serif;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid #2B5576;background:#123049;color:#EEF2F6;cursor:pointer}
+.seg button.on{background:#FCD265;color:#14202B;border-color:#FCD265}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#nowmove{font-size:13px;color:#A9C2D6;min-height:1.5em}
+.sheets{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.sheet h3{margin:0 0 8px;font-size:17px}
+.row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+figure{margin:0;text-align:center;background:#1C6A78;border-radius:10px;padding:4px 2px 8px}
+figure canvas{width:100%;height:auto;image-rendering:pixelated}
+figcaption{font-size:13px;color:#E9F4F1;line-height:1.25}figcaption span{color:#A9D6CF}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{font:inherit;color:inherit;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.card canvas{width:100%;aspect-ratio:1;background:radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--rc) 35%,#1C6A78),#123049 75%);border-radius:10px;image-rendering:pixelated;margin-bottom:6px}
+.card.on{border-color:var(--rc);box-shadow:0 0 0 3px color-mix(in srgb,var(--rc) 40%,transparent)}
+.rar{font:700 13px Inter;color:var(--rc);filter:brightness(.8)}
+:root[data-theme=dark] .rar{filter:none}
+.nm{font-weight:700}.ct,.nt{font-size:13px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--panel)}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.ask{background:var(--sea);color:#fff}.ask ol{max-width:70ch;padding-left:1.2em}.ask li{margin:8px 0}
+.foot{font-size:13px;color:var(--mut)}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.phonebox{margin:0 auto}.twocol{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.phonebox{box-shadow:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<section class="band hero">
+  <div class="phonebox"><canvas id="phone" width="390" height="844"></canvas></div>
+  <div>
+    <h1>SURF.EXE base look, ready for your OK</h1>
+    <p class="mut">This is the template everything else gets generated from. The rider on the phone is drawn live by the game's own code rig, on the real Sprint B wave, so whatever you approve here is exactly what the bulk run produces. Tap the cosmetics further down to dress him.</p>
+    <div class="ctl"><b>Rider model</b><div class="seg" id="ctlModel"></div></div>
+    <div class="ctl"><b>Speed tier (decides which version of a trick plays)</b><div class="seg" id="ctlTier"></div></div>
+    <div class="ctl"><b>Stance and wave direction</b><div class="seg" id="ctlStance"></div></div>
+    <div class="ctl"><b>Trick</b><div class="seg" id="ctlMove"></div></div>
+    <button id="pause">Pause</button>
+    <p id="nowmove"></p>
+  </div>
+</section>
