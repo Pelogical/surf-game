@@ -95,6 +95,7 @@ final class RiderSprites {
     private let indices: [UInt8]
     private(set) var palette: [UInt32]      // RGBA, index 0 transparent
     private var images: [String: CGImage] = [:]
+    private var cells: [String: [UInt32]] = [:]
 
     /// `ramps` replaces a part's three tones, e.g. ["skin": ["#FFE9A3", ...]].
     init(directory: URL, variant: String, ramps: [String: [String]] = [:]) throws {
@@ -151,5 +152,24 @@ final class RiderSprites {
                                provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent) else { return nil }
         images[key] = im
         return im
+    }
+
+    /// The cell's pixels in PixelCanvas order (RGBA in memory, 0 transparent), row by row, cellW x cellH. Cached. The
+    /// barrel view draws the rider straight into its pixel canvas with these: one sprite pixel per canvas pixel.
+    func pixels(side: String, column: String) -> [UInt32]? {
+        let key = side + ":" + column
+        if let c = cells[key] { return c }
+        guard let r = manifest.sides.firstIndex(of: side), let c = manifest.columns.firstIndex(of: column) else { return nil }
+        var out = [UInt32](repeating: 0, count: cellW * cellH)
+        for y in 0..<cellH {
+            for x in 0..<cellW {
+                let k = Int(indices[(r * cellH + y) * sheetW + c * cellW + x])
+                guard k > 0, k < palette.count else { continue }
+                let v = palette[k]
+                out[y * cellW + x] = (v >> 24) | ((v >> 16) & 255) << 8 | ((v >> 8) & 255) << 16 | 255 << 24
+            }
+        }
+        cells[key] = out
+        return out
     }
 }

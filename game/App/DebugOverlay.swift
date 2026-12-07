@@ -12,6 +12,8 @@ final class DebugOverlay: SKNode {
     private var notes: [String] = []
     private var lastGain = 0, lastSwing = 0, links = 0
     private var size = CGSize.zero, top: CGFloat = 0
+    /// The white-water switch (sprint B): the owner compares the variants on the phone.
+    private let whiteWater = WhiteWaterSwitch()
 
     private var file: FileHandle?
     var rulesVersion = ""
@@ -24,6 +26,7 @@ final class DebugOverlay: SKNode {
         zero.strokeColor = SKColor(white: 1, alpha: 0.35)
         trace.strokeColor = .yellow; trace.lineWidth = 1.5
         for n in [box, zero, trace] { addChild(n) }
+        addChild(whiteWater)
         for label in text {
             label.fontSize = 11; label.horizontalAlignmentMode = .left; label.fontColor = .white
             addChild(label)
@@ -33,7 +36,10 @@ final class DebugOverlay: SKNode {
 
     required init?(coder aDecoder: NSCoder) { fatalError("not used") }
 
-    func layout(size: CGSize, safeTop: CGFloat) { self.size = size; top = size.height - safeTop - 62 }
+    func layout(size: CGSize, safeTop: CGFloat) {
+        self.size = size; top = size.height - safeTop - 62
+        whiteWater.position = CGPoint(x: size.width - 78, y: size.height - safeTop - 46)   // beside DBG, above the text
+    }
 
     func toggle() {
         isHidden.toggle()
@@ -137,6 +143,28 @@ final class DebugOverlay: SKNode {
         flush()
         try? file?.close()
         file = nil
+    }
+}
+/// Tap to switch the riding view's white water to the next variant (`waveArt.whiteWater.variants`). It takes its own
+/// touches, so the ride does not see them; it shows only while the overlay is open.
+private final class WhiteWaterSwitch: SKLabelNode {
+    override init() {
+        super.init()
+        fontName = "Menlo-Bold"; fontSize = 13; fontColor = .yellow
+        horizontalAlignmentMode = .right
+        isUserInteractionEnabled = true
+        refresh()
+    }
+
+    required init?(coder aDecoder: NSCoder) { fatalError("not used") }
+
+    private func refresh() { text = "WW: \(WhiteWaterStyles.selected)" }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        let all = WaveArt.bundled.whiteWater.variants
+        let i = all.firstIndex(of: WhiteWaterStyles.selected) ?? -1
+        WhiteWaterStyles.selected = all[(i + 1) % all.count]
+        refresh()
     }
 }
 #endif

@@ -37,6 +37,49 @@ final class CameraTests: XCTestCase {
         }
     }
 
+    /// Newport head-high (owner 2026-12-05): with the rider at the foot of the wave, the crest is about level with the top
+    /// of the standing surfer's head (within a tenth of the 76-pixel body), the face is drawn 1.7 m tall on an open
+    /// wall, and the rider is still drawn at scale 2 on the pixel grid. Rules untouched: only the drawing changed.
+    func testNewportIsDrawnHeadHigh() throws {
+        let content = try GameContent(bundle: .main)
+        XCTAssertEqual(content.presentation.ridingCamera.baseYM, 2.55)
+        let session = try GameSession(content: content)
+        let r = try renderer(content, CGSize(width: 390, height: 844))
+        var pose = Pose(session.sim.st)
+        pose.s = 20; pose.h = 0; pose.foam = 11; pose.z = 0                 // an open wall, the white water 9 m behind
+        XCTAssertEqual(content.lipFraction(at: pose.s, foam: pose.foam), 0.9, accuracy: 1e-9)
+        r.draw(session: session, pose: pose, dt: 1 / 60.0, time: 0)
+        let crest = r.pixelPoint(s: pose.s, h: 1), head = r.pixelPoint(s: pose.s, h: 0, lift: 1.7)
+        let foot = r.pixelPoint(s: pose.s, h: 0)
+        print(String(format: "CAMERA head-high: foot y %.1f, head top y %.1f, crest y %.1f (art pixels; %.1f apart)", foot.y, head.y, crest.y, crest.y - head.y))
+        XCTAssertEqual(foot.y - head.y, 76, accuracy: 76 * 0.05, "the standing body is 76 art pixels at the rider")
+        XCTAssertEqual(crest.y, head.y, accuracy: 7.6, "crest about level with the head")
+        // The drawn face in metres, from the drawing's own numbers: 1.4 m Newport record x 1.214 = 1.7 m.
+        XCTAssertEqual(Double(session.sim.wave.heightMm) / 1000 * r.art.face.perWaveHeight, 1.7, accuracy: 0.01)
+        let n = r.riderSprite, f = r.riderFrame
+        XCTAssertEqual(n.xScale, 2); XCTAssertEqual(n.yScale, 2); XCTAssertEqual(n.zRotation, 0)
+        func onGrid(_ v: CGFloat) -> Bool { abs(v / 2 - (v / 2).rounded()) < 0.001 }
+        XCTAssertTrue(onGrid(f.minX) && onGrid(f.minY))
+    }
+
+    /// A bigger wave keeps its own height: tube_lab (2.2 m record) is drawn taller than Newport at the same place, by
+    /// the ratio of the records' heights.
+    func testBiggerWavesDrawAtTheirOwnHeight() throws {
+        let content = try GameContent(bundle: .main)
+        let tube = try SurfContent.loadWave(RecordedRides.repo.appendingPathComponent("data/waves/tube_lab.json"))
+        var heights: [Double] = []
+        for c in [content, content.riding(wave: tube)] {
+            let session = try GameSession(content: c)
+            let r = try renderer(c, CGSize(width: 390, height: 844))
+            var pose = Pose(session.sim.st)
+            pose.s = 20; pose.h = 0.3; pose.foam = 11
+            r.draw(session: session, pose: pose, dt: 1 / 60.0, time: 0)
+            heights.append(Double(session.sim.wave.heightMm) / 1000 * r.art.face.perWaveHeight)
+        }
+        XCTAssertEqual(heights[0], 1.7, accuracy: 0.01)
+        XCTAssertEqual(heights[1] / heights[0], 2200.0 / 1400.0, accuracy: 1e-6)
+    }
+
     /// Every frame of every recorded ride, wipeouts included: the sprite is exactly 2 points per pixel, never rotated,
     /// and on the canvases' pixel grid.
     func testTheRiderIsPixelForPixelOnEveryRecordedFrame() throws {

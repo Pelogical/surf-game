@@ -1,5 +1,6 @@
 // What a rules event feels and looks like: a haptic and a small camera push. Presentation only: it reads
 // events and never writes the simulation. Numbers are in data/presentation.json.
+import CoreHaptics
 import SurfCore
 import UIKit
 
@@ -51,6 +52,60 @@ struct Presentation: Decodable {
     let foamWarning: FoamWarning
     struct Finish: Decodable { let durationMs: Int }
     let finish: Finish
+
+    /// Sprint A: the barrel view and the moment around it (BarrelRenderer, GameScene).
+    struct Barrel: Decodable {
+        struct SweetDeg: Decodable { let atMm, deg, maxAtMm, maxDeg: Int }
+        struct Colors: Decodable {
+            let wall, ceiling, exit, sky, flats: [String]
+            let rib, ribDark, flatsGlint, foot, lane, tell, white: String
+        }
+        struct View: Decodable {
+            let ringRadiusPx, surferX, surferY, cameraFollow: Double
+            let foldMinDeg, foldMaxDeg, footDeg, footBlendPx, edgePx, exitRadiusPx, exitMinPx: Double
+            let ribsPerRing, ribSpeedMmps, foamBallMaxPx, sprayPerSecond, sprayLifeMs: Double
+            let laneDots: Int
+        }
+        struct Swing: Decodable { let inMs, outMs: Int }
+        struct Tell: Decodable { let leadMs, lines, standPx, whitenAtQ10: Int; let lipLine: [[Double]] }
+        struct Pot: Decodable { let countUpMs, bankHoldMs, lostHoldMs, fallMs: Int }
+        struct Exit: Decodable { let sprayMs, pauseMs: Int }
+        let profileDegByHQ10: [[Int]]
+        let sweetDeg: SweetDeg
+        let boardNoseDownDeg: Int
+        let colors: Colors
+        let view: View
+        let swing: Swing
+        let tell: Tell
+        let pot: Pot
+        let exit: Exit
+
+        /// Degrees round the barrel (from straight down, toward the wall) of a height on the face, h in Q10.
+        func profileDeg(hQ10: Double) -> Double {
+            let k = profileDegByHQ10
+            if hQ10 <= Double(k[0][0]) { return Double(k[0][1]) }
+            for i in 1..<k.count where hQ10 <= Double(k[i][0]) {
+                let a = k[i - 1], b = k[i], t = (hQ10 - Double(a[0])) / Double(b[0] - a[0])
+                return Double(a[1]) + (Double(b[1]) - Double(a[1])) * t
+            }
+            return Double(k[k.count - 1][1])
+        }
+    }
+    struct BarrelHaptics: Decodable {
+        struct Level: Decodable { let intensity, sharpness: Double }
+        struct Texture: Decodable { let intensity, sharpness, edgeIntensity, edgeSharpness: Double }
+        struct Hit: Decodable { let atMs: Int; let intensity, sharpness: Double }
+        struct Ticks: Decodable { let count: Int; let fromStrength, toStrength: Double }
+        let texture: Texture
+        let pullIn: Level
+        let exit: [Hit]
+        let fall: Level
+        let tellTicks: Ticks
+    }
+    struct SlowMotion: Decodable { let scale: Double; let easeInMs, maxHoldMs, easeOutMs: Int }
+    let barrel: Barrel
+    let barrelHaptics: BarrelHaptics
+    let slowMotion: SlowMotion
 }
 
 enum Feedback {
@@ -116,5 +171,95 @@ final class Haptics {
     func play(_ cue: Feedback.Cue) {
         generators[cue.style]?.impactOccurred(intensity: CGFloat(cue.strength))
         generators[cue.style]?.prepare()
+    }
+}
+
+/// The barrel's haptics (sprint A): a continuous low texture while covered that rises and sharpens near either band
+/// edge, and transients for the lip landing over (pull-in), the exit and a fall. Core Haptics where the phone has it;
+/// otherwise the impact taps above. Every number is in data/presentation.json "barrelHaptics".
+final class BarrelHaptics {
+    let tuning: Presentation.BarrelHaptics
+    /// One switch for all of it. The app has no haptics setting yet; a setting would set this.
+    var enabled = true
+    private let taps: Haptics?
+    private var engine: CHHapticEngine?
+    private var texture: CHHapticAdvancedPatternPlayer?
+    private var lastTapEdge = -1.0
+
+    init(tuning: Presentation.BarrelHaptics, taps: Haptics?) {
+        self.tuning = tuning
+        self.taps = taps
+        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics, let e = try? CHHapticEngine() else { return }
+        e.isAutoShutdownEnabled = true
+        e.resetHandler = { [weak self] in try? self?.engine?.start(); self?.texture = nil }
+        engine = e
+    }
+
+    /// Core Haptics is there (false on the simulator and older phones: the taps stand in).
+    var rich: Bool { engine != nil }
+
+    /// The texture at `edge` 0 (on the sweet line) ... 1 (at or past a band edge): (intensity, sharpness).
+    static func textureLevel(_ t: Presentation.BarrelHaptics.Texture, edge: Double) -> (intensity: Double, sharpness: Double) {
+        let k = min(1, max(0, edge)), e = k * k
+        return (t.intensity + (t.edgeIntensity - t.intensity) * e, t.sharpness + (t.edgeSharpness - t.sharpness) * e)
+    }
+
+    func startTexture() {
+        guard enabled, let e = engine, texture == nil else { return }
+        let ev = CHHapticEvent(eventType: .hapticContinuous, parameters: [
+            CHHapticEventParameter(parameterID: .hapticIntensity, value: 1),
+            CHHapticEventParameter(parameterID: .hapticSharpness, value: 0)], relativeTime: 0, duration: 30)
+        do {
+            try e.start()
+            let p = try e.makeAdvancedPlayer(with: CHHapticPattern(events: [ev], parameters: []))
+            p.loopEnabled = true
+            try p.start(atTime: CHHapticTimeImmediate)
+            texture = p
+            setEdge(0)
+        } catch { texture = nil }
+    }
+
+    /// Called every frame while covered.
+    func setEdge(_ edge: Double) {
+        guard enabled else { return }
+        let l = Self.textureLevel(tuning.texture, edge: edge)
+        if let p = texture {
+            try? p.sendParameters([CHHapticDynamicParameter(parameterID: .hapticIntensityControl, value: Float(l.intensity), relativeTime: 0),
+                                   CHHapticDynamicParameter(parameterID: .hapticSharpnessControl, value: Float(l.sharpness), relativeTime: 0)], atTime: CHHapticTimeImmediate)
+        } else if engine == nil, edge >= 0.75, lastTapEdge < 0.75 {
+            // Without Core Haptics: one light tap each time the rider comes near an edge.
+            taps?.play(Feedback.Cue(strength: l.intensity, style: .light, zoom: 0))
+        }
+        lastTapEdge = edge
+    }
+
+    func stopTexture() {
+        try? texture?.stop(atTime: CHHapticTimeImmediate)
+        texture = nil
+        lastTapEdge = -1
+    }
+
+    private func transients(_ hits: [Presentation.BarrelHaptics.Hit], fallback: Feedback.Style) {
+        guard enabled else { return }
+        if let e = engine {
+            let evs = hits.map { CHHapticEvent(eventType: .hapticTransient, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: Float($0.intensity)),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: Float($0.sharpness))], relativeTime: Double($0.atMs) / 1000) }
+            if (try? e.start()) != nil, let p = try? e.makePlayer(with: CHHapticPattern(events: evs, parameters: [])) {
+                try? p.start(atTime: CHHapticTimeImmediate)
+                return
+            }
+        }
+        if let first = hits.first { taps?.play(Feedback.Cue(strength: first.intensity, style: fallback, zoom: 0)) }
+    }
+
+    func pullIn() { transients([.init(atMs: 0, intensity: tuning.pullIn.intensity, sharpness: tuning.pullIn.sharpness)], fallback: .heavy) }
+    func exit() { stopTexture(); transients(tuning.exit, fallback: .heavy) }
+    func fall() { stopTexture(); transients([.init(atMs: 0, intensity: tuning.fall.intensity, sharpness: tuning.fall.sharpness)], fallback: .heavy) }
+    /// Tell tick `i` of `tuning.tellTicks.count`: light, building.
+    func tellTick(_ i: Int) {
+        guard enabled else { return }
+        let t = tuning.tellTicks, k = t.count > 1 ? Double(i) / Double(t.count - 1) : 1
+        taps?.play(Feedback.Cue(strength: t.fromStrength + (t.toStrength - t.fromStrength) * k, style: .light, zoom: 0))
     }
 }

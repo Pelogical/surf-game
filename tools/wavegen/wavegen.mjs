@@ -6,7 +6,7 @@ import { createSim, speedToVel } from '../../prototype/sim/sim.js';
 import { runRide } from '../../prototype/sim/replay.js';
 import { makeBot } from '../../prototype/bots/bots.js';
 
-export const GENERATOR_VERSION = 'wavegen-0.1.0';
+export const GENERATOR_VERSION = 'wavegen-0.2.0';
 
 // Distance (mm) the surfer needs between two sweet spots to finish one move and
 // prepare the next: worst-case move tail (including air time and recovery), a full load,
@@ -25,8 +25,9 @@ export function minSweetGapMm(content, peelMmps) {
   return Math.ceil(ticks / S.tickHz * peelMmps * 1.2);
 }
 
-function pick(rng, weights) {
-  const entries = Object.entries(weights).filter(([, w]) => w > 0);
+// `skip`: section types left out of this wave (a hollow section below the break's hollowMinHeightMm).
+function pick(rng, weights, skip = '') {
+  const entries = Object.entries(weights).filter(([k, w]) => w > 0 && k !== skip);
   let total = 0; for (const [, w] of entries) total += w;
   let r = prngInt(rng, total);
   for (const [k, w] of entries) { if (r < w) return k; r -= w; }
@@ -45,7 +46,8 @@ export function generateWave(content, breakId, seed, heightMm) {
   const sections = [];
   let cursor = 0, prevSweet = null, prevType = null, hollowCount = 0;
   for (let i = 0; i < n; i++) {
-    let type = i === 0 ? 'open_wall' : pick(rng, G.typeWeights);
+    // Barrels only on waves tall enough for the break (Newport: its largest waves only).
+    let type = i === 0 ? 'open_wall' : pick(rng, G.typeWeights, height < (G.hollowMinHeightMm | 0) ? 'hollow' : '');
     if (type === prevType && type !== 'open_wall') type = 'open_wall';      // no identical features back to back
     const t = content.sectionTypes.find(x => x.id === type);
     const peel = r1000(G.peelMmps[0], G.peelMmps[1]);

@@ -51,7 +51,7 @@
     "timingMs": { "trim": 1200, "swing": 420, "regather": 180, "boost": 300, "pump": 300, "paddle": 700, "hold": 1500, "fall": 300, "gone": 700, "turn": 700, "stroke": 500 }
   },
   "ridingCamera": {
-    "note": "Provisional. The riding camera pulled in behind the rider (owner 2026-12-04: the rider must be bigger). From the design round's framing study on a 390 x 844 screen; not yet tried on a device. distM and baseYM keep the wave-size terms in WaveRenderer; refDepthM is the depth drawn at the rider sprite's own scale.",
+    "note": "Provisional. The riding camera pulled in behind the rider (owner 2026-12-04: the rider must be bigger). From the design round's framing study on a 390 x 844 screen; not yet tried on a device. distM and baseYM keep the wave-size terms in WaveRenderer; refDepthM is the depth drawn at the rider sprite's own scale. baseYM 3.98 -> 2.55 on 2026-12-05 for the head-high Newport face (sprint B; the owner-approved lip study's framing).",
     "distM": 7.28,
     "refDepthM": 7.6,
     "yaw": 0.26,
@@ -60,7 +60,7 @@
     "followX": 0.72,
     "baseX": 0.42,
     "followY": 0.75,
-    "baseYM": 3.98
+    "baseYM": 2.55
   },
   "foamWarning": {
     "note": "Provisional, not yet seen by the owner. At the pulled-in camera the white water behind the rider is off screen; foam flecks creep up from the bottom edge as it closes in. Rows are art pixels.",
@@ -68,8 +68,116 @@
     "fullGapM": 4,
     "maxRows": 14
   },
+  "barrel": {
+    "note": "Sprint A, the barrel view (App/BarrelRenderer.swift) and the moment around it. Provisional, not yet seen on a phone. profileDegByHQ10 is the barrel view's curve: how far round the wave (degrees from the bottom of the screen toward the wall) a height on the face is drawn; the rules' tube.sweetHQ10 / sweetMaxHQ10 are 35 and 50 degrees on it (tests/barrel.test.mjs checks they agree). Colours are the style test's blues (art/style-test-01/palette.txt on its branch); pure white only for the lip edge, spray, foam ball and spit.",
+    "profileDegByHQ10": [[0, 0], [256, 25], [512, 60], [768, 105], [1024, 160]],
+    "sweetDeg": { "atMm": 1700, "deg": 35, "maxAtMm": 2600, "maxDeg": 50 },
+    "boardNoseDownDeg": 15,
+    "colors": {
+      "wall": ["#0A1E39", "#0F2D50", "#174A86", "#1361AD", "#2571BE", "#2B8BDF", "#3D95CF", "#4BABDA", "#69B8DE"],
+      "rib": "#51C8ED",
+      "ribDark": "#0F2D50",
+      "ceiling": ["#01041D", "#0A1E39", "#0F2D50", "#174A86"],
+      "exit": ["#9FCDE8", "#BFE4F5", "#CEF3FC", "#E4F6FD", "#F7FEFD"],
+      "sky": ["#8FDAF4", "#ACEAFA", "#CEF3FC", "#E4F6FD"],
+      "flats": ["#1361AD", "#217EC0", "#2B8BDF", "#3091D9"],
+      "flatsGlint": "#9FCDE8",
+      "foot": "#2571BE",
+      "lane": "#ACEAFA",
+      "tell": "#BFE4F5",
+      "white": "#FFFFFF"
+    },
+    "view": {
+      "note": "Camera behind the surfer and a little above the board, looking down the line; art pixels on the 195 x 422 canvas. The surfer stands on a ring of ringRadiusPx round the tube's axis (the vanishing point ahead), at profileDegByHQ10 of their height on the face; the camera follows that angle by cameraFollow (1 = the surfer never moves on screen, 0 = only the surfer moves). Angles are degrees from straight down, positive toward the wall. foldMaxDeg is how far over the lip reaches beside the surfer at full depth, foldMinDeg at the mouth; the face meets the flats at -footDeg with a footBlendPx dither. exitRadiusPx is the opening ahead when just inside, exitMinPx at full depth. ribsPerRing wall ribs per halving of distance, drifting toward the camera at ribSpeedMmps. A lip-edge band edgePx wide is pure white. The foam ball comes in from the bottom corners up to foamBallMaxPx.",
+      "ringRadiusPx": 70,
+      "surferX": 0.44,
+      "surferY": 0.80,
+      "cameraFollow": 0.6,
+      "foldMinDeg": 95,
+      "foldMaxDeg": 205,
+      "footDeg": 62,
+      "footBlendPx": 26,
+      "edgePx": 2,
+      "exitRadiusPx": 34,
+      "exitMinPx": 10,
+      "ribsPerRing": 9,
+      "ribSpeedMmps": 900,
+      "foamBallMaxPx": 120,
+      "sprayPerSecond": 70,
+      "sprayLifeMs": 900,
+      "laneDots": 3
+    },
+    "swing": { "inMs": 650, "outMs": 500 },
+    "tell": { "note": "Drawn over the riding view from App/BarrelRenderer.swift (WaveRenderer is not touched). Placed in screen fractions along lipLine, the lip ahead of the surfer in the riding camera (from the camera review shots); WaveRenderer does not expose its projection, so the tell does not follow the wave exactly (asked of sprint B). Starts leadMs before the foam reaches a hollow section.", "leadMs": 1800, "lines": 5, "standPx": 10, "whitenAtQ10": 600, "lipLine": [[0.50, 0.29], [1.0, 0.21]] },
+    "pot": { "countUpMs": 200, "bankHoldMs": 1400, "lostHoldMs": 1200, "fallMs": 700 },
+    "exit": { "sprayMs": 260, "pauseMs": 120 }
+  },
+  "barrelHaptics": {
+    "note": "Core Haptics in the barrel. A continuous low texture while covered (intensity, sharpness), sharpening and rising as the rider nears either band edge; transients for the lip landing over (pull-in), the exit (the strongest hit in the game, after a short pause) and a fall. tellTicks: light ticks building before a hollow section. Falls back to the impact taps where Core Haptics is missing. Untested on a phone.",
+    "texture": { "intensity": 0.22, "sharpness": 0.18, "edgeIntensity": 0.42, "edgeSharpness": 0.75 },
+    "pullIn": { "intensity": 1.0, "sharpness": 0.35 },
+    "exit": [ { "atMs": 0, "intensity": 1.0, "sharpness": 1.0 }, { "atMs": 70, "intensity": 1.0, "sharpness": 0.55 }, { "atMs": 160, "intensity": 0.8, "sharpness": 0.3 } ],
+    "fall": { "intensity": 0.9, "sharpness": 0.2 },
+    "tellTicks": { "count": 5, "fromStrength": 0.2, "toStrength": 0.6 }
+  },
+  "slowMotion": {
+    "note": "Slow motion on the pull-in: the rules still step at 60 ticks a game second; fewer ticks run per real second, so replays are unchanged. Eases in to scale over easeInMs at tube_entered, holds while the player finds the band (at most maxHoldMs), eases out over easeOutMs once inside it.",
+    "scale": 0.4,
+    "easeInMs": 250,
+    "maxHoldMs": 1500,
+    "easeOutMs": 400
+  },
   "finish": {
     "note": "Provisional. How long the rider holds the end of a ride (the finish claim, or a closeout's crouch) before the results.",
     "durationMs": 900
+  },
+  "waveArt": {
+    "note": "The riding view's pixel art (owner 2026-12-05, briefs/owner-direction-2026-12-05-art.md). Every colour in the riding view is one of the 32 in palette (style test 01, art/style-test-01/palette.txt on its branch). Shapes and constants are from the owner-approved lip study (tools/art/wave/lipmock.py); values not in the study are Claude's provisional choices, listed in the sprint B report. Heights are fractions of the face (0 foot, 1 crest; negative is out in the flats).",
+    "palette": [
+      "#01041D", "#0A1E39", "#0F2D50", "#3D3232", "#174A86", "#6B595E", "#1361AD", "#B44652",
+      "#2571BE", "#2D72CB", "#217EC0", "#2B8BDF", "#3091D9", "#BF7E59", "#3D95CF", "#EF6459",
+      "#C08A6A", "#EB7B63", "#4BABDA", "#7DA7C4", "#3DAEE9", "#69B8DE", "#51C8ED", "#F1B789",
+      "#9FCDE8", "#8FDAF4", "#E0CDB4", "#BFE4F5", "#ACEAFA", "#CEF3FC", "#E4F6FD", "#F7FEFD"
+    ],
+    "outline": "#0A1E39",
+    "backdrop": {
+      "note": "art/backdrop/01_backdrop.png, 384 x 150, horizon on row 100. Rows above splitRow are the sky layer, the rest the far sea; each shifts by whole art pixels per metre the camera moves across the face.",
+      "file": "01_backdrop.png", "horizonRow": 100, "splitRow": 100, "baseX": 150, "skyPxPerM": 2, "seaPxPerM": 5
+    },
+    "face": {
+      "note": "perWaveHeight: drawn face (flats to crest) per metre of the wave record's height, at a section lip of refLip. 1.214 draws Newport's 1.4 m record as a 1.7 m (head-high) face.",
+      "perWaveHeight": 1.214, "refLip": 0.9,
+      "bands": ["#174A86", "#1361AD", "#2571BE", "#2B8BDF", "#3DAEE9", "#51C8ED", "#8FDAF4", "#ACEAFA"],
+      "bandTops": [0.88, 0.72, 0.55, 0.38, 0.22, 0.10, 0.02],
+      "ribTones": ["#1361AD", "#2571BE", "#2B8BDF", "#3DAEE9", "#51C8ED", "#8FDAF4", "#ACEAFA", "#CEF3FC"],
+      "shadow": "#0F2D50", "shadowTopH": 0.93, "shadowDepthH": 0.24,
+      "foot": ["#ACEAFA", "#8FDAF4", "#69B8DE"], "footTopH": -0.06, "footBottomH": -1.2
+    },
+    "ribs": { "nearSpacingM": 0.55, "farSpacingM": 1.65, "nearRangeM": 12, "keep": 0.55, "dashKeep": 0.72, "fadeBelowH": 0.14, "topH": 0.89, "aheadM": 50 },
+    "glints": { "perMetre": 5, "rangeM": 30, "lowH": -1.5, "highH": -0.15, "colors": ["#F7FEFD", "#E4F6FD"], "twinkleTicks": 10 },
+    "lip": {
+      "featherM": 15, "minThrow": 0.12, "reachX": 0.58, "rise": 0.11, "drop": 0.34,
+      "hookPart": 0.2, "hookX": 1.6, "hookY": 0.30, "aheadM": 55, "stripPx": 1.0,
+      "sheet": ["#51C8ED", "#2B8BDF", "#2571BE"],
+      "foam": ["#F7FEFD", "#BFE4F5", "#9FCDE8", "#7DA7C4"], "foamCuts": [0.47, 0.58, 0.68],
+      "edgeFadePx": 14
+    },
+    "spray": {
+      "colors": ["#F7FEFD", "#E4F6FD"],
+      "reachPerPx": 0.42, "minReachPx": 5, "maxReachPx": 18, "climb": 1.8, "maxClimbPx": 24,
+      "plumeDensity": 0.62, "haloDensity": 0.34, "outlineKeep": 0.45, "clusterEvery": 10, "secondTone": 0.25, "everyTicks": 4
+    },
+    "whiteWater": {
+      "note": "Not yet approved by the owner: two variants behind one switch (debug overlay, WW button). tones: white, palest, pale, light blue, navy (small deep pockets only).",
+      "variants": ["rapids", "swirl"], "default": "rapids", "file": "whitewater-%@.png",
+      "tones": ["#F7FEFD", "#E4F6FD", "#BFE4F5", "#9FCDE8", "#0A1E39"],
+      "texelsPerM": 96, "flowMps": 1.2,
+      "edgeM": 0.6, "topLumpH": 0.12, "lowH": -0.35
+    },
+    "trickSpray": { "pixelsPerRadius": 2.5, "maxPixels": 10 },
+    "warning": ["#F7FEFD", "#BFE4F5"],
+    "wake": ["#F7FEFD", "#E4F6FD"],
+    "airShadow": "#0F2D50",
+    "wipeoutFoam": ["#F7FEFD", "#BFE4F5", "#9FCDE8"]
   }
 }

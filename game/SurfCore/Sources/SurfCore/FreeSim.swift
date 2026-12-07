@@ -63,6 +63,7 @@ public struct FreeState {
     public var trS0 = 0, trH0 = 0, trReach = 0, trDist = 0, trApexT = 0, trBase = 0, trTo = 0, trPeak = 0
     public var airAng1 = 0, airLipQ = 1024, dragging = 0, airVs = 0, airRotRate = 0, airAng0 = 0, airTicks = 0, airT = 0
     public var carry = 0, armed = 1, lastTrick = -1, inTube = 0, tubeAcc = 0, score = 0, nTricks = 0, nPumps = 0
+    public var tubeT = 0, tubeGrace = 0, tubeSide = 0, tubeSpent = 0
     public var flowSide = 0, flowN = 0, flowT = 0
     public var flowDir = 0, flowExt = 0, flowFrom = 0, flowLo = 0, flowHi = 0
     public var relT = 0, low = 0, bufSwipe = 0, bufT = 0, airWait = 0
@@ -107,6 +108,9 @@ public final class FreeSim {
     let loadoutTurn: [String]
     let distQ: Int, pushQ: Int, pumpQ: Int, lipFall: Int
     let peak: [[Int]]
+    /// The barrel's sweet spot for this wave, its pot size factor, and its timers in ticks.
+    public let tubeSweet: Int
+    public let tubeSizeQ: Int, tubeNarrowTicks: Int, tubeGraceTicks: Int, tubeDriftF: Int, tubePullTicks: Int
 
     public init(content: SurfContent, wave: Wave, options: FreeOptions = FreeOptions()) throws {
         let F = content.free
@@ -151,6 +155,14 @@ public final class FreeSim {
         for id in lo where idx[id] == nil { throw FreeSimError.unknownAnimation(id) }
         loadoutTurn = lo
 
+        let T = F.tube
+        tubeSweet = clampi(T.sweetHQ10 + idiv((wave.heightMm - T.sweetAtMm) * T.sweetRiseHQ10PerM, 1000), T.sweetMinHQ10, T.sweetMaxHQ10)
+        tubeSizeQ = keysAt(T.sizeQ10ByWaveMm, wave.heightMm)
+        tubeNarrowTicks = max(1, rdiv(T.bandNarrowMs * hz, 1000))
+        tubeGraceTicks = max(1, rdiv(T.graceMs * hz, 1000))
+        tubeDriftF = idiv(T.driftHQ10PerS * 64, hz)
+        tubePullTicks = rdiv(T.pullInMs * hz, 1000)
+
         st.s = mmToUnits(wave.startSurferMm)
         st.foam = mmToUnits(wave.startFoamMm)
         st.peelMmps = wave.sections[0].peelMmps
@@ -165,7 +177,7 @@ public final class FreeSim {
 
     public func checksum() -> UInt32 {
         var h = hashInit()
-        for v in [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode.rawValue, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc, st.flowSide, st.flowN, st.flowT, st.flowDir, st.flowExt, st.flowFrom, st.flowLo, st.flowHi, st.relT, st.low, st.bufSwipe, st.bufT, st.airWait, st.dA, st.dH, st.trSwing, st.driveT, st.driveTurn, st.driveAng, st.floatT, st.floatDwell, st.floatReady] {
+        for v in [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode.rawValue, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc, st.tubeT, st.tubeGrace, st.tubeSide, st.tubeSpent, st.flowSide, st.flowN, st.flowT, st.flowDir, st.flowExt, st.flowFrom, st.flowLo, st.flowHi, st.relT, st.low, st.bufSwipe, st.bufT, st.airWait, st.dA, st.dH, st.trSwing, st.driveT, st.driveTurn, st.driveAng, st.floatT, st.floatDwell, st.floatReady] {
             h = hashInt(h, v)
         }
         return h
@@ -179,6 +191,26 @@ public final class FreeSim {
 
     /// Length of the covered barrel ahead of the foam, in units.
     public var barrelLength: Int { barrelLen(st.foam, st.fSec) }
+
+    /// The safe band round the sweet spot after `ticks` covered: widest at the pull-in, narrowing to a floor.
+    public func tubeBandHalf(_ ticks: Int) -> Int {
+        let T = F.tube
+        return T.bandHalfStartHQ10 - idiv((T.bandHalfStartHQ10 - T.bandHalfMinHQ10) * min(ticks, tubeNarrowTicks), tubeNarrowTicks)
+    }
+
+    /// The pot so far, in milli-points: banked on a clean exit, lost on a fall.
+    public var tubePot: Int { idiv(st.tubeAcc, hz) }
+
+    /// The section ahead of the foam that will throw a barrel, and how far ahead its start is (units); nil if none.
+    /// Drawing only (the tell): the rules never read it.
+    public func hollowAhead() -> (index: Int, distance: Int, peelMmps: Int)? {
+        var i = st.fSec
+        while i < sections.count {
+            if sections[i].barrel > 0 && sections[i].end > st.foam { return (i, max(0, sections[i].start - st.foam), sections[i].peelMmps) }
+            i += 1
+        }
+        return nil
+    }
 
     // MARK: - Helpers
 
@@ -293,6 +325,9 @@ public final class FreeSim {
             dv += idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * hz)
         }
         if drag != 0 { dv -= idiv(st.v * F.handDragQ10, Q10) }              // hand / butt drag
+        // In the barrel, and lined up at the sweet spot ahead of one that is throwing, the pocket sets the pace.
+        let pace = onFace ? tubePace() : -1
+        if pace >= 0 { dv = idiv((pace - st.v) * F.tube.paceRelaxQ10, Q10) }
         st.v = clampi(st.v + dv, 0, F.vCapMmps)
         let vu = perTick(st.v)
         st.s += idiv(idiv(vu * travelQ, Q10) * cs, Q10)
@@ -448,12 +483,95 @@ public final class FreeSim {
 
     /// Advances the simulation by one tick (1/60 s) and returns what happened.
     @discardableResult
+    // MARK: - The barrel (owner decisions 2026-12-05)
+    // Covered is purely positional: between the foam and the barrel's mouth. Inside, a steady drift pushes up the face
+    // and the thumb answers it; a band round the sweet spot narrows with time covered. Outside the band a grace timer
+    // runs; too far out either side is an instant fall, and so is dropping back into the foam ball. The pot grows every
+    // tick and banks only on the exit.
+
+    /// The pocket's pace while covered, or lined up at the sweet spot within pullInMm of a throwing barrel's mouth.
+    /// -1 elsewhere: the wave's ordinary push.
+    func tubePace() -> Int {
+        let T = F.tube
+        let barrel = barrelLen(st.foam, st.fSec)
+        if barrel <= 0 { return -1 }
+        let hq = idiv(st.hF, 64), gapMm = unitsToMm(st.s - st.foam)
+        // The pull: a spring toward pullInDepthQ10 deep, never faster back than pullInMmps.
+        func pull(_ hi: Int) -> Int {
+            clampi(-idiv((gapMm - unitsToMm(barrel - idiv(barrel * T.pullInDepthQ10, Q10))) * T.pullInGainQ10, Q10), -T.pullInMmps, hi)
+        }
+        if st.inTube != 0 {
+            // The pull carries on for pullInMs after the lip comes over; then the barrel drifts you out.
+            let drift = st.tubeT < tubePullTicks ? pull(T.exitDriftMmps) : T.exitDriftMmps
+            return max(0, st.peelMmps + drift + (tubeSweet - hq) * T.lineDriveMmpsPerHQ10)
+        }
+        if st.tubeSpent == 0 && gapMm > 0 && gapMm < unitsToMm(barrel) + T.pullInMm && abs(hq - tubeSweet) <= T.bandHalfStartHQ10 {
+            return max(0, st.peelMmps + pull(0))
+        }
+        return -1
+    }
+
+    func tubeFall(_ ev: inout [FreeEvent], _ reason: String) {
+        let why = reason == "high" ? "carried up the wall and thrown over with the lip" : reason == "low" ? "the lip landed on you" : "the foam ball took you"
+        ev.append(FreeEvent(type: "tube_fall", tick: st.tick, text: reason, values: ["lostMilli": tubePot]))
+        ev.append(FreeEvent(type: "fell", tick: st.tick, text: why))
+        finish(&ev, 5)
+    }
+
+    func tubeStep(_ ev: inout [FreeEvent]) {
+        let T = F.tube
+        if st.mode == .done { return }
+        let barrel = barrelLen(st.foam, st.fSec)
+        if barrel <= 0 { st.tubeSpent = 0 }                                  // a new barrel can draw you in again
+        let ball = mmToUnits(T.foamBallMm)
+        let covered = barrel > 0 && st.s < st.foam + barrel && st.s > st.foam + (st.inTube != 0 ? 0 : ball)
+        if st.inTube != 0 && st.s - st.foam <= ball { tubeFall(&ev, "foam"); return }
+        if !covered {
+            if st.inTube != 0 {
+                st.inTube = 0; st.tubeSpent = 1
+                let pts = tubePot
+                st.score += pts
+                ev.append(FreeEvent(type: "tube_exited", tick: st.tick, pointsMilli: pts, values: ["clean": 1, "ticks": st.tubeT]))
+            }
+            return
+        }
+        if st.inTube == 0 {
+            st.inTube = 1; st.tubeAcc = 0; st.tubeT = 0; st.tubeGrace = 0; st.tubeSide = 0
+            ev.append(FreeEvent(type: "tube_entered", tick: st.tick, text: "free",
+                                values: ["depthMm": unitsToMm(st.foam + barrel - st.s), "sweetHQ10": tubeSweet, "bandHalfHQ10": tubeBandHalf(0)]))
+        } else {
+            st.tubeT += 1
+            if st.mode == .ride { st.hF += tubeDriftF }                      // the wave draws you up the wall
+        }
+        let hq = idiv(st.hF, 64), half = tubeBandHalf(st.tubeT), lo = tubeSweet - half, hi = tubeSweet + half
+        var fall = ""
+        if hq > min(T.maxHQ10, hi + T.hardMarginHQ10) { fall = "high" }      // the lip hit follows the top of the band
+        else if hq < lo - T.hardMarginHQ10 { fall = "low" }
+        else {
+            let side = hq > hi ? 1 : hq < lo ? -1 : 0
+            if side != st.tubeSide {
+                if st.tubeSide == 0 { st.tubeGrace = tubeGraceTicks }
+                ev.append(FreeEvent(type: "tube_band", tick: st.tick, text: (side != 0 ? side : st.tubeSide) > 0 ? "high" : "low", values: ["inside": side == 0 ? 1 : 0]))
+                st.tubeSide = side
+            }
+            if side == 0 { st.tubeGrace = 0 }
+            else {
+                st.tubeGrace -= 1
+                if st.tubeGrace <= 0 { fall = side > 0 ? "high" : "low" }
+            }
+        }
+        if !fall.isEmpty { tubeFall(&ev, fall); return }
+        let depthQ = clampi(idiv((st.foam + barrel - st.s) * Q10, barrel), 0, Q10)
+        st.tubeAcc += idiv(idiv(idiv(T.potMilliPerSecond * depthQ, Q10) * tubeSizeQ, Q10) * (st.tubeSide == 0 ? Q10 : T.graceQ10), Q10)
+        ev.append(FreeEvent(type: "tube_pot", tick: st.tick, values: ["potMilli": tubePot, "depthQ10": depthQ, "side": st.tubeSide]))
+    }
+
     public func step(_ inp: FreeInput) -> [FreeEvent] {
         var ev: [FreeEvent] = []
         if st.mode == .done { return ev }
         let ang0 = st.ang, h0 = st.hF
         let lean = inp.lean != 0 ? (inp.lean < 0 ? -1 : 1) : 0
-        st.dragging = inp.drag != 0 && st.mode == .ride ? 1 : 0
+        st.dragging = inp.drag != 0 && st.mode == .ride && st.inTube == 0 ? 1 : 0   // a second finger does nothing in the barrel
         advanceFoam()
         // remember a flick made near the end of a trick or an air
         if inp.swipe != 0 && (st.mode == .move || st.mode == .air) {
@@ -486,7 +604,8 @@ public final class FreeSim {
                 moveStep(&ev, inp)
             } else {
                 // A flick this tick wins; otherwise one remembered from the end of the last trick.
-                let live = inp.swipe, swipe = live != 0 ? live : (st.bufT > 0 ? st.bufSwipe : 0)
+                // In the barrel the only job is steering: flicks do nothing there.
+                let live = st.inTube == 0 ? inp.swipe : 0, swipe = live != 0 ? live : (st.bufT > 0 && st.inTube == 0 ? st.bufSwipe : 0)
                 let hQ = idiv(st.hF, 64), a = normAng(st.ang), thumb = inp.thumb != 0
                 // Right trick (2) depends on context, like a half-pipe wall: climbing = top turn, trimming high = cutback.
                 // Left trick (4) is the counter-clockwise carve.
@@ -544,7 +663,9 @@ public final class FreeSim {
                         keep = true; st.relT -= 1
                         if st.relT == 0 && hQ > F.release.returnAboveHQ10 { st.ret = F.slot.returnTicks }   // high on the face: come back down
                     }
-                    physics(lean, st.dragging, Q10, Q10, keep ? nil : inp.steer, keep)
+                    // Covered, the thumb moves the line less for the same movement.
+                    let s2 = inp.steer.map { st.inTube != 0 ? idiv($0 * F.tube.steerQ10, Q10) : $0 }
+                    physics(lean, st.dragging, Q10, Q10, keep ? nil : s2, keep)
                     // Floater: parked at the top with the thumb still asking for more.
                     let L = F.floater, A = F.autoAir, now = idiv(st.hF, 64)
                     if let s = inp.steer {
@@ -594,23 +715,7 @@ public final class FreeSim {
                 ev.append(FreeEvent(type: "fell", tick: st.tick, text: st.mode == .move ? "started the turn too late and went over the top" : "went over the top without a trick"))
                 finish(&ev, 4)
             }
-            // barrel: purely positional
-            let barrel = barrelLen(st.foam, st.fSec)
-            let covered = barrel > 0 && st.s < st.foam + barrel && st.s > st.foam
-            if covered && st.mode != .done {
-                if idiv(st.hF, 64) > F.tube.maxHQ10 {
-                    ev.append(FreeEvent(type: "fell", tick: st.tick, text: "hit by the lip"))
-                    finish(&ev, 5)
-                } else {
-                    if st.inTube == 0 { st.inTube = 1; st.tubeAcc = 0; ev.append(FreeEvent(type: "tube_entered", tick: st.tick, text: "free")) }
-                    st.tubeAcc += idiv((st.foam + barrel - st.s) * Q10, barrel)
-                }
-            } else if st.inTube != 0 && st.mode != .done {
-                st.inTube = 0
-                let pts = idiv(st.tubeAcc * F.tube.scoreMilliPerSecond, Q10 * hz)
-                st.score += pts
-                ev.append(FreeEvent(type: "tube_exited", tick: st.tick, pointsMilli: pts, values: ["clean": 1]))
-            }
+            tubeStep(&ev)
         }
         // Carried speed: the recent peak, fading slowly, so the speed built in the bottom turn
         // is what a trick at the top is judged on.

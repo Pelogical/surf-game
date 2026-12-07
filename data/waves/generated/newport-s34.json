@@ -1,0 +1,195 @@
+{
+ "id": "newport-s34",
+ "breakId": "newport",
+ "seed": 34,
+ "generatorVersion": "wavegen-0.2.0",
+ "heightMm": 1700,
+ "lengthMm": 266300,
+ "startSurferMm": 10000,
+ "startFoamMm": 0,
+ "sections": [
+  {
+   "type": "open_wall",
+   "startMm": 0,
+   "lengthMm": 31300,
+   "sweetMm": 23300,
+   "peelMmps": 6600,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 0
+  },
+  {
+   "type": "open_wall",
+   "startMm": 31300,
+   "lengthMm": 34300,
+   "sweetMm": 55000,
+   "peelMmps": 6400,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 0
+  },
+  {
+   "type": "bowl",
+   "startMm": 65600,
+   "lengthMm": 36900,
+   "sweetMm": 90000,
+   "peelMmps": 6700,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 0
+  },
+  {
+   "type": "open_wall",
+   "startMm": 102500,
+   "lengthMm": 26300,
+   "sweetMm": 121200,
+   "peelMmps": 6700,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 0
+  },
+  {
+   "type": "open_wall",
+   "startMm": 128800,
+   "lengthMm": 28500,
+   "sweetMm": 145300,
+   "peelMmps": 6500,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 0
+  },
+  {
+   "type": "hollow",
+   "startMm": 157300,
+   "lengthMm": 33000,
+   "sweetMm": 167900,
+   "peelMmps": 6200,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     280,
+     1024
+    ],
+    [
+     393,
+     1137
+    ],
+    [
+     498,
+     1137
+    ],
+    [
+     605,
+     935
+    ],
+    [
+     721,
+     935
+    ],
+    [
+     836,
+     1140
+    ],
+    [
+     949,
+     1140
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 2900
+  },
+  {
+   "type": "ramp",
+   "startMm": 190300,
+   "lengthMm": 36000,
+   "sweetMm": 215100,
+   "peelMmps": 6100,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 0
+  },
+  {
+   "type": "closeout",
+   "startMm": 226300,
+   "lengthMm": 40000,
+   "sweetMm": 246300,
+   "peelMmps": 12000,
+   "pace": [
+    [
+     0,
+     1024
+    ],
+    [
+     1024,
+     1024
+    ]
+   ],
+   "barrelMm": 0
+  }
+ ],
+ "reference": {
+  "simVersion": "0.2.0",
+  "dataHash": "5b06d86c",
+  "perfectBotMilli": 4744,
+  "perfectBotCleanHits": 8,
+  "perfectBotMoves": 8,
+  "noInputFinishes": true,
+  "noInputScoreMilli": 0,
+  "playable": true,
+  "note": "perfectBotMilli is a reference score, not a proven maximum"
+ }
+}

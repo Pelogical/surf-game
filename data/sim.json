@@ -1,5 +1,5 @@
 {
-  "simVersion": "0.1.0",
+  "simVersion": "0.2.0",
   "tickHz": 60,
   "speed": {
     "vMinMmps": 3000,

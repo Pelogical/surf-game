@@ -6,7 +6,7 @@ import G from '../rig.mjs';
 import { encodeIndexed, encodeRGB, decode, crc32, crc32Table } from '../png.mjs';
 import crypto from 'node:crypto';
 import { paletteIndex, PART_ORDER, N_INDICES, defaultPalette, OUT, VARIANTS, renderCell, toIndices } from '../build.mjs';
-import { DRAWINGS, COLUMNS, KEY_COLUMNS, IB_COLUMNS, LINEUP_COLUMNS, SMOOTH_KEY_COLUMNS, SMOOTH_IB_COLUMNS, BRIDGES, MOVES, PROVISIONAL, SIDES, blend } from '../poses.mjs';
+import { DRAWINGS, COLUMNS, KEY_COLUMNS, IB_COLUMNS, LINEUP_COLUMNS, SMOOTH_KEY_COLUMNS, SMOOTH_IB_COLUMNS, TUBECAM_KEY_COLUMNS, TUBECAM_IB_COLUMNS, BRIDGES, MOVES, PROVISIONAL, SIDES, blend } from '../poses.mjs';
 
 test('every key drawing the owner reviewed renders pixel-identical (except recorded changes)', () => {
   const { cells, changes } = JSON.parse(fs.readFileSync(new URL('./approved.json', import.meta.url), 'utf8'));
@@ -30,14 +30,14 @@ test('the set: 45 key drawings, one in-between after every key, kinds and phases
   assert.deepEqual(COLUMNS.slice(0, KEY_COLUMNS.length), KEY_COLUMNS, 'key columns keep their sheet positions');
   assert.deepEqual(COLUMNS.slice(KEY_COLUMNS.length, KEY_COLUMNS.length + IB_COLUMNS.length), IB_COLUMNS,
     'riding in-betweens keep their sheet positions; the lineup drawings come after them');
-  assert.equal(Object.keys(MOVES).length, 22);
+  assert.equal(Object.keys(MOVES).length, 29);
   for (const [id, mv] of Object.entries(MOVES)) {
     assert.equal(mv.kinds.length, mv.frames.length, `${id}: kinds`);
     assert.equal(mv.phases.length, mv.frames.length, `${id}: phases`);
     mv.frames.forEach((f, i) => {
       assert.ok(COLUMNS.includes(f), `${id}: unknown frame ${f}`);
       assert.equal(mv.kinds[i], i % 2 ? DRAWINGS[f].kind : 'key', `${id}: frame ${i} kind`);
-      if (i % 2 === 0) assert.ok(KEY_COLUMNS.includes(f) || SMOOTH_KEY_COLUMNS.includes(f) || (DRAWINGS[f].lineup && !DRAWINGS[f].kind), `${id}: frame ${i} should be a key`);
+      if (i % 2 === 0) assert.ok(KEY_COLUMNS.includes(f) || SMOOTH_KEY_COLUMNS.includes(f) || TUBECAM_KEY_COLUMNS.includes(f) || (DRAWINGS[f].lineup && !DRAWINGS[f].kind), `${id}: frame ${i} should be a key`);
     });
     const keys = mv.frames.filter((_, i) => mv.kinds[i] === 'key');
     assert.equal(mv.frames.length, 2 * keys.length, `${id}: N keys must give 2N frames`);
@@ -154,7 +154,7 @@ test('skeleton check is able to fail: a pose with the hips too high pulls the an
 test('the camera pull-in set: steering, entry bridges, air spins and finish, after every older column, all provisional', () => {
   assert.deepEqual(SMOOTH_KEY_COLUMNS, ['steer_up', 'steer_down', 'air_spin_90', 'air_spin_180', 'air_spin_270', 'finish_tall', 'finish_claim']);
   const at = KEY_COLUMNS.length + IB_COLUMNS.length + LINEUP_COLUMNS.length;
-  assert.deepEqual(COLUMNS.slice(at), [...SMOOTH_KEY_COLUMNS, ...SMOOTH_IB_COLUMNS], 'appended after the lineup set');
+  assert.deepEqual(COLUMNS.slice(at, at + SMOOTH_KEY_COLUMNS.length + SMOOTH_IB_COLUMNS.length), [...SMOOTH_KEY_COLUMNS, ...SMOOTH_IB_COLUMNS], 'appended after the lineup set');
   for (const c of [...SMOOTH_KEY_COLUMNS, ...SMOOTH_IB_COLUMNS]) {
     assert.ok(!DRAWINGS[c].shared, `${c} is drawn per side`);
     for (const s of SIDES) assert.ok(PROVISIONAL[s].includes(c), `${s} ${c} should be provisional`);
@@ -188,4 +188,19 @@ test('the camera pull-in set: steering, entry bridges, air spins and finish, aft
     'air_spin_270', 'air_spin_270__air_tuck']);
   assert.deepEqual(MOVES.finish.frames, ['finish_tall', 'finish_tall__finish_claim', 'finish_claim', 'finish_claim__trim']);
   assert.deepEqual(MOVES.finish.phases, ['fall', 'fall', 'hold', 'hold']);
+});
+
+test('the barrel camera set (sprint A): eight keys per side after every older column, nose 15 degrees down, all provisional', () => {
+  assert.deepEqual(TUBECAM_KEY_COLUMNS, ['tubecam_enter', 'tubecam_hold', 'tubecam_high', 'tubecam_low', 'tubecam_exit',
+    'tubecam_fall_high', 'tubecam_fall_low', 'tubecam_fall_foam']);
+  const n = TUBECAM_KEY_COLUMNS.length + TUBECAM_IB_COLUMNS.length;
+  assert.deepEqual(COLUMNS.slice(-n), [...TUBECAM_KEY_COLUMNS, ...TUBECAM_IB_COLUMNS], 'appended last');
+  for (const c of [...TUBECAM_KEY_COLUMNS, ...TUBECAM_IB_COLUMNS]) {
+    assert.ok(!DRAWINGS[c].shared, `${c} is drawn per side`);
+    for (const s of SIDES) assert.ok(PROVISIONAL[s].includes(c), `${s} ${c} should be provisional`);
+  }
+  // decision 14: the hold's nose is 15 degrees off straight away from the camera, toward the lower part of the wave
+  for (const s of SIDES) assert.equal(+(DRAWINGS.trim.FS && 14.3 - DRAWINGS.tubecam_hold[s].th).toFixed(1), 15);
+  assert.equal(BRIDGES.tubecam_enter, 'trim__tubecam_enter');
+  for (const id of ['tube_cam', 'tube_cam_high', 'tube_cam_low']) assert.ok(MOVES[id].held, `${id} holds`);
 });

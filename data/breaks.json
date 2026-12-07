@@ -1,5 +1,5 @@
 {
-  "note": "Only Newport and the isolated tube research scene exist. The remaining breaks named in the Consolidated Game Brief are intentionally absent until that document is available; none have been invented.",
+  "note": "Barrels (owner 2026-12-05): any break can produce them, more often at bigger breaks. typeWeights.hollow is the hollow-section weight, barrelMm its barrel length range, hollowMinHeightMm the smallest wave that can have one; all three rise with the break's wave size. Only Newport and the isolated tube research scene exist. The remaining breaks named in the Consolidated Game Brief are intentionally absent until that document is available; none have been invented.",
   "breaks": [
     {
       "id": "newport", "name": "Newport", "status": "playable",
@@ -8,8 +8,8 @@
         "heightMm": [900, 1700], "groupCorrelationQ10": 614,
         "peelMmps": [6000, 7000], "closeoutPeelMmps": 12000,
         "sectionCount": [5, 7], "sectionLengthMm": [26000, 40000],
-        "typeWeights": { "open_wall": 4, "bowl": 3, "ramp": 2, "crumble": 2, "hollow": 0 },
-        "barrelMm": [0, 0], "closeoutLengthMm": 24000
+        "typeWeights": { "open_wall": 4, "bowl": 3, "ramp": 2, "crumble": 2, "hollow": 1 },
+        "barrelMm": [2400, 3400], "hollowMinHeightMm": 1500, "closeoutLengthMm": 24000
       }
     },
     {
@@ -20,7 +20,7 @@
         "peelMmps": [6800, 7400], "closeoutPeelMmps": 12000,
         "sectionCount": [3, 4], "sectionLengthMm": [30000, 110000],
         "typeWeights": { "open_wall": 2, "bowl": 0, "ramp": 0, "crumble": 0, "hollow": 5 },
-        "barrelMm": [5200, 6400], "closeoutLengthMm": 24000
+        "barrelMm": [5200, 6400], "hollowMinHeightMm": 0, "closeoutLengthMm": 24000
       }
     }
   ]

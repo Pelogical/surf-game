@@ -9,7 +9,7 @@ Owner decision 2026-12-04: the shipped game is a native iOS app (Swift + SpriteK
 | `project.yml`, `App/` | The iPhone app: title, ride and results screens, one-thumb input, 60 Hz driver, one Newport wave | First slice. Rider and wave in pixel art |
 | `AppTests/`, `AppUITests/` | Input, driver and screen-flow tests, the recorded-touch parity check; simulator drag and screen tests | |
 | `App/StudioIntro.swift` | The Created Good Technologies intro film, played once at launch over the title; a tap skips it | Final film approved by the owner 2026-12-05 |
-| (not yet built) | Spot select, quiver, customisation, art, sound, haptics, Game Center | Not started |
+| (not yet built) | Spot select (beyond the practice spot), quiver, customisation, sound, Game Center | Not started |
 
 Contract: `tests/fixtures/free/*.json` (recorded by `node tools/make-free-fixtures.mjs`). The Swift core must reproduce
 every per-tick checksum. When `data/free.json` or `prototype/sim/free.js` changes results, regenerate the fixtures and
@@ -43,7 +43,7 @@ The app bundles its rules data straight from `/data`. Input tuning is `data/free
 
 Tap `DBG` (top right) to show heading (with a three-second graph), speed, height, pump strokes and chain, thumb
 travel, recognised flicks and trick events, and the frame time: the average and worst frame interval over the last 120
-frames, and how much of each frame the scene's own update took. While it is on, every tick is also written to `Documents/trace-<time>.csv`.
+frames, and how much of each frame the scene's own update took. `WW:` beside `DBG` switches the white-water variant. While it is on, every tick is also written to `Documents/trace-<time>.csv`.
 To copy the traces off a connected phone:
 
     xcrun devicectl device copy from --device <device> --domain-type appDataContainer \
@@ -72,19 +72,45 @@ the rules never see the difference. The debug overlay shows the move and frame o
 
 ## Wave and water
 
-`App/WaveRenderer.swift` draws the sky, sea, wave face, lip, white water, wake and air shadow into a pixel buffer
-(`App/PixelCanvas.swift`) at 2 points per pixel, the sprite viewer's scale, with the sprite tool's scene palette
-(`tools/art/sprites/rig.mjs`, `SCN`). Spray and the wipeout foam go in a second buffer in front of the rider.
+The riding view is the approved style test 01 look (owner, 2026-12-05; `briefs/owner-direction-2026-12-05-art.md`):
+2D pixel art placed and scaled on the wave shape the app computes, so it reads as 3D. `App/WaveRenderer.swift` draws
+into two pixel buffers (`App/PixelCanvas.swift`) at 2 points per art pixel: the back one (sky, sea, wave, lip, spray)
+behind the rider, the front one (foam warning, trick spray, wipeout foam) in front. Every colour comes from the 32 of
+the style test's palette (`waveArt.palette` in `data/presentation.json`); `WaveArtTests` checks every pixel. All the
+numbers are in `waveArt` (`App/WaveArt.swift` reads them); apart from the owner's decisions they are provisional.
+
+- **Backdrop**: `art/backdrop/01_backdrop.png` (from the style test, horizon on row 100) placed on the camera's
+  horizon, in two layers (sky and clouds; far sea) that shift by different whole pixels as the camera follows the rider.
+- **Face**: the water's surface is rasterised far to near with its position on the wave at every pixel and shaded
+  span by span: eight bands from dark under the lip to pale at the foot, a deep shadow under the lip, and a 4 x 4
+  ordered-dither blend at the foot into the flats. Thin dashed ribs one tone lighter run up the face, dense near the
+  rider and sparse down the line, fading out toward the flats; glints twinkle on the flats.
+- **Lip**: thrown toward the shore as an arch, furthest over next to the white water and feathering about 15 m down
+  the line, blue near the crest and turning to foam at a ragged line: one connected mass of lobes of uneven size, the
+  last fifth of each hooking under, in four tones with a 1-pixel navy outline. It dissolves at the screen edge instead
+  of being cut. Spray comes off every foam edge in single white pixels, densest at the foam, climbing 1.8 times as far
+  as it spreads, reseeded every 4 ticks. The reference study it follows is `tools/art/wave/lipmock.py`.
+- **White water** (not approved yet, so swappable): a periodic tile laid on the water in metres (it moves with the
+  wave and scales with distance), behind a crumbling leading edge. The tiles are painted by
+  `tools/art/wave/whitewater.py` into `art/wave/tiles`; the variants are `rapids` (default) and `swirl`. In a Debug
+  build, open `DBG` and tap `WW:` beside it to switch; the choice is kept. `-whiteWater swirl` as a launch argument
+  does the same. A new look is a new tile or a new type behind `WhiteWaterStyle`; nothing else changes.
+- **Head-high Newport**: the face is drawn `perWaveHeight` (1.214) times the record's height, so Newport's 1.4 m
+  record draws 1.7 m, the surfer's own height; the rules still use their own numbers. Bigger waves (`tube_lab`) draw
+  at their own height by the same factor.
+- Everything that moves runs on the simulation's tick (plus wipeout time), so a replay draws the same pictures.
 
 The riding camera (`ridingCamera` in `data/presentation.json`, provisional) sits close behind the rider, with its focal
 length set so the world at the rider is drawn at the sprite's own scale (2 points per art pixel, 89.4 points per metre)
-on any phone. The rider sprite is always scale 2, never rotated, on the canvases' pixel grid; `CameraTests` checks this
-on every frame of the recorded rides. The white water is off screen behind, so as it closes in (`foamWarning`) flecks of
-foam creep up from the bottom edge. The four camera cases (stance by wave direction) as screenshots, on a 390 x 844
-simulator:
+on any phone, at a height that puts the crest about level with the standing surfer's head when they are at the foot.
+The rider sprite is always scale 2, never rotated, on the canvases' pixel grid; `CameraTests` checks this on every
+frame of the recorded rides. The white water is off screen behind, so as it closes in (`foamWarning`) flecks of foam
+creep up from the bottom edge. Screenshots and review frames, on a 390 x 844 simulator:
 
     TEST_RUNNER_WRITE_SCREENSHOTS=1 xcodebuild ... -only-testing:SurfExeUITests/CameraScreenshotUITests test
-    # writes art/sprites/review/camera/*.png
+    # writes art/wave/review/camera/*.png
+    TEST_RUNNER_WRITE_REVIEW=1 xcodebuild ... -only-testing:SurfExeTests/WaveArtTests/testWriteReviewFrames test
+    # writes art/wave/review/*.png (scenes, both white-water variants, 4x enlargements)
 
 ## Lineup
 
@@ -101,6 +127,33 @@ view's pixel style. The top-down paddle-out is a second camera: its own drawing 
 tool's top-down drawings. The rider's lineup drawings (`lineup_sit`, `lineup_turn`, `lineup_paddle`,
 `lineup_paddle_out`) are provisional. Practice, set on the title screen, skips the lineup. The simulator UI test runs
 the lineup clock at quarter speed (debug launch argument `-lineupTimeScale`), because synthesised touches arrive late.
+
+## The barrel (sprint A, 2026-12-05)
+
+Owner decisions: `briefs/owner-direction-2026-12-05-barrel.md`. All numbers are provisional and not yet tried on a phone.
+
+- **Rules**: `data/free.json` `tube` (sweet spot, narrowing band, grace, upper and lower limits, drift, reduced steering,
+  pull-in, pocket pace, pot), ported line for line in `SurfCore`; `tests/barrel.test.mjs` and the `barrel_*` fixtures.
+  Per-break hollow weight, barrel size and `hollowMinHeightMm` in `data/breaks.json`.
+- **Barrel view**: `App/BarrelRenderer.swift` (`BarrelRenderer`), a ray cast through the tube into a `PixelCanvas` at 2
+  points per art pixel, the rider's barrel-camera drawing put on it pixel for pixel. Numbers in
+  `data/presentation.json` `barrel`. `GameScene` switches to it on `tube_entered` and back after the exit or the fall.
+- **The moment**: `BarrelMoment` (swing in, pot counting, exit spray, pause, the big hit, the pot banking, swing back;
+  or the pot lost, the barrel's fall drawing, then the white-water wipeout) and `BarrelTell` (the tell over the riding
+  view). Slow motion is `SlowMotion` in `App/GameSession.swift`: fewer rules ticks per real second, never different
+  ones (`BarrelTests.testReplaysAreTheSameWithSlowMotionOnAndOff`).
+- **Haptics**: `BarrelHaptics` in `App/Feedback.swift`, Core Haptics with the impact taps as fallback
+  (`data/presentation.json` `barrelHaptics`). The simulator has no haptics: they can only be judged on a phone.
+- **Drawings**: `tubecam_*` in `tools/art/sprites/poses.mjs`; moves `tube_cam`, `tube_cam_high`, `tube_cam_low`,
+  `tube_cam_exit`, `wipeout_tube_high`, `wipeout_tube_low`, `wipeout_tube_foam`. Review sheets
+  `art/sprites/review/barrel_keys.png`, `barrel_inbetweens.png`.
+- **Trying it**: title screen, PRACTICE ON, then SPOT: TUBE LAB (the tuning scene), NEWPORT BIG (a 1.7 m Newport wave
+  that throws) or NEWPORT.
+- **Screenshots**: `AppUITests/BarrelScreenshotUITests.swift` writes `art/sprites/review/barrel/*.png` with a
+  Debug-only bot (ordinary steer inputs) and freeze (`-barrelBot`, `-barrelShot` launch arguments):
+
+      xcodebuild -project game/SurfExe.xcodeproj -scheme SURF.EXE -destination 'platform=iOS Simulator,name=iPhone 16e' \
+        -only-testing:SurfExeUITests/BarrelScreenshotUITests TEST_RUNNER_WRITE_SCREENSHOTS=1 test
 
 ## Studio intro
 

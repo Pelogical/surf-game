@@ -5,9 +5,10 @@
 // (what the input class makes of the recorded finger), which the app's ThumbInput must match.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { loadContent, readJson } from './load-content.mjs';
-import { createFree, stepFree, checksumFree, normAng, FREE_OUTCOMES } from '../prototype/sim/free.js';
+import { createFree, stepFree, checksumFree, normAng, FREE_OUTCOMES, tubeBandHalf } from '../prototype/sim/free.js';
 import { prngSeed, prngInt, prngRange } from '../prototype/sim/prng.js';
 import { loadTrace, traceNames, replayTouches } from './traces.mjs';
+import { holder } from './barrel-bots.mjs';
 
 const content = loadContent();
 const out = new URL('../tests/fixtures/free/', import.meta.url).pathname;
@@ -56,6 +57,13 @@ const cases = [
   ['floater_flick_carve', 'newport_rep', {}, (t, sim) => ({ steer: -60, thumb: 1, swipe: sim.st.floatT === 8 ? 4 : 0 })],
   ['turn_then_takeover', 'newport_rep', {}, (t, sim) => ({ steer: sim.st.driveT > 0 && sim.st.driveT < 15 ? -90 : t < 40 ? 60 : -80, thumb: 1, swipe: sim.st.mode === 0 && sim.st.driveT === 0 && t > 40 && sim.st.h >= 620 && normAng(sim.st.ang) >= 60 ? 2 : 0 })],
   ['tube_low_line', 'tube_lab', {}, (t, sim) => ({ steer: sim.st.h > 420 ? 60 : sim.st.h < 300 ? -40 : 0, drag: sim.st.s - sim.st.foam > 65536 * 5 ? 1 : 0 })],
+  // the barrel (rules 0.15.0): a clean ride through, each fall reason, and a second finger and flicks inside
+  ['barrel_clean', 'tube_lab', {}, (() => { const b = holder(); return (t, sim) => b(sim); })()],
+  ['barrel_newport', 'generated/newport-s34', {}, (() => { const b = holder(); return (t, sim) => b(sim); })()],
+  ['barrel_fall_high', 'tube_lab', {}, (() => { const b = holder(); return (t, sim) => (sim.st.inTube ? { steer: 0, thumb: 1 } : b(sim)); })()],
+  ['barrel_fall_low', 'tube_lab', {}, (() => { const b = holder(); return (t, sim) => (sim.st.inTube && sim.st.tubeT > 40 ? { steer: 127, thumb: 1 } : b(sim)); })()],
+  ['barrel_fall_foam', 'tube_lab', {}, (() => { const b = holder(sim => (sim.st.inTube ? Math.round(tubeBandHalf(sim, sim.st.tubeT + 20) * 0.85) : 0)); return (t, sim) => b(sim); })()],
+  ['barrel_drag_flicks', 'tube_lab', {}, (() => { const b = holder(); return (t, sim) => Object.assign(b(sim), { drag: sim.st.inTube ? 1 : 0, swipe: sim.st.inTube && t % 37 === 0 ? (t % 3 ? 2 : 1) : 0, hold: t % 2 }); })()],
   ['big_wave_gouges', 'big_wave_test', { surfer: { skill: 9, speed: 8, style: 2 }, loadout: { turn: ['hack', 'gouge', 'massive'] } }, thumb(2, 640, 1)],
   ['small_wave_big_loadout', 'newport_rep', { surfer: { skill: 1, speed: 10, style: 10 }, loadout: { turn: ['gouge', 'massive', 'massive'] } }, thumb(2, 640)],
   ['fuzz_thumb_a', 'generated/newport-s1002', {}, fuzz(11, false)],

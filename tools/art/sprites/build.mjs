@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import G from './rig.mjs';
-import { SIDES, COLUMNS, MOVES, BRIDGES, PROVISIONAL, SMOOTH_KEY_COLUMNS, SMOOTH_IB_COLUMNS, poseFor, renderOpts } from './poses.mjs';
+import { SIDES, COLUMNS, MOVES, BRIDGES, PROVISIONAL, SMOOTH_KEY_COLUMNS, SMOOTH_IB_COLUMNS, TUBECAM_KEY_COLUMNS, TUBECAM_IB_COLUMNS, poseFor, renderOpts } from './poses.mjs';
 import { encodeIndexed, encodeRGB } from './png.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -158,6 +158,12 @@ export function build({ log = console.log } = {}) {
     contactSheet(SIDES.map((s) => SMOOTH_KEY_COLUMNS.map((c) => cell(s, c))), palette, 2));
   fs.writeFileSync(path.join(OUT, 'review/new_inbetweens.png'),
     contactSheet(SIDES.map((s) => SMOOTH_IB_COLUMNS.map((c) => cell(s, c))), palette, 1));
+
+  // The barrel camera set (sprint A): keys, then in-betweens, FS row then BS row, 2x.
+  fs.writeFileSync(path.join(OUT, 'review/barrel_keys.png'),
+    contactSheet(SIDES.map((s) => TUBECAM_KEY_COLUMNS.map((c) => cell(s, c))), palette, 2));
+  fs.writeFileSync(path.join(OUT, 'review/barrel_inbetweens.png'),
+    contactSheet(SIDES.map((s) => TUBECAM_IB_COLUMNS.map((c) => cell(s, c))), palette, 1));
 
   // Viewer data: a classic script so the page works from file:// with no network.
   const ramps = {};

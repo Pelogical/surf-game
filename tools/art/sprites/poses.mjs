@@ -410,15 +410,85 @@ export const BRIDGES = {
   tube: 'trim__tube', bottom_lean: 'trim__bottom_lean',
 };
 
+// ---------- sprint A, the barrel camera (owner decisions 2026-12-05) ----------
+// Seen from the barrel camera, behind and a little below the rider looking down the line. The rig's camera is fixed,
+// so (as with the lineup's top-down paddle-out) the rider and board are tipped as one: pitched nose-down by TC_PITCH
+// reads as the lower camera. Heading TC_TH is straight away from the camera (AWAY) less 15 degrees: the nose points
+// toward the lower part of the wave (decision 14). On a left the wall is screen-left. Backside holds the rail grab
+// (decision 13): low crouch, back knee dropped, trailing hand on the outside (toe) rail, lead arm toward the wall; it
+// lets go for the exit. All authored here, provisional, not yet seen by the owner.
+const TC_PITCH = -16, TC_TH = AWAY - 15;
+const tc = (p, x = {}) => Object.assign(noFx(p), { th: TC_TH, pi: TC_PITCH, ro: -10 }, x);
+const TC_HOLD_FS = tc(POSES.barrelFS, { P: [-0.04, 0.07, 0.22], sp: [0.5, 0.15, 0.8], hf: [0.46, 0.1, 0.34], hb: [-0.18, -0.16, 0.08], lk: [1, 0.05, 0.12] });
+const TC_HOLD_BS = tc(POSES.barrelBS, { P: [-0.02, 0.03, 0.18], sp: [0.55, 0.2, 0.75], hf: [0.3, -0.34, 0.36], hb: [0.0, 0.14, 0.03], lk: [1, -0.15, 0.12], kb: [-0.2, 0.4, -1] });
+const TUBECAM_DRAWINGS = {
+  tubecam_enter: { FS: tc(POSES.trimFS, { P: [-0.03, 0.06, 0.3], sp: [0.3, 0.14, 0.92], hf: [0.42, 0.22, 0.48], hb: [-0.26, 0.05, 0.3], lk: [1, 0.1, 0.25] }),
+                   BS: tc(POSES.trimBS, { P: [-0.02, 0.0, 0.27], sp: [0.35, 0.12, 0.9], hf: [0.36, -0.26, 0.48], hb: [-0.08, 0.16, 0.16], lk: [1, -0.1, 0.25], kb: [-0.25, 0.6, -0.4] }),
+                   src: 'authored: dropping into the crouch as the lip comes over' },
+  tubecam_hold:  { FS: TC_HOLD_FS, BS: TC_HOLD_BS, src: 'authored: crouch, eyes and lead arm at the exit (BS rail grab)' },
+  tubecam_high:  { FS: tc(TC_HOLD_FS, { th: TC_TH + 8, ro: -24, sp: [0.45, 0.32, 0.8], hf: [0.42, 0.3, 0.3], P: [-0.04, 0.1, 0.22] }),
+                   BS: tc(TC_HOLD_BS, { th: TC_TH + 8, ro: -24, sp: [0.5, 0.02, 0.8], hf: [0.24, -0.42, 0.3], P: [-0.03, -0.02, 0.18] }),
+                   src: 'authored: hold leaning toward the wall (screen left)' },
+  tubecam_low:   { FS: tc(TC_HOLD_FS, { th: TC_TH - 9, ro: 6, sp: [0.5, -0.04, 0.82], hf: [0.48, -0.06, 0.4], P: [-0.04, 0.03, 0.23] }),
+                   BS: tc(TC_HOLD_BS, { th: TC_TH - 9, ro: 6, sp: [0.55, 0.32, 0.75], hf: [0.36, -0.2, 0.42], P: [-0.02, 0.07, 0.19] }),
+                   src: 'authored: hold leaning toward the open side (screen right)' },
+  tubecam_exit:  { FS: tc(POSES.trimFS, { th: TC_TH + 4, P: [-0.02, 0.05, 0.4], sp: [0.06, 0.1, 1], hf: [0.5, 0.25, 0.75], hb: [-0.32, 0.25, 0.5], lk: [1, 0.2, 0.2] }),
+                   BS: tc(POSES.trimBS, { th: TC_TH + 4, P: [-0.02, -0.04, 0.4], sp: [0.08, 0.04, 1], hf: [0.45, -0.2, 0.75], hb: [-0.3, 0.2, 0.52], lk: [1, -0.2, 0.2] }),
+                   src: 'authored: standing tall out of the spit (BS lets go of the rail)' },
+  tubecam_fall_high: { FS: tc(WIPE_TOP_STRANDED, { th: TC_TH + 40, pi: 25, ro: -45, hf: [0.2, 0.45, 0.85], hb: [-0.3, -0.3, 0.8] }),
+                       BS: tc(WIPE_TOP_STRANDED, { th: TC_TH + 40, pi: 25, ro: -45, hf: [0.2, -0.45, 0.85], hb: [-0.3, 0.3, 0.8] }),
+                       src: 'authored: carried up the wall and thrown over with the lip' },
+  tubecam_fall_low:  { FS: tc(TC_HOLD_FS, { P: [0.02, 0.05, 0.13], sp: [0.85, 0.1, 0.35], hf: [0.45, 0.12, 0.62], hb: [0.3, -0.1, 0.62], lk: [1, 0, -0.4], ro: 15 }),
+                       BS: tc(TC_HOLD_BS, { P: [0.02, 0.0, 0.13], sp: [0.85, 0.1, 0.35], hf: [0.45, -0.12, 0.62], hb: [0.3, 0.1, 0.62], lk: [1, 0, -0.4], ro: 15 }),
+                       src: 'authored: the lip lands on the rider, flattened, arms over the head' },
+  tubecam_fall_foam: { FS: tc(WIPE_WW_BUCKED, { th: TC_TH - 10, pi: TC_PITCH - 22, ro: 0 }),
+                       BS: tc(WIPE_WW_BUCKED, { th: TC_TH - 10, pi: TC_PITCH - 22, ro: 0, hf: [0.32, -0.12, 0.72], hb: [0.18, 0.14, 0.75] }),
+                       src: 'authored: the foam ball takes the board from behind, tail kicked up' },
+};
+for (const [id, d] of Object.entries(TUBECAM_DRAWINGS)) DRAWINGS[id] = { ...d, prov: ['FS', 'BS'], video: ['FS', 'BS'] };
+export const TUBECAM_KEY_COLUMNS = Object.keys(TUBECAM_DRAWINGS);
+const TUBECAM_IB_PAIRS = [
+  ['trim', 'tubecam_enter'], ['tubecam_enter', 'tubecam_hold'], ['tubecam_hold', 'tubecam_high'], ['tubecam_hold', 'tubecam_low'],
+  ['tubecam_hold', 'tubecam_exit'], ['tubecam_exit', 'trim'],
+];
+for (const [from, to] of TUBECAM_IB_PAIRS) addInbetween(from, to);
+const TUBECAM_EXTRA = {
+  'tubecam_hold__breathe': (side) => bump(keyPose('tubecam_hold', side), (p) => { p.P[2] -= 0.012; p.sp[0] += 0.04; p.hf[2] -= 0.015; }),
+  'tubecam_high__breathe': (side) => bump(keyPose('tubecam_high', side), (p) => { p.P[2] -= 0.012; p.sp[0] += 0.04; }),
+  'tubecam_low__breathe': (side) => bump(keyPose('tubecam_low', side), (p) => { p.P[2] -= 0.012; p.sp[0] += 0.04; }),
+  // Each fall goes on a step further before the white-water wipeout takes over.
+  'tubecam_fall_high__after': (side) => bump(keyPose('tubecam_fall_high', side), (p) => { p.P[2] += 0.06; p.ro -= 25; p.pi += 15; }),
+  'tubecam_fall_low__after': (side) => Object.assign(bump(keyPose('tubecam_fall_low', side), (p) => { p.P[2] -= 0.04; }), { clip: -0.05 }),
+  'tubecam_fall_foam__after': (side) => bump(keyPose('tubecam_fall_foam', side), (p) => { p.pi -= 18; p.sp[0] += 0.1; }),
+};
+for (const [id, f] of Object.entries(TUBECAM_EXTRA)) {
+  const kind = id.endsWith('__breathe') ? 'breathe' : 'inbetween', from = id.split('__')[0];
+  DRAWINGS[id] = { FS: f('FS'), BS: f('BS'), src: `${kind} of ${from}`, prov: ['FS', 'BS'], kind, from };
+}
+export const TUBECAM_IB_COLUMNS = [...TUBECAM_IB_PAIRS.map(([a, b]) => `${a}__${b}`), ...Object.keys(TUBECAM_EXTRA)];
+// One held move per line (hold, high, low) so a high-to-low change goes through the hold; exit and the three falls.
+// The falls are wipeout moves: they start from anything, and the white-water wipeout follows them in the game.
+const TUBECAM_MOVES = {
+  tube_cam:       { opportunity: 23, frames: ['tubecam_enter', 'tubecam_hold'], phases: ['regather', 'hold'], held: 'tubecam_hold' },
+  tube_cam_high:  { opportunity: 24, frames: ['tubecam_high'], phases: ['hold'], held: 'tubecam_high' },
+  tube_cam_low:   { opportunity: 25, frames: ['tubecam_low'], phases: ['hold'], held: 'tubecam_low' },
+  tube_cam_exit:  { opportunity: 26, frames: ['tubecam_exit'], phases: ['boost'] },
+  wipeout_tube_high: { opportunity: 27, frames: ['tubecam_fall_high'], phases: ['fall'] },
+  wipeout_tube_low:  { opportunity: 28, frames: ['tubecam_fall_low'], phases: ['fall'] },
+  wipeout_tube_foam: { opportunity: 29, frames: ['tubecam_fall_foam'], phases: ['fall'] },
+};
+BRIDGES.tubecam_enter = 'trim__tubecam_enter';
+
 // Appended after every riding column, so no riding drawing moves on the sheet.
-export const COLUMNS = [...KEY_COLUMNS, ...IB_COLUMNS, ...LINEUP_COLUMNS, ...SMOOTH_KEY_COLUMNS, ...SMOOTH_IB_COLUMNS];
+export const COLUMNS = [...KEY_COLUMNS, ...IB_COLUMNS, ...LINEUP_COLUMNS, ...SMOOTH_KEY_COLUMNS, ...SMOOTH_IB_COLUMNS,
+  ...TUBECAM_KEY_COLUMNS, ...TUBECAM_IB_COLUMNS];
 export const FIXED = FIX;
 
 // Moves with every frame in order. kinds: 'key' (the drawings the owner reviewed), 'inbetween' (after a key, leading
 // into the next frame; after a move's last key it leads into trim), 'breathe' (alternates with a held key).
 // The game can play keys only (filter kinds === 'key') or all frames.
 // A move may hold more than one key (steer: up and down); `held` names the first, `alsoHeld` the rest.
-export const MOVES = Object.fromEntries(Object.entries({ ...KEY_MOVES, ...LINEUP_MOVES, ...SMOOTH_MOVES }).map(([id, mv]) => {
+export const MOVES = Object.fromEntries(Object.entries({ ...KEY_MOVES, ...LINEUP_MOVES, ...SMOOTH_MOVES, ...TUBECAM_MOVES }).map(([id, mv]) => {
   const frames = [], kinds = [], phases = [], heldKeys = [].concat(mv.held || []);
   mv.frames.forEach((f, i) => {
     const next = mv.frames[i + 1] || mv.after || 'trim';

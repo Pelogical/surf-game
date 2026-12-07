@@ -34,6 +34,10 @@ targets:
         buildPhase: resources
       - path: ../data/waves/newport_rep.json
         buildPhase: resources
+      - path: ../data/waves/tube_lab.json
+        buildPhase: resources
+      - path: ../data/waves/generated/newport-s34.json
+        buildPhase: resources
       # The lineup and the other Newport waves that come through it.
       - path: ../data/lineup.json
         buildPhase: resources
@@ -47,6 +51,14 @@ targets:
       - path: ../art/sprites/manifest.json
         buildPhase: resources
       - path: ../art/sprites/rider_mop_shorts-long.png
+        buildPhase: resources
+      # The riding view's painted backdrop (style test 01, approved 2026-12-05).
+      - path: ../art/backdrop/01_backdrop.png
+        buildPhase: resources
+      # The white water's two tiles (not yet approved; switched from the debug overlay).
+      - path: ../art/wave/tiles/whitewater-rapids.png
+        buildPhase: resources
+      - path: ../art/wave/tiles/whitewater-swirl.png
         buildPhase: resources
       # The Created Good Technologies studio intro (made by tools/art/intro).
       - path: ../art/intro/created-good-ident.mp4
