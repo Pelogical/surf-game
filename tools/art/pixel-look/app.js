@@ -20,6 +20,8 @@ const HOR = 46, VP = [150, 40];
 const crestY = x => 64 + (VP[1] - 64) * (x / VP[0]) ** 1.0;          // lip line, rises toward VP
 const troughY = x => 238 + (VP[1] - 238) * (x / VP[0]) ** 0.9;       // bottom of the face
 let scroll = 0, tms = 0;
+const FLOW = (x, y) => Math.log(Math.hypot(VP[0] - x, VP[1] - y) + 2) * 100; // grows toward the camera
+const LANE = (x, y) => Math.atan2(y - VP[1], VP[0] - x);
 const buf = new Uint8ClampedArray(W * H * 4);
 const mask = new Uint8Array(W * H);
 const putF = (x, y, c) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; put(x, y, c); mask[y * W + x] = 1; };
@@ -47,7 +49,7 @@ function drawWorld() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (y < troughY(x)) continue;
     const r = Math.min(1, (y - troughY(x)) / 60), base = p.flat[Math.min(2, Math.floor(r * 3))];
-    const lane = Math.floor((y + scroll * .6) / 2), d = hsh(((x - scroll * 1.4) / 5) | 0, lane);
+    const lane = Math.floor(LANE(x, y) * 70), d = hsh(Math.floor((FLOW(x, y) - scroll * 1.5) / 6), lane);
     put(x, y, d > .82 ? p.dash[1] : d < .1 ? p.face[5] : base);
   }
   // wave face: bands toward the VP, each with dashes that stream from the VP toward the camera
@@ -59,14 +61,14 @@ function drawWorld() {
     let c = p.face[bi];
     // streaks: aligned with the lines to the VP; u = distance from VP (scrolls), v = which band line
     const u = Math.hypot(VP[0] - x, VP[1] - y), v = Math.floor(f * 22);
-    const s = hsh(Math.floor((u - scroll * 2.2) / (4 + (1 - f) * 2)), v);
+    const s = hsh(Math.floor((FLOW(x, y) - scroll * 1.5) / (4 + (1 - f) * 2)), v);
     if (s > .8) c = f > .5 ? p.dash[0] : p.face[Math.min(6, bi + 2)];
     else if (s < .06) c = p.face[Math.max(0, bi - 1)];
     put(x, y, c);
   }
   // lip: thick pixel foam that pitches toward the shore, scattered Great-Wave pixel noise, outlined clusters
   for (let x = -4; x < W + 4; x++) {
-    const c0 = crestY(x), th = 9 + 7 * (1 - x / VP[0]), sx = x + (scroll * 1.8 | 0);
+    const c0 = crestY(x), th = 9 + 7 * (1 - x / VP[0]), sx = Math.floor(FLOW(x, c0) - scroll * 1.5);
     for (let k = -th; k < th * .55; k++) {
       const y = c0 + k, n = hsh(sx >> 2, (y | 0) >> 2) * .8 + hsh(sx >> 1, (y | 0) >> 1) * .4 + hsh(sx, y | 0) * .15;
       const edge = Math.abs(k) / th;
@@ -78,9 +80,9 @@ function drawWorld() {
   }
   // white water bottom-left (behind the surfer)
   for (let y = 180; y < H; y++) for (let x = 0; x < 40; x++) {
-    const edge = 40 - (y - 180) * .1 - 8 * Math.sin(y * .15 + tms / 300);
+    const edge = 40 - (y - 180) * .1 - 8 * Math.sin(y * .15 - tms / 300);
     if (x > edge) continue;
-    const sy = y + (scroll * .7 | 0), n = hsh(x >> 2, sy >> 2) * .8 + hsh(x >> 1, sy >> 1) * .4 + hsh(x, sy) * .15;
+    const sx = x + (scroll * .35 | 0), sy = y - (scroll * .6 | 0), n = hsh(sx >> 2, sy >> 2) * .8 + hsh(sx >> 1, sy >> 1) * .4 + hsh(sx, sy) * .15;
     if (n < .3 && x > 4) continue;
     putF(x, y, n > .95 ? p.foam[0] : n > .7 ? p.foam[1] : n > .5 ? p.foam[2] : p.foam[3]);
   }
@@ -111,7 +113,10 @@ const PATH = {
 };
 const REEL = ['trim', 'pump', 'bottom_turn', 'snap', 'trim', 'bottom_turn', 'cutback', 'trim', 'carve', 'bottom_turn', 'air', 'trim', 'bottom_turn', 'floater', 'trim', 'hand_drag'];
 let ri = 0, fi = 0, ft = 0, toast = null;
-const parts = [];
+const parts = []; let emit = 0;
+// spray heading per move (radians, screen space, up = negative): trail and snaps throw up and back toward the camera,
+// bottom turns throw out toward the flats, cutbacks and carves throw toward the open face
+const SPRAY_DIR = { snap: -2.2, floater: -2.3, air: -2.4, bottom_turn: 2.55, cutback: -0.9, carve: -1.1, pump: -2.55, hand_drag: -2.7, trim: -2.55 };
 function curMove() { return moveSel || REEL[ri % REEL.length]; }
 function frames() { return MOVES[curMove()].FS; }
 function dur(f) { const n = frames().filter(q => q.ph === f.ph).length; return (PH[f.ph] || 300) / n; }
@@ -130,12 +135,13 @@ function drawRider() {
   // board spray: continuous, rate and size scale with speed; burst on the swing
   if (playing) {
     const swing = f.ph === 'swing' || f.ph === 'regather';
-    const n = Math.round(speed * speed * 9 + (swing ? speed * 16 : 0));
-    const R = Math.random;
+    emit += speed * speed * 9 + (swing ? speed * 16 : 0);
+    const n = Math.floor(emit); emit -= n;
+    const R = Math.random, dirA = swing ? (SPRAY_DIR[curMove()] ?? -2.5) : -2.55;
     for (let i = 0; i < n; i++) {
-      const a = swing ? -2.6 + R() * 1.8 : -2.9 + R() * .9;       // up-back fan on turns, low trail otherwise
+      const a = dirA + (R() - .5) * (swing ? .55 : .3);          // always the same way for a given move
       const v = (.4 + R() * 1.1) * (0.6 + speed * 1.6);
-      parts.push({ x: tx + (R() - .5) * 2, y: ty + (R() - .5) * 2, vx: Math.cos(a) * v - speed * .8, vy: Math.sin(a) * v * (swing ? 1.5 : .8), a: 0, life: 12 + R() * 26 * speed, big: R() < (swing ? .3 : .12) });
+      parts.push({ x: tx + (R() - .5) * 2, y: ty + (R() - .5) * 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v * (swing ? 1.5 : .8), a: 0, life: 12 + R() * 26 * speed, big: R() < (swing ? .3 : .12) });
     }
   }
   // shadow + sprite
@@ -145,7 +151,7 @@ function drawRider() {
     if (part === 'shadow') { put(X, Y, p.face[0]); continue; }
     put(X, Y, hex(R1.color(part + ':' + cv.tone[y * cv.w + x], cv.look)));
   }
-  for (const q of parts) { if (playing) { q.x += q.vx; q.y += q.vy; q.vy += .12; q.vx *= .94; q.x -= speed * .9; q.y += speed * .5; q.a++; } }
+  for (const q of parts) { if (playing) { q.x += q.vx; q.y += q.vy; q.vy += .12; q.vx *= .94; q.x -= speed * .7; q.y += speed * .45; q.a++; } }
   for (let i = parts.length - 1; i >= 0; i--) if (parts[i].a > parts[i].life) parts.splice(i, 1);
   for (const q of parts) { const c = q.a > q.life * .6 ? p.foam[2] : q.a > q.life * .3 ? p.foam[1] : p.foam[0]; put(q.x, q.y, c); if (q.big && q.a < 6) { put(q.x + 1, q.y, c); put(q.x, q.y + 1, c); put(q.x + 1, q.y + 1, c); } }
 }
