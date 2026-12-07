@@ -1,0 +1,16 @@
+name: surf-meta
+# Builds and tests the meta-game package (levels, tokens, coins, inventory, quiver, save) against data/progression.json.
+on:
+  push:
+    branches: [production]
+    paths: ['game/SurfMeta/**', 'data/progression.json', 'data/packs.json', 'data/campaign.json', '.github/workflows/surf-meta.yml']
+  pull_request:
+    paths: ['game/SurfMeta/**', 'data/progression.json', 'data/packs.json', 'data/campaign.json', '.github/workflows/surf-meta.yml']
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: swift:6.0
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path game/SurfMeta

@@ -91,7 +91,9 @@ date. Report any disagreement; do not silently resolve it.
 
 ## Prohibited scope expansion
 
-Do not start: career implementation, shop, accounts, backend, networking, finished
+Owner decision 2026-12-07: build the full game, career, packs and store included ("Full game: career, packs,
+store"). Those three are now in scope; build to the decisions brief and ask about its section 14 items first.
+Still do not start: accounts, backend, networking, finished
 character art or modelling, large-scale environments, additional playable breaks beyond
 Newport and the isolated tube scene, or native app features larger than what has tests.
 Do not invent animations, art or content; mark unimplemented content explicitly

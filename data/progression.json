@@ -1,0 +1,140 @@
+{
+  "status": "provisional",
+  "note": "Player progression (decisions brief section 7). Technique, Stoke and Style are decided; Air and Nerve are approved in principle but not built (open question 2). Every number is provisional. The app reads this file; the rules never do. Ranks reach the rules only through the surfer stats (data/free.json surfer, 1..10).",
+  "levelCap": 25,
+  "xpToNext": [
+    300,
+    740,
+    1250,
+    1820,
+    2430,
+    3080,
+    3760,
+    4480,
+    5220,
+    5990,
+    6780,
+    7590,
+    8420,
+    9270,
+    10140,
+    11030,
+    11930,
+    12850,
+    13790,
+    14740,
+    15700,
+    16680,
+    17680,
+    18680
+  ],
+  "stats": [
+    {
+      "id": "technique",
+      "label": "TECHNIQUE",
+      "simStat": "skill",
+      "blurb": "Tighter turns, control back sooner"
+    },
+    {
+      "id": "stoke",
+      "label": "STOKE",
+      "simStat": "speed",
+      "blurb": "More speed from the wave and from pumps"
+    },
+    {
+      "id": "style",
+      "label": "STYLE",
+      "simStat": "style",
+      "blurb": "Wider window to land turns, more XP and coins"
+    }
+  ],
+  "maxRank": 10,
+  "rankToSim": [
+    5,
+    5,
+    6,
+    6,
+    7,
+    7,
+    8,
+    8,
+    9,
+    9,
+    10
+  ],
+  "rankToSimNote": "A new surfer rides at 5, the tuning everyone has played so far. Every second rank moves the rules value by one, which is also when a rank shows on the board (approved in principle: every second rank unlocks something visible).",
+  "styleBonusPermillePerRank": 30,
+  "resetFreeBelowLevel": 10,
+  "resetCostCoins": 500,
+  "ride": {
+    "xpBase": {
+      "completed": 40,
+      "closeout": 40,
+      "foam": 15,
+      "fall_lip": 15,
+      "wipeout": 15,
+      "default": 15
+    },
+    "xpPerScorePoint": 10,
+    "coinsBase": {
+      "completed": 5,
+      "closeout": 5,
+      "default": 1
+    },
+    "coinsPerScorePoint": 1,
+    "scoreCapPoints": 400
+  },
+  "starterBoards": [
+    {
+      "cls": "shortboard",
+      "nose": "pointed",
+      "tail": "squash",
+      "graphic": "solid",
+      "scheme": 0
+    },
+    {
+      "cls": "midlength",
+      "nose": "rounded",
+      "tail": "round_pin",
+      "graphic": "stripes",
+      "scheme": 1
+    },
+    {
+      "cls": "gun",
+      "nose": "pointed",
+      "tail": "pin",
+      "graphic": "rails",
+      "scheme": 2
+    },
+    {
+      "cls": "longboard",
+      "nose": "full",
+      "tail": "square",
+      "graphic": "nose_dip",
+      "scheme": 3
+    }
+  ],
+  "boardClassesRide": {
+    "status": "unimplemented",
+    "note": "Decided: only the board class changes how a board rides. The numbers per class are not written yet, so every class rides like the current shortboard tuning."
+  },
+  "starterCosmetics": [
+    "shorts-long"
+  ],
+  "starterCosmeticsNote": "The outfit the rider wears today. Owned from the start, so packs never hand it out as new.",
+  "animationUnlocks": [
+    {
+      "animation": "gouge",
+      "stat": "style",
+      "rank": 4,
+      "tier": 2
+    },
+    {
+      "animation": "massive",
+      "stat": "style",
+      "rank": 8,
+      "tier": 2
+    }
+  ],
+  "animationUnlocksNote": "Owner 2026-12-07: Style also unlocks better animations. An unlocked animation can be equipped in its speed tier (2 = max speed) in place of the default from data/free.json loadout. Each still needs its wave height (minWaveHeightMm): on a wave too small the rules use the biggest one that fits, so a massive carve waits for a big break. Ranks provisional."
+}

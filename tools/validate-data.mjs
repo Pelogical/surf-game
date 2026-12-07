@@ -109,6 +109,22 @@ export function validateAll() {
   try { for (const e of validateFree(readJson('data/free.json'))) err('free.json', e); }
   catch (e) { err('free.json', 'cannot parse: ' + e.message); }
 
+  // player progression: read by the app only (levels, stat ranks, ride rewards, starter boards)
+  try { for (const e of validateProgression(readJson('data/progression.json'), readJson('art/boards/index.json'))) err('progression.json', e); }
+  catch (e) { err('progression.json', 'cannot parse: ' + e.message); }
+  try { for (const e of validatePacks(readJson('data/packs.json'), readJson('art/boards/index.json'))) err('packs.json', e); }
+  catch (e) { err('packs.json', 'cannot parse: ' + e.message); }
+  try {
+    const C = readJson('data/campaign.json'), P = readJson('data/progression.json');
+    if (!(C.perfectScoreMilli > 0)) err('campaign.json', 'perfectScoreMilli must be positive');
+    if (!C.breaks.length || C.breaks[0].level !== 1) err('campaign.json', 'the first break must open at level 1');
+    C.breaks.forEach((b, i) => {
+      if (i && b.level < C.breaks[i - 1].level) err('campaign.json', `${b.id}: levels must not fall`);
+      if (b.level > P.levelCap) err('campaign.json', `${b.id}: level ${b.level} is above the level cap`);
+    });
+    if (C.breaks.at(-1).level !== 25) err('campaign.json', 'owner: the biggest break unlocks at level 25');
+  } catch (e) { err('campaign.json', 'cannot parse: ' + e.message); }
+
   // haptics and camera: presentation only, bundled by the app
   try { for (const e of validatePresentation(readJson('data/presentation.json'))) err('presentation.json', e); }
   catch (e) { err('presentation.json', 'cannot parse: ' + e.message); }
@@ -287,4 +303,74 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const errors = validateAll();
   if (errors.length) { console.error(errors.join('\n')); console.error(`\n${errors.length} data error(s)`); process.exit(1); }
   console.log('data ok');
+}
+
+
+export function validateProgression(P, boards) {
+  const slug = label => label.replace(/ /g, '_');
+  const out = [];
+  const isInt = v => Number.isInteger(v);
+  const nonNeg = (v, what) => { if (!isInt(v) || v < 0) out.push(`${what} must be a non-negative integer`); };
+  if (!isInt(P.levelCap) || P.levelCap < 2) out.push('levelCap must be an integer >= 2');
+  if (!Array.isArray(P.xpToNext) || P.xpToNext.length !== P.levelCap - 1) out.push('xpToNext needs one entry per level below the cap');
+  else P.xpToNext.forEach((x, i) => { if (!isInt(x) || x <= 0) out.push(`xpToNext[${i}] must be a positive integer`); else if (i && x < P.xpToNext[i - 1]) out.push('xpToNext must not fall'); });
+  const simStats = new Set(['skill', 'speed', 'style']), ids = new Set();
+  for (const s of P.stats || []) {
+    if (ids.has(s.id)) out.push(`duplicate stat ${s.id}`);
+    ids.add(s.id);
+    if (!simStats.has(s.simStat)) out.push(`stat ${s.id} maps to unknown rules stat ${s.simStat}`);
+  }
+  if (!ids.has('style')) out.push('a style stat is required (it carries the XP and coin bonus)');
+  if (!isInt(P.maxRank) || P.maxRank < 1) out.push('maxRank must be a positive integer');
+  if (!Array.isArray(P.rankToSim) || P.rankToSim.length !== P.maxRank + 1) out.push('rankToSim needs maxRank + 1 entries');
+  else P.rankToSim.forEach((v, i) => { if (!isInt(v) || v < 1 || v > 10) out.push(`rankToSim[${i}] must be 1..10`); else if (i && v < P.rankToSim[i - 1]) out.push('rankToSim must not fall'); });
+  nonNeg(P.styleBonusPermillePerRank, 'styleBonusPermillePerRank');
+  nonNeg(P.resetFreeBelowLevel, 'resetFreeBelowLevel');
+  nonNeg(P.resetCostCoins, 'resetCostCoins');
+  const R = P.ride || {};
+  for (const k of ['xpBase', 'coinsBase']) { if (!R[k] || !isInt(R[k].default)) out.push(`ride.${k}.default is required`); else for (const [o, v] of Object.entries(R[k])) nonNeg(v, `ride.${k}.${o}`); }
+  for (const k of ['xpPerScorePoint', 'coinsPerScorePoint', 'scoreCapPoints']) nonNeg(R[k], `ride.${k}`);
+  const parts = { cls: boards.classes, nose: boards.noses, tail: boards.tails, graphic: boards.graphics };
+  const classesSeen = new Set();
+  for (const b of P.starterBoards || []) {
+    for (const [k, list] of Object.entries(parts)) if (!list.some(x => slug(x.label) === b[k])) out.push(`starter board ${b.cls}: unknown ${k} ${b[k]}`);
+    if (!isInt(b.scheme) || b.scheme < 0 || b.scheme >= boards.schemes.length) out.push(`starter board ${b.cls}: scheme out of range`);
+    classesSeen.add(b.cls);
+  }
+  for (const c of boards.classes) if (!classesSeen.has(c.label)) out.push(`every class is free from the start: no starter ${c.label}`);
+  const turns = new Set(readJson('data/free.json').animations.turn.map(a => a.id));
+  for (const u of P.animationUnlocks || []) {
+    if (!turns.has(u.animation)) out.push(`animationUnlocks: unknown turn animation ${u.animation}`);
+    if (!ids.has(u.stat)) out.push(`animationUnlocks ${u.animation}: unknown stat ${u.stat}`);
+    if (!(u.rank >= 1 && u.rank <= P.maxRank)) out.push(`animationUnlocks ${u.animation}: rank must be 1..maxRank`);
+    if (!(u.tier >= 0 && u.tier <= 2)) out.push(`animationUnlocks ${u.animation}: tier must be 0..2`);
+  }
+  return out;
+}
+
+export function validatePacks(P, boards) {
+  const out = [];
+  const slug = label => label.replace(/ /g, '_');
+  const rarities = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+  const sum = rarities.reduce((a, r) => a + (P.rarityPermille[r] | 0), 0);
+  if (sum !== 1000) out.push(`rarityPermille must add up to 1000 (is ${sum})`);
+  for (const r of rarities) if (!Number.isInteger(P.duplicateRefundCoins[r]) || P.duplicateRefundCoins[r] < 0) out.push(`duplicateRefundCoins.${r} missing`);
+  for (const k of ['epicOrBetterWithin', 'legendaryWithin', 'boardWithin']) if (!(P.pity[k] >= 1)) out.push(`pity.${k} must be at least 1`);
+  for (const p of P.packs) {
+    if (!(p.priceCoins > 0) || !(p.items >= 1)) out.push(`pack ${p.id}: price and items must be positive`);
+    if (!(p.boardPermille >= 0 && p.boardPermille <= 1000)) out.push(`pack ${p.id}: boardPermille must be 0..1000`);
+  }
+  const has = (list, v) => list.some(x => slug(x.label) === v);
+  for (const f of P.fixedBoards) {
+    if (!rarities.includes(f.rarity)) out.push(`fixed board rarity ${f.rarity}`);
+    const b = f.board;
+    if (!has(boards.classes, b.cls) || !has(boards.noses, b.nose) || !has(boards.tails, b.tail) || !has(boards.graphics, b.graphic)) out.push(`fixed board ${JSON.stringify(b)} uses an unknown part`);
+  }
+  const G = P.generated;
+  for (const [r, gs] of Object.entries(G.graphics)) for (const g of gs) if (!has(boards.graphics, g)) out.push(`generated.${r}: unknown graphic ${g}`);
+  for (const n of G.noses) if (!has(boards.noses, n)) out.push(`generated: unknown nose ${n}`);
+  for (const t of G.tails) if (!has(boards.tails, t)) out.push(`generated: unknown tail ${t}`);
+  if (G.schemes !== boards.schemes.length) out.push('generated.schemes must match the board schemes');
+  for (const c of P.cosmetics) if (!rarities.includes(c.rarity)) out.push(`cosmetic ${c.id}: unknown rarity`);
+  return out;
 }
