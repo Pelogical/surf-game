@@ -1,0 +1,67 @@
+{
+ "status": "generated, awaiting owner review",
+ "sheets": {
+  "turn_spray_small": {
+   "file": "turn_spray_small.png",
+   "frameSize": [
+    48,
+    40
+   ],
+   "frames": 8
+  },
+  "turn_spray_medium": {
+   "file": "turn_spray_medium.png",
+   "frameSize": [
+    64,
+    52
+   ],
+   "frames": 8
+  },
+  "turn_spray_large": {
+   "file": "turn_spray_large.png",
+   "frameSize": [
+    88,
+    72
+   ],
+   "frames": 8
+  },
+  "rail_trail": {
+   "file": "rail_trail.png",
+   "frameSize": [
+    16,
+    48
+   ],
+   "frames": 4
+  },
+  "lip_spray": {
+   "file": "lip_spray.png",
+   "frameSize": [
+    72,
+    64
+   ],
+   "frames": 8
+  },
+  "landing_splash": {
+   "file": "landing_splash.png",
+   "frameSize": [
+    56,
+    32
+   ],
+   "frames": 6
+  },
+  "board_shadow": {
+   "file": "board_shadow.png",
+   "frameSize": [
+    14,
+    66
+   ],
+   "frames": 4,
+   "frameNames": [
+    "shortboard",
+    "midlength",
+    "gun",
+    "longboard"
+   ]
+  }
+ }
+}
