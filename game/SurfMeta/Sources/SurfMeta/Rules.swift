@@ -50,6 +50,8 @@ public struct ProgressionRules: Decodable, Equatable {
     public let resetCostCoins: Int
     public let ride: Ride
     public let starterBoards: [BoardDesign]
+    /// Outfits every player owns from the start.
+    public let starterCosmetics: [String]?
 
     public static func load(_ url: URL) throws -> ProgressionRules {
         try JSONDecoder().decode(ProgressionRules.self, from: Data(contentsOf: url))

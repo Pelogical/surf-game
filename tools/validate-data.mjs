@@ -112,6 +112,8 @@ export function validateAll() {
   // player progression: read by the app only (levels, stat ranks, ride rewards, starter boards)
   try { for (const e of validateProgression(readJson('data/progression.json'), readJson('art/boards/index.json'))) err('progression.json', e); }
   catch (e) { err('progression.json', 'cannot parse: ' + e.message); }
+  try { for (const e of validatePacks(readJson('data/packs.json'), readJson('art/boards/index.json'))) err('packs.json', e); }
+  catch (e) { err('packs.json', 'cannot parse: ' + e.message); }
 
   // haptics and camera: presentation only, bundled by the app
   try { for (const e of validatePresentation(readJson('data/presentation.json'))) err('presentation.json', e); }
@@ -326,5 +328,32 @@ export function validateProgression(P, boards) {
     classesSeen.add(b.cls);
   }
   for (const c of boards.classes) if (!classesSeen.has(c.label)) out.push(`every class is free from the start: no starter ${c.label}`);
+  return out;
+}
+
+export function validatePacks(P, boards) {
+  const out = [];
+  const slug = label => label.replace(/ /g, '_');
+  const rarities = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+  const sum = rarities.reduce((a, r) => a + (P.rarityPermille[r] | 0), 0);
+  if (sum !== 1000) out.push(`rarityPermille must add up to 1000 (is ${sum})`);
+  for (const r of rarities) if (!Number.isInteger(P.duplicateRefundCoins[r]) || P.duplicateRefundCoins[r] < 0) out.push(`duplicateRefundCoins.${r} missing`);
+  for (const k of ['epicOrBetterWithin', 'legendaryWithin', 'boardWithin']) if (!(P.pity[k] >= 1)) out.push(`pity.${k} must be at least 1`);
+  for (const p of P.packs) {
+    if (!(p.priceCoins > 0) || !(p.items >= 1)) out.push(`pack ${p.id}: price and items must be positive`);
+    if (!(p.boardPermille >= 0 && p.boardPermille <= 1000)) out.push(`pack ${p.id}: boardPermille must be 0..1000`);
+  }
+  const has = (list, v) => list.some(x => slug(x.label) === v);
+  for (const f of P.fixedBoards) {
+    if (!rarities.includes(f.rarity)) out.push(`fixed board rarity ${f.rarity}`);
+    const b = f.board;
+    if (!has(boards.classes, b.cls) || !has(boards.noses, b.nose) || !has(boards.tails, b.tail) || !has(boards.graphics, b.graphic)) out.push(`fixed board ${JSON.stringify(b)} uses an unknown part`);
+  }
+  const G = P.generated;
+  for (const [r, gs] of Object.entries(G.graphics)) for (const g of gs) if (!has(boards.graphics, g)) out.push(`generated.${r}: unknown graphic ${g}`);
+  for (const n of G.noses) if (!has(boards.noses, n)) out.push(`generated: unknown nose ${n}`);
+  for (const t of G.tails) if (!has(boards.tails, t)) out.push(`generated: unknown tail ${t}`);
+  if (G.schemes !== boards.schemes.length) out.push('generated.schemes must match the board schemes');
+  for (const c of P.cosmetics) if (!rarities.includes(c.rarity)) out.push(`cosmetic ${c.id}: unknown rarity`);
   return out;
 }

@@ -1,0 +1,416 @@
+{
+ "status": "provisional",
+ "note": "Packs (decisions brief section 10). Mechanics follow the research proposals, redone for five rarities; every number is provisional. Coins are earned only in the beta (open question 3). Cosmetics are limited to the outfits already drawn on the rider: Uncommon to Legendary clothing needs art first. Legendary boards should move and glow; that look is not drawn, so they show their graphic still until it is.",
+ "rarityPermille": {
+  "common": 600,
+  "uncommon": 250,
+  "rare": 100,
+  "epic": 40,
+  "legendary": 10
+ },
+ "packs": [
+  {
+   "id": "standard",
+   "label": "STANDARD PACK",
+   "priceCoins": 300,
+   "items": 3,
+   "boardPermille": 50
+  },
+  {
+   "id": "boards",
+   "label": "BOARD PACK",
+   "priceCoins": 900,
+   "items": 1,
+   "boardPermille": 1000
+  }
+ ],
+ "pity": {
+  "epicOrBetterWithin": 10,
+  "legendaryWithin": 40,
+  "boardWithin": 25
+ },
+ "duplicateRefundCoins": {
+  "common": 10,
+  "uncommon": 25,
+  "rare": 60,
+  "epic": 150,
+  "legendary": 400
+ },
+ "fixedBoards": [
+  {
+   "rarity": "common",
+   "board": {
+    "cls": "shortboard",
+    "nose": "pointed",
+    "tail": "squash",
+    "graphic": "solid",
+    "scheme": 0
+   }
+  },
+  {
+   "rarity": "common",
+   "board": {
+    "cls": "shortboard",
+    "nose": "semi",
+    "tail": "swallow",
+    "graphic": "rails",
+    "scheme": 1
+   }
+  },
+  {
+   "rarity": "common",
+   "board": {
+    "cls": "midlength",
+    "nose": "rounded",
+    "tail": "round_pin",
+    "graphic": "solid",
+    "scheme": 2
+   }
+  },
+  {
+   "rarity": "common",
+   "board": {
+    "cls": "midlength",
+    "nose": "semi",
+    "tail": "fish",
+    "graphic": "rails",
+    "scheme": 3
+   }
+  },
+  {
+   "rarity": "common",
+   "board": {
+    "cls": "gun",
+    "nose": "pointed",
+    "tail": "pin",
+    "graphic": "solid",
+    "scheme": 4
+   }
+  },
+  {
+   "rarity": "common",
+   "board": {
+    "cls": "gun",
+    "nose": "semi",
+    "tail": "round_pin",
+    "graphic": "rails",
+    "scheme": 5
+   }
+  },
+  {
+   "rarity": "common",
+   "board": {
+    "cls": "longboard",
+    "nose": "full",
+    "tail": "square",
+    "graphic": "solid",
+    "scheme": 0
+   }
+  },
+  {
+   "rarity": "common",
+   "board": {
+    "cls": "longboard",
+    "nose": "rounded",
+    "tail": "round",
+    "graphic": "rails",
+    "scheme": 1
+   }
+  },
+  {
+   "rarity": "uncommon",
+   "board": {
+    "cls": "shortboard",
+    "nose": "pointed",
+    "tail": "squash",
+    "graphic": "stripes",
+    "scheme": 2
+   }
+  },
+  {
+   "rarity": "uncommon",
+   "board": {
+    "cls": "shortboard",
+    "nose": "semi",
+    "tail": "swallow",
+    "graphic": "nose_dip",
+    "scheme": 3
+   }
+  },
+  {
+   "rarity": "uncommon",
+   "board": {
+    "cls": "shortboard",
+    "nose": "pointed",
+    "tail": "squash",
+    "graphic": "tail_dip",
+    "scheme": 4
+   }
+  },
+  {
+   "rarity": "uncommon",
+   "board": {
+    "cls": "midlength",
+    "nose": "rounded",
+    "tail": "round_pin",
+    "graphic": "stripes",
+    "scheme": 5
+   }
+  },
+  {
+   "rarity": "uncommon",
+   "board": {
+    "cls": "midlength",
+    "nose": "semi",
+    "tail": "fish",
+    "graphic": "nose_dip",
+    "scheme": 0
+   }
+  },
+  {
+   "rarity": "uncommon",
+   "board": {
+    "cls": "midlength",
+    "nose": "rounded",
+    "tail": "round_pin",
+    "graphic": "tail_dip",
+    "scheme": 1
+   }
+  },
+  {
+   "rarity": "uncommon",
+   "board": {
+    "cls": "gun",
+    "nose": "pointed",
+    "tail": "pin",
+    "graphic": "stripes",
+    "scheme": 2
+   }
+  },
+  {
+   "rarity": "uncommon",
+   "board": {
+    "cls": "gun",
+    "nose": "semi",
+    "tail": "round_pin",
+    "graphic": "nose_dip",
+    "scheme": 3
+   }
+  },
+  {
+   "rarity": "uncommon",
+   "board": {
+    "cls": "gun",
+    "nose": "pointed",
+    "tail": "pin",
+    "graphic": "tail_dip",
+    "scheme": 4
+   }
+  },
+  {
+   "rarity": "uncommon",
+   "board": {
+    "cls": "longboard",
+    "nose": "full",
+    "tail": "square",
+    "graphic": "stripes",
+    "scheme": 5
+   }
+  },
+  {
+   "rarity": "uncommon",
+   "board": {
+    "cls": "longboard",
+    "nose": "rounded",
+    "tail": "round",
+    "graphic": "nose_dip",
+    "scheme": 0
+   }
+  },
+  {
+   "rarity": "uncommon",
+   "board": {
+    "cls": "longboard",
+    "nose": "full",
+    "tail": "square",
+    "graphic": "tail_dip",
+    "scheme": 1
+   }
+  },
+  {
+   "rarity": "rare",
+   "board": {
+    "cls": "shortboard",
+    "nose": "pointed",
+    "tail": "squash",
+    "graphic": "panel",
+    "scheme": 2
+   }
+  },
+  {
+   "rarity": "rare",
+   "board": {
+    "cls": "shortboard",
+    "nose": "semi",
+    "tail": "swallow",
+    "graphic": "slash",
+    "scheme": 3
+   }
+  },
+  {
+   "rarity": "rare",
+   "board": {
+    "cls": "shortboard",
+    "nose": "pointed",
+    "tail": "squash",
+    "graphic": "split",
+    "scheme": 4
+   }
+  },
+  {
+   "rarity": "rare",
+   "board": {
+    "cls": "midlength",
+    "nose": "rounded",
+    "tail": "round_pin",
+    "graphic": "panel",
+    "scheme": 5
+   }
+  },
+  {
+   "rarity": "rare",
+   "board": {
+    "cls": "midlength",
+    "nose": "semi",
+    "tail": "fish",
+    "graphic": "slash",
+    "scheme": 0
+   }
+  },
+  {
+   "rarity": "rare",
+   "board": {
+    "cls": "midlength",
+    "nose": "rounded",
+    "tail": "round_pin",
+    "graphic": "split",
+    "scheme": 1
+   }
+  },
+  {
+   "rarity": "rare",
+   "board": {
+    "cls": "gun",
+    "nose": "pointed",
+    "tail": "pin",
+    "graphic": "panel",
+    "scheme": 2
+   }
+  },
+  {
+   "rarity": "rare",
+   "board": {
+    "cls": "gun",
+    "nose": "semi",
+    "tail": "round_pin",
+    "graphic": "slash",
+    "scheme": 3
+   }
+  },
+  {
+   "rarity": "rare",
+   "board": {
+    "cls": "gun",
+    "nose": "pointed",
+    "tail": "pin",
+    "graphic": "split",
+    "scheme": 4
+   }
+  },
+  {
+   "rarity": "rare",
+   "board": {
+    "cls": "longboard",
+    "nose": "full",
+    "tail": "square",
+    "graphic": "panel",
+    "scheme": 5
+   }
+  },
+  {
+   "rarity": "rare",
+   "board": {
+    "cls": "longboard",
+    "nose": "rounded",
+    "tail": "round",
+    "graphic": "slash",
+    "scheme": 0
+   }
+  },
+  {
+   "rarity": "rare",
+   "board": {
+    "cls": "longboard",
+    "nose": "full",
+    "tail": "square",
+    "graphic": "split",
+    "scheme": 1
+   }
+  }
+ ],
+ "generated": {
+  "note": "Epic and Legendary boards are random combinations (decided). Never a duplicate of one the player owns.",
+  "graphics": {
+   "epic": [
+    "checker",
+    "sunburst",
+    "split",
+    "slash"
+   ],
+   "legendary": [
+    "sunburst",
+    "checker",
+    "panel"
+   ]
+  },
+  "noses": [
+   "pointed",
+   "semi",
+   "rounded",
+   "full"
+  ],
+  "tails": [
+   "squash",
+   "square",
+   "round",
+   "round_pin",
+   "pin",
+   "swallow",
+   "fish",
+   "diamond"
+  ],
+  "schemes": 6
+ },
+ "cosmetics": [
+  {
+   "id": "shorts-long",
+   "category": "boardshorts",
+   "rarity": "common"
+  },
+  {
+   "id": "shorts-short",
+   "category": "boardshorts",
+   "rarity": "common"
+  },
+  {
+   "id": "suit-full",
+   "category": "wetsuit",
+   "rarity": "common"
+  },
+  {
+   "id": "suit-spring",
+   "category": "wetsuit",
+   "rarity": "common"
+  }
+ ]
+}

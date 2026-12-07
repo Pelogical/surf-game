@@ -50,16 +50,20 @@ public struct PlayerProfile: Codable, Equatable {
     public var rideClass: String
     public var rides: Int
     public var bestScoreMilli: Int
+    /// Pack counters and seed (read through `packState`). Optional so saves from before packs still load.
+    public var packs: PackState?
 
     /// A new player: level 1, nothing spent, and one board for every class (all four are free from the start).
-    public static func new(rules: ProgressionRules, now: Date = Date(), makeID: () -> String = { UUID().uuidString }) -> PlayerProfile {
+    public static func new(rules: ProgressionRules, now: Date = Date(), seed: UInt64 = UInt64.random(in: 0...UInt64.max),
+                           makeID: () -> String = { UUID().uuidString }) -> PlayerProfile {
         var p = PlayerProfile(version: currentVersion, level: 1, xp: 0, unspentTokens: 0, ranks: [:], coins: 0,
                               inventory: [], quiver: [:], rideClass: rules.boardClasses.first ?? "shortboard",
-                              rides: 0, bestScoreMilli: 0)
+                              rides: 0, bestScoreMilli: 0, packs: PackState(seed: seed))
         for d in rules.starterBoards {
             let item = p.add(board: d, rarity: .common, source: "starter", now: now, id: makeID())
             p.quiver[d.cls] = item.id
         }
+        for c in rules.starterCosmetics ?? [] { p.add(cosmetic: c, rarity: .common, source: "starter", now: now, id: makeID()) }
         return p
     }
 

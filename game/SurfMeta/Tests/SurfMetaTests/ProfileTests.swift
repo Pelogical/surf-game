@@ -27,7 +27,8 @@ final class ProfileTests: XCTestCase {
         XCTAssertEqual(p.level, 1)
         XCTAssertEqual(Set(p.quiver.keys), ["shortboard", "midlength", "gun", "longboard"])
         for cls in p.quiver.keys { XCTAssertEqual(p.equippedBoard(cls)?.board?.cls, cls) }
-        XCTAssertEqual(Set(p.inventory.map(\.id)).count, 4, "instance ids are unique")
+        XCTAssertEqual(Set(p.inventory.map(\.id)).count, p.inventory.count, "instance ids are unique")
+        XCTAssertTrue(p.ownsCosmetic("shorts-long"), "the outfit the rider wears today")
         let s = p.surferStats(rules)
         XCTAssertEqual([s.skill, s.speed, s.style], [5, 5, 5], "a new surfer rides like everyone has so far")
         XCTAssertNil(p.inventory[0].serial, "no serials before a backend exists")

@@ -117,5 +117,9 @@
   "boardClassesRide": {
     "status": "unimplemented",
     "note": "Decided: only the board class changes how a board rides. The numbers per class are not written yet, so every class rides like the current shortboard tuning."
-  }
+  },
+  "starterCosmetics": [
+    "shorts-long"
+  ],
+  "starterCosmeticsNote": "The outfit the rider wears today. Owned from the start, so packs never hand it out as new."
 }
