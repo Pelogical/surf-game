@@ -8,5 +8,5 @@ whitewater texture surges shoreward; spray and impact foam are world-space parti
 Camera: behind/above the rider looking down +X, wall on the right for a right-hand wave.
 Rendered with a small z-buffered triangle rasterizer straight into the 130x282 pixel buffer.
 
-Build: app.js = parts_head.js + defs.js + parts_rider.js + wave3d.js + parts_ctl.js;
+Build: app.js = parts_head.js + defs.js + parts_rider.js + wave4.js + parts_ctl.js (wave3d.js = previous pass);
 index.html = head.html + moves.json + rig1.js + app.js (see ../README.md).
