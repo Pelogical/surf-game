@@ -1,6 +1,6 @@
 {
  "status": "provisional",
- "note": "Packs (decisions brief section 10). Mechanics follow the research proposals, redone for five rarities; every number is provisional. Coins are earned only in the beta (open question 3). Cosmetics are limited to the outfits already drawn on the rider: Uncommon to Legendary clothing needs art first. Legendary boards should move and glow; that look is not drawn, so they show their graphic still until it is.",
+ "note": "Packs (decisions brief section 10). Mechanics follow the research proposals, redone for five rarities; every number is provisional. Coins are earned only in the beta (open question 3). Legendary boards should move and glow; that look is not drawn, so they show their graphic still until it is.",
  "rarityPermille": {
   "common": 600,
   "uncommon": 250,
@@ -398,9 +398,209 @@
    "rarity": "common"
   },
   {
+   "id": "shorts-mid",
+   "category": "boardshorts",
+   "rarity": "common"
+  },
+  {
    "id": "shorts-short",
    "category": "boardshorts",
    "rarity": "common"
+  },
+  {
+   "id": "shorts-pro",
+   "category": "boardshorts",
+   "rarity": "common"
+  },
+  {
+   "id": "shorts-piping",
+   "category": "boardshorts",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "shorts-hipstripe",
+   "category": "boardshorts",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "shorts-sidepanel",
+   "category": "boardshorts",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "shorts-hem",
+   "category": "boardshorts",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "shorts-twin",
+   "category": "boardshorts",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "shorts-waist",
+   "category": "boardshorts",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "shorts-patch",
+   "category": "boardshorts",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "shorts-chevron",
+   "category": "boardshorts",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "shorts-piping-sun",
+   "category": "boardshorts",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "shorts-sidepanel-reef",
+   "category": "boardshorts",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "shorts-hem-dusk",
+   "category": "boardshorts",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "shorts-twin-lane",
+   "category": "boardshorts",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "shorts-stripe-lime",
+   "category": "boardshorts",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "shorts-patch-coral",
+   "category": "boardshorts",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "shorts-hibiscus",
+   "category": "boardshorts",
+   "rarity": "rare"
+  },
+  {
+   "id": "shorts-palms",
+   "category": "boardshorts",
+   "rarity": "rare"
+  },
+  {
+   "id": "shorts-check",
+   "category": "boardshorts",
+   "rarity": "rare"
+  },
+  {
+   "id": "shorts-plaid",
+   "category": "boardshorts",
+   "rarity": "rare"
+  },
+  {
+   "id": "shorts-waves",
+   "category": "boardshorts",
+   "rarity": "rare"
+  },
+  {
+   "id": "shorts-polka",
+   "category": "boardshorts",
+   "rarity": "rare"
+  },
+  {
+   "id": "shorts-pinstripe",
+   "category": "boardshorts",
+   "rarity": "rare"
+  },
+  {
+   "id": "shorts-tiedye",
+   "category": "boardshorts",
+   "rarity": "rare"
+  },
+  {
+   "id": "shorts-leopard",
+   "category": "boardshorts",
+   "rarity": "rare"
+  },
+  {
+   "id": "shorts-camo",
+   "category": "boardshorts",
+   "rarity": "rare"
+  },
+  {
+   "id": "shorts-hibiscus-night",
+   "category": "boardshorts",
+   "rarity": "rare"
+  },
+  {
+   "id": "shorts-palms-dusk",
+   "category": "boardshorts",
+   "rarity": "rare"
+  },
+  {
+   "id": "shorts-sunset",
+   "category": "boardshorts",
+   "rarity": "epic"
+  },
+  {
+   "id": "shorts-split",
+   "category": "boardshorts",
+   "rarity": "epic"
+  },
+  {
+   "id": "shorts-retro",
+   "category": "boardshorts",
+   "rarity": "epic"
+  },
+  {
+   "id": "shorts-bolt",
+   "category": "boardshorts",
+   "rarity": "epic"
+  },
+  {
+   "id": "shorts-teeth",
+   "category": "boardshorts",
+   "rarity": "epic"
+  },
+  {
+   "id": "shorts-flames",
+   "category": "boardshorts",
+   "rarity": "epic"
+  },
+  {
+   "id": "shorts-koi",
+   "category": "boardshorts",
+   "rarity": "epic"
+  },
+  {
+   "id": "shorts-tiedye-acid",
+   "category": "boardshorts",
+   "rarity": "epic"
+  },
+  {
+   "id": "shorts-circuit",
+   "category": "boardshorts",
+   "rarity": "legendary"
+  },
+  {
+   "id": "shorts-lava",
+   "category": "boardshorts",
+   "rarity": "legendary"
+  },
+  {
+   "id": "shorts-aurora",
+   "category": "boardshorts",
+   "rarity": "legendary"
+  },
+  {
+   "id": "shorts-stars",
+   "category": "boardshorts",
+   "rarity": "legendary"
   },
   {
    "id": "suit-full",
@@ -411,6 +611,267 @@
    "id": "suit-spring",
    "category": "wetsuit",
    "rarity": "common"
+  },
+  {
+   "id": "suit-full-navy",
+   "category": "wetsuit",
+   "rarity": "common"
+  },
+  {
+   "id": "suit-arms",
+   "category": "wetsuit",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "suit-arms-lime",
+   "category": "wetsuit",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "suit-panel",
+   "category": "wetsuit",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "suit-hem",
+   "category": "wetsuit",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "suit-waist",
+   "category": "wetsuit",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "suit-twin",
+   "category": "wetsuit",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "suit-arms-red",
+   "category": "wetsuit",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "suit-chevron",
+   "category": "wetsuit",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "suit-camo",
+   "category": "wetsuit",
+   "rarity": "rare"
+  },
+  {
+   "id": "suit-check",
+   "category": "wetsuit",
+   "rarity": "rare"
+  },
+  {
+   "id": "suit-waves",
+   "category": "wetsuit",
+   "rarity": "rare"
+  },
+  {
+   "id": "suit-palms",
+   "category": "wetsuit",
+   "rarity": "rare"
+  },
+  {
+   "id": "suit-leopard",
+   "category": "wetsuit",
+   "rarity": "rare"
+  },
+  {
+   "id": "suit-pinstripe",
+   "category": "wetsuit",
+   "rarity": "rare"
+  },
+  {
+   "id": "suit-sunset",
+   "category": "wetsuit",
+   "rarity": "epic"
+  },
+  {
+   "id": "suit-split",
+   "category": "wetsuit",
+   "rarity": "epic"
+  },
+  {
+   "id": "suit-flames",
+   "category": "wetsuit",
+   "rarity": "epic"
+  },
+  {
+   "id": "suit-bolt",
+   "category": "wetsuit",
+   "rarity": "epic"
+  },
+  {
+   "id": "suit-circuit",
+   "category": "wetsuit",
+   "rarity": "legendary"
+  },
+  {
+   "id": "suit-aurora",
+   "category": "wetsuit",
+   "rarity": "legendary"
+  },
+  {
+   "id": "top-rash",
+   "category": "rashguard",
+   "rarity": "common"
+  },
+  {
+   "id": "top-vest",
+   "category": "rashguard",
+   "rarity": "common"
+  },
+  {
+   "id": "top-rash-short",
+   "category": "rashguard",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "top-rash-twin",
+   "category": "rashguard",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "top-vest-yellow",
+   "category": "rashguard",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "top-vest-blue",
+   "category": "rashguard",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "top-rash-chevron",
+   "category": "rashguard",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "top-rash-hem",
+   "category": "rashguard",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "top-rash-hibiscus",
+   "category": "rashguard",
+   "rarity": "rare"
+  },
+  {
+   "id": "top-rash-waves",
+   "category": "rashguard",
+   "rarity": "rare"
+  },
+  {
+   "id": "top-rash-camo",
+   "category": "rashguard",
+   "rarity": "rare"
+  },
+  {
+   "id": "top-rash-check",
+   "category": "rashguard",
+   "rarity": "rare"
+  },
+  {
+   "id": "top-rash-tiedye",
+   "category": "rashguard",
+   "rarity": "rare"
+  },
+  {
+   "id": "top-rash-polka",
+   "category": "rashguard",
+   "rarity": "rare"
+  },
+  {
+   "id": "top-rash-sunset",
+   "category": "rashguard",
+   "rarity": "epic"
+  },
+  {
+   "id": "top-rash-koi",
+   "category": "rashguard",
+   "rarity": "epic"
+  },
+  {
+   "id": "top-rash-flames",
+   "category": "rashguard",
+   "rarity": "epic"
+  },
+  {
+   "id": "top-rash-holo",
+   "category": "rashguard",
+   "rarity": "legendary"
+  },
+  {
+   "id": "head-hood",
+   "category": "head",
+   "rarity": "common"
+  },
+  {
+   "id": "head-cap",
+   "category": "head",
+   "rarity": "common"
+  },
+  {
+   "id": "head-band",
+   "category": "head",
+   "rarity": "common"
+  },
+  {
+   "id": "head-cap-red",
+   "category": "head",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "head-band-sweat",
+   "category": "head",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "head-cap-lime",
+   "category": "head",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "head-band-sky",
+   "category": "head",
+   "rarity": "uncommon"
+  },
+  {
+   "id": "head-cap-gold",
+   "category": "head",
+   "rarity": "rare"
+  },
+  {
+   "id": "head-band-purple",
+   "category": "head",
+   "rarity": "rare"
+  },
+  {
+   "id": "head-hood-teal",
+   "category": "head",
+   "rarity": "rare"
+  },
+  {
+   "id": "head-cap-magenta",
+   "category": "head",
+   "rarity": "epic"
+  },
+  {
+   "id": "head-band-lava",
+   "category": "head",
+   "rarity": "epic"
+  },
+  {
+   "id": "head-cap-aurora",
+   "category": "head",
+   "rarity": "legendary"
   }
- ]
+ ],
+ "cosmeticsNote": "From art/cosmetics/catalog.json (art/base-look branch, owner-approved bulk run 2026-12-07): 96 wearables. Only the four outfits on the current rider sheet can be worn in the app until the new sprites and the customisation screen land; the rest are owned but not yet shown."
 }
