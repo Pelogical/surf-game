@@ -8,7 +8,11 @@
 // distance haze) mapped onto a single 11-tone ramp through a 4x4 ordered dither, so the face,
 // trough, flats and offshore water are one body of water with no regional seams.
 // ---------------------------------------------------------------------------------------------
-const H0 = 3.0, LP = 4.2, PEEL = 7.5;
+// wave size drives everything: height, how long a section takes to pitch, and how fast the break peels.
+// Peel speed grows with the square root of size (shallow-water wave speed ~ sqrt(depth)), so small waves are calm
+// and big waves run. 6 ft is the reference.
+let waveFt = 6, H0 = 3.0, LP = 4.2, PEEL = 6.0, SZ = 1;
+function setSize(ft) { waveFt = ft; H0 = ft * 0.5; LP = 1.4 * H0; PEEL = 6.0 * Math.sqrt(H0 / 3); SZ = 0.45 + 0.55 * Math.pow(H0 / 3, 1.1); if (typeof FWC !== 'undefined') FWC.clear(); }
 let Xb = 0;
 const sstep = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -224,7 +228,7 @@ function facePoint(X, s) {
 }
 function placeRider(dt, pt) {
   rider.vX = PEEL * (0.92 + speed * 0.16);
-  rider.X = Xb + 1.2 + speed * 1.4 + pt[0] * 0.03;
+  rider.X = Xb + (1.2 + speed * 1.4) * H0 / 3 + pt[0] * 0.03;
   let s = 0.34 + pt[1] / 150, lift = 0; if (s < 0) { lift = -s * H0 * 1.1; s = 0; }
   const fp = facePoint(rider.X, Math.min(0.97, s));
   rider.z = fp.z; rider.y = fp.y + lift; rider.air = lift > 0.05; rider.s = s;
@@ -342,11 +346,11 @@ function frame(t) {
   const u = Math.min(1, (done + ft) / total), pt = (PATH[curMove()] || PATH.trim)(u);
   if (playing) {
     tms += dt * 1000; stepRider(dt * 1000);
-    Xb += PEEL * dt; flowT += dt * 1.5; propT += dt * 0.6; FWC.clear();
+    Xb += PEEL * dt; flowT += dt * 1.5 * Math.sqrt(H0 / 3); propT += dt * 0.6; FWC.clear();
   }
   placeRider(dt, pt);
   // camera: behind and above, looking down the line. Follows height and line gently so the wave stays readable.
-  const tx = rider.X - 7.5, ty = 5.3 + rider.y * 0.3, tz = rider.z * 0.6 + 2.5;
+  const tx = rider.X - 7.5 * SZ, ty = 5.3 * SZ + rider.y * 0.3, tz = rider.z * 0.6 + 2.5 * SZ;
   const e = playing ? Math.min(1, dt * 2.2) : 1;
   cam.x = tx; cam.y += (ty - cam.y) * e; cam.z += (tz - cam.z) * e;
   camBasis();
