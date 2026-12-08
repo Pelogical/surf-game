@@ -71,6 +71,34 @@ targets:
         buildPhase: resources
       - path: ../art/sprites/rider_mop_shorts-long.png
         buildPhase: resources
+      # In-water cosmetics (art workstream): every hair x lower variant, the accessory overlay strips and the wearable map.
+      - path: ../art/sprites/rider_crop_shorts-long.png
+        buildPhase: resources
+      - path: ../art/sprites/rider_crop_shorts-short.png
+        buildPhase: resources
+      - path: ../art/sprites/rider_crop_suit-spring.png
+        buildPhase: resources
+      - path: ../art/sprites/rider_crop_suit-full.png
+        buildPhase: resources
+      - path: ../art/sprites/rider_mop_shorts-short.png
+        buildPhase: resources
+      - path: ../art/sprites/rider_mop_suit-spring.png
+        buildPhase: resources
+      - path: ../art/sprites/rider_mop_suit-full.png
+        buildPhase: resources
+      - path: ../art/sprites/rider_long_shorts-long.png
+        buildPhase: resources
+      - path: ../art/sprites/rider_long_shorts-short.png
+        buildPhase: resources
+      - path: ../art/sprites/rider_long_suit-spring.png
+        buildPhase: resources
+      - path: ../art/sprites/rider_long_suit-full.png
+        buildPhase: resources
+      - path: ../art/sprites/overlays
+        type: folder
+        buildPhase: resources
+      - path: ../art/sprites/ride_cosmetics.json
+        buildPhase: resources
       # The riding view's painted backdrop (style test 01, approved 2026-12-05).
       - path: ../art/backdrop/01_backdrop.png
         buildPhase: resources
@@ -112,6 +140,10 @@ targets:
         type: folder
         buildPhase: resources
       - path: ../art/production/anim
+        type: folder
+        buildPhase: resources
+      # Capture tapes (seeded replays for footage and visual QA): game/App/Capture, made by tools/capture/make-tapes.mjs.
+      - path: capture/tapes
         type: folder
         buildPhase: resources
     dependencies:

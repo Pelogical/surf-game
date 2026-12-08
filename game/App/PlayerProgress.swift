@@ -57,10 +57,14 @@ final class PlayerProgress {
 
     func nextTurn() { profile.nextTurn(tier: Self.pickTier, defaults: defaultTurns, rules: rules); save() }
 
-    /// Pays out a finished ride once.
+    /// The 0-10 wave score for a ride's raw points (data/progression.json ride.waveScale). Show this, not raw points.
+    func waveMilli(_ rawMilli: Int) -> Int { rules.ride.waveMilli(rawMilli) }
+
+    /// Pays out a finished ride once. `result.scoreMilli` is the gameplay rules' raw points.
     func finish(_ result: RideResult, at breakId: String = "") {
-        lastAward = profile.award(outcome: result.outcome, scoreMilli: result.scoreMilli, rules: rules)
-        lastPerfect = campaign.map { profile.recordScore(result.scoreMilli, at: breakId, campaign: $0) } ?? false
+        let wave = waveMilli(result.scoreMilli)
+        lastAward = profile.award(outcome: result.outcome, scoreMilli: wave, rules: rules)
+        lastPerfect = campaign.map { profile.recordScore(wave, at: breakId, campaign: $0) } ?? false
         save()
     }
 
