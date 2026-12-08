@@ -1,0 +1,57 @@
+{
+ "status": "provisional",
+ "note": "The Shop (owner: one page, weekly drop most prominent, coins, packs, previews). Prices and rotation for wearables and boards bought directly, riding styles, the Legend vault and mode passes. Packs and their odds are in data/packs.json. Coins are earned only in the beta; real-money coins are dormant (data/monetization.json). Every number is provisional and sized against the earn rates in progression_proposal_v2 (about 10-30 coins a wave, 3 daily goals x 30).",
+ "version": 1,
+ "epochUTC": 1796601600,
+ "epochNote": "Monday 2026-12-07 00:00 UTC. Days and weeks count from here in UTC, so every player's shop turns over at the same moment.",
+ "prices": {
+  "cosmetic": {"common": 150, "uncommon": 350, "rare": 750, "epic": 1800, "legendary": 4500},
+  "board": {"common": 300, "uncommon": 700, "rare": 1400, "epic": 3500}
+ },
+ "weekly": {
+  "slots": 6,
+  "rarityPermille": {"common": 0, "uncommon": 350, "rare": 400, "epic": 200, "legendary": 50},
+  "boardSlots": 2,
+  "featured": {
+   "note": "The weekly drop: on even weeks an Epic board (a random design, its colour fixed), on odd weeks an Epic or Legendary wearable. Legendary boards are never sold: they stay the rarest pack pull.",
+   "boardRarity": "epic",
+   "cosmeticRarities": ["epic", "legendary"]
+  }
+ },
+ "daily": {
+  "slots": 4,
+  "rarityPermille": {"common": 350, "uncommon": 400, "rare": 200, "epic": 50, "legendary": 0},
+  "boardSlots": 1
+ },
+ "vault": {
+  "note": "Endgame coin sink: from level 25, two Legendary wearables a week at a premium. Absorbs Legend-level coins without selling anything that affects riding.",
+  "minLevel": 25,
+  "slots": 2,
+  "rarity": "legendary",
+  "pricePermille": 1500
+ },
+ "ridingStyles": {
+  "note": "Whole cosmetic packages (owner 2026-12-08). Style rank makes a package available, coins buy it, owned packages are kept through a respec. Performance is identical for every style (data/riding_styles.json). Ranks and prices from progression_proposal_v2.",
+  "default": "fundamentals",
+  "packages": [
+   {"id": "groundswell", "styleRank": 1, "coins": 1500},
+   {"id": "low_pro", "styleRank": 1, "coins": 2000},
+   {"id": "drift", "styleRank": 2, "coins": 2500},
+   {"id": "long_line", "styleRank": 2, "coins": 3000},
+   {"id": "heavy_rail", "styleRank": 3, "coins": 3500},
+   {"id": "pit_rat", "styleRank": 4, "coins": 4000},
+   {"id": "fly_line", "styleRank": 5, "coins": 4500},
+   {"id": "heat_mode", "styleRank": 6, "coins": 5000}
+  ]
+ },
+ "passes": [
+  {
+   "id": "free-surf-all-breaks",
+   "label": "ALL BREAKS PASS",
+   "coins": 25000,
+   "scope": "free_surf",
+   "available": false,
+   "note": "Owner: buying all breaks for non-Career play before Career unlocks them; must not bypass Career. Dormant until a second break is playable (Newport only this sprint). Breaks opened by a pass pay at the cleared-tier rate (progression proposal v2)."
+  }
+ ]
+}

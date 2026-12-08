@@ -56,6 +56,8 @@ public struct PlayerProfile: Codable, Equatable {
     public var turnLoadout: [String]?
     /// Breaks with a perfect 10 (read through `perfectBreaks`). Optional so older saves load.
     public var perfects: [String]?
+    /// Collection log, store, riding styles, outfit and pack reveal (read through `econ`). Optional so older saves load.
+    public var economy: EconomyState? = nil
 
     /// A new player: level 1, nothing spent, and one board for every class (all four are free from the start).
     public static func new(rules: ProgressionRules, now: Date = Date(), seed: UInt64 = UInt64.random(in: 0...UInt64.max),
