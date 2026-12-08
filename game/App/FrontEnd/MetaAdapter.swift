@@ -354,54 +354,43 @@ final class MetaAdapter: GameDataPort {
 
     // MARK: packs
 
-    /// Packs earned and not opened yet (level track, Legend levels, Perfect 10s), one entry per pack.
+    /// Packs earned and not opened yet (level track, Legend levels, Perfect 10s, Free Surf drops), one entry per pack.
     var packStack: [String] {
-        profile.prog.packCredits.sorted { $0.key < $1.key }.flatMap { Array(repeating: $0.key, count: max(0, $0.value)) }
+        profile.packCredits.sorted { $0.key < $1.key }.flatMap { Array(repeating: $0.key, count: max(0, $0.value)) }
     }
 
     func packLabel(_ id: String) -> String { progress.packRules?.pack(id)?.label ?? Format.label(id) + " PACK" }
 
+    /// The odds page: per-item odds, every guarantee, and how close this player is to the next one.
     func packOdds(_ id: String) -> [String] {
-        guard let r = progress.packRules else { return [] }
-        return r.oddsLines(id) + ["EPIC OR BETTER WITHIN \(r.pity.epicOrBetterWithin) PACKS", "DUPLICATES TURN INTO COINS"]
+        progress.packRules?.disclosure(id, for: profile) ?? []
     }
 
+    /// Opens a pack from the stack (fromStack) or buys one. The items are owned and the reveal is saved before this
+    /// returns, so a kill mid-opening loses nothing: `resumeReveal()` shows the same cards at the next launch. Call
+    /// `finishPackReveal()` when the opening screen closes.
     func openPack(_ id: String, fromStack: Bool) -> [PackCard]? {
         guard let rules = progress.packRules else { return nil }
-        let drops: [PackDrop]?
-        if fromStack {
-            guard (profile.prog.packCredits[id] ?? 0) > 0 else { return nil }
-            drops = try? progress.update { p -> [PackDrop] in
-                let d = try p.grantPack(id, rules: rules)
-                var g = p.prog
-                g.packCredits[id] = max(0, (g.packCredits[id] ?? 1) - 1)
-                if g.packCredits[id] == 0 { g.packCredits[id] = nil }
-                p.progress = g
-                return d
-            }
-        } else {
-            // Bought once per request: a repeat (double tap, retry after a kill) shows the same pack and charges nothing.
-            guard let reveal = try? progress.update({ p -> PackReveal in
-                let r = try p.buyPack(id, requestId: UUID().uuidString, rules: rules)
-                p.finishReveal()
-                return r
-            }) else { return nil }
-            return reveal.drops.map(card)
-        }
-        guard let list = drops else { return nil }
-        return list.map { d -> PackCard in
-            switch d {
-            case .item(let i):
-                let r = ItemRarity(rawValue: i.rarity.rawValue) ?? .common
-                if let b = i.board { return PackCard(kind: .board, name: Format.label(b.graphic) + " " + Format.label(b.cls), rarity: r) }
-                let n = i.cosmeticId.flatMap { catalog?.cosmetic($0) }.map(name(of:)) ?? Format.label(i.cosmeticId ?? "")
-                return PackCard(kind: .cosmetic, name: n, rarity: r)
-            case .duplicate(let r, let coins):
-                return PackCard(kind: .duplicate, name: "DUPLICATE", rarity: ItemRarity(rawValue: r.rawValue) ?? .common, coins: coins)
-            case .coins(let r, let coins):
-                return PackCard(kind: .coins, name: "COINS", rarity: ItemRarity(rawValue: r.rawValue) ?? .common, coins: coins)
-            }
-        }
+        let requestId = UUID().uuidString
+        guard let reveal = try? progress.update({ p -> PackReveal in
+            p.finishReveal() // a new opening replaces an old unfinished one (its items are already owned)
+            return fromStack ? try p.openCredit(id, requestId: requestId, rules: rules)
+                             : try p.buyPack(id, requestId: requestId, rules: rules)
+        }) else { return nil }
+        return reveal.drops.map(card)
+    }
+
+    /// An opening that was interrupted (app closed or killed): present .packOpening with these cards at launch.
+    var pendingReveal: PackReveal? { profile.econ.pendingReveal }
+
+    func resumeReveal() -> [PackCard]? { pendingReveal.map { $0.drops.map(card) } }
+
+    func packRevealLabel() -> String? { pendingReveal.map { packLabel($0.packId) } }
+
+    /// The player has seen every card: nothing to resume at the next launch.
+    func finishPackReveal() {
+        guard pendingReveal != nil else { return }
+        _ = try? progress.update { p in p.finishReveal() }
     }
 
     private func card(_ d: PackReveal.Drop) -> PackCard {
