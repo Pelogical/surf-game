@@ -7,7 +7,7 @@ on:
   pull_request:
     paths: ['game/**', 'data/**', 'art/**', '.github/workflows/ios-native.yml']
   push:
-    branches: [production, 'ci/**']
+    branches: [production, 'ci/**', 'integration/**']
     paths: ['game/**', 'data/**', 'art/**', '.github/workflows/ios-native.yml']
   workflow_dispatch:
     inputs:
@@ -26,7 +26,9 @@ permissions:
 
 jobs:
   ios:
-    runs-on: macos-26
+    # macos-15 carries Xcode 26 and has more capacity than macos-26 (arm64 queues were timing out on 2026-12-08).
+    # Override with the repository variable IOS_RUNNER (for example macos-26).
+    runs-on: ${{ vars.IOS_RUNNER || 'macos-15' }}
     timeout-minutes: 60
     env:
       DD: ${{ github.workspace }}/build/DerivedData
