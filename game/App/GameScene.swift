@@ -70,6 +70,9 @@ final class GameScene: SKScene {
     var autoPaddle = false
     private var lateDrop = 0.0
     private var lastRideWiped = false
+    /// Plays the ride's sounds and haptic patterns (the front end's shared audio service). While it is set, the
+    /// built-in impact haptics for tricks stay quiet so nothing doubles.
+    weak var cueSink: CueSink?
     private lazy var catchConfig: WaveCatchConfig? = Bundle.main.url(forResource: "wave_catching", withExtension: "json").flatMap { try? WaveCatchConfig.load($0) }
     private lazy var judgeData: JudgeData? = Bundle.main.url(forResource: "trick_scoring", withExtension: "json").flatMap { try? JudgeData.load($0) }
     /// Names and scores the ride 0-10 (the score on screen and in the results); FreeSim's own points stay raw.
@@ -271,7 +274,9 @@ final class GameScene: SKScene {
         #endif
         if flow.screen == .lineup, var l = catchLineup {
             // Every touch is a tap (commit, then strokes); one held down is the pop-up hold.
-            switch l.tap() {
+            let tapped = l.tap()
+            for c in RideCues.cues(for: tapped, stroke: catchStrokes) { cueSink?.play(c) }
+            switch tapped {
             case .stroke: catchStrokes += 1; catchSinceStroke = 0
             case .committed: catchStrokes = 0; catchSinceStroke = nil; haptics?.play(Feedback.Cue(strength: 0.35, style: .light, zoom: 0))
             default: break
@@ -466,6 +471,7 @@ final class GameScene: SKScene {
         })
         for e in events { show(e) }
         showJudged()
+        cueSink?.setLoops(RideCues.loops(session.sim.st, riding: flow.screen == .riding && !session.finished, vCapMmps: session.sim.F.vCapMmps))
         kick.advance(dt)
         let st = session.sim.st
         updateBarrel(session, dt: dt, time: currentTime)
@@ -562,6 +568,7 @@ final class GameScene: SKScene {
         while catchAcc >= tick {
             catchAcc -= tick
             let e = l.step()
+            for c in RideCues.cues(for: e, stroke: catchStrokes) { cueSink?.play(c) }
             switch e {
             case .ready: haptics?.play(Feedback.Cue(strength: 0.2, style: .light, zoom: 0))
             case .caught: haptics?.play(Feedback.Cue(strength: 0.6, style: .medium, zoom: 0))
@@ -784,8 +791,9 @@ final class GameScene: SKScene {
     }
 
     private func show(_ e: FreeEvent) {
+        for c in RideCues.cues(for: e, air: airLanded) { cueSink?.play(c) }
         if let cue = Feedback.cue(for: e, air: airLanded, tuning: content.presentation) {
-            haptics?.play(cue)
+            if cueSink == nil { haptics?.play(cue) }
             kick.hit(zoom: cue.zoom, duration: Double(content.presentation.camera.durationMs) / 1000)
         }
         let text: String?
