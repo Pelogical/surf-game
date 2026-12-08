@@ -188,3 +188,38 @@ jobs:
           [ "${{ steps.unit.outcome }}" = success ] || { echo "Unit tests failed"; exit 1; }
           [ "${{ steps.ui.outcome }}" != failure ] || { echo "UI tests failed"; exit 1; }
           [ "${{ steps.release.outcome }}" != failure ] || { echo "Release device build failed"; exit 1; }
+
+  # Publishes the screenshots (and a 540p copy of the UI-test recording) to the orphan branch qa/screens/BRANCH so
+  # reviewers can read them with plain git where artifact downloads are blocked. Separate small job so the Mac job
+  # keeps read-only permissions. Pushes to integration/** and production only; never on pull requests.
+  publish:
+    needs: ios
+    if: always() && github.event_name == 'push' && (startsWith(github.ref_name, 'integration/') || github.ref_name == 'production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: game/ci
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: ios-screens-${{ github.run_number }}
+          path: review/screens
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: ios-recording-${{ github.run_number }}
+          path: raw
+      - name: 540p copy of the recording
+        run: |
+          if [ -f raw/ui-tests-recording.mp4 ] && command -v ffmpeg >/dev/null; then
+            ffmpeg -loglevel error -y -i raw/ui-tests-recording.mp4 -vf "scale=-2:540" -c:v libx264 -crf 30 -an review/ui-tests-540p.mp4 || true
+          fi
+          [ -d review ] || mkdir review
+      - name: Publish to qa/screens/BRANCH
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: game/ci/publish-screens.sh review "qa/screens/${GITHUB_REF_NAME//\//-}"
