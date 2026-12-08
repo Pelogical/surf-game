@@ -59,6 +59,16 @@ struct GameFlow {
         return .showTitle
     }
 
+    /// The front end starts a wave directly (Free Surf, Career): straight onto the wave, or into the lineup.
+    mutating func begin(lineup: Bool) {
+        show(lineup ? .lineup : .riding)
+    }
+
+    /// The front end parks the game behind the menus.
+    mutating func park() {
+        show(.title)
+    }
+
     /// A wave caught in the lineup: the ride starts.
     mutating func caught() {
         guard screen == .lineup else { return }

@@ -35,6 +35,9 @@ final class GameScene: SKScene {
     private let lineupHint = SKLabelNode(fontNamed: "Courier-Bold")
     private let strokeBack = SKShapeNode(), strokeFill = SKShapeNode()
     private let menus = MenuScreens()
+    // GameHost (game/App/Ride/GameHost.swift): set by the front end.
+    var onRideFinished: ((RideSummary, RidePayout?) -> Void)?
+    var frontEndDriven = false
     private var flow = GameFlow()
     private var menuTouches: [ObjectIdentifier: CGPoint] = [:]     // fingers that went down on a menu, and where
     private(set) var settings = Settings.load()
@@ -271,6 +274,7 @@ final class GameScene: SKScene {
         }
         // A menu acts on the lift, and only for a finger that went down on that menu.
         if let p = menuTouches.removeValue(forKey: id) {
+            if frontEndDriven { return }     // the front end draws and owns every menu
             if flow.screen == .title, let b = menus.hit(CGPoint(x: p.x, y: size.height - p.y)) {
                 switch b {
                 case .stance: settings.stance = settings.stance == .regular ? .goofy : .regular
@@ -428,9 +432,11 @@ final class GameScene: SKScene {
         if case .results(let r) = flow.screen, paidRide != r {
             paidRide = r
             progress?.finish(r, at: session.content.wave.breakId)
+            if frontEndDriven { reportRide(r) }
         }
         if flow.screen == .title { paidRide = nil }
         menus.show(flow.screen, breakName: session.content.wave.breakId.uppercased(), settings: settings, progress: progress)
+        if frontEndDriven { menus.isHidden = true }
         var look = WaveRenderer.RiderDraw(side: settings.side)
         if var a = animator {
             a.barrelView = moment.view > 0.5
@@ -688,5 +694,63 @@ final class GameScene: SKScene {
             popLabel.text = text
             popAge = 0
         }
+    }
+}
+
+// MARK: - GameHost shim (WS02, 2026-12-08). WS01 owns this and replaces the behaviour behind it.
+
+extension GameScene: GameHost {
+    func start(_ config: SessionConfig) {
+        var s = settings
+        s.stance = Settings.Stance(rawValue: config.stance) ?? s.stance
+        s.wave = Settings.Direction(rawValue: config.waveDirection) ?? s.wave
+        let lineupMode = config.mode == .fullSession
+        // Until the arcade takeoff lands, Arcade, Practice and Career start on the wave; Full Session uses the lineup.
+        s.practice = !lineupMode
+        settings = s
+        settings.save()
+        progress?.setRideClass(config.boardClass)
+        view?.isPaused = false
+        lastTime = nil
+        paidRide = nil
+        flow.begin(lineup: lineupMode)
+        if lineupMode { openLineup() } else { startRide() }
+    }
+
+    func pause() {
+        releaseAllTouches()
+        view?.isPaused = true
+    }
+
+    func resume() {
+        lastTime = nil
+        view?.isPaused = false
+    }
+
+    func end() {
+        releaseAllTouches()
+        flow.park()
+        lineup = nil
+        view?.isPaused = true
+    }
+
+    private func reportRide(_ r: RideResult) {
+        let outcome: RideSummary.Outcome
+        switch r.outcome {
+        case "completed": outcome = .kickedOut
+        case "closeout": outcome = .closeout
+        case "foam": outcome = .caughtInside
+        default: outcome = .wipeout
+        }
+        let names = r.tricks.map(\.name)
+        let summary = RideSummary(scoreMilli: r.scoreMilli, outcome: outcome, tricks: names,
+                                  barrel: names.contains { $0.lowercased().contains("tube") || $0.lowercased().contains("barrel") },
+                                  barrelSeconds: 0, wipeoutReason: outcome == .wipeout ? r.outcome : nil,
+                                  boardClass: progress?.profile.rideClass ?? "")
+        let payout = progress?.lastAward.map {
+            RidePayout(xp: $0.xp, coins: $0.coins, levelsGained: $0.levelsGained, newLevel: $0.newLevel,
+                       perfectTen: progress?.lastPerfect ?? false)
+        }
+        onRideFinished?(summary, payout)
     }
 }
