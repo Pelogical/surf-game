@@ -13,8 +13,10 @@ Reversible calls made without asking, newest last. Each says what to change if y
 4. **Five poses**: idle (breathing), blink, rest_board (hand on the equipped board's rail), cheer (jump), shaka.
    Boards stand beside the avatar at true scale (100 px = 70 in), so a longboard towers over the surfer and a fish
    doesn't reach the shoulder.
-5. **28 "land fit" menu-only items** were added as art (tank tops, tees, hoodies, cargos, jeans, beanies, bucket hats,
-   caps, visor, necklaces, sandals, sneakers, booties). Pricing and placement belong to the collections thread.
+5. **Avatar art follows the collections thread's full wearable list** (`data/collection.json`, 172 items incl. the 76 new
+   land fits, accessories, booties, contest prizes and Legend items; snapshot in `art/cosmetics/collection_snapshot.json`
+   until that file lands). The four new free hairstyles (afro, ponytail, shaved, braids) are drawn.
+   Ride-surface versions of the new water items (on the gameplay rider) are still to do: `hero.json` lists them.
 6. **Fish class board art added** (64 x 21 in, semi nose, fish tail). **No fin art anywhere** (fins are dropped).
 7. **Time-of-day Newport backdrops** (dawn, midday, golden, dusk, overcast) are regrades of the approved 01 backdrop, so
    the drawing doesn't change. The wave renderer tint per time of day is listed in the manifest but not implemented.
@@ -24,3 +26,10 @@ Reversible calls made without asking, newest last. Each says what to change if y
    tremolo chord stabs, triangle bass, light drums). Nobody has listened to it yet: it needs your ears on device.
 10. **Haptics follow the decided feel**: turn haptics on the release, four tiers by power; the barrel has the strongest
     patterns (pull-in, continuous texture loop, lip hit, exit spit).
+11. **Barrel stances** (`anim/barrel_poses.json`): backside = pig dog with the trailing hand on the outside (toe) rail,
+    rear knee to the deck, hips low and heel-side, spine laid back across the board into the face; frontside = chest
+    to the face, compact compression, lead arm to the exit, trailing hand on the face in tight barrels. Open vs tight
+    targets per phase (9 phases) are blended by real clearance; head-top heights are published so the lip-contact
+    check matches the drawn pose. Riding styles change expression only, never the tight fit. Tight fit: BS 0.56,
+    FS 0.59 body heights. Not yet seen on device: the Swift rider (gameplay thread) consumes it.
+12. **Leash and traction pad** art is drawn as overlays on each class outline (menu/quiver); not yet on the ride sprite.

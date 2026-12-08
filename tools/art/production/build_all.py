@@ -23,10 +23,14 @@ def main(what):
         avatar.previews(hero, frames)
         import boards_hero
         boards_hero.build()
+        coll, _ = avatar.load_collection()
+        boards_hero.build_accessories([i for i in coll if 'leash' in i['look'] or 'pad' in i['look']])
         import ui
         ui.build()
         import env
         env.build()
+    import barrel_poses
+    barrel_poses.build()
     if 'audio' in what:
         import audio
         audio.build()

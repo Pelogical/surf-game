@@ -7,7 +7,7 @@ scene colours used by the approved wave (tools/art/pixel-look/v3/wave4.js) and t
 Output conventions (native-ready):
   * art/production/SurfExeArt.xcassets/<group>/<name>.imageset with @1x/@2x/@3x PNGs, nearest-neighbour,
     Contents.json carries "preserves-vector-representation": false and template-rendering off.
-  * Sprite sheets: one PNG row of equal cells + an entry in art/production/manifest.json with cell size,
+  * Sprite sheets: one PNG row of equal cells + an entry in art/production/production_manifest.json with cell size,
     frame count, fps and anchor. Sheets are written at 1x art pixels; the app scales them with .nearest filtering.
   * Every generated asset is registered in the manifest with an id, path, kind and intended use.
 """
@@ -83,6 +83,17 @@ RAMP.update({
     'bronze': [hexrgb(c) for c in ('#FFD2A0', '#E09A5A', '#A8632E', '#5E3418')],
     'platinum': [hexrgb(c) for c in ('#FFFFFF', '#DFF7F4', '#9FD9D6', '#4E8C9A')],
     'shell': [hexrgb(c) for c in ('#FFFFFF', '#FFF2D6', '#EBD3A8', '#A88F5E')],
+    'grey': [hexrgb(c) for c in ('#E6E8EC', '#B4B9C2', '#80868F', '#4E535C')],
+    'cream': [hexrgb(c) for c in ('#FFFDF2', '#F6EDD2', '#D9CBA4', '#A3966E')],
+    'mint': [hexrgb(c) for c in ('#E6FFF4', '#A8F0D2', '#63D6C0', '#2B8C7E')],
+    'rust': [hexrgb(c) for c in ('#F2A070', '#C9663A', '#934226', '#5C2618')],
+    'straw': [hexrgb(c) for c in ('#FFF6C8', '#EED98A', '#C9AE5A', '#8A7436')],
+    'tan': [hexrgb(c) for c in ('#E8C69A', '#C29464', '#8E6640', '#5A3E26')],
+    'yellow': [hexrgb(c) for c in ('#FFFBB0', '#FFE84A', '#E0B020', '#9A7212')],
+    'mirror': [hexrgb(c) for c in ('#E6F7FF', '#7FC8F0', '#3A6EB0', '#1A2A5A')],
+    'neon': [hexrgb(c) for c in ('#F0FFB0', '#B7F04A', '#F052B6', '#6A1656')],
+    'holo': [hexrgb(c) for c in ('#E8FFFF', '#9CF0FF', '#C69CFF', '#F06AC8')],
+    'glow': [hexrgb(c) for c in ('#F4FFD0', '#C6FF5A', '#5CF2B0', '#1FA8D8')],
 })
 # 4-tone versions of the 3-tone legacy ramps that rig2 pads by repeating the last colour.
 for k in ('pink', 'violet', 'teal', 'gold', 'coral', 'orange', 'navy'):
@@ -309,5 +320,5 @@ def contact(images, cols, scale, bg=(18, 30, 52), pad=4, labels=None):
 
 def write_manifest():
     MANIFEST['assets'].sort(key=lambda a: a['id'])
-    json.dump(MANIFEST, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1)
+    json.dump(MANIFEST, open(os.path.join(OUT, 'production_manifest.json'), 'w'), indent=1)
     json.dump({'info': {'author': 'xcode', 'version': 1}}, open(os.path.join(XC, 'Contents.json'), 'w'), indent=1)

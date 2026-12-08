@@ -51,10 +51,12 @@
   "suit",
   "bottoms",
   "top",
+  "wrist",
   "neck",
   "hair",
   "head",
-  "face"
+  "face",
+  "eyewear"
  ],
  "layerColourSlots": {
   "body": [
@@ -101,6 +103,13 @@
   "feet": [
    "main",
    "acc",
+   "acc2"
+  ],
+  "eyewear": [
+   "main"
+  ],
+  "wrist": [
+   "main",
    "acc2"
   ]
  },
@@ -156,7 +165,11 @@
    "curly",
    "bun",
    "mullet",
-   "dreads"
+   "dreads",
+   "afro",
+   "ponytail",
+   "shaved",
+   "braids"
   ],
   "hairColours": [
    "hairBrown",
@@ -179,11 +192,11 @@
   "skin": "skinTan",
   "hair": "mop",
   "hairCol": "hairBrown",
-  "top": "land-tank-white",
-  "bottoms": "land-cargo-desert",
-  "head": "land-beanie-navy",
-  "neck": "land-necklace-shell",
-  "feet": "land-sneakers-white"
+  "top": "land-tank",
+  "bottoms": "land-cargos-camo",
+  "head": "land-beanie",
+  "neck": "acc-shell-necklace",
+  "feet": "feet-sneakers"
  },
  "sheets": {
   "shadow/ground": {
@@ -241,6 +254,22 @@
   "hair_back/dreads": {
    "file": "hero/hair_back/dreads.png",
    "layer": "hair_back"
+  },
+  "hair/afro": {
+   "file": "hero/hair/afro.png",
+   "layer": "hair"
+  },
+  "hair/ponytail": {
+   "file": "hero/hair/ponytail.png",
+   "layer": "hair"
+  },
+  "hair/shaved": {
+   "file": "hero/hair/shaved.png",
+   "layer": "hair"
+  },
+  "hair/braids": {
+   "file": "hero/hair/braids.png",
+   "layer": "hair"
   },
   "bottoms/long": {
    "file": "hero/bottoms/long.png",
@@ -558,69 +587,121 @@
    "file": "hero/top/tank.png",
    "layer": "top"
   },
-  "top/tank_tiedye": {
-   "file": "hero/top/tank_tiedye.png",
-   "layer": "top"
-  },
   "top/tee": {
    "file": "hero/top/tee.png",
    "layer": "top"
   },
-  "top/tee_waves": {
-   "file": "hero/top/tee_waves.png",
+  "top/longsleeve": {
+   "file": "hero/top/longsleeve.png",
    "layer": "top"
   },
-  "top/tee_palms": {
-   "file": "hero/top/tee_palms.png",
+  "top/tank_stripe": {
+   "file": "hero/top/tank_stripe.png",
+   "layer": "top"
+  },
+  "top/tee_pocket": {
+   "file": "hero/top/tee_pocket.png",
    "layer": "top"
   },
   "top/hoodie": {
    "file": "hero/top/hoodie.png",
    "layer": "top"
   },
-  "top/hoodie_camo": {
-   "file": "hero/top/hoodie_camo.png",
+  "top/shirt_check": {
+   "file": "hero/top/shirt_check.png",
    "layer": "top"
   },
-  "bottoms/cargo_camo": {
-   "file": "hero/bottoms/cargo_camo.png",
+  "top/shirt_hibiscus": {
+   "file": "hero/top/shirt_hibiscus.png",
+   "layer": "top"
+  },
+  "top/hoodie_wave": {
+   "file": "hero/top/hoodie_wave.png",
+   "layer": "top"
+  },
+  "top/poncho_stripe": {
+   "file": "hero/top/poncho_stripe.png",
+   "layer": "top"
+  },
+  "top/tee_sunset": {
+   "file": "hero/top/tee_sunset.png",
+   "layer": "top"
+  },
+  "top/jacket_tide-chart": {
+   "file": "hero/top/jacket_tide-chart.png",
+   "layer": "top"
+  },
+  "top/poncho_tiger": {
+   "file": "hero/top/poncho_tiger.png",
+   "layer": "top"
+  },
+  "top/hoodie_pixel": {
+   "file": "hero/top/hoodie_pixel.png",
+   "layer": "top"
+  },
+  "top/jacket_holo": {
+   "file": "hero/top/jacket_holo.png",
+   "layer": "top"
+  },
+  "top/poncho_aurora": {
+   "file": "hero/top/poncho_aurora.png",
+   "layer": "top"
+  },
+  "bottoms/walkshorts": {
+   "file": "hero/bottoms/walkshorts.png",
    "layer": "bottoms"
   },
-  "bottoms/cargo": {
-   "file": "hero/bottoms/cargo.png",
+  "bottoms/pants": {
+   "file": "hero/bottoms/pants.png",
    "layer": "bottoms"
   },
-  "bottoms/jeans": {
-   "file": "hero/bottoms/jeans.png",
+  "bottoms/cargos_camo": {
+   "file": "hero/bottoms/cargos_camo.png",
+   "layer": "bottoms"
+  },
+  "bottoms/sweats": {
+   "file": "hero/bottoms/sweats.png",
+   "layer": "bottoms"
+  },
+  "bottoms/pants_cord": {
+   "file": "hero/bottoms/pants_cord.png",
+   "layer": "bottoms"
+  },
+  "bottoms/pants_patchwork": {
+   "file": "hero/bottoms/pants_patchwork.png",
+   "layer": "bottoms"
+  },
+  "bottoms/pants_circuit": {
+   "file": "hero/bottoms/pants_circuit.png",
    "layer": "bottoms"
   },
   "head/beanie": {
    "file": "hero/head/beanie.png",
    "layer": "head"
   },
-  "head/beanie_camo": {
-   "file": "hero/head/beanie_camo.png",
+  "head/trucker": {
+   "file": "hero/head/trucker.png",
    "layer": "head"
   },
   "head/bucket": {
    "file": "hero/head/bucket.png",
    "layer": "head"
   },
+  "head/beanie_stripe": {
+   "file": "hero/head/beanie_stripe.png",
+   "layer": "head"
+  },
   "head/visor": {
    "file": "hero/head/visor.png",
    "layer": "head"
   },
-  "neck/shell": {
-   "file": "hero/neck/shell.png",
-   "layer": "neck"
+  "head/straw": {
+   "file": "hero/head/straw.png",
+   "layer": "head"
   },
-  "neck/chain": {
-   "file": "hero/neck/chain.png",
-   "layer": "neck"
-  },
-  "neck/beads": {
-   "file": "hero/neck/beads.png",
-   "layer": "neck"
+  "head/shark": {
+   "file": "hero/head/shark.png",
+   "layer": "head"
   },
   "feet/sandals": {
    "file": "hero/feet/sandals.png",
@@ -630,14 +711,125 @@
    "file": "hero/feet/sneakers.png",
    "layer": "feet"
   },
-  "feet/booties": {
-   "file": "hero/feet/booties.png",
+  "feet/boots": {
+   "file": "hero/feet/boots.png",
    "layer": "feet"
+  },
+  "feet/low": {
+   "file": "hero/feet/low.png",
+   "layer": "feet"
+  },
+  "feet/split": {
+   "file": "hero/feet/split.png",
+   "layer": "feet"
+  },
+  "feet/high": {
+   "file": "hero/feet/high.png",
+   "layer": "feet"
+  },
+  "neck/shell": {
+   "file": "hero/neck/shell.png",
+   "layer": "neck"
+  },
+  "neck/cord": {
+   "file": "hero/neck/cord.png",
+   "layer": "neck"
+  },
+  "neck/tooth": {
+   "file": "hero/neck/tooth.png",
+   "layer": "neck"
+  },
+  "neck/beads": {
+   "file": "hero/neck/beads.png",
+   "layer": "neck"
+  },
+  "neck/chain": {
+   "file": "hero/neck/chain.png",
+   "layer": "neck"
+  },
+  "neck/pendant": {
+   "file": "hero/neck/pendant.png",
+   "layer": "neck"
+  },
+  "eyewear/shades": {
+   "file": "hero/eyewear/shades.png",
+   "layer": "eyewear"
+  },
+  "eyewear/zinc": {
+   "file": "hero/eyewear/zinc.png",
+   "layer": "eyewear"
+  },
+  "eyewear/visor": {
+   "file": "hero/eyewear/visor.png",
+   "layer": "eyewear"
+  },
+  "wrist/band": {
+   "file": "hero/wrist/band.png",
+   "layer": "wrist"
+  },
+  "wrist/watch": {
+   "file": "hero/wrist/watch.png",
+   "layer": "wrist"
+  },
+  "top/impact": {
+   "file": "hero/top/impact.png",
+   "layer": "top"
+  },
+  "top/tee_pier": {
+   "file": "hero/top/tee_pier.png",
+   "layer": "top"
+  },
+  "bottoms/long_pinline": {
+   "file": "hero/bottoms/long_pinline.png",
+   "layer": "bottoms"
+  },
+  "top/rash_cobble": {
+   "file": "hero/top/rash_cobble.png",
+   "layer": "top"
+  },
+  "bottoms/mid_sandbar": {
+   "file": "hero/bottoms/mid_sandbar.png",
+   "layer": "bottoms"
+  },
+  "suit/full_cape": {
+   "file": "hero/suit/full_cape.png",
+   "layer": "suit"
+  },
+  "bottoms/long_cliff": {
+   "file": "hero/bottoms/long_cliff.png",
+   "layer": "bottoms"
+  },
+  "top/rash_reef": {
+   "file": "hero/top/rash_reef.png",
+   "layer": "top"
+  },
+  "top/vest_bay": {
+   "file": "hero/top/vest_bay.png",
+   "layer": "top"
+  },
+  "suit/full_tow": {
+   "file": "hero/suit/full_tow.png",
+   "layer": "suit"
+  },
+  "suit/full_fog": {
+   "file": "hero/suit/full_fog.png",
+   "layer": "suit"
+  },
+  "bottoms/long_prism": {
+   "file": "hero/bottoms/long_prism.png",
+   "layer": "bottoms"
+  },
+  "suit/full_stars": {
+   "file": "hero/suit/full_stars.png",
+   "layer": "suit"
+  },
+  "top/hoodie_crown": {
+   "file": "hero/top/hoodie_crown.png",
+   "layer": "top"
   }
  },
  "items": {
   "shorts-long": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "common",
    "hidesHair": false,
@@ -655,7 +847,6 @@
    ]
   },
   "shorts-mid": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "common",
    "hidesHair": false,
@@ -673,7 +864,6 @@
    ]
   },
   "shorts-short": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "common",
    "hidesHair": false,
@@ -691,7 +881,6 @@
    ]
   },
   "shorts-pro": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "common",
    "hidesHair": false,
@@ -709,7 +898,6 @@
    ]
   },
   "shorts-piping": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -727,7 +915,6 @@
    ]
   },
   "shorts-hipstripe": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -745,7 +932,6 @@
    ]
   },
   "shorts-sidepanel": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -763,7 +949,6 @@
    ]
   },
   "shorts-hem": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -781,7 +966,6 @@
    ]
   },
   "shorts-twin": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -799,7 +983,6 @@
    ]
   },
   "shorts-waist": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -817,7 +1000,6 @@
    ]
   },
   "shorts-patch": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -835,7 +1017,6 @@
    ]
   },
   "shorts-chevron": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -853,7 +1034,6 @@
    ]
   },
   "shorts-piping-sun": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -871,7 +1051,6 @@
    ]
   },
   "shorts-sidepanel-reef": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -889,7 +1068,6 @@
    ]
   },
   "shorts-hem-dusk": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -907,7 +1085,6 @@
    ]
   },
   "shorts-twin-lane": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -925,7 +1102,6 @@
    ]
   },
   "shorts-stripe-lime": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -943,7 +1119,6 @@
    ]
   },
   "shorts-patch-coral": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -961,7 +1136,6 @@
    ]
   },
   "shorts-hibiscus": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "rare",
    "hidesHair": false,
@@ -979,7 +1153,6 @@
    ]
   },
   "shorts-palms": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "rare",
    "hidesHair": false,
@@ -997,7 +1170,6 @@
    ]
   },
   "shorts-check": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "rare",
    "hidesHair": false,
@@ -1015,7 +1187,6 @@
    ]
   },
   "shorts-plaid": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "rare",
    "hidesHair": false,
@@ -1033,7 +1204,6 @@
    ]
   },
   "shorts-waves": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "rare",
    "hidesHair": false,
@@ -1051,7 +1221,6 @@
    ]
   },
   "shorts-polka": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "rare",
    "hidesHair": false,
@@ -1069,7 +1238,6 @@
    ]
   },
   "shorts-pinstripe": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "rare",
    "hidesHair": false,
@@ -1087,7 +1255,6 @@
    ]
   },
   "shorts-tiedye": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "rare",
    "hidesHair": false,
@@ -1105,7 +1272,6 @@
    ]
   },
   "shorts-leopard": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "rare",
    "hidesHair": false,
@@ -1123,7 +1289,6 @@
    ]
   },
   "shorts-camo": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "rare",
    "hidesHair": false,
@@ -1141,7 +1306,6 @@
    ]
   },
   "shorts-hibiscus-night": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "rare",
    "hidesHair": false,
@@ -1159,7 +1323,6 @@
    ]
   },
   "shorts-palms-dusk": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "rare",
    "hidesHair": false,
@@ -1177,7 +1340,6 @@
    ]
   },
   "shorts-sunset": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "epic",
    "hidesHair": false,
@@ -1195,7 +1357,6 @@
    ]
   },
   "shorts-split": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "epic",
    "hidesHair": false,
@@ -1213,7 +1374,6 @@
    ]
   },
   "shorts-retro": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "epic",
    "hidesHair": false,
@@ -1231,7 +1391,6 @@
    ]
   },
   "shorts-bolt": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "epic",
    "hidesHair": false,
@@ -1249,7 +1408,6 @@
    ]
   },
   "shorts-teeth": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "epic",
    "hidesHair": false,
@@ -1267,7 +1425,6 @@
    ]
   },
   "shorts-flames": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "epic",
    "hidesHair": false,
@@ -1285,7 +1442,6 @@
    ]
   },
   "shorts-koi": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "epic",
    "hidesHair": false,
@@ -1303,7 +1459,6 @@
    ]
   },
   "shorts-tiedye-acid": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "epic",
    "hidesHair": false,
@@ -1321,7 +1476,6 @@
    ]
   },
   "shorts-circuit": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "legendary",
    "hidesHair": false,
@@ -1339,7 +1493,6 @@
    ]
   },
   "shorts-lava": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "legendary",
    "hidesHair": false,
@@ -1357,7 +1510,6 @@
    ]
   },
   "shorts-aurora": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "legendary",
    "hidesHair": false,
@@ -1375,7 +1527,6 @@
    ]
   },
   "shorts-stars": {
-   "source": "art/cosmetics/catalog.json",
    "category": "boardshorts",
    "rarity": "legendary",
    "hidesHair": false,
@@ -1393,7 +1544,6 @@
    ]
   },
   "suit-full": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "common",
    "hidesHair": false,
@@ -1411,7 +1561,6 @@
    ]
   },
   "suit-spring": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "common",
    "hidesHair": false,
@@ -1429,7 +1578,6 @@
    ]
   },
   "suit-full-navy": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "common",
    "hidesHair": false,
@@ -1447,7 +1595,6 @@
    ]
   },
   "suit-arms": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -1465,7 +1612,6 @@
    ]
   },
   "suit-arms-lime": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -1483,7 +1629,6 @@
    ]
   },
   "suit-panel": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -1501,7 +1646,6 @@
    ]
   },
   "suit-hem": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -1519,7 +1663,6 @@
    ]
   },
   "suit-waist": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -1537,7 +1680,6 @@
    ]
   },
   "suit-twin": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -1555,7 +1697,6 @@
    ]
   },
   "suit-arms-red": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -1573,7 +1714,6 @@
    ]
   },
   "suit-chevron": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "uncommon",
    "hidesHair": false,
@@ -1591,7 +1731,6 @@
    ]
   },
   "suit-camo": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "rare",
    "hidesHair": false,
@@ -1609,7 +1748,6 @@
    ]
   },
   "suit-check": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "rare",
    "hidesHair": false,
@@ -1627,7 +1765,6 @@
    ]
   },
   "suit-waves": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "rare",
    "hidesHair": false,
@@ -1645,7 +1782,6 @@
    ]
   },
   "suit-palms": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "rare",
    "hidesHair": false,
@@ -1663,7 +1799,6 @@
    ]
   },
   "suit-leopard": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "rare",
    "hidesHair": false,
@@ -1681,7 +1816,6 @@
    ]
   },
   "suit-pinstripe": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "rare",
    "hidesHair": false,
@@ -1699,7 +1833,6 @@
    ]
   },
   "suit-sunset": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "epic",
    "hidesHair": false,
@@ -1717,7 +1850,6 @@
    ]
   },
   "suit-split": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "epic",
    "hidesHair": false,
@@ -1735,7 +1867,6 @@
    ]
   },
   "suit-flames": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "epic",
    "hidesHair": false,
@@ -1753,7 +1884,6 @@
    ]
   },
   "suit-bolt": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "epic",
    "hidesHair": false,
@@ -1771,7 +1901,6 @@
    ]
   },
   "suit-circuit": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "legendary",
    "hidesHair": false,
@@ -1789,7 +1918,6 @@
    ]
   },
   "suit-aurora": {
-   "source": "art/cosmetics/catalog.json",
    "category": "wetsuit",
    "rarity": "legendary",
    "hidesHair": false,
@@ -1807,11 +1935,20 @@
    ]
   },
   "top-rash": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "common",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/rash",
@@ -1825,11 +1962,20 @@
    ]
   },
   "top-vest": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "common",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/vest",
@@ -1843,11 +1989,20 @@
    ]
   },
   "top-rash-short": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "uncommon",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "navy",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/tee_waist",
@@ -1861,11 +2016,20 @@
    ]
   },
   "top-rash-twin": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "uncommon",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/pro",
+     "colours": {
+      "main": "black",
+      "panel": "navy",
+      "acc": "lime",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/rash_twin",
@@ -1879,11 +2043,20 @@
    ]
   },
   "top-vest-yellow": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "uncommon",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/vest",
@@ -1897,11 +2070,20 @@
    ]
   },
   "top-vest-blue": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "uncommon",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/vest",
@@ -1915,11 +2097,20 @@
    ]
   },
   "top-rash-chevron": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "uncommon",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "white",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/rash_chevron",
@@ -1933,11 +2124,20 @@
    ]
   },
   "top-rash-hem": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "uncommon",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "red",
+      "panel": "navy",
+      "acc": "red",
+      "acc2": "navy"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/tee_hem",
@@ -1951,11 +2151,20 @@
    ]
   },
   "top-rash-hibiscus": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "rare",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "white",
+      "acc2": "gold"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/tee_hibiscus",
@@ -1969,11 +2178,20 @@
    ]
   },
   "top-rash-waves": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "rare",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "sky",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/rash_waves",
@@ -1987,11 +2205,20 @@
    ]
   },
   "top-rash-camo": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "rare",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "olive",
+      "panel": "navy",
+      "acc": "slate",
+      "acc2": "sand"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/rash_camo",
@@ -2005,11 +2232,20 @@
    ]
   },
   "top-rash-check": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "rare",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/mid",
+     "colours": {
+      "main": "black",
+      "panel": "navy",
+      "acc": "white",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/tee_check",
@@ -2023,11 +2259,20 @@
    ]
   },
   "top-rash-tiedye": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "rare",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "sky",
+      "acc2": "gold"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/tee_tiedye",
@@ -2041,11 +2286,20 @@
    ]
   },
   "top-rash-polka": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "rare",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "white",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/tee_polka",
@@ -2059,11 +2313,20 @@
    ]
   },
   "top-rash-sunset": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "epic",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "violet",
+      "panel": "navy",
+      "acc": "orange",
+      "acc2": "gold"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/rash_sunset",
@@ -2077,11 +2340,20 @@
    ]
   },
   "top-rash-koi": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "epic",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "orange",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/tee_koi",
@@ -2095,11 +2367,20 @@
    ]
   },
   "top-rash-flames": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "epic",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "black",
+      "panel": "navy",
+      "acc": "orange",
+      "acc2": "gold"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/rash_flames",
@@ -2113,11 +2394,20 @@
    ]
   },
   "top-rash-holo": {
-   "source": "art/cosmetics/catalog.json",
    "category": "rashguard",
    "rarity": "legendary",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "black",
+      "panel": "navy",
+      "acc": "cyan",
+      "acc2": "gold2"
+     }
+    },
     {
      "layer": "top",
      "sheet": "top/rash_holo",
@@ -2131,11 +2421,20 @@
    ]
   },
   "head-hood": {
-   "source": "art/cosmetics/catalog.json",
    "category": "head",
    "rarity": "common",
    "hidesHair": true,
    "layers": [
+    {
+     "layer": "suit",
+     "sheet": "suit/full",
+     "colours": {
+      "main": "black",
+      "panel": "black",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "head",
      "sheet": "head/hood",
@@ -2149,11 +2448,20 @@
    ]
   },
   "head-cap": {
-   "source": "art/cosmetics/catalog.json",
    "category": "head",
    "rarity": "common",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "head",
      "sheet": "head/cap",
@@ -2167,11 +2475,20 @@
    ]
   },
   "head-band": {
-   "source": "art/cosmetics/catalog.json",
    "category": "head",
    "rarity": "common",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "head",
      "sheet": "head/band",
@@ -2185,11 +2502,20 @@
    ]
   },
   "head-cap-red": {
-   "source": "art/cosmetics/catalog.json",
    "category": "head",
    "rarity": "uncommon",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "head",
      "sheet": "head/cap",
@@ -2203,11 +2529,20 @@
    ]
   },
   "head-band-sweat": {
-   "source": "art/cosmetics/catalog.json",
    "category": "head",
    "rarity": "uncommon",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "red",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "head",
      "sheet": "head/band",
@@ -2221,11 +2556,20 @@
    ]
   },
   "head-cap-lime": {
-   "source": "art/cosmetics/catalog.json",
    "category": "head",
    "rarity": "uncommon",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "black",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "head",
      "sheet": "head/cap",
@@ -2239,11 +2583,20 @@
    ]
   },
   "head-band-sky": {
-   "source": "art/cosmetics/catalog.json",
    "category": "head",
    "rarity": "uncommon",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "head",
      "sheet": "head/band",
@@ -2257,11 +2610,20 @@
    ]
   },
   "head-cap-gold": {
-   "source": "art/cosmetics/catalog.json",
    "category": "head",
    "rarity": "rare",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "head",
      "sheet": "head/cap",
@@ -2275,11 +2637,20 @@
    ]
   },
   "head-band-purple": {
-   "source": "art/cosmetics/catalog.json",
    "category": "head",
    "rarity": "rare",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "head",
      "sheet": "head/band",
@@ -2293,11 +2664,20 @@
    ]
   },
   "head-hood-teal": {
-   "source": "art/cosmetics/catalog.json",
    "category": "head",
    "rarity": "rare",
    "hidesHair": true,
    "layers": [
+    {
+     "layer": "suit",
+     "sheet": "suit/full",
+     "colours": {
+      "main": "teal",
+      "panel": "teal",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "head",
      "sheet": "head/hood",
@@ -2311,11 +2691,20 @@
    ]
   },
   "head-cap-magenta": {
-   "source": "art/cosmetics/catalog.json",
    "category": "head",
    "rarity": "epic",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "black",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "head",
      "sheet": "head/cap",
@@ -2329,11 +2718,20 @@
    ]
   },
   "head-band-lava": {
-   "source": "art/cosmetics/catalog.json",
    "category": "head",
    "rarity": "epic",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "black",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "head",
      "sheet": "head/band",
@@ -2347,11 +2745,20 @@
    ]
   },
   "head-cap-aurora": {
-   "source": "art/cosmetics/catalog.json",
    "category": "head",
    "rarity": "legendary",
    "hidesHair": false,
    "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    },
     {
      "layer": "head",
      "sheet": "head/cap",
@@ -2364,9 +2771,8 @@
     }
    ]
   },
-  "land-tank-white": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-top",
+  "land-tank": {
+   "category": "land_top",
    "rarity": "common",
    "hidesHair": false,
    "layers": [
@@ -2374,46 +2780,16 @@
      "layer": "top",
      "sheet": "top/tank",
      "colours": {
-      "main": "white"
+      "main": "white",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
      }
     }
    ]
   },
-  "land-tank-black": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-top",
-   "rarity": "common",
-   "hidesHair": false,
-   "layers": [
-    {
-     "layer": "top",
-     "sheet": "top/tank",
-     "colours": {
-      "main": "black"
-     }
-    }
-   ]
-  },
-  "land-tank-tiedye": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-top",
-   "rarity": "rare",
-   "hidesHair": false,
-   "layers": [
-    {
-     "layer": "top",
-     "sheet": "top/tank_tiedye",
-     "colours": {
-      "main": "sky",
-      "acc": "magenta",
-      "acc2": "gold2"
-     }
-    }
-   ]
-  },
-  "land-tee-sand": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-top",
+  "land-tee": {
+   "category": "land_top",
    "rarity": "common",
    "hidesHair": false,
    "layers": [
@@ -2421,47 +2797,67 @@
      "layer": "top",
      "sheet": "top/tee",
      "colours": {
-      "main": "sand"
+      "main": "sky",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
      }
     }
    ]
   },
-  "land-tee-navy-waves": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-top",
-   "rarity": "uncommon",
+  "land-longsleeve": {
+   "category": "land_top",
+   "rarity": "common",
    "hidesHair": false,
    "layers": [
     {
      "layer": "top",
-     "sheet": "top/tee_waves",
+     "sheet": "top/longsleeve",
      "colours": {
       "main": "navy",
-      "acc": "sky"
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
      }
     }
    ]
   },
-  "land-tee-palms": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-top",
+  "land-tank-stripe": {
+   "category": "land_top",
    "rarity": "uncommon",
    "hidesHair": false,
    "layers": [
     {
      "layer": "top",
-     "sheet": "top/tee_palms",
+     "sheet": "top/tank_stripe",
      "colours": {
-      "main": "teal",
-      "acc": "lime",
-      "acc2": "sand"
+      "main": "white",
+      "panel": "navy",
+      "acc": "red",
+      "acc2": "white"
      }
     }
    ]
   },
-  "land-hoodie-slate": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-top",
+  "land-tee-pocket": {
+   "category": "land_top",
+   "rarity": "uncommon",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "top",
+     "sheet": "top/tee_pocket",
+     "colours": {
+      "main": "sand",
+      "panel": "navy",
+      "acc": "teal",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "land-hoodie": {
+   "category": "land_top",
    "rarity": "uncommon",
    "hidesHair": false,
    "layers": [
@@ -2469,131 +2865,322 @@
      "layer": "top",
      "sheet": "top/hoodie",
      "colours": {
-      "main": "slate",
-      "acc": "white"
+      "main": "grey",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
      }
     }
    ]
   },
-  "land-hoodie-coral": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-top",
+  "land-flannel": {
+   "category": "land_top",
+   "rarity": "uncommon",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "top",
+     "sheet": "top/shirt_check",
+     "colours": {
+      "main": "red",
+      "panel": "navy",
+      "acc": "black",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "land-camp-shirt": {
+   "category": "land_top",
    "rarity": "rare",
    "hidesHair": false,
    "layers": [
     {
      "layer": "top",
-     "sheet": "top/hoodie",
+     "sheet": "top/shirt_hibiscus",
      "colours": {
-      "main": "coral",
-      "acc": "white"
+      "main": "teal",
+      "panel": "navy",
+      "acc": "cream",
+      "acc2": "white"
      }
     }
    ]
   },
-  "land-hoodie-camo": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-top",
+  "land-hoodie-wave": {
+   "category": "land_top",
+   "rarity": "rare",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "top",
+     "sheet": "top/hoodie_wave",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "white",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "land-poncho": {
+   "category": "land_top",
+   "rarity": "rare",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "top",
+     "sheet": "top/poncho_stripe",
+     "colours": {
+      "main": "sky",
+      "panel": "navy",
+      "acc": "white",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "land-tee-sunset": {
+   "category": "land_top",
+   "rarity": "rare",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "top",
+     "sheet": "top/tee_sunset",
+     "colours": {
+      "main": "coral",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "land-jacket-coach": {
+   "category": "land_top",
    "rarity": "epic",
    "hidesHair": false,
    "layers": [
     {
      "layer": "top",
-     "sheet": "top/hoodie_camo",
+     "sheet": "top/jacket_tide-chart",
      "colours": {
-      "main": "camoA",
-      "acc": "camoB",
-      "acc2": "camoC"
+      "main": "black",
+      "panel": "navy",
+      "acc": "mint",
+      "acc2": "white"
      }
     }
    ]
   },
-  "land-cargo-desert": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-bottoms",
+  "land-poncho-tiger": {
+   "category": "land_top",
+   "rarity": "epic",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "top",
+     "sheet": "top/poncho_tiger",
+     "colours": {
+      "main": "orange",
+      "panel": "navy",
+      "acc": "black",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "land-hoodie-pixel": {
+   "category": "land_top",
+   "rarity": "epic",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "top",
+     "sheet": "top/hoodie_pixel",
+     "colours": {
+      "main": "purple",
+      "panel": "navy",
+      "acc": "cyan",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "land-jacket-holo": {
+   "category": "land_top",
+   "rarity": "legendary",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "top",
+     "sheet": "top/jacket_holo",
+     "colours": {
+      "main": "magenta",
+      "panel": "navy",
+      "acc": "cyan",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "land-poncho-aurora": {
+   "category": "land_top",
+   "rarity": "legendary",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "top",
+     "sheet": "top/poncho_aurora",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "aurora",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "land-walkshorts": {
+   "category": "land_bottom",
    "rarity": "common",
    "hidesHair": false,
    "layers": [
     {
      "layer": "bottoms",
-     "sheet": "bottoms/cargo_camo",
+     "sheet": "bottoms/walkshorts",
      "colours": {
-      "main": "camoA",
-      "acc": "camoB",
-      "acc2": "camoC",
-      "panel": "khaki"
-     }
-    }
-   ]
-  },
-  "land-cargo-woodland": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-bottoms",
-   "rarity": "uncommon",
-   "hidesHair": false,
-   "layers": [
-    {
-     "layer": "bottoms",
-     "sheet": "bottoms/cargo_camo",
-     "colours": {
-      "main": "olive",
-      "acc": "camoB",
-      "acc2": "black",
-      "panel": "khaki"
-     }
-    }
-   ]
-  },
-  "land-cargo-khaki": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-bottoms",
-   "rarity": "common",
-   "hidesHair": false,
-   "layers": [
-    {
-     "layer": "bottoms",
-     "sheet": "bottoms/cargo",
-     "colours": {
-      "main": "khaki",
+      "main": "sand",
+      "panel": "khaki",
       "acc": "hairBrown",
       "acc2": "gold"
      }
     }
    ]
   },
-  "land-jeans": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-bottoms",
+  "land-chinos": {
+   "category": "land_bottom",
    "rarity": "common",
    "hidesHair": false,
    "layers": [
     {
      "layer": "bottoms",
-     "sheet": "bottoms/jeans",
+     "sheet": "bottoms/pants",
      "colours": {
-      "main": "denim"
+      "main": "khaki",
+      "panel": "khaki",
+      "acc": "hairBrown",
+      "acc2": "gold"
      }
     }
    ]
   },
-  "land-jeans-black": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-bottoms",
+  "land-cargos-camo": {
+   "category": "land_bottom",
    "rarity": "uncommon",
    "hidesHair": false,
    "layers": [
     {
      "layer": "bottoms",
-     "sheet": "bottoms/jeans",
+     "sheet": "bottoms/cargos_camo",
      "colours": {
-      "main": "black"
+      "main": "olive",
+      "panel": "khaki",
+      "acc": "khaki",
+      "acc2": "black"
      }
     }
    ]
   },
-  "land-beanie-navy": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-head",
+  "land-sweats": {
+   "category": "land_bottom",
+   "rarity": "uncommon",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/sweats",
+     "colours": {
+      "main": "grey",
+      "panel": "khaki",
+      "acc": "hairBrown",
+      "acc2": "gold"
+     }
+    }
+   ]
+  },
+  "land-cords": {
+   "category": "land_bottom",
+   "rarity": "rare",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/pants_cord",
+     "colours": {
+      "main": "rust",
+      "panel": "khaki",
+      "acc": "hairBrown",
+      "acc2": "gold"
+     }
+    }
+   ]
+  },
+  "land-cargos-night": {
+   "category": "land_bottom",
+   "rarity": "rare",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/cargos_camo",
+     "colours": {
+      "main": "navy",
+      "panel": "khaki",
+      "acc": "black",
+      "acc2": "black"
+     }
+    }
+   ]
+  },
+  "land-pants-patch": {
+   "category": "land_bottom",
+   "rarity": "epic",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/pants_patchwork",
+     "colours": {
+      "main": "denim",
+      "panel": "khaki",
+      "acc": "coral",
+      "acc2": "gold"
+     }
+    }
+   ]
+  },
+  "land-pants-circuit": {
+   "category": "land_bottom",
+   "rarity": "legendary",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/pants_circuit",
+     "colours": {
+      "main": "black",
+      "panel": "khaki",
+      "acc": "cyan",
+      "acc2": "gold"
+     }
+    }
+   ]
+  },
+  "land-beanie": {
+   "category": "land_head",
    "rarity": "common",
    "hidesHair": false,
    "layers": [
@@ -2602,47 +3189,32 @@
      "sheet": "head/beanie",
      "colours": {
       "main": "navy",
-      "acc": "red"
+      "panel": "navy",
+      "acc": "red",
+      "acc2": "white"
      }
     }
    ]
   },
-  "land-beanie-red": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-head",
-   "rarity": "uncommon",
+  "land-trucker": {
+   "category": "land_head",
+   "rarity": "common",
    "hidesHair": false,
    "layers": [
     {
      "layer": "head",
-     "sheet": "head/beanie",
+     "sheet": "head/trucker",
      "colours": {
-      "main": "red",
-      "acc": "white"
+      "main": "white",
+      "panel": "navy",
+      "acc": "navy",
+      "acc2": "white"
      }
     }
    ]
   },
-  "land-beanie-camo": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-head",
-   "rarity": "rare",
-   "hidesHair": false,
-   "layers": [
-    {
-     "layer": "head",
-     "sheet": "head/beanie_camo",
-     "colours": {
-      "main": "olive",
-      "acc": "camoB",
-      "acc2": "black"
-     }
-    }
-   ]
-  },
-  "land-bucket-sand": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-head",
+  "land-bucket": {
+   "category": "land_head",
    "rarity": "uncommon",
    "hidesHair": false,
    "layers": [
@@ -2651,108 +3223,89 @@
      "sheet": "head/bucket",
      "colours": {
       "main": "sand",
-      "acc": "hairBrown"
+      "panel": "navy",
+      "acc": "red",
+      "acc2": "white"
      }
     }
    ]
   },
-  "land-bucket-camo": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-head",
-   "rarity": "rare",
-   "hidesHair": false,
-   "layers": [
-    {
-     "layer": "head",
-     "sheet": "head/bucket",
-     "colours": {
-      "main": "camoB",
-      "acc": "black"
-     }
-    }
-   ]
-  },
-  "land-cap-black": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-head",
-   "rarity": "common",
-   "hidesHair": false,
-   "layers": [
-    {
-     "layer": "head",
-     "sheet": "head/cap",
-     "colours": {
-      "main": "black",
-      "acc": "white"
-     }
-    }
-   ]
-  },
-  "land-visor-white": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-head",
+  "land-beanie-stripe": {
+   "category": "land_head",
    "rarity": "uncommon",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "head",
+     "sheet": "head/beanie_stripe",
+     "colours": {
+      "main": "red",
+      "panel": "navy",
+      "acc": "white",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "land-visor": {
+   "category": "land_head",
+   "rarity": "rare",
    "hidesHair": false,
    "layers": [
     {
      "layer": "head",
      "sheet": "head/visor",
      "colours": {
-      "main": "white"
+      "main": "mint",
+      "panel": "navy",
+      "acc": "red",
+      "acc2": "white"
      }
     }
    ]
   },
-  "land-necklace-shell": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-neck",
-   "rarity": "common",
+  "land-straw": {
+   "category": "land_head",
+   "rarity": "rare",
    "hidesHair": false,
    "layers": [
     {
-     "layer": "neck",
-     "sheet": "neck/shell",
+     "layer": "head",
+     "sheet": "head/straw",
      "colours": {
-      "acc": "shell",
-      "acc2": "sand"
+      "main": "straw",
+      "panel": "navy",
+      "acc": "red",
+      "acc2": "white"
      }
     }
    ]
   },
-  "land-necklace-chain": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-neck",
+  "land-beanie-shark": {
+   "category": "land_head",
    "rarity": "epic",
    "hidesHair": false,
    "layers": [
     {
-     "layer": "neck",
-     "sheet": "neck/chain",
+     "layer": "head",
+     "sheet": "head/shark",
      "colours": {
-      "acc": "gold2"
+      "main": "grey",
+      "panel": "navy",
+      "acc": "white",
+      "acc2": "white"
      }
     }
    ]
   },
-  "land-necklace-beads": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-neck",
-   "rarity": "uncommon",
+  "feet-bare": {
+   "category": "land_feet",
+   "rarity": "common",
    "hidesHair": false,
-   "layers": [
-    {
-     "layer": "neck",
-     "sheet": "neck/beads",
-     "colours": {
-      "acc": "teal",
-      "acc2": "coral"
-     }
-    }
-   ]
+   "layers": []
   },
-  "land-sandals": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-feet",
+  "feet-sandals": {
+   "category": "land_feet",
    "rarity": "common",
    "hidesHair": false,
    "layers": [
@@ -2760,16 +3313,17 @@
      "layer": "feet",
      "sheet": "feet/sandals",
      "colours": {
-      "main": "hairBrown",
-      "acc": "sand"
+      "main": "black",
+      "acc": "sand",
+      "acc2": "white",
+      "panel": "navy"
      }
     }
    ]
   },
-  "land-sneakers-white": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-feet",
-   "rarity": "common",
+  "feet-sneakers": {
+   "category": "land_feet",
+   "rarity": "uncommon",
    "hidesHair": false,
    "layers": [
     {
@@ -2777,272 +3331,705 @@
      "sheet": "feet/sneakers",
      "colours": {
       "main": "white",
-      "acc": "red",
-      "acc2": "white"
+      "acc": "sand",
+      "acc2": "white",
+      "panel": "navy"
      }
     }
    ]
   },
-  "land-sneakers-black": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-feet",
+  "feet-boots": {
+   "category": "land_feet",
+   "rarity": "rare",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "feet",
+     "sheet": "feet/boots",
+     "colours": {
+      "main": "tan",
+      "acc": "sand",
+      "acc2": "white",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "feet-booties": {
+   "category": "booties",
+   "rarity": "common",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "feet",
+     "sheet": "feet/low",
+     "colours": {
+      "main": "black",
+      "acc": "slate",
+      "acc2": "slate",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "feet-booties-split": {
+   "category": "booties",
    "rarity": "uncommon",
    "hidesHair": false,
    "layers": [
     {
      "layer": "feet",
-     "sheet": "feet/sneakers",
+     "sheet": "feet/split",
      "colours": {
       "main": "black",
+      "acc": "slate",
+      "acc2": "slate",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "feet-booties-high": {
+   "category": "booties",
+   "rarity": "rare",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "feet",
+     "sheet": "feet/high",
+     "colours": {
+      "main": "navy",
+      "acc": "slate",
+      "acc2": "slate",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "acc-shell-necklace": {
+   "category": "accessory",
+   "rarity": "common",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "neck",
+     "sheet": "neck/shell",
+     "colours": {
+      "acc": "cream",
+      "acc2": "sand",
+      "main": "navy",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "acc-cord-necklace": {
+   "category": "accessory",
+   "rarity": "common",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "neck",
+     "sheet": "neck/cord",
+     "colours": {
+      "acc": "black",
+      "acc2": "cream",
+      "main": "navy",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "acc-tooth-necklace": {
+   "category": "accessory",
+   "rarity": "uncommon",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "neck",
+     "sheet": "neck/tooth",
+     "colours": {
+      "acc": "white",
+      "acc2": "cream",
+      "main": "navy",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "acc-puka-beads": {
+   "category": "accessory",
+   "rarity": "uncommon",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "neck",
+     "sheet": "neck/beads",
+     "colours": {
+      "acc": "cream",
+      "acc2": "sand",
+      "main": "navy",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "acc-chain-gold": {
+   "category": "accessory",
+   "rarity": "rare",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "neck",
+     "sheet": "neck/chain",
+     "colours": {
+      "acc": "gold",
+      "acc2": "cream",
+      "main": "navy",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "acc-pendant-pixel": {
+   "category": "accessory",
+   "rarity": "epic",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "neck",
+     "sheet": "neck/pendant",
+     "colours": {
+      "acc": "cyan",
+      "acc2": "cream",
+      "main": "navy",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "acc-sunnies": {
+   "category": "accessory",
+   "rarity": "common",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "eyewear",
+     "sheet": "eyewear/shades",
+     "colours": {
+      "main": "black",
+      "acc": "white",
+      "acc2": "white",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "acc-sunnies-mirror": {
+   "category": "accessory",
+   "rarity": "uncommon",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "eyewear",
+     "sheet": "eyewear/shades",
+     "colours": {
+      "main": "mirror",
+      "acc": "white",
+      "acc2": "white",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "acc-zinc": {
+   "category": "accessory",
+   "rarity": "uncommon",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "eyewear",
+     "sheet": "eyewear/zinc",
+     "colours": {
+      "main": "white",
+      "acc": "white",
+      "acc2": "white",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "acc-zinc-neon": {
+   "category": "accessory",
+   "rarity": "rare",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "eyewear",
+     "sheet": "eyewear/zinc",
+     "colours": {
+      "main": "neon",
+      "acc": "white",
+      "acc2": "white",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "acc-visor-holo": {
+   "category": "accessory",
+   "rarity": "legendary",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "eyewear",
+     "sheet": "eyewear/visor",
+     "colours": {
+      "main": "holo",
+      "acc": "white",
+      "acc2": "white",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "acc-wristband": {
+   "category": "accessory",
+   "rarity": "common",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "wrist",
+     "sheet": "wrist/band",
+     "colours": {
+      "main": "red",
+      "acc": "white",
+      "acc2": "white",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "acc-watch": {
+   "category": "accessory",
+   "rarity": "uncommon",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "wrist",
+     "sheet": "wrist/watch",
+     "colours": {
+      "main": "black",
+      "acc": "white",
+      "acc2": "white",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "acc-watch-gold": {
+   "category": "accessory",
+   "rarity": "rare",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "wrist",
+     "sheet": "wrist/watch",
+     "colours": {
+      "main": "gold",
+      "acc": "white",
+      "acc2": "white",
+      "panel": "navy"
+     }
+    }
+   ]
+  },
+  "leash-black": {
+   "category": "board_accessory",
+   "rarity": "common",
+   "hidesHair": false,
+   "layers": [],
+   "boardAccessory": {
+    "leash": "std"
+   }
+  },
+  "leash-coil": {
+   "category": "board_accessory",
+   "rarity": "uncommon",
+   "hidesHair": false,
+   "layers": [],
+   "boardAccessory": {
+    "leash": "coil"
+   }
+  },
+  "leash-bigwave": {
+   "category": "board_accessory",
+   "rarity": "rare",
+   "hidesHair": false,
+   "layers": [],
+   "boardAccessory": {
+    "leash": "thick"
+   }
+  },
+  "leash-glow": {
+   "category": "board_accessory",
+   "rarity": "legendary",
+   "hidesHair": false,
+   "layers": [],
+   "boardAccessory": {
+    "leash": "std"
+   }
+  },
+  "pad-black": {
+   "category": "board_accessory",
+   "rarity": "common",
+   "hidesHair": false,
+   "layers": [],
+   "boardAccessory": {
+    "pad": "tail"
+   }
+  },
+  "pad-grid": {
+   "category": "board_accessory",
+   "rarity": "uncommon",
+   "hidesHair": false,
+   "layers": [],
+   "boardAccessory": {
+    "pad": "tail"
+   }
+  },
+  "pad-arch": {
+   "category": "board_accessory",
+   "rarity": "rare",
+   "hidesHair": false,
+   "layers": [],
+   "boardAccessory": {
+    "pad": "arch"
+   }
+  },
+  "pad-lava": {
+   "category": "board_accessory",
+   "rarity": "epic",
+   "hidesHair": false,
+   "layers": [],
+   "boardAccessory": {
+    "pad": "arch"
+   }
+  },
+  "head-bigwave-hood": {
+   "category": "head",
+   "rarity": "rare",
+   "hidesHair": true,
+   "layers": [
+    {
+     "layer": "head",
+     "sheet": "head/hood",
+     "colours": {
+      "main": "orange",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "top-impact-vest": {
+   "category": "rashguard",
+   "rarity": "rare",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "black",
+      "panel": "navy",
+      "acc": "black",
+      "acc2": "white"
+     }
+    },
+    {
+     "layer": "top",
+     "sheet": "top/impact",
+     "colours": {
+      "main": "orange",
+      "panel": "navy",
+      "acc": "black",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "contest-newport": {
+   "category": "land_top",
+   "rarity": "epic",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "top",
+     "sheet": "top/tee_pier",
+     "colours": {
+      "main": "white",
+      "panel": "navy",
+      "acc": "navy",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "contest-malibu": {
+   "category": "boardshorts",
+   "rarity": "epic",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long_pinline",
+     "colours": {
+      "main": "cream",
+      "panel": "navy",
+      "acc": "teal",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "contest-lower_trestles": {
+   "category": "rashguard",
+   "rarity": "epic",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "white",
+      "acc2": "white"
+     }
+    },
+    {
+     "layer": "top",
+     "sheet": "top/rash_cobble",
+     "colours": {
+      "main": "grey",
+      "panel": "navy",
       "acc": "white",
       "acc2": "white"
      }
     }
    ]
   },
-  "land-booties": {
-   "source": "art/production/hero/hero.json#landFits",
-   "category": "land-feet",
-   "rarity": "uncommon",
+  "contest-snapper_rocks": {
+   "category": "boardshorts",
+   "rarity": "epic",
    "hidesHair": false,
    "layers": [
     {
-     "layer": "feet",
-     "sheet": "feet/booties",
+     "layer": "bottoms",
+     "sheet": "bottoms/mid_sandbar",
+     "colours": {
+      "main": "sky",
+      "panel": "navy",
+      "acc": "gold",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "contest-jeffreys_bay": {
+   "category": "wetsuit",
+   "rarity": "epic",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "suit",
+     "sheet": "suit/full_cape",
      "colours": {
       "main": "black",
-      "acc": "slate"
+      "panel": "teal",
+      "acc": "teal",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "contest-uluwatu": {
+   "category": "boardshorts",
+   "rarity": "epic",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long_cliff",
+     "colours": {
+      "main": "coral",
+      "panel": "navy",
+      "acc": "cream",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "contest-pipeline": {
+   "category": "rashguard",
+   "rarity": "epic",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "black",
+      "panel": "navy",
+      "acc": "white",
+      "acc2": "white"
+     }
+    },
+    {
+     "layer": "top",
+     "sheet": "top/rash_reef",
+     "colours": {
+      "main": "red",
+      "panel": "navy",
+      "acc": "white",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "contest-teahupoo": {
+   "category": "head",
+   "rarity": "epic",
+   "hidesHair": true,
+   "layers": [
+    {
+     "layer": "head",
+     "sheet": "head/hood",
+     "colours": {
+      "main": "black",
+      "panel": "navy",
+      "acc": "cyan",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "contest-waimea": {
+   "category": "rashguard",
+   "rarity": "epic",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "black",
+      "acc2": "white"
+     }
+    },
+    {
+     "layer": "top",
+     "sheet": "top/vest_bay",
+     "colours": {
+      "main": "yellow",
+      "panel": "navy",
+      "acc": "black",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "contest-jaws": {
+   "category": "wetsuit",
+   "rarity": "epic",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "suit",
+     "sheet": "suit/full_tow",
+     "colours": {
+      "main": "black",
+      "panel": "red",
+      "acc": "red",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "contest-mavericks": {
+   "category": "wetsuit",
+   "rarity": "epic",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "suit",
+     "sheet": "suit/full_fog",
+     "colours": {
+      "main": "navy",
+      "panel": "navy",
+      "acc": "white",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "legend-shorts-prism": {
+   "category": "boardshorts",
+   "rarity": "legendary",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "bottoms",
+     "sheet": "bottoms/long_prism",
+     "colours": {
+      "main": "white",
+      "panel": "navy",
+      "acc": "aurora",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "legend-suit-void": {
+   "category": "wetsuit",
+   "rarity": "legendary",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "suit",
+     "sheet": "suit/full_stars",
+     "colours": {
+      "main": "black",
+      "panel": "black",
+      "acc": "magenta",
+      "acc2": "white"
+     }
+    }
+   ]
+  },
+  "legend-hoodie-crown": {
+   "category": "land_top",
+   "rarity": "legendary",
+   "hidesHair": false,
+   "layers": [
+    {
+     "layer": "top",
+     "sheet": "top/hoodie_crown",
+     "colours": {
+      "main": "gold",
+      "panel": "navy",
+      "acc": "white",
+      "acc2": "white"
      }
     }
    ]
   }
  },
- "landFits": [
-  {
-   "id": "land-tank-white",
-   "name": "White tank",
-   "rarity": "common",
-   "slot": "top",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-tank-black",
-   "name": "Black tank",
-   "rarity": "common",
-   "slot": "top",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-tank-tiedye",
-   "name": "Tie-dye tank",
-   "rarity": "rare",
-   "slot": "top",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-tee-sand",
-   "name": "Sand tee",
-   "rarity": "common",
-   "slot": "top",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-tee-navy-waves",
-   "name": "Wave print tee",
-   "rarity": "uncommon",
-   "slot": "top",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-tee-palms",
-   "name": "Palm print tee",
-   "rarity": "uncommon",
-   "slot": "top",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-hoodie-slate",
-   "name": "Slate hoodie",
-   "rarity": "uncommon",
-   "slot": "top",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-hoodie-coral",
-   "name": "Coral hoodie",
-   "rarity": "rare",
-   "slot": "top",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-hoodie-camo",
-   "name": "Camo hoodie",
-   "rarity": "epic",
-   "slot": "top",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-cargo-desert",
-   "name": "Desert camo cargos",
-   "rarity": "common",
-   "slot": "bottoms",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-cargo-woodland",
-   "name": "Woodland camo cargos",
-   "rarity": "uncommon",
-   "slot": "bottoms",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-cargo-khaki",
-   "name": "Khaki cargos",
-   "rarity": "common",
-   "slot": "bottoms",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-jeans",
-   "name": "Faded jeans",
-   "rarity": "common",
-   "slot": "bottoms",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-jeans-black",
-   "name": "Black jeans",
-   "rarity": "uncommon",
-   "slot": "bottoms",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-beanie-navy",
-   "name": "Navy beanie",
-   "rarity": "common",
-   "slot": "head",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-beanie-red",
-   "name": "Red beanie",
-   "rarity": "uncommon",
-   "slot": "head",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-beanie-camo",
-   "name": "Camo beanie",
-   "rarity": "rare",
-   "slot": "head",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-bucket-sand",
-   "name": "Sand bucket hat",
-   "rarity": "uncommon",
-   "slot": "head",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-bucket-camo",
-   "name": "Camo bucket hat",
-   "rarity": "rare",
-   "slot": "head",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-cap-black",
-   "name": "Black cap",
-   "rarity": "common",
-   "slot": "head",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-visor-white",
-   "name": "White visor",
-   "rarity": "uncommon",
-   "slot": "head",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-necklace-shell",
-   "name": "Shell necklace",
-   "rarity": "common",
-   "slot": "neck",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-necklace-chain",
-   "name": "Gold chain",
-   "rarity": "epic",
-   "slot": "neck",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-necklace-beads",
-   "name": "Bead string",
-   "rarity": "uncommon",
-   "slot": "neck",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-sandals",
-   "name": "Sandals",
-   "rarity": "common",
-   "slot": "feet",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-sneakers-white",
-   "name": "White sneakers",
-   "rarity": "common",
-   "slot": "feet",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-sneakers-black",
-   "name": "Black sneakers",
-   "rarity": "uncommon",
-   "slot": "feet",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  },
-  {
-   "id": "land-booties",
-   "name": "Reef booties",
-   "rarity": "uncommon",
-   "slot": "feet",
-   "menuOnly": true,
-   "status": "proposed (collections thread to price and place)"
-  }
- ],
+ "itemsSource": "art/cosmetics/collection_snapshot.json",
  "ramps": {
   "skinFair": [
    "#FFF0DC",
@@ -3319,6 +4306,111 @@
    "#FFF2D6",
    "#EBD3A8",
    "#A88F5E"
+  ],
+  "grey": [
+   "#E6E8EC",
+   "#B4B9C2",
+   "#80868F",
+   "#4E535C"
+  ],
+  "cream": [
+   "#FFFDF2",
+   "#F6EDD2",
+   "#D9CBA4",
+   "#A3966E"
+  ],
+  "mint": [
+   "#E6FFF4",
+   "#A8F0D2",
+   "#63D6C0",
+   "#2B8C7E"
+  ],
+  "rust": [
+   "#F2A070",
+   "#C9663A",
+   "#934226",
+   "#5C2618"
+  ],
+  "straw": [
+   "#FFF6C8",
+   "#EED98A",
+   "#C9AE5A",
+   "#8A7436"
+  ],
+  "tan": [
+   "#E8C69A",
+   "#C29464",
+   "#8E6640",
+   "#5A3E26"
+  ],
+  "yellow": [
+   "#FFFBB0",
+   "#FFE84A",
+   "#E0B020",
+   "#9A7212"
+  ],
+  "mirror": [
+   "#E6F7FF",
+   "#7FC8F0",
+   "#3A6EB0",
+   "#1A2A5A"
+  ],
+  "neon": [
+   "#F0FFB0",
+   "#B7F04A",
+   "#F052B6",
+   "#6A1656"
+  ],
+  "holo": [
+   "#E8FFFF",
+   "#9CF0FF",
+   "#C69CFF",
+   "#F06AC8"
+  ],
+  "glow": [
+   "#F4FFD0",
+   "#C6FF5A",
+   "#5CF2B0",
+   "#1FA8D8"
+  ]
+ },
+ "ridePending": {
+  "note": "menu-avatar art done; the gameplay rider (rig.mjs sprite sheets) still needs these",
+  "ids": [
+   "feet-booties",
+   "feet-booties-split",
+   "feet-booties-high",
+   "acc-shell-necklace",
+   "acc-cord-necklace",
+   "acc-tooth-necklace",
+   "acc-puka-beads",
+   "acc-chain-gold",
+   "acc-pendant-pixel",
+   "acc-wristband",
+   "acc-watch",
+   "acc-watch-gold",
+   "leash-black",
+   "leash-coil",
+   "leash-bigwave",
+   "leash-glow",
+   "pad-black",
+   "pad-grid",
+   "pad-arch",
+   "pad-lava",
+   "head-bigwave-hood",
+   "top-impact-vest",
+   "contest-malibu",
+   "contest-lower_trestles",
+   "contest-snapper_rocks",
+   "contest-jeffreys_bay",
+   "contest-uluwatu",
+   "contest-pipeline",
+   "contest-teahupoo",
+   "contest-waimea",
+   "contest-jaws",
+   "contest-mavericks",
+   "legend-shorts-prism",
+   "legend-suit-void"
   ]
  }
 }

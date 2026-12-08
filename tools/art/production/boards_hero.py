@@ -9,6 +9,7 @@ Outputs per class:
   * Xcode imagesets Boards/board_<class>_<scheme>_<graphic> for the defaults the menus show (classic+solid, and
     each class's signature look), plus side profiles Boards/board_<class>_side
 """
+import math
 import os
 import sys
 
@@ -67,3 +68,97 @@ def build():
     # review sheet
     imgs = [B.draw_board(c, graphic=SIGNATURE[c][1], scheme=SIGNATURE[c][0]) for c in CLASS_ORDER]
     return imgs
+
+
+# ----------------------------------------------------------------------------- board accessories (leash, pad)
+
+def _outline(cls):
+    C = B.CLASSES[cls]
+    H, hw, notch = B.half_widths(cls, C['nose'], C['tail'])
+    Wpx = int(max(hw) * 2) + 6
+    return H, hw, notch, Wpx, Wpx // 2
+
+
+def pad_overlay(cls, kind, col, pat=None):
+    """Traction pad drawn over the tail of the class's default outline (same canvas as draw_board)."""
+    H, hw, notch, Wpx, cx = _outline(cls)
+    r = lib.RAMP[col]
+    img = Image.new('RGBA', (Wpx, H + 4), (0, 0, 0, 0))
+    px = img.load()
+    top, bot = int(H * 0.80), int(H * 0.95)
+    arch_y = int(H * 0.86)
+    for y in range(top, bot):
+        w = min(hw[y] - 2.5, hw[top] * 0.78)
+        for x in range(Wpx):
+            dx = x - cx + 0.5
+            if abs(dx) > w or (y in notch and abs(dx) < notch[y] + 1.5):
+                continue
+            c = r[1]
+            if (y - top) % 4 == 3:
+                c = r[2]
+            if abs(dx) < 0.6:
+                c = r[3]
+            if y >= bot - 2:
+                c = r[0]                                   # kick
+            if kind == 'arch' and abs(y - arch_y) <= 1:
+                c = r[0] if y < arch_y else r[2]           # arch bar ridge
+            if pat == 'grid' and (x % 3 == 0 or (y - top) % 3 == 0):
+                c = r[2]
+            if pat == 'lava':
+                t = (y - top) / max(1, bot - top)
+                lv = lib.RAMP['lava']
+                c = lv[min(3, int(t * 4 + 0.5 * math.sin(x * 0.9)) % 4)] if (x + y) % 3 else c
+            if y == top or abs(abs(dx) - w) < 0.9:
+                c = lib.INK
+            px[x, y + 2] = c + (255,)
+    return img
+
+
+def leash_overlay(cls, kind, col):
+    """Leash from the tail plug trailing off the tail (top view), on a canvas 24 px taller than the board."""
+    H, hw, notch, Wpx, cx = _outline(cls)
+    r = lib.RAMP[col]
+    img = Image.new('RGBA', (Wpx + 16, H + 4 + 24), (0, 0, 0, 0))
+    px = img.load()
+    y0 = int(H * 0.962) + 2
+    width = {'std': 1, 'coil': 1, 'thick': 2}[kind]
+    for k in range(60):
+        t = k / 59
+        y = y0 + t * 24
+        x = cx + 8 + math.sin(t * 2.6) * 6 * t
+        if kind == 'coil':
+            x += 2.2 * math.sin(t * 40)
+        for w in range(width):
+            xi, yi = int(x) + w, int(y)
+            if 0 <= xi < img.width and 0 <= yi < img.height:
+                px[xi, yi] = (r[1] if (k // 3) % 2 == 0 or kind != 'coil' else r[2]) + (255,)
+    # cuff at the end
+    ex, ey = int(cx + 8 + math.sin(2.6) * 6), int(y0 + 24) - 2
+    for dx in range(-2, 3):
+        for dy in range(-1, 2):
+            if 0 <= ex + dx < img.width and 0 <= ey + dy < img.height:
+                px[ex + dx, ey + dy] = (lib.INK if abs(dx) == 2 or abs(dy) == 1 else r[0]) + (255,)
+    return img
+
+
+def build_accessories(items):
+    """items: collection entries with look.leash / look.pad."""
+    out = []
+    for it in items:
+        lk = it['look']
+        for cls in CLASS_ORDER:
+            if 'pad' in lk:
+                im = pad_overlay(cls, lk['pad'], lk.get('padCol', 'black') if lk.get('padCol') in lib.RAMP else 'grey', lk.get('padPat'))
+            elif 'leash' in lk:
+                im = leash_overlay(cls, lk['leash'], lk.get('leashCol', 'black'))
+            else:
+                continue
+            rel = f'boards/accessories/{cls}/{it["id"]}.png'
+            lib.save_png(im, rel)
+            out.append(im)
+        if 'pad' in lk or 'leash' in lk:
+            lib.register(id=f'boards/accessories/{it["id"]}', kind='overlay', path=f'boards/accessories/<class>/{it["id"]}.png',
+                         use=('traction pad' if 'pad' in lk else 'leash') + ' overlay drawn on the class default outline; '
+                             'top-left aligned with the board image (leash canvas is 16 px wider, 24 px taller)',
+                         classes=CLASS_ORDER, status='menu/quiver art; ride sprite pending')
+    return out

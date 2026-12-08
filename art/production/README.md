@@ -6,7 +6,7 @@ See `LICENSES.md` for the license log and `DECISIONS.md` for the assumptions mad
 
 | Path | What | How the app uses it |
 | --- | --- | --- |
-| `manifest.json` | Every asset id, path, kind, size, frames/fps and intended use | Code refers to ids, not paths |
+| `production_manifest.json` | Every asset id, path, kind, size, frames/fps and intended use | Code refers to ids, not paths |
 | `SurfExeArt.xcassets/` | Icons, rewards, badges, frames, packs, boards, environment, brand, hero fallback (@1x/2x/3x, nearest) | `UIImage(named:)` / `SKTexture(imageNamed:)` with `.nearest` filtering |
 | `hero/` | Menu avatar: 8-bit indexed layer strips + `hero.json` (poses, draw order, recolour ramps, item mapping) and per-item previews | Same indexed-PNG decoder as the rider; recolour by ramp |
 | `boards/` | Per-class atlases (every scheme x graphic) at avatar scale | Quiver, board inspection |

@@ -11,7 +11,7 @@ so the app recolours any layer by swapping ramps, exactly like a catalog item's 
     26 eye white | 27 mouth | 28 ground shadow (alpha)
 
 The PNG's own palette holds the item's default colours, so a layer also displays correctly with no recolouring.
-Draw order, cells, frames, fps and anchors are in art/production/manifest.json ("hero" section).
+Draw order, cells, frames, fps and anchors are in art/production/production_manifest.json ("hero" section).
 """
 import json
 import os
@@ -26,7 +26,7 @@ W, H = 64, 112
 GROUND = 105
 BASE = {'ink': 1, 'skin': 2, 'hair': 6, 'main': 10, 'acc': 14, 'acc2': 18, 'panel': 22}
 EYE, MOUTH, SHADOW = 26, 27, 28
-ORDER = ['shadow', 'hair_back', 'body', 'feet', 'suit', 'bottoms', 'top', 'neck', 'hair', 'head', 'face']
+ORDER = ['shadow', 'hair_back', 'body', 'feet', 'suit', 'bottoms', 'top', 'wrist', 'neck', 'hair', 'head', 'face', 'eyewear']
 
 # ------------------------------------------------------------------ poses
 
@@ -248,6 +248,8 @@ def pattern(name, m, J):
             b |= ellipse(W, H, c, r.uniform(rmin, rmax), r.uniform(rmin, rmax) * .8)
         return b
 
+    name = {'wave': 'waves', 'pinline': 'piping', 'bay': 'waves', 'cobble': 'polka', 'reef': 'leopard',
+            'tiger': 'tigerstripe', 'prism': 'aurora', 'fog': 'sunset', 'cape': 'split', 'tow': 'chevron'}.get(name, name)
     if name == 'piping':
         out[(np.abs(X - x0 - 1.5) < .6) | (np.abs(X - x1 + 1.5) < .6)] = 1
     elif name == 'stripe':
@@ -326,6 +328,38 @@ def pattern(name, m, J):
             for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
                 if 0 <= c[1] + dy < H and 0 <= c[0] + dx < W:
                     out[c[1] + dy, c[0] + dx] = 1 if (dx, dy) != (0, 0) else 2
+    elif name == 'pocket':
+        out[edge_ring(polygon(W, H, [(cx + 2, y0 + 5), (cx + 7, y0 + 5), (cx + 7, y0 + 10), (cx + 2, y0 + 10)])) & m] = 1
+    elif name == 'tide-chart':
+        out[np.abs(Y - (y0 + (y1 - y0) * 0.45 + 3.0 * np.sin(X * 0.5))) < .6] = 1
+        out[(np.abs(Y - (y0 + (y1 - y0) * 0.7 + 2.0 * np.sin(X * 0.5 + 1.5))) < .5)] = 2
+    elif name == 'tigerstripe':
+        out[np.abs(((X * 0.9 + 3 * np.sin(Y * 0.35)) % 6) - 3) < 0.9] = 1
+    elif name == 'pixel':
+        r = np.random.default_rng(31)
+        cells = r.random(((H + 2) // 2, (W + 2) // 2))
+        c2 = cells[yi // 2, xi // 2]
+        out[c2 > 0.72] = 1; out[c2 < 0.12] = 2
+    elif name == 'pier':
+        py = y0 + (y1 - y0) * 0.45
+        out[(np.abs(Y - py) < 0.8) & (np.abs(X - cx) < 7)] = 1
+        for px in range(-6, 7, 3):
+            out[(np.abs(X - (cx + px)) < 0.5) & (Y > py) & (Y < py + 4)] = 1
+        out[np.abs(Y - (py + 5 + 0.8 * np.sin(X))) < .5] = 2
+    elif name == 'crown':
+        out[polygon(W, H, [(cx - 5, y0 + 11), (cx - 5, y0 + 5), (cx - 2.5, y0 + 8), (cx, y0 + 4), (cx + 2.5, y0 + 8), (cx + 5, y0 + 5), (cx + 5, y0 + 11)])] = 1
+    elif name == 'cord':
+        out[(xi % 2) == 0] = 3
+    elif name == 'patchwork':
+        r = np.random.default_rng(41)
+        for _ in range(6):
+            c = (r.uniform(x0, x1), r.uniform(y0, y1)); w2 = r.uniform(2, 3.5)
+            pm = (np.abs(X - c[0]) < w2) & (np.abs(Y - c[1]) < w2)
+            out[pm] = 1 + (_ % 2); out[edge_ring(pm) & m] = 3
+    elif name == 'sandbar':
+        out[np.abs(((Y + 0.5 * X) % 7) - 3.5) < 1.2] = 1
+    elif name == 'cliff':
+        out[Y > y0 + (y1 - y0) * (0.55 + 0.15 * np.sin(X * 0.7) + 0.1 * np.sin(X * 1.9))] = 1
     out[~m] = 0
     return out
 
@@ -409,7 +443,7 @@ def draw_face(J):
     return L
 
 
-HAIR_STYLES = ['buzz', 'crop', 'mop', 'long', 'curly', 'bun', 'mullet', 'dreads']
+HAIR_STYLES = ['buzz', 'crop', 'mop', 'long', 'curly', 'bun', 'mullet', 'dreads', 'afro', 'ponytail', 'shaved', 'braids']
 
 
 def draw_hair(J, style, back=False):
@@ -418,11 +452,17 @@ def draw_hair(J, style, back=False):
     X, Y = lib.grid(W, H)
     cap = ellipse(W, H, (hx, hy - 1.5), 8.4, 8.2) & (Y < hy - 1.2)
     if back:
-        if style in ('long', 'mullet', 'dreads'):
-            depth = {'long': 20, 'mullet': 15, 'dreads': 22}[style]
+        if style == 'ponytail':
+            m = capsule(W, H, (hx + 5.5, hy - 4), (hx + 9.5, hy + 12), 2.2, 1.4)
+            L.part(m, 'hair', tone_bias=1)
+            return L.outline()
+        if style in ('long', 'mullet', 'dreads', 'braids'):
+            depth = {'long': 20, 'mullet': 15, 'dreads': 22, 'braids': 21}[style]
             m = polygon(W, H, [(hx - 9, hy - 2), (hx + 9, hy - 2), (hx + 9.5, hy + depth), (hx - 9.5, hy + depth)])
             if style == 'dreads':
                 m &= ((np.floor(X) % 3) != 0) | (Y < hy + 4)
+            if style == 'braids':
+                m = capsule(W, H, (hx - 7.5, hy), (hx - 8.5, hy + 20), 1.6) | capsule(W, H, (hx + 7.5, hy), (hx + 8.5, hy + 20), 1.6)
             L.part(m, 'hair', tone_bias=1)
         elif style == 'bun':
             pass
@@ -463,6 +503,28 @@ def draw_hair(J, style, back=False):
     elif style == 'mullet':
         m = cap | ellipse(W, H, (hx - 8.2, hy + 0.5), 1.5, 3.0) | ellipse(W, H, (hx + 8.2, hy + 0.5), 1.5, 3.0)
         L.part(m, 'hair')
+    elif style == 'afro':
+        m = ellipse(W, H, (hx, hy - 4.5), 12.0, 10.5) & (Y < hy + 2.5)
+        m &= ~((Y > hy - 3) & (np.abs(X - hx) < 6.2))
+        L.part(m, 'hair')
+        L.i[m & ((np.floor(X) * 5 + np.floor(Y) * 3) % 7 == 0)] = BASE['hair'] + 2
+    elif style == 'ponytail':
+        m = cap | ellipse(W, H, (hx + 6.0, hy - 6.0), 2.0, 2.0)
+        L.part(m, 'hair')
+        L.i[m & (np.abs(X - (hx + 4.6)) < .6) & (np.abs(Y - (hy - 5)) < 1.5)] = BASE['acc'] + 1 if False else BASE['hair'] + 3
+    elif style == 'shaved':
+        m = ellipse(W, H, (hx, hy - 1.0), 7.8, 7.8) & (Y < hy - 3.0)
+        L.set(m & ((np.floor(X) + np.floor(Y)) % 2 == 0), BASE['hair'] + 2)
+        return L
+    elif style == 'braids':
+        m = cap.copy()
+        L.part(m, 'hair')
+        L.i[m & (np.abs(X - hx) < .5)] = BASE['hair'] + 3
+        for d in (-1, 1):
+            bm = capsule(W, H, (hx + d * 7.8, hy - 1), (hx + d * 8.6, hy + 19), 1.5)
+            L.part(bm, 'hair', tone_bias=0)
+            for k in range(0, 20, 3):
+                L.i[bm & (np.abs(Y - (hy + k)) < .5)] = BASE['hair'] + 3
     elif style == 'dreads':
         m = cap.copy()
         for d in (-1, 1):
@@ -472,7 +534,7 @@ def draw_hair(J, style, back=False):
     return L.outline()
 
 
-HEADWEAR = ['beanie', 'cap', 'band', 'hood', 'bucket', 'visor']
+HEADWEAR = ['beanie', 'cap', 'band', 'hood', 'bucket', 'visor', 'trucker', 'straw', 'shark']
 
 
 def draw_head(J, kind, pat=None):
@@ -506,6 +568,28 @@ def draw_head(J, kind, pat=None):
         face = ellipse(W, H, (hx, hy + 2.4), 6.4, 7.4)
         L.part(outer & ~face, 'main')
         L.i[edge_ring(face) & outer] = BASE['main'] + 3
+    elif kind == 'trucker':
+        crown = ellipse(W, H, (hx, hy - 3.4), 8.8, 8.0) & (Y < hy - 2.2)
+        L.part(crown, 'acc')
+        L.part(crown & (Y > hy - 9.5) & (np.abs(X - hx) < 6.5), 'main', deep=False)
+        brim = ellipse(W, H, (hx, hy - 2.4), 9.8, 2.4) & (Y > hy - 3.2)
+        L.part(brim, 'acc', tone_bias=1)
+        L.i[crown & ((np.floor(X) + np.floor(Y)) % 2 == 0) & ~((Y > hy - 9.5) & (np.abs(X - hx) < 6.5))] = BASE['acc'] + 2
+    elif kind == 'straw':
+        crown = ellipse(W, H, (hx, hy - 5), 7.2, 5.6) & (Y < hy - 3.6)
+        brim = ellipse(W, H, (hx, hy - 3.2), 14.5, 2.8)
+        L.part(brim, 'main', tone_bias=0)
+        L.part(crown, 'main')
+        L.i[(brim | crown) & ((np.floor(X) + np.floor(Y) * 2) % 4 == 0)] = BASE['main'] + 2
+        L.i[crown & (Y > hy - 5.6) & (Y < hy - 4.2)] = BASE['acc'] + 1
+    elif kind == 'shark':
+        m = ellipse(W, H, (hx, hy - 2.5), 9.0, 8.8) & (Y < hy - 1.0)
+        fin = polygon(W, H, [(hx - 2.5, hy - 10), (hx + 2.5, hy - 10.5), (hx + 1.0, hy - 17.5)])
+        L.part(m | fin, 'main')
+        L.i[m & (Y > hy - 4.5)] = BASE['acc'] + 1
+        for d in (-4.5, 4.5):
+            L.set(ellipse(W, H, (hx + d, hy - 6.5), 1.0, 1.0), 1)
+        L.i[m & (Y > hy - 3.5) & (Y < hy - 2.2) & ((np.floor(X) % 2) == 0)] = 1     # teeth line
     elif kind == 'bucket':
         crown = ellipse(W, H, (hx, hy - 4), 7.6, 6.4) & (Y < hy - 3)
         brim = polygon(W, H, [(hx - 8.2, hy - 4.5), (hx + 8.2, hy - 4.5), (hx + 11, hy - 1.2), (hx - 11, hy - 1.2)])
@@ -538,13 +622,61 @@ def draw_neck(J, kind):
         L.set(curve, BASE['acc'] + 1)
         L.set(curve & ((np.floor(X) % 3) == 0), BASE['acc'] + 0)
         L.set(ellipse(W, H, (nx, sy + 2.2), 1.0, 1.2), BASE['acc'] + 1)
+    elif kind == 'cord':
+        L.set(curve, BASE['acc'] + 2)
+        L.set(ellipse(W, H, (nx, sy + 2.2), 0.9, 1.0), BASE['acc2'] + 1)
+    elif kind == 'tooth':
+        L.set(curve, BASE['acc2'] + 3)
+        L.set(polygon(W, H, [(nx - 1.2, sy + 1.4), (nx + 1.2, sy + 1.4), (nx, sy + 5)]), BASE['acc'] + 0)
+    elif kind == 'pendant':
+        L.set(curve, BASE['acc2'] + 2)
+        pend = polygon(W, H, [(nx, sy + 1.2), (nx + 2.0, sy + 3.2), (nx, sy + 5.2), (nx - 2.0, sy + 3.2)])
+        L.part(pend, 'acc', deep=False)
     elif kind == 'beads':
         for k in range(-5, 6, 2):
             L.set(ellipse(W, H, (nx + k, sy + 1.0 + 0.09 * k * k), .8, .8), BASE['acc' if k % 4 else 'acc2'] + 1)
     return L
 
 
-TOPS = ['tank', 'tee', 'rash', 'vest', 'hoodie', 'none']
+def draw_eyewear(J, kind):
+    L = IdxLayer()
+    hx, hy = J['head']
+    X, Y = lib.grid(W, H)
+    ey = round(hy + 1)
+    if kind == 'shades':
+        for cx_ in (hx - 3.0, hx + 3.0):
+            lens = (np.abs(X - cx_) < 2.6) & (Y >= ey - 0.5) & (Y < ey + 2.5)
+            L.set(lens, BASE['main'] + 3)
+            L.set(lens & (Y < ey + 0.5) & (X < cx_), BASE['main'] + 0)
+        L.set((np.abs(Y - (ey - 0.2)) < .5) & (np.abs(X - hx) < 7.5), 1)
+    elif kind == 'visor':
+        band = (np.abs(X - hx) < 7.6) & (Y >= ey - 1) & (Y < ey + 2.6)
+        L.part(band, 'main', deep=False)
+        L.set(band & (Y < ey) , BASE['main'] + 0)
+        L.i[edge_ring(band)] = 1
+    elif kind == 'zinc':
+        L.set((np.abs(X - hx) < 0.6) & (Y > ey + 0.5) & (Y < ey + 4), BASE['main'] + 0)
+        for d in (-1, 1):
+            L.set((np.abs(Y - (ey + 2.5)) < .5) & (np.abs(X - (hx + d * 4.5)) < 1.6), BASE['main'] + 1)
+    return L
+
+
+def draw_wrist(J, kind):
+    L = IdxLayer()
+    s = 'L'                                   # the screen-left wrist (the arm that stays down in every pose)
+    a, b = J['el' + s], J['ha' + s]
+    p = (a[0] + (b[0] - a[0]) * 0.78, a[1] + (b[1] - a[1]) * 0.78)
+    q = (a[0] + (b[0] - a[0]) * 0.9, a[1] + (b[1] - a[1]) * 0.9)
+    m = capsule(W, H, p, q, 2.9)
+    if kind == 'band':
+        L.part(m, 'main', deep=False)
+    elif kind == 'watch':
+        L.part(m, 'main', deep=False)
+        L.set(ellipse(W, H, ((p[0] + q[0]) / 2 + 0.6, (p[1] + q[1]) / 2), 1.3, 1.1), BASE['acc2'] + 0)
+    return L.outline()
+
+
+TOPS = ['tank', 'tee', 'rash', 'vest', 'hoodie', 'longsleeve', 'shirt', 'jacket', 'poncho', 'impact', 'none']
 
 
 def draw_top(J, kind, pat=None):
@@ -563,9 +695,11 @@ def draw_top(J, kind, pat=None):
         body &= ~armholeL & ~armholeR & ~neck
         L.part(body, 'main', sep=BASE['main'] + 3)
         L.i[edge_ring(neck) & body] = BASE['main'] + 3
-    elif kind in ('tee', 'rash', 'hoodie'):
-        reach = {'tee': 0.55, 'rash': 1.75, 'hoodie': 1.8}[kind]
-        grow = {'tee': 1.0, 'rash': 0.4, 'hoodie': 1.3}[kind]
+    elif kind in ('tee', 'rash', 'hoodie', 'longsleeve', 'shirt', 'jacket'):
+        reach = {'tee': 0.55, 'rash': 1.75, 'hoodie': 1.8, 'longsleeve': 1.78, 'shirt': 0.6, 'jacket': 1.8}[kind]
+        grow = {'tee': 1.0, 'rash': 0.4, 'hoodie': 1.3, 'longsleeve': 0.8, 'shirt': 1.2, 'jacket': 1.5}[kind]
+        if kind in ('shirt', 'jacket'):
+            body = torso(J, grow=1.0 if kind == 'shirt' else 1.5, top=sy - 2.8, bottom=hem + (1 if kind == 'shirt' else 2))
         if kind == 'hoodie':
             body = torso(J, grow=1.4, top=sy - 3, bottom=hem + 2)
         neck = ellipse(W, H, (32, sy - 2.5), 4.2, 3.6)
@@ -590,6 +724,46 @@ def draw_top(J, kind, pat=None):
             L.i[(Y > hem) & body] = BASE['main'] + 2
         if kind == 'rash':
             L.i[edge_ring(neck) & body] = BASE['acc'] + 1
+        if kind == 'longsleeve':
+            for s_ in 'LR':
+                cuff = limb(J, 'sh' + s_, 'el' + s_, 'ha' + s_, ARM_R, t_end=reach, grow=grow) & ~limb(J, 'sh' + s_, 'el' + s_, 'ha' + s_, ARM_R, t_end=reach - 0.1, grow=grow)
+                L.i[cuff & (L.i > 0)] = BASE['main'] + 2
+        if kind in ('shirt', 'jacket'):
+            collar = (polygon(W, H, [(32 - 5.5, sy - 2.5), (32 - 0.5, sy + 3.5), (32 - 3.5, sy + 4)]) |
+                      polygon(W, H, [(32 + 5.5, sy - 2.5), (32 + 0.5, sy + 3.5), (32 + 3.5, sy + 4)]))
+            L.part(collar, 'main', tone_bias=-1, deep=False)
+            L.i[edge_ring(collar) & (L.i > 0) & ~collar] = BASE['main'] + 3
+            placket = body & (np.abs(X - 32) < 0.6) & (Y > sy + 3)
+            if kind == 'shirt':
+                L.set(placket, BASE['main'] + 2)
+                for by in range(int(sy + 6), int(hem), 4):
+                    L.set(ellipse(W, H, (32, by + .5), .6, .6), BASE['acc2'] + 0)
+            else:
+                L.set(body & (np.abs(X - 32) < 1.0) & (Y > sy + 3), BASE['main'] + 3)
+                L.set(body & (np.abs(X - 32) < .5) & (Y > sy + 3) & ((np.floor(Y) % 2) == 0), BASE['acc2'] + 1)
+                L.i[(Y > hem) & body] = BASE['main'] + 2
+    elif kind == 'poncho':
+        cloak = polygon(W, H, [(32 - 6, sy - 3.5), (32 + 6, sy - 3.5), (tx + 7.5, hem - 2), (tx + 6, hem + 1.5),
+                                (sx - 6, hem + 1.5), (sx - 7.5, hem - 2)])
+        neck = ellipse(W, H, (32, sy - 2.5), 4.0, 3.4)
+        L.part(cloak & ~neck, 'main', sep=BASE['main'] + 3)
+        hood = ellipse(W, H, (32, sy - 1.4), 8.6, 3.4) & ~ellipse(W, H, (32, sy - 2.2), 4.6, 2.4)
+        L.part(hood, 'main', tone_bias=1)
+        L.i[cloak & (Y > hem) & ((np.floor(X) % 2) == 0)] = BASE['acc'] + 1     # fringe
+        if pat == 'stripe':
+            for k in (0.35, 0.6):
+                L.i[cloak & (np.abs(Y - (sy + (hem - sy) * k)) < 1.0)] = BASE['acc'] + 1
+            pat = None
+    elif kind == 'impact':
+        armholeL = ellipse(W, H, (sx - 1.0, sy + 3.5), 3.0, 6.0)
+        armholeR = ellipse(W, H, (tx + 1.0, ty + 3.5), 3.0, 6.0)
+        neck = ellipse(W, H, (32, sy - 2.5), 4.2, 3.6)
+        vest = torso(J, grow=1.8, top=sy - 3, bottom=hem - 1) & ~armholeL & ~armholeR & ~neck
+        L.part(vest, 'main', sep=BASE['main'] + 3)
+        for k in range(1, 4):
+            L.i[vest & (np.abs(Y - (sy + k * (hem - sy) / 4)) < .5)] = BASE['main'] + 3
+        L.set(vest & (np.abs(Y - (hem - 6)) < 1.2) & (np.abs(X - 32) < 8), BASE['acc'] + 1)
+        L.set(ellipse(W, H, (32, hem - 6), 1.4, 1.2), BASE['acc2'] + 0)
     elif kind == 'vest':
         armholeL = ellipse(W, H, (sx - 1.0, sy + 3.5), 3.2, 6.5)
         armholeR = ellipse(W, H, (tx + 1.0, ty + 3.5), 3.2, 6.5)
@@ -602,7 +776,7 @@ def draw_top(J, kind, pat=None):
     return L.outline()
 
 
-BOTTOMS = ['long', 'mid', 'short', 'pro', 'cargo', 'jeans', 'none']
+BOTTOMS = ['long', 'mid', 'short', 'pro', 'cargo', 'jeans', 'walkshorts', 'sweats', 'none']
 
 
 def draw_bottoms(J, kind, pat=None):
@@ -611,8 +785,9 @@ def draw_bottoms(J, kind, pat=None):
         return L
     X, Y = lib.grid(W, H)
     waist = J['hipL'][1] - 6.0
-    reach = {'long': 1.18, 'mid': 0.95, 'short': 0.6, 'pro': 1.05, 'cargo': 1.82, 'jeans': 1.86}[kind]
-    grow = {'long': 1.5, 'mid': 1.5, 'short': 1.4, 'pro': 1.1, 'cargo': 1.7, 'jeans': 0.9}[kind]
+    kind = {'cargos': 'cargo', 'pants': 'jeans'}.get(kind, kind)
+    reach = {'long': 1.18, 'mid': 0.95, 'short': 0.6, 'pro': 1.05, 'cargo': 1.82, 'jeans': 1.86, 'walkshorts': 0.92, 'sweats': 1.84}[kind]
+    grow = {'long': 1.5, 'mid': 1.5, 'short': 1.4, 'pro': 1.1, 'cargo': 1.7, 'jeans': 0.9, 'walkshorts': 1.3, 'sweats': 1.6}[kind]
     hips = torso(J, grow=0.9, top=waist, bottom=J['hipL'][1] + 4)
     legs = []
     for s in 'LR':
@@ -653,6 +828,18 @@ def draw_bottoms(J, kind, pat=None):
         # belt
         L.i[band] = BASE['acc'] + 2
         L.set(band & (np.abs(X - hx) < 1.6), BASE['acc2'] + 0)
+    if kind == 'walkshorts':
+        for s_, lm in zip('LR', legs):
+            inner = limb(J, 'hip' + s_, 'kn' + s_, 'an' + s_, LEG_R, t_end=reach - 0.12, grow=grow)
+            L.i[lm & ~inner & ~hips] = BASE['main'] + 2
+        L.i[band] = BASE['main'] + 3
+        for bx in (-6, -2, 2, 6):
+            L.set(band & (np.abs(X - (hx + bx)) < .5), BASE['main'] + 1)
+    if kind == 'sweats':
+        for s_ in 'LR':
+            cuffy = J['an' + s_][1]
+            L.i[allm & (Y > cuffy - 2.5) & (np.abs(X - J['an' + s_][0]) < 6)] = BASE['main'] + 3
+        L.set(capsule(W, H, (hx - 1.2, waist + 1), (hx - 1.6, waist + 5), .4) | capsule(W, H, (hx + 1.2, waist + 1), (hx + 1.6, waist + 5), .4), BASE['acc2'] + 0)
     if kind == 'jeans':
         L.i[edge_ring(ellipse(W, H, (hx - 6, waist + 3), 3, 2.2)) & allm & (Y > waist + 1.5)] = BASE['main'] + 3
         L.i[edge_ring(ellipse(W, H, (hx + 6, waist + 3), 3, 2.2)) & allm & (Y > waist + 1.5)] = BASE['main'] + 3
@@ -694,7 +881,7 @@ def draw_suit(J, kind, pat=None):
     return L.outline()
 
 
-FEET = ['bare', 'sandals', 'sneakers', 'booties']
+FEET = ['bare', 'sandals', 'sneakers', 'booties', 'boots', 'low', 'split', 'high']
 
 
 def draw_feet(J, kind):
@@ -711,9 +898,18 @@ def draw_feet(J, kind):
             L.part(sole, 'main', deep=False)
             strap = capsule(W, H, (ax - 2.2, ay + 2.6), (ax + 2.2, ay + 2.6), .55) & f
             L.set(strap | capsule(W, H, (ax, ay + 1.2), (ax, ay + 2.6), .5), BASE['acc'] + 1)
-        elif kind in ('sneakers', 'booties'):
-            shoe = f | capsule(W, H, (ax, ay - (2 if kind == 'sneakers' else 5)), (ax, ay + 1), 3.1)
+        elif kind in ('sneakers', 'booties', 'boots', 'low', 'split', 'high'):
+            up = {'sneakers': 2, 'booties': 5, 'boots': 8, 'low': 3, 'split': 4, 'high': 9}[kind]
+            shoe = f | capsule(W, H, (ax, ay - up), (ax, ay + 1), 3.1 if kind != 'boots' else 3.4)
             L.part(shoe, 'main')
+            if kind == 'split':
+                d = -1 if s == 'L' else 1
+                L.set(capsule(W, H, (ax + d * 1.6, ay + 2.2), (ax + d * 2.2, ay + 4.2), .45) & shoe, 1)
+            if kind == 'boots':
+                L.set(shoe & (Y > ay + 3.8), BASE['main'] + 3)
+                L.set(shoe & (np.abs(Y - (ay - 5)) < .5), BASE['main'] + 2)
+                for ly in (ay - 3, ay - 1):
+                    L.set(capsule(W, H, (ax - 1.2, ly), (ax + 1.2, ly), .4), BASE['acc'] + 1)
             if kind == 'sneakers':
                 L.set(shoe & (Y > ay + 3.6), BASE['acc2'] + 0)
                 L.set(shoe & (np.abs(Y - (ay + 0.5)) < .5) & (np.abs(X - ax) < 1.5), BASE['acc'] + 1)
@@ -776,44 +972,63 @@ def composite(layer_maps, colours_per_layer):
 # ------------------------------------------------------------------ build
 
 DEFAULTS = {'acc': 'gold', 'acc2': 'white', 'panel': 'navy'}
-# Hero-only "land fit" items (menu clothes) proposed for the collections thread; ids are new, catalog ids untouched.
-LAND_FITS = [
-    # id, name, rarity, layer, kind, pat, colours
-    ('land-tank-white', 'White tank', 'common', 'top', 'tank', None, {'main': 'white'}),
-    ('land-tank-black', 'Black tank', 'common', 'top', 'tank', None, {'main': 'black'}),
-    ('land-tank-tiedye', 'Tie-dye tank', 'rare', 'top', 'tank', 'tiedye', {'main': 'sky', 'acc': 'magenta', 'acc2': 'gold2'}),
-    ('land-tee-sand', 'Sand tee', 'common', 'top', 'tee', None, {'main': 'sand'}),
-    ('land-tee-navy-waves', 'Wave print tee', 'uncommon', 'top', 'tee', 'waves', {'main': 'navy', 'acc': 'sky'}),
-    ('land-tee-palms', 'Palm print tee', 'uncommon', 'top', 'tee', 'palms', {'main': 'teal', 'acc': 'lime', 'acc2': 'sand'}),
-    ('land-hoodie-slate', 'Slate hoodie', 'uncommon', 'top', 'hoodie', None, {'main': 'slate', 'acc': 'white'}),
-    ('land-hoodie-coral', 'Coral hoodie', 'rare', 'top', 'hoodie', None, {'main': 'coral', 'acc': 'white'}),
-    ('land-hoodie-camo', 'Camo hoodie', 'epic', 'top', 'hoodie', 'camo', {'main': 'camoA', 'acc': 'camoB', 'acc2': 'camoC'}),
-    ('land-cargo-desert', 'Desert camo cargos', 'common', 'bottoms', 'cargo', 'camo', {'main': 'camoA', 'acc': 'camoB', 'acc2': 'camoC', 'panel': 'khaki'}),
-    ('land-cargo-woodland', 'Woodland camo cargos', 'uncommon', 'bottoms', 'cargo', 'camo', {'main': 'olive', 'acc': 'camoB', 'acc2': 'black', 'panel': 'khaki'}),
-    ('land-cargo-khaki', 'Khaki cargos', 'common', 'bottoms', 'cargo', None, {'main': 'khaki', 'acc': 'hairBrown', 'acc2': 'gold'}),
-    ('land-jeans', 'Faded jeans', 'common', 'bottoms', 'jeans', None, {'main': 'denim'}),
-    ('land-jeans-black', 'Black jeans', 'uncommon', 'bottoms', 'jeans', None, {'main': 'black'}),
-    ('land-beanie-navy', 'Navy beanie', 'common', 'head', 'beanie', None, {'main': 'navy', 'acc': 'red'}),
-    ('land-beanie-red', 'Red beanie', 'uncommon', 'head', 'beanie', None, {'main': 'red', 'acc': 'white'}),
-    ('land-beanie-camo', 'Camo beanie', 'rare', 'head', 'beanie', 'camo', {'main': 'olive', 'acc': 'camoB', 'acc2': 'black'}),
-    ('land-bucket-sand', 'Sand bucket hat', 'uncommon', 'head', 'bucket', None, {'main': 'sand', 'acc': 'hairBrown'}),
-    ('land-bucket-camo', 'Camo bucket hat', 'rare', 'head', 'bucket', None, {'main': 'camoB', 'acc': 'black'}),
-    ('land-cap-black', 'Black cap', 'common', 'head', 'cap', None, {'main': 'black', 'acc': 'white'}),
-    ('land-visor-white', 'White visor', 'uncommon', 'head', 'visor', None, {'main': 'white'}),
-    ('land-necklace-shell', 'Shell necklace', 'common', 'neck', 'shell', None, {'acc': 'shell', 'acc2': 'sand'}),
-    ('land-necklace-chain', 'Gold chain', 'epic', 'neck', 'chain', None, {'acc': 'gold2'}),
-    ('land-necklace-beads', 'Bead string', 'uncommon', 'neck', 'beads', None, {'acc': 'teal', 'acc2': 'coral'}),
-    ('land-sandals', 'Sandals', 'common', 'feet', 'sandals', None, {'main': 'hairBrown', 'acc': 'sand'}),
-    ('land-sneakers-white', 'White sneakers', 'common', 'feet', 'sneakers', None, {'main': 'white', 'acc': 'red', 'acc2': 'white'}),
-    ('land-sneakers-black', 'Black sneakers', 'uncommon', 'feet', 'sneakers', None, {'main': 'black', 'acc': 'white', 'acc2': 'white'}),
-    ('land-booties', 'Reef booties', 'uncommon', 'feet', 'booties', None, {'main': 'black', 'acc': 'slate'}),
-]
-REFERENCE_LOOK = {   # the owner's reference: tank top, camo cargos, beanie, necklace
+REFERENCE_LOOK = {   # the owner's reference: tank top, camo cargos, beanie, necklace (collection ids)
     'skin': 'skinTan', 'hair': 'mop', 'hairCol': 'hairBrown',
-    'top': 'land-tank-white', 'bottoms': 'land-cargo-desert', 'head': 'land-beanie-navy',
-    'neck': 'land-necklace-shell', 'feet': 'land-sneakers-white',
+    'top': 'land-tank', 'bottoms': 'land-cargos-camo', 'head': 'land-beanie',
+    'neck': 'acc-shell-necklace', 'feet': 'feet-sneakers',
 }
-DRAW = {'top': draw_top, 'bottoms': draw_bottoms, 'suit': draw_suit, 'head': draw_head, 'neck': draw_neck, 'feet': draw_feet}
+
+
+def load_collection():
+    """data/collection.json (WS04, the full wearable list) when present, else the snapshot taken from PR #7,
+    else the original 96-item catalog."""
+    for rel in ('data/collection.json', 'art/cosmetics/collection_snapshot.json'):
+        p = os.path.join(lib.ROOT, rel)
+        if os.path.exists(p):
+            return json.load(open(p))['cosmetics'], rel
+    cat = json.load(open(os.path.join(lib.ROOT, 'art', 'cosmetics', 'catalog.json')))
+    return cat['items'], 'art/cosmetics/catalog.json'
+
+
+def look_to_layers(lk):
+    """A collection `look` -> [(layer, kind, pattern, colour slots)]. One item can dress several layers."""
+    acc = {'acc': lk.get('accCol', DEFAULTS['acc']), 'acc2': lk.get('acc2Col', DEFAULTS['acc2'])}
+    out = []
+    if lk.get('suit'):
+        out.append(('suit', lk['suit'], lk.get('suitPat'), dict(main=lk['suitCol'], panel=lk.get('panelCol', 'navy'), **acc)))
+    if lk.get('shorts'):
+        out.append(('bottoms', lk['shorts'], lk.get('pat'), dict(main=lk['shortsCol'], panel=lk.get('panelCol', 'navy'), **acc)))
+    if lk.get('top'):
+        out.append(('top', lk['top'], lk.get('topPat'), dict(main=lk.get('topCol', 'navy'), panel='navy', **acc)))
+    if lk.get('head'):
+        out.append(('head', lk['head'], None, dict(main=lk.get('hatCol', 'navy'), panel='navy', **acc)))
+    if lk.get('landTop'):
+        out.append(('top', lk['landTop'], lk.get('landTopPat'), dict(main=lk['landTopCol'], panel='navy', **acc)))
+    if lk.get('landBottom'):
+        camo = lk.get('landBottomPat') == 'camo'
+        out.append(('bottoms', lk['landBottom'], lk.get('landBottomPat'),
+                    dict(main=lk['landBottomCol'], panel='khaki', acc=lk.get('accCol', 'camoB' if camo else 'hairBrown'),
+                         acc2=lk.get('acc2Col', 'black' if camo else 'gold'))))
+    if lk.get('landHead'):
+        out.append(('head', lk['landHead'], lk.get('landHeadPat'), dict(main=lk.get('hatCol', 'navy'), panel='navy',
+                                                                        acc=lk.get('accCol', 'red'), acc2=lk.get('acc2Col', 'white'))))
+    if lk.get('landFeet') and lk['landFeet'] != 'bare':
+        out.append(('feet', lk['landFeet'], None, dict(main=lk.get('feetCol', 'black'), acc=lk.get('accCol', 'sand'), acc2='white', panel='navy')))
+    if lk.get('booties'):
+        out.append(('feet', lk['booties'], None, dict(main=lk.get('bootCol', 'black'), acc='slate', acc2='slate', panel='navy')))
+    if lk.get('neck'):
+        out.append(('neck', lk['neck'], None, dict(acc=lk.get('neckCol', 'gold'), acc2='cream' if lk.get('neckCol') != 'cream' else 'sand',
+                                                   main='navy', panel='navy')))
+    if lk.get('face'):
+        out.append(('eyewear', lk['face'], None, dict(main=lk.get('faceCol', 'black'), acc='white', acc2='white', panel='navy')))
+    if lk.get('wrist'):
+        out.append(('wrist', lk['wrist'], None, dict(main=lk.get('wristCol', 'black'), acc='white', acc2='white', panel='navy')))
+    return out
+
+
+DRAW = {'top': draw_top, 'bottoms': draw_bottoms, 'suit': draw_suit, 'head': draw_head, 'neck': draw_neck, 'feet': draw_feet,
+        'eyewear': draw_eyewear, 'wrist': draw_wrist}
+NO_PAT = ('neck', 'feet', 'eyewear', 'wrist')
 
 
 def catalog_to_layers(item):
@@ -865,23 +1080,22 @@ def build():
             emit('hair_back', st, None, lambda J, st=st: draw_hair(J, st, back=True), {'hair': 'hairBrown'})
 
     items = {}
-    cat = json.load(open(os.path.join(lib.ROOT, 'art', 'cosmetics', 'catalog.json')))
-    for it in cat['items']:
+    coll, src = load_collection()
+    pending_ride = []
+    for it in coll:
         layers = []
-        for layer, kind, pat, cols in catalog_to_layers(it):
-            n = emit(layer, kind, pat, lambda J, f=DRAW[layer], kind=kind, pat=pat: f(J, kind, pat) if layer not in ('neck', 'feet') else f(J, kind), cols)
+        for layer, kind, pat, cols in look_to_layers(it['look']):
+            f = DRAW[layer]
+            draw = (lambda J, f=f, kind=kind: f(J, kind)) if layer in NO_PAT else (lambda J, f=f, kind=kind, pat=pat: f(J, kind, pat))
+            n = emit(layer, kind, pat, draw, cols)
             layers.append({'layer': layer, 'sheet': n, 'colours': cols})
-        items[it['id']] = {'source': 'art/cosmetics/catalog.json', 'category': it['category'], 'rarity': it['rarity'],
+        board_acc = {k: it['look'][k] for k in ('leash', 'pad') if k in it['look']}
+        items[it['id']] = {'category': it.get('category'), 'rarity': it.get('rarity'),
                            'hidesHair': it['look'].get('head') == 'hood', 'layers': layers}
-    land = []
-    for iid, name, rar, layer, kind, pat, cols in LAND_FITS:
-        f = DRAW[layer]
-        n = emit(layer, kind, pat, (lambda J, f=f, kind=kind, pat=pat: f(J, kind, pat)) if layer not in ('neck', 'feet') else (lambda J, f=f, kind=kind: f(J, kind)), cols)
-        items[iid] = {'source': 'art/production/hero/hero.json#landFits', 'category': 'land-' + layer, 'rarity': rar,
-                      'hidesHair': False, 'layers': [{'layer': layer, 'sheet': n, 'colours': cols}]}
-        land.append({'id': iid, 'name': name, 'rarity': rar, 'slot': layer, 'menuOnly': True,
-                     'status': 'proposed (collections thread to price and place)'})
-
+        if board_acc:
+            items[it['id']]['boardAccessory'] = board_acc
+        if 'ride' in it.get('surfaces', ['ride', 'menu']) and it.get('art') == 'pending':
+            pending_ride.append(it['id'])
     ramps = {k: ['#%02X%02X%02X' % c for c in v] for k, v in RAMP.items()}
     hero = {
         'note': 'Menu hero avatar. Each sheet is an 8-bit indexed strip (same decoder as the rider). Recolour by '
@@ -894,15 +1108,18 @@ def build():
         'layerColourSlots': {'body': ['skin', 'hair'], 'face': ['skin', 'hair'], 'hair': ['hair'], 'hair_back': ['hair'],
                              'top': ['main', 'acc', 'acc2', 'panel'], 'bottoms': ['main', 'acc', 'acc2', 'panel'],
                              'suit': ['main', 'acc', 'acc2', 'panel'], 'head': ['main', 'acc', 'acc2'],
-                             'neck': ['acc', 'acc2'], 'feet': ['main', 'acc', 'acc2']},
+                             'neck': ['acc', 'acc2'], 'feet': ['main', 'acc', 'acc2'], 'eyewear': ['main'], 'wrist': ['main', 'acc2']},
         'rules': ['suit hides top and bottoms only where they overlap; equip either a suit or top+bottoms',
                   'hidesHair items (hood) suppress hair and hair_back', 'blink: show the blink frame for 120 ms every 3-6 s while idle',
                   'boardAnchor (rest_board pose): place the equipped board standing on groundY with its rail at x=boardAnchor.x'],
         'poses': ranges,
         'boardAnchor': {'x': 55, 'gripY': 50, 'note': 'rest_board hand grips the board rail here (art px in the cell)'},
-        'freeAppearance': {'hair': HAIR_STYLES, 'hairColours': cat['freeAppearance']['hairColours'], 'skins': cat['freeAppearance']['skins']},
+        'freeAppearance': {'hair': HAIR_STYLES, 'hairColours': ['hairBrown', 'hairBlond', 'hairBlack', 'hairAuburn', 'hairPlatinum', 'hairPink'],
+                           'skins': ['skinFair', 'skinLight', 'skinTan', 'skinOlive', 'skinBrown', 'skinDeep']},
         'referenceLook': REFERENCE_LOOK,
-        'sheets': sheets, 'items': items, 'landFits': land, 'ramps': ramps,
+        'sheets': sheets, 'items': items, 'itemsSource': src, 'ramps': ramps,
+        'ridePending': {'note': 'menu-avatar art done; the gameplay rider (rig.mjs sprite sheets) still needs these',
+                        'ids': pending_ride},
     }
     json.dump(hero, open(os.path.join(out_dir, 'hero.json'), 'w'), indent=1)
     lib.register(id='hero/hero.json', kind='data', path='hero/hero.json',
@@ -918,7 +1135,7 @@ def render_look(hero, frames, look, frame_ids):
     imgs = []
     for fi in frame_ids:
         maps = []
-        hide_hair = any(hero['items'][look[l]]['hidesHair'] for l in ('head',) if look.get(l))
+        hide_hair = bool(look.get('head')) and hero['items'][look['head']]['hidesHair']
         for layer in ORDER:
             entries = []
             if layer == 'shadow':
@@ -933,7 +1150,8 @@ def render_look(hero, frames, look, frame_ids):
                     entries = [(n, {'hair': look['hairCol']})]
             elif look.get(layer):
                 for ly in hero['items'][look[layer]]['layers']:
-                    entries.append((ly['sheet'], ly['colours']))
+                    if ly['layer'] == layer:
+                        entries.append((ly['sheet'], ly['colours']))
             elif layer in ('top', 'bottoms') and look.get('suit'):
                 pass
             for sheet_name, cols in entries:
@@ -954,7 +1172,15 @@ def render_look(hero, frames, look, frame_ids):
 def look_for_item(item_id, hero):
     lk = dict(REFERENCE_LOOK)
     it = hero['items'][item_id]
+    if not it['layers']:
+        return lk
     layer = it['layers'][0]['layer']
+    if len(it['layers']) > 1:            # multi-part item (e.g. a vest with its shorts): wear all parts
+        for ly in it['layers']:
+            lk[ly['layer']] = item_id
+        if any(ly['layer'] == 'suit' for ly in it['layers']):
+            lk.pop('top', None); lk.pop('bottoms', None); lk['feet'] = None
+        return lk
     if layer == 'suit':
         lk.pop('top'); lk.pop('bottoms'); lk['suit'] = item_id
         lk['feet'] = None
@@ -963,7 +1189,7 @@ def look_for_item(item_id, hero):
     elif layer == 'bottoms':
         lk['bottoms'] = item_id
         if it['category'] == 'boardshorts':
-            lk['feet'] = 'land-sandals'
+            lk['feet'] = 'feet-sandals'
     else:
         lk[layer] = item_id
     return lk
