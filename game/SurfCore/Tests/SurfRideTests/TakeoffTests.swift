@@ -21,7 +21,7 @@ final class TakeoffTests: XCTestCase {
             var lc = LiveCatch(cfg, wave: w, arriveMs: 1400)
             var out: CatchOutcome? = nil, ti = 0
             for _ in 0..<1200 where out == nil {
-                let now = lc.t + 16
+                let now = Int((Double(lc.tick + 1) * 1000 / 60 + 0.5).rounded(.down))
                 while ti < tl.taps.count && tl.taps[ti] <= now { lc.tap(at: tl.taps[ti]); ti += 1 }
                 if let c = lc.caughtMs, lc.holdMs == nil, now >= c + (tl.popDelayMs ?? 250) { lc.hold(at: c + (tl.popDelayMs ?? 250)) }
                 out = lc.step()
