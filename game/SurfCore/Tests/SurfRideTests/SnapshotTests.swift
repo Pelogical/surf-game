@@ -17,6 +17,27 @@ enum PNG {
         let t = Array(type.utf8)
         return be(UInt32(data.count)) + t + data + be(crc(t + data))
     }
+    static func zlibStored(_ raw: [UInt8]) -> [UInt8] {
+        var z: [UInt8] = [0x78, 0x01]
+        var i = 0
+        while i < raw.count {
+            let n = min(65535, raw.count - i), last: UInt8 = i + n >= raw.count ? 1 : 0
+            z += [last, UInt8(n & 255), UInt8(n >> 8), UInt8(~n & 255), UInt8((~n >> 8) & 255)]
+            z += raw[i..<(i + n)]
+            i += n
+        }
+        var a: UInt32 = 1, b: UInt32 = 0
+        for v in raw { a = (a + UInt32(v)) % 65521; b = (b + a) % 65521 }
+        return z + be((b << 16) | a)
+    }
+    /// 8-bit indexed colour.
+    static func encodeIndexed(_ idx: [UInt8], palette: [UInt8], w: Int, h: Int) -> Data {
+        var raw: [UInt8] = []
+        raw.reserveCapacity((w + 1) * h)
+        for y in 0..<h { raw.append(0); raw += idx[(y * w)..<((y + 1) * w)] }
+        let ihdr = be(UInt32(w)) + be(UInt32(h)) + [8, 3, 0, 0, 0]
+        return Data([137, 80, 78, 71, 13, 10, 26, 10] + chunk("IHDR", ihdr) + chunk("PLTE", palette) + chunk("IDAT", zlibStored(raw)) + chunk("IEND", []))
+    }
     /// RGBA, stored (uncompressed) deflate: fine for a few hundred small frames.
     static func encode(rgba: [UInt8], w: Int, h: Int) -> Data {
         var raw: [UInt8] = []
@@ -53,17 +74,23 @@ final class SnapshotTests: XCTestCase {
         }
     }
 
-    /// Writes the scene at 2x.
+    /// Writes the scene at 1x as an indexed PNG, and prints it base64 in the log between markers (CI artifacts may
+    /// not be reachable; the log is), for tools/ride-snapshots/pull.py to rebuild.
     func snap(_ sc: RideScene, _ name: String) {
         guard let dir else { return }
-        let w = World.W, h = World.H, k = 2
-        var out = [UInt8](repeating: 0, count: w * k * h * k * 4)
+        let w = World.W, h = World.H
         let buf = sc.world.buf
-        for y in 0..<(h * k) { for x in 0..<(w * k) {
-            let s = ((y / k) * w + (x / k)) * 4, d = (y * w * k + x) * 4
-            out[d] = buf[s]; out[d + 1] = buf[s + 1]; out[d + 2] = buf[s + 2]; out[d + 3] = 255
-        } }
-        try? PNG.encode(rgba: out, w: w * k, h: h * k).write(to: dir.appendingPathComponent(name + ".png"))
+        var pal: [UInt32: UInt8] = [:], plte: [UInt8] = [], idx = [UInt8](repeating: 0, count: w * h)
+        for i in 0..<(w * h) {
+            let c = UInt32(buf[i * 4]) << 16 | UInt32(buf[i * 4 + 1]) << 8 | UInt32(buf[i * 4 + 2])
+            if let k = pal[c] { idx[i] = k; continue }
+            if pal.count == 256 { idx[i] = 0; continue }
+            let k = UInt8(pal.count); pal[c] = k; idx[i] = k
+            plte += [UInt8(c >> 16), UInt8((c >> 8) & 255), UInt8(c & 255)]
+        }
+        let png = PNG.encodeIndexed(idx, palette: plte, w: w, h: h)
+        try? png.write(to: dir.appendingPathComponent(name + ".png"))
+        print("SNAPSHOT-BEGIN \(name)\n\(png.base64EncodedString())\nSNAPSHOT-END")
     }
 
     func testTakeoffFrames() throws {
