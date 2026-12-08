@@ -43,6 +43,96 @@ final class RideView: SKNode {
     /// A new ride: the rider's smoothing, spray and camera start over.
     func restart() { ride.resetRider(); adapter.reset(); fallT = 0; lastTick = -1 }
 
+    /// The catch camera keys (data/wave_catching.json), for the takeoff.
+    private lazy var cams: WaveCatchConfig.Cameras? = Bundle.main.url(forResource: "wave_catching", withExtension: "json")
+        .flatMap { try? WaveCatchConfig.load($0) }?.camera
+    /// The last frame drawn was the takeoff: the next ride continues its shot.
+    private var fromTakeoff = false
+    private var takeoff = TakeoffInput()
+    private var lastPower = 0.0
+
+    /// The lineup in the approved look: seated, turning, paddling and the pop-up, drawn on the wave the ride uses.
+    /// Returns false when it cannot (no camera data), so the old lineup view is drawn instead.
+    func drawLineup(_ l: Lineup, goofy: Bool, right: Bool, waveHeightMm: Int, dt: Double, size: CGSize) -> Bool {
+        guard let cams = cams else { return false }
+        layout(size: size)
+        if !fromTakeoff { ride.resetRider(); ride.rs.X = 40; lastPower = 0; takeoff = TakeoffInput() }
+        fromTakeoff = true
+        ride.stance = goofy ? .goofy : .regular
+        ride.waveDir = right ? .right : .left
+        ride.world.setSize(Double(waveHeightMm) / 304.8)
+        ride.world.hollowAt = nil
+        ride.world.Xb = ride.rs.X - 0.6 * ride.world.LP
+        let k = l.target ?? l.next
+        let phase: TakeoffPhase
+        switch l.phase {
+        case .seated, .paddleOut: phase = .seated
+        case .turning: phase = .turning
+        case .paddling: phase = .paddling
+        case .popping: phase = .popping
+        }
+        if phase != takeoff.phase { takeoff.phase = phase; takeoff.phaseT = 0 }
+        takeoff.phaseT = l.inPhase
+        takeoff.arriveIn = l.arrival(k) - l.clock
+        if l.power > lastPower + 0.5 { takeoff.strokes += 1; takeoff.sinceStroke = 0 } else { takeoff.sinceStroke = takeoff.sinceStroke.map { $0 + dt } }
+        lastPower = l.power
+        takeoff.speed = l.needed > 0 ? min(1, l.power / Double(l.needed)) : 0
+        ride.takeoffFrame(dt: dt, takeoff, cams: cams)
+        show()
+        return true
+    }
+
+    /// The lineup on the catch rules (SurfCore CatchLineup): the wave being read or paddled for is drawn from its own
+    /// record (size, and a hollower lip for a hollow wave). Returns false without the camera data.
+    func drawCatch(_ l: CatchLineup, strokes: Int, sinceStroke: Double?, goofy: Bool, right: Bool, dt: Double, size: CGSize) -> Bool {
+        guard let cams = cams else { return false }
+        layout(size: size)
+        if !fromTakeoff { ride.resetRider(); ride.rs.X = 40; lastPower = 0; takeoff = TakeoffInput() }
+        fromTakeoff = true
+        ride.stance = goofy ? .goofy : .regular
+        ride.waveDir = right ? .right : .left
+        let w = l.target ?? l.candidate ?? l.stream.waves.last
+        ride.world.setSize(w?.wave.ft ?? 4)
+        // A hollow wave throws its lip from the takeoff (the same record the ride uses).
+        if let h = w?.wave.hollow, h > 1.05 { let k = min(1, (h - 1.05) / 0.35); ride.world.hollowAt = { _ in k } } else { ride.world.hollowAt = nil }
+        ride.world.Xb = ride.rs.X - 0.6 * ride.world.LP
+        let phase: TakeoffPhase
+        switch l.phase {
+        case .watching, .passing, .wiped, .away: phase = .seated
+        case .attempt: phase = l.sinceCommitMs < l.cfg.paddle.turnToShoreMs ? .turning : .paddling
+        case .standing: phase = .popping
+        }
+        if phase != takeoff.phase { takeoff.phase = phase; takeoff.phaseT = 0 } else { takeoff.phaseT += dt }
+        takeoff.arriveIn = Double((w?.arriveMs ?? l.ms + 4000) - l.ms) / 1000
+        takeoff.strokes = strokes
+        takeoff.sinceStroke = sinceStroke
+        takeoff.speed = min(1, l.live?.v ?? 0)
+        ride.takeoffFrame(dt: dt, takeoff, cams: cams)
+        show()
+        return true
+    }
+
+    /// Each wearable's look fields (data/collection.json), for the code rig.
+    static let wearableLooks: [String: [String: String]] = {
+        guard let url = Bundle.main.url(forResource: "collection", withExtension: "json"), let data = try? Data(contentsOf: url),
+              let d = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let items = d["cosmetics"] as? [[String: Any]] else { return [:] }
+        var out: [String: [String: String]] = [:]
+        for it in items { if let id = it["id"] as? String, let look = it["look"] as? [String: Any] { out[id] = look.compactMapValues { $0 as? String } } }
+        return out
+    }()
+
+    /// Dresses the rider in the equipped water fit (slot -> item id) and the free appearance.
+    func wear(slots: [String: String], hair: String?, hairColour: String?, skin: String?) {
+        let looks = ["water_bottom", "water_top", "water_full", "head"].compactMap { slots[$0] }.compactMap { Self.wearableLooks[$0] }
+        ride.look = RigLook.wearing(looks, hair: hair, hairCol: hairColour, skin: skin)
+    }
+
+    private func show() {
+        let tex = SKTexture(data: Data(ride.world.buf), size: CGSize(width: World.W, height: World.H), flipped: true)
+        tex.filteringMode = .nearest
+        sprite.texture = tex
+    }
+
     /// Where the rules throw a barrel, mm ahead of the white water: the covered stretch now, or the next barrel section.
     private func barrelSpan(_ sim: FreeSim) -> (Int, Int)? {
         let now = sim.barrelLength
@@ -55,7 +145,13 @@ final class RideView: SKNode {
     func draw(session: GameSession, dt: Double, goofy: Bool, right: Bool, size: CGSize) {
         layout(size: size)
         let sim = session.sim, st = sim.st
-        if st.tick < lastTick { restart() }
+        if fromTakeoff {
+            // the ride continues the takeoff's shot: same camera, moved to where the rules start the board
+            let oldX = ride.rs.X
+            ride.continueRider(); adapter.reset(); fallT = 0
+            ride.shiftX(Double(st.s) / (Double(UNIT) * RideAdapter.M_PER_WU) - oldX)
+            fromTakeoff = false
+        } else if st.tick < lastTick { restart() }
         lastTick = st.tick
         ride.stance = goofy ? .goofy : .regular
         ride.waveDir = right ? .right : .left
@@ -65,8 +161,6 @@ final class RideView: SKNode {
                       fell: fell, fallT: fallT, barrelSpanMm: barrelSpan(sim), to: ride, dt: dt)
         if ride.ts.lipContact && fell && fallT == dt { ride.wipeoutBurst() }
         ride.frame(dt: dt, body: adapter.body)
-        let tex = SKTexture(data: Data(ride.world.buf), size: CGSize(width: World.W, height: World.H), flipped: true)
-        tex.filteringMode = .nearest
-        sprite.texture = tex
+        show()
     }
 }

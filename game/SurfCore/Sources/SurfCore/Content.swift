@@ -8,6 +8,8 @@ public struct WaveSection: Codable {
     public let peelMmps: Int
     public let pace: [[Int]]
     public let barrelMm: Int?
+    /// Where the section's best spot is (generated waves carry it; the rules don't read it).
+    public let sweetMm: Int?
 }
 
 public struct Wave: Codable {
@@ -17,6 +19,8 @@ public struct Wave: Codable {
     public let startSurferMm: Int
     public let startFoamMm: Int
     public let sections: [WaveSection]
+    /// The generator seed, for generated waves.
+    public let seed: Int?
 }
 
 public struct SectionType: Codable {

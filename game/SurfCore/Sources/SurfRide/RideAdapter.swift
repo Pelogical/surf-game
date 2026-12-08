@@ -69,6 +69,7 @@ public struct RideAdapter {
         let low = rs.s > 0.62, turning = abs(omegaS) > 60
         rs.lowTurn = low && turning
         rs.barrelIntent = barrelAhead || inBarrel
+        rs.rulesTube = inBarrel
         rs.wipe = fell ? max(0.001, fallT) : 0
         sc.rs = rs
         if !air { sc.placeOnFace() }

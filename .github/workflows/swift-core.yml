@@ -14,3 +14,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swift test --package-path game/SurfCore
+        env:
+          # Manual runs also write contact frames of the riding view (SurfRideTests/SnapshotTests) and keep them.
+          RIDE_SNAPSHOTS: ${{ github.event_name == 'workflow_dispatch' && '/tmp/ride-snapshots' || '' }}
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ride-snapshots
+          path: /tmp/ride-snapshots
+          if-no-files-found: ignore
+          retention-days: 7

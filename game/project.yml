@@ -32,6 +32,14 @@ targets:
         buildPhase: resources
       - path: ../data/free.json
         buildPhase: resources
+      # Catch cameras and rules for the takeoff (SurfCore WaveCatch).
+      - path: ../data/wave_catching.json
+        buildPhase: resources
+      # Ride generator per break (the lineup builds each caught wave's ride record) and the ride judge.
+      - path: ../data/breaks.json
+        buildPhase: resources
+      - path: ../data/trick_scoring.json
+        buildPhase: resources
       - path: ../data/presentation.json
         buildPhase: resources
       - path: ../data/trig_q10.json
