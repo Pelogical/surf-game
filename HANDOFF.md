@@ -1,0 +1,56 @@
+# SURF.EXE: pulling the release candidate on your Mac
+
+Living document, kept up to date by the integration workstream (WS06). Last updated: 2026-12-08.
+
+## 1. Get it running (about 10 minutes)
+
+```sh
+cd ~/Projects/surf-game
+git fetch origin
+git switch integration/rc          # first time: git switch -c integration/rc origin/integration/rc
+git pull
+brew install xcodegen              # skip if already installed
+xcodegen generate --spec game/project.yml
+open game/SurfExe.xcodeproj
+```
+
+In Xcode, pick the **SURF.EXE** scheme and your iPhone, then press Run. Signing is automatic with team 3V8DT3XBH6,
+as before. To run the same checks as CI first, use `game/ci/README.md`, section "Run the same thing on a Mac".
+
+Launch arguments for testing (Product > Scheme > Edit Scheme > Arguments):
+- `-freshProfile YES`: play without loading or saving your profile
+- `-skipIntro YES`: skip the Created Good intro
+- `-oldRidingView YES`: switch back to the previous riding renderer, to compare it with the new v5 look
+
+Your profile is saved in the app's Application Support folder as `SurfExe/profile.json`, with a last-good copy in
+`profile.backup.json`.
+
+## 2. What's in this build
+
+Status words: **Implemented** (code written), **Compiled** (builds in CI), **Tested** (automated tests pass in CI;
+simulator only), **Owner-approved** (you played it and said yes). Feel, haptics and performance on a phone are only
+known once you've played it.
+
+| Area | Status | Notes |
+| --- | --- | --- |
+| _filled in as workstream PRs merge_ | | |
+
+## 3. Decisions made without you (all reversible)
+
+| Decision | Why | Where |
+| --- | --- | --- |
+| Native CI on GitHub's hosted Macs (free for this public repo), simulator only, unsigned | Build and test while you're away | `.github/workflows/ios-native.yml` |
+| `integration/rc` as the one branch to pull; `production` untouched until you approve | Keep `production` as your known-good | `INTEGRATION.md` |
+| Your 2026-12-08 decisions recorded as section 0 of the decisions brief | One source of truth for every workstream | `briefs/decisions-brief.md` |
+| Vercel previews switched off for `integration/rc` and branches cut from it (`vercel.json`); `main` still deploys the prototype | Dozens of PR branches hit the free plan's 100 deployments a day, and previews of the old browser prototype aren't useful now | `vercel.json` |
+| Saves keep a last-good backup; a broken or newer-version save is set aside, never deleted | Never lose progress | PR 13 |
+
+## 4. Known issues and what to look at first
+
+_Filled in from CI results and `game/qa/POLISH-LOG.md`._
+
+## 5. Not done, on purpose
+
+- No App Store Connect upload, TestFlight build or signing in CI: that needs your approval (`game/SHIPPING.md`).
+- No real-money purchases or live product ids: the store runs on earned coins only.
+- Newport is the only playable break.

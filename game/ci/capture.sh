@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Films capture tapes in a booted simulator and cuts each into a full-frame clip and a 9:16 (1080x1920) clip.
+#   game/ci/capture.sh UDID OUT_DIR [TAPE ...]      (no tapes: every tape in game/capture/tapes)
+# The app must already be installed on UDID. Each tape: launch with -captureTape NAME, record the screen, wait for the
+# app's Documents/captures/NAME.marks.json (wall-clock start/end of the ride), stop, then cut with ffmpeg.
+# Simulator footage: no haptics, and frame pacing is the Mac's, not a phone's. The ride itself is exact (fixed step).
+set -euo pipefail
+UDID=$1; OUT=$2; shift 2
+BUNDLE=com.pelogical.surfexe
+HERE=$(cd "$(dirname "$0")/../.." && pwd)
+TAPES=("$@")
+if [ ${#TAPES[@]} -eq 0 ]; then
+  TAPES=($(ls "$HERE/game/capture/tapes" | grep -v '^index.json$' | sed 's/\.json$//'))
+fi
+mkdir -p "$OUT/raw" "$OUT/full" "$OUT/9x16"
+now() { python3 -c 'import time; print(f"{time.time():.3f}")'; }
+data=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)
+ok=0; failed=()
+for t in "${TAPES[@]}"; do
+  marks="$data/Documents/captures/$t.marks.json"
+  rm -f "$marks"
+  xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+  xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/raw/$t.mp4" >/dev/null 2>&1 &
+  rec=$!
+  sleep 1.5
+  t0=$(now)
+  xcrun simctl launch "$UDID" "$BUNDLE" -skipIntro YES -freshProfile YES -captureTape "$t" >/dev/null
+  # Wait for the ride to end (at most 4 minutes: a 2,300-tick ride at a slow 20 fps is 2 minutes).
+  for _ in $(seq 1 480); do [ -f "$marks" ] && break; sleep 0.5; done
+  sleep 0.5
+  kill -INT "$rec" || true; wait "$rec" || true
+  if [ ! -f "$marks" ]; then echo "::warning::$t did not finish"; failed+=("$t"); continue; fi
+  cp "$marks" "$OUT/raw/"
+  read -r start end warn <<<"$(python3 -c "import json,sys; m=json.load(open('$marks')); print(m['start'], m['end'], len(m['warnings']))")"
+  ss=$(python3 -c "print(max(0, $start - $t0 + 1.5 - 0.4))")      # recording began ~1.5 s before t0; keep 0.4 s pre-roll
+  dur=$(python3 -c "print($end - $start + 0.4)")
+  ffmpeg -loglevel error -y -ss "$ss" -i "$OUT/raw/$t.mp4" -t "$dur" -c:v libx264 -pix_fmt yuv420p -crf 18 "$OUT/full/$t.mp4"
+  # 9:16 from the portrait frame: full width, centred height, then 1080x1920.
+  ffmpeg -loglevel error -y -i "$OUT/full/$t.mp4" -vf "crop=iw:min(ih\,iw*16/9),scale=1080:1920:flags=neighbor,setsar=1" \
+    -c:v libx264 -pix_fmt yuv420p -crf 18 "$OUT/9x16/$t.mp4"
+  [ "$warn" = "0" ] || echo "::warning::$t rode differently from its tape ($marks)"
+  ok=$((ok + 1))
+done
+{
+  echo "## Capture"
+  echo "Clips: $ok of ${#TAPES[@]}. Full frame in full/, 9:16 1080x1920 in 9x16/, raw recordings and marks in raw/."
+  [ ${#failed[@]} -eq 0 ] || echo "Did not finish: ${failed[*]}"
+} | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+[ ${#failed[@]} -eq 0 ]
