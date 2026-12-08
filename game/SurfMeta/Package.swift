@@ -8,6 +8,8 @@ let package = Package(
     products: [.library(name: "SurfMeta", targets: ["SurfMeta"])],
     targets: [
         .target(name: "SurfMeta"),
+        // Pacing report: swift run --package-path game/SurfMeta ProgressionSim
+        .executableTarget(name: "ProgressionSim", dependencies: ["SurfMeta"]),
         .testTarget(name: "SurfMetaTests", dependencies: ["SurfMeta"]),
     ]
 )

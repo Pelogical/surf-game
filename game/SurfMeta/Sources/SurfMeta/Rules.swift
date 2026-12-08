@@ -36,6 +36,10 @@ public struct ProgressionRules: Decodable, Equatable {
         public let coinsBase: [String: Int]
         public let coinsPerScorePoint: Int
         public let scoreCapPoints: Int
+        /// The most coins one wave can pay, whatever the multipliers (owner 2026-12-08: 30).
+        public let coinsPerWaveCap: Int?
+        /// Practice pays this share (permille).
+        public let practicePayPermille: Int?
     }
 
     public let levelCap: Int
@@ -50,6 +54,18 @@ public struct ProgressionRules: Decodable, Equatable {
     public let resetCostCoins: Int
     public let ride: Ride
     public let starterBoards: [BoardDesign]
+    /// Every board class, in picker order (owner 2026-12-08: shortboard, fish, longboard free; midlength, gun earned).
+    public let boardClasses: [String]
+    /// Board classes earned by playing, never from packs.
+    public let earnedBoards: [EarnedBoard]
+    public let legend: LegendRules
+    public let breakTierPayPermille: TierPay
+    public let streak: StreakRules
+    public let bonusCaps: BonusCaps
+    public let dailyGoals: DailyGoalRules
+    public let levelTrack: LevelTrack
+    public let perks: [Perk]
+    public let mastery: MasteryRules
     /// Outfits every player owns from the start.
     public let starterCosmetics: [String]?
     /// Better animations a stat rank unlocks for a speed tier (owner 2026-12-07: Style unlocks better animations).
@@ -66,9 +82,6 @@ public struct ProgressionRules: Decodable, Equatable {
     public static func load(_ url: URL) throws -> ProgressionRules {
         try JSONDecoder().decode(ProgressionRules.self, from: Data(contentsOf: url))
     }
-
-    /// The board classes, in the order the starter boards list them.
-    public var boardClasses: [String] { starterBoards.map(\.cls) }
 
     func xpNeeded(atLevel level: Int) -> Int? {
         level >= 1 && level < levelCap ? xpToNext[level - 1] : nil

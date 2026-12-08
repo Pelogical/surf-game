@@ -56,6 +56,9 @@ public struct PlayerProfile: Codable, Equatable {
     public var turnLoadout: [String]?
     /// Breaks with a perfect 10 (read through `perfectBreaks`). Optional so older saves load.
     public var perfects: [String]?
+    /// Career, Free Surf records, Legend levels, daily goals, mastery and earned credits (ProgressState). Optional so
+    /// older saves load; read and write it through `prog`.
+    public var progress: ProgressState?
 
     /// A new player: level 1, nothing spent, and one board for every class (all four are free from the start).
     public static func new(rules: ProgressionRules, now: Date = Date(), seed: UInt64 = UInt64.random(in: 0...UInt64.max),
@@ -146,27 +149,13 @@ public struct PlayerProfile: Codable, Equatable {
 
     // MARK: rides
 
-    /// Pays out a finished ride: XP and coins from the outcome and the score, raised by Style. Level-ups give tokens.
+    /// Pays out a finished ride as a Free Surf wave at a tier 1 break with no streak. Kept for the current results
+    /// screen; the Free Surf loop uses `FreeSurfSession.finish`, contests `pay(_:context:rules:)` with mode .contest.
     @discardableResult
     public mutating func award(outcome: String, scoreMilli: Int, rules: ProgressionRules) -> RideAward {
-        let r = rules.ride
-        let points = min(max(0, scoreMilli) / 1000, r.scoreCapPoints)
-        let bonus = 1000 + rank("style") * rules.styleBonusPermillePerRank
-        let xp = ((r.xpBase[outcome] ?? r.xpBase["default"] ?? 0) + points * r.xpPerScorePoint) * bonus / 1000
-        let coins = ((r.coinsBase[outcome] ?? r.coinsBase["default"] ?? 0) + points * r.coinsPerScorePoint) * bonus / 1000
-        self.coins += coins
-        rides += 1
-        bestScoreMilli = max(bestScoreMilli, scoreMilli)
-        var gained = 0
-        self.xp += xp
-        while let need = rules.xpNeeded(atLevel: level), self.xp >= need {
-            self.xp -= need
-            level += 1
-            gained += 1
-        }
-        if level >= rules.levelCap { self.xp = 0 }
-        unspentTokens += gained
-        return RideAward(xp: xp, coins: coins, levelsGained: gained, newLevel: level)
+        let p = pay(RideReport(outcome: outcome, scoreMilli: scoreMilli, boardClass: rideClass),
+                    context: PayContext(mode: .free, breakTier: 1, streakStep: 0), rules: rules)
+        return RideAward(xp: p.xp, coins: p.coins, levelsGained: p.levelsGained, newLevel: p.newLevel)
     }
 
     /// Progress to the next level, 0...1 (1 at the cap).
@@ -212,9 +201,12 @@ public struct PlayerProfile: Codable, Equatable {
         return true
     }
 
-    /// Steps the class ridden next through the classes.
+    /// The classes the player can ride: those with a board equipped, in picker order.
+    public func ridableClasses(_ rules: ProgressionRules) -> [String] { rules.boardClasses.filter { equippedBoard($0) != nil } }
+
+    /// Steps the class ridden next through the classes the player owns a board in.
     public mutating func nextRideClass(_ rules: ProgressionRules) {
-        let all = rules.boardClasses
+        let all = ridableClasses(rules)
         guard !all.isEmpty else { return }
         let i = all.firstIndex(of: rideClass) ?? -1
         rideClass = all[(i + 1) % all.count]
