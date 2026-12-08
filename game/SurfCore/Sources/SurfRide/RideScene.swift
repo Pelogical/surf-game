@@ -71,7 +71,8 @@ public final class RideScene {
     public var stance = Stance.regular
     public var waveDir = WaveDirection.right
     public var style = RidingStyle.named("fundamentals")
-    public var look = RigLook.rider
+    /// What the surfer wears (equipped wearables and the free appearance). The tint cache is per look.
+    public var look = RigLook.rider { didSet { if look != oldValue { tintCache = [:] } } }
     public var rs = RiderState()
     public var ts = TubeState()
     /// How much faster than normal the break is peeling (a closeout section), for the barrel forecast.
