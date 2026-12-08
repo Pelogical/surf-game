@@ -17,10 +17,10 @@ Plan and backlog: `briefs/native-production-plan.md`. Native CI: `game/ci/README
 | --- | --- |
 | `game/SurfCore/**`, `tests/fixtures/**`, `tools/wave-catching/**` | WS01 gameplay |
 | `game/App/` ride side: `GameScene`, `GameSession`, `ThumbInput`, `Wave*`, `Rider*`, `Barrel*`, `Lineup*`, `Effects`, `Feedback`, `PixelCanvas`, `DebugOverlay`, new `game/App/Ride/**` | WS01 |
-| `data/{sim,free,section_types,presentation,trig_q10,lineup,wave_catching,breaks,trick_library,equipment_classes,moves,combos,move_modifiers}.json`, `data/waves/**` | WS01 |
+| `data/{board_classes,sim,free,section_types,presentation,trig_q10,lineup,wave_catching,breaks,trick_library,equipment_classes,moves,combos,move_modifiers}.json`, `data/waves/**` | WS01 |
 | `game/SurfFrontEnd/**`, `game/App/FrontEnd/**`, `MenuScreens`, `GameFlow`, `GameViewController`, `PlayerProgress`, `Settings`, `StudioIntro` | WS02 menus/UI |
 | `game/SurfMeta/` career side: `Career`, `FreeSurf`, `Campaign`, `Rules` (progression), `tools/progression-sim/**`; `data/{progression,campaign,career_tours,contests,events}.json` | WS03 career |
-| `game/SurfMeta/` economy side: `Packs`, `Store`, `BoardCatalog`, `RidingStyles`, `Monetization`; `data/{packs,store,board_catalog,monetization,cosmetic_categories}.json` | WS04 economy |
+| `game/SurfMeta/` economy side: `Packs`, `Store`, `BoardCatalog`, `RidingStyles`, `Monetization`, `Collection`, `Economy`; `data/{packs,store,board_catalog,monetization,collection,cosmetic_categories}.json`, `tools/economy/**` | WS04 economy |
 | `art/production/**`, `art/sprites/**`, `art/cosmetics/**`, `tools/art/**` | WS05 art/audio/haptics |
 | `.github/**`, `game/project.yml`, `game/ci/**`, `INTEGRATION.md`, `AGENTS.md`, `data/manifest.json`, `briefs/native-production-plan.md` | WS06 |
 
