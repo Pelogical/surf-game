@@ -176,7 +176,7 @@ final class JourneysUITests: XCTestCase {
         tap(app, fe, "shop")
         waitFor("shop") { (self.state(fe)["screen"] ?? "").hasPrefix("shop") }
         attach("j5-01-shop")
-        guard let item = first(fe, prefix: "item-") else { return XCTFail("no item-<id> cards in the shop") }
+        guard let item = first(fe, prefix: "item-offer:") else { return XCTFail("no item-offer:<key> cards in the shop") }
         tap(app, fe, item)
         waitFor("preview") { self.state(fe)["sheet"] == "preview" }
         attach("j5-02-preview")
