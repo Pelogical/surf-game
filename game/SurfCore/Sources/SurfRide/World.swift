@@ -92,13 +92,13 @@ public final class World {
     public private(set) var waveFt = 6.0, H0 = 3.0, LP = 4.2, PEEL = 6.0, SZ = 1.0
     /// The break point: sections with X < Xb are pitching or broken.
     public var Xb = 0.0
-    public var kind = BreakKind.point { didSet { fwCache.removeAll() } }
-    public var palette = Palette.day
+    public var kind = BreakKind.point { didSet { resetFW() } }
+    public var palette = Palette.day { didSet { pal = PaletteColors.of(palette) } }
     /// How hollow the lip throws at X, 0..1 (1 on the sections the rules make barrels): the lip pitches further out and
     /// holds its height longer, so there is real room under it. This is the wave's shape, not a scaled rider or tube.
     public var hollowAt: ((Double) -> Double)? = nil
     public var hollowReach = 0.75, hollowHold = 0.3
-    var pal: PaletteColors { PaletteColors.of(palette) }
+    private(set) var pal = PaletteColors.of(.day)
     /// Water circulation, slow surface motion and the clock in ms (flowT, propT, tms in the reference).
     public var flowT = 0.0, propT = 0.0, tms = 0.0
     public var cam = Camera()
@@ -107,6 +107,14 @@ public final class World {
     var rbuf: [UInt8]
     public private(set) var horizonY = 60
     var fwCache: [Int: Double] = [:]
+    /// Flat memo of FWX around where the frame first asks (a dictionary lookup per pixel was most of drawWave's cost).
+    var fwFlat = [Double](repeating: .nan, count: 1024), fwBase: Int? = nil
+    func resetFW() {
+        fwCache.removeAll()
+        if fwBase != nil { for i in 0..<fwFlat.count { fwFlat[i] = .nan }; fwBase = nil }
+    }
+    /// The silhouette mask, kept between frames.
+    var silBuf = [Bool](repeating: false, count: World.W * World.H)
     static let BAYER: [Double] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map { ($0 + 0.5) / 16 }
     static let SHOW_PH = 1.35
     static let FOAM: UInt8 = 5
@@ -121,10 +129,10 @@ public final class World {
 
     public func setSize(_ ft: Double) {
         waveFt = ft; H0 = ft * 0.5; LP = 1.4 * H0; PEEL = 6.0 * (H0 / 3).squareRoot(); SZ = 0.45 + 0.55 * pow(H0 / 3, 1.1)
-        fwCache.removeAll()
+        resetFW()
     }
     /// Per-frame memo of the face widths (the reference clears it every frame).
-    public func newFrame() { fwCache.removeAll() }
+    public func newFrame() { resetFW() }
 
     @inline(__always) func put(_ x: Int, _ y: Int, _ c: RGB) {
         if x < 0 || y < 0 || x >= W || y >= H { return }
@@ -185,6 +193,15 @@ public final class World {
 
     func FWX(_ X: Double) -> Double {
         let k = Int(jround(X * 4))
+        if fwBase == nil { fwBase = k - 256 }
+        let j = k - fwBase!
+        if j >= 0 && j < fwFlat.count {
+            let m = fwFlat[j]
+            if !m.isNaN { return m }
+            let v = section(Double(k) / 4).fw
+            fwFlat[j] = v
+            return v
+        }
         if let v = fwCache[k] { return v }
         let v = section(Double(k) / 4).fw
         if fwCache.count > 4000 { fwCache.removeAll() }
@@ -297,15 +314,15 @@ public final class World {
         }
         let RR = pal.ramp
         // silhouette lines: a pixel on the near side of a depth break gets a dark line
-        var sil = Array(repeating: false, count: W * H)
+        for k in 0..<silBuf.count { silBuf[k] = false }
         for y in 1..<(H - 1) { for x in 1..<(W - 1) {
             let k = y * W + x, z0 = Double(zbuf[k])
             if z0 > 1e8 { continue }
-            for n in [k - 1, k + 1, k - W, k + W] {
-                let z1 = Double(zbuf[n]); if z1 > 1e8 { continue }
-                if z1 > z0 * 1.22 + 0.8 { sil[k] = true; break }
-            }
+            let lim = z0 * 1.22 + 0.8
+            @inline(__always) func far(_ n: Int) -> Bool { let z1 = Double(zbuf[n]); return z1 <= 1e8 && z1 > lim }
+            if far(k - 1) || far(k + 1) || far(k - W) || far(k + W) { silBuf[k] = true }
         } }
+        let sil = silBuf
         for k in 0..<(W * H) where sil[k] && rbuf[k] != World.FOAM {
             let i = k * 4; buf[i] = byte(RR[1].x); buf[i + 1] = byte(RR[1].y); buf[i + 2] = byte(RR[1].z)
         }
