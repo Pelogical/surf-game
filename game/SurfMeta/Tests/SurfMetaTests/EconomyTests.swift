@@ -154,7 +154,7 @@ final class EconomyTests: XCTestCase {
         for f in catalog.boards.fixed where f.board.cls == "longboard" { p.add(board: f.board, rarity: f.rarity, source: "test") }
         let paid = p.claimSets(catalog, now: monday)
         XCTAssertTrue(paid.contains { $0.id == "set-boards-longboard" })
-        XCTAssertTrue(p.econ.titles.contains("Longboard Collector"))
+        XCTAssertTrue(p.prog.titles.contains("Longboard Collector"))
         XCTAssertTrue(p.claimSets(catalog, now: monday).isEmpty)
     }
 

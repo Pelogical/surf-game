@@ -118,6 +118,8 @@ export function validateAll() {
   catch (e) { err('collection.json', 'cannot parse: ' + e.message); }
   try { for (const e of validateStore(readJson('data/store.json'))) err('store.json', e); }
   catch (e) { err('store.json', 'cannot parse: ' + e.message); }
+  try { for (const e of validateStyleUnlocks(readJson('data/riding_styles.json'))) err('riding_styles.json', e); }
+  catch (e) { err('riding_styles.json', 'cannot parse: ' + e.message); }
   try { for (const e of validateMonetization(readJson('data/monetization.json'))) err('monetization.json', e); }
   catch (e) { err('monetization.json', 'cannot parse: ' + e.message); }
   try {
@@ -510,13 +512,23 @@ export function validateStore(S) {
     if (!(S[k].boardSlots <= S[k].slots)) out.push(`${k}: boardSlots must not exceed slots`);
   }
   if (!Number.isInteger(S.epochUTC) || S.epochUTC % 86400 !== 0) out.push('epochUTC must be a UTC midnight');
-  const seen = new Set();
-  for (const p of S.ridingStyles.packages) {
-    if (seen.has(p.id)) out.push(`style ${p.id} twice`);
-    seen.add(p.id);
-    if (!(p.coins > 0 && p.styleRank >= 0)) out.push(`style ${p.id}: coins and rank`);
-  }
   for (const p of S.passes) if (p.scope === 'career') out.push(`pass ${p.id}: passes never open Career`);
+  return out;
+}
+
+// Unlock fields of data/riding_styles.json (WS04 owns unlock; WS01 owns the body-expression fields).
+export function validateStyleUnlocks(R) {
+  const out = [];
+  const seen = new Set();
+  if (!R.styles.some(s => s.id === R.defaultStyle)) out.push(`defaultStyle ${R.defaultStyle} is not a style`);
+  for (const s of R.styles) {
+    if (seen.has(s.id)) out.push(`style ${s.id} twice`);
+    seen.add(s.id);
+    const u = s.unlock || {};
+    if (!Number.isInteger(u.styleRank) || u.styleRank < 0 || !Number.isInteger(u.coins) || u.coins < 0) out.push(`style ${s.id}: unlock needs styleRank and coins`);
+    if (s.id !== R.defaultStyle && !(u.coins > 0)) out.push(`style ${s.id}: only the default style is free`);
+  }
+  if (R.performanceIdentical !== true) out.push('riding styles must never change performance');
   return out;
 }
 

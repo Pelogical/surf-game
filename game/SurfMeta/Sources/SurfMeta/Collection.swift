@@ -168,6 +168,22 @@ extension PlayerProfile {
         economy = e
     }
 
+    /// The collection log for display: every design or wearable logged by packs and the shop, plus anything owned
+    /// that came another way (starter, level track, Career prizes), counted once from its acquisition date.
+    public func collectionLog(_ catalog: CollectionCatalog) -> [String: DesignRecord] {
+        var log = econ.designs
+        for i in inventory {
+            let id: String?
+            switch i.kind {
+            case .cosmetic: id = i.cosmeticId
+            case .board: id = i.board.map { catalog.designId($0, rarity: i.rarity) }
+            }
+            guard let key = id, log[key] == nil else { continue }
+            log[key] = DesignRecord(firstAt: i.acquiredAt, count: 1, rarity: i.rarity, kind: i.kind)
+        }
+        return log
+    }
+
     /// Owned fixed designs (any colour) of a class, or of all classes.
     public func fixedProgress(_ catalog: CollectionCatalog, cls: String? = nil) -> CollectionProgress {
         let pool = catalog.boards.fixed.filter { cls == nil || $0.board.cls == cls }
@@ -208,13 +224,16 @@ extension PlayerProfile {
         let due = claimableSets(catalog)
         guard !due.isEmpty else { return [] }
         var e = econ
+        var p = prog
         for s in due {
             e.claimedSets.append(s.id)
-            if let t = s.title, !e.titles.contains(t) { e.titles.append(t) }
+            // Titles live with the Career titles, so one list shows them all.
+            if let t = s.title, !p.titles.contains(t) { p.titles.append(t) }
             coins += s.coins
             e.record(.init(at: now, coins: s.coins, reason: "set:\(s.id)"))
         }
         economy = e
+        progress = p
         return due
     }
 

@@ -53,6 +53,7 @@ public struct PackRules: Decodable, Equatable {
         public let id: String
         public let category: String
         public let rarity: Rarity
+        public init(id: String, category: String, rarity: Rarity) { self.id = id; self.category = category; self.rarity = rarity }
     }
 
     public let rarityPermille: [String: Int]
@@ -62,7 +63,8 @@ public struct PackRules: Decodable, Equatable {
     public let earnedChance: EarnedChance?
     public let fixedBoards: [FixedBoard]?
     public let generated: Generated?
-    public let cosmetics: [Cosmetic]?
+    /// Every wearable (id, category, rarity). Filled from collection.json by `load` when packs.json has none.
+    public var cosmetics: [Cosmetic]?
     /// What packs hold. `load` reads it from collection.json beside packs.json (the app bundle and /data both
     /// keep them side by side).
     public var catalog: CollectionCatalog?
@@ -74,7 +76,11 @@ public struct PackRules: Decodable, Equatable {
     public static func load(_ url: URL) throws -> PackRules {
         var r = try JSONDecoder().decode(PackRules.self, from: Data(contentsOf: url))
         let sibling = url.deletingLastPathComponent().appendingPathComponent("collection.json")
-        if FileManager.default.fileExists(atPath: sibling.path) { r.catalog = try CollectionCatalog.load(sibling) }
+        if FileManager.default.fileExists(atPath: sibling.path) {
+            let c = try CollectionCatalog.load(sibling)
+            r.catalog = c
+            if r.cosmetics == nil { r.cosmetics = c.cosmetics.map { Cosmetic(id: $0.id, category: $0.category, rarity: $0.rarity) } }
+        }
         return r
     }
 
@@ -170,7 +176,7 @@ public struct PackReveal: Codable, Equatable {
     public var done: Bool { shown >= drops.count }
 }
 
-public enum PackError: Error, Equatable { case unknownPack, notEnoughCoins, notForSale, levelTooLow }
+public enum PackError: Error, Equatable { case unknownPack, notEnoughCoins, notForSale, levelTooLow, noCredit }
 
 extension PlayerProfile {
     public var packState: PackState {
@@ -211,6 +217,24 @@ extension PlayerProfile {
         var e = econ
         e.record(.init(at: now, coins: -pack.priceCoins, reason: "pack:\(id)"))
         economy = e
+        _ = draw(pack, rules: rules, now: now, makeID: makeID, requestId: requestId)
+        return econ.pendingReveal!
+    }
+
+    /// Unopened packs the player has earned (level track, Legend levels, Perfect 10s), by pack id.
+    public var packCredits: [String: Int] { prog.packCredits.filter { $0.value > 0 } }
+
+    /// Opens one earned pack. Once per `requestId`, like `buyPack`: a repeat returns the same reveal and uses no
+    /// second credit.
+    public mutating func openCredit(_ id: String, requestId: String, rules: PackRules, now: Date = Date(),
+                                    makeID: () -> String = { UUID().uuidString }) throws -> PackReveal {
+        if let r = econ.pendingReveal, r.requestId == requestId { return r }
+        guard let pack = rules.pack(id) else { throw PackError.unknownPack }
+        guard (prog.packCredits[id] ?? 0) > 0 else { throw PackError.noCredit }
+        var p = prog
+        let left = (p.packCredits[id] ?? 0) - 1
+        p.packCredits[id] = left > 0 ? left : nil
+        progress = p
         _ = draw(pack, rules: rules, now: now, makeID: makeID, requestId: requestId)
         return econ.pendingReveal!
     }
