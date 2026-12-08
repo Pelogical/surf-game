@@ -23,7 +23,7 @@ final class RideAdapterTests: XCTestCase {
             _ = sim.step(FreeInput(steer: up ? 70 : -70, thumb: 1))
             if t % 2 == 1 {
                 ad.apply(sim.st, waveHeightMm: wave.heightMm, inBarrel: sim.st.inTube != 0, barrelAhead: sim.hollowAhead() != nil,
-                         fell: false, fallT: 0, to: sc, dt: 2.0 / 60)
+                         fell: false, fallT: 0, barrelSpanMm: sim.barrelLength > 0 ? (0, unitsToMm(sim.barrelLength) + 3000) : nil, to: sc, dt: 2.0 / 60)
                 sc.frame(dt: 2.0 / 60, body: ad.body)
                 frames += 1
                 phiMin = min(phiMin, sc.rs.phi); phiMax = max(phiMax, sc.rs.phi)

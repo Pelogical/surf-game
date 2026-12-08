@@ -25,13 +25,19 @@ public struct RideAdapter {
     ///   - inBarrel: the rules have the surfer covered (st.inTube).
     ///   - barrelAhead: a barrel section is coming (FreeSim.hollowAhead), so the camera may start early.
     ///   - fell: the ride ended in a fall; `fallT` seconds since.
+    ///   - barrelSpanMm: where the rules throw a barrel, as (start, end) mm ahead of the white water, or nil. The lip
+    ///     is hollow there (World.hollowAt), so the room under it is the wave's, never a scaled rider.
     public mutating func apply(_ st: FreeState, waveHeightMm: Int, inBarrel: Bool, barrelAhead: Bool, fell: Bool, fallT: Double,
-                               to sc: RideScene, dt: Double) {
+                               barrelSpanMm: (Int, Int)? = nil, to sc: RideScene, dt: Double) {
         let W = sc.world
         if waveHeightMm != waveMm { waveMm = waveHeightMm; W.setSize(Double(waveHeightMm) / 304.8) }
         let wu = Double(UNIT) * RideAdapter.M_PER_WU
         let X = Double(st.s) / wu, foamX = Double(st.foam) / wu
         W.Xb = foamX + W.LP
+        if let (a, b) = barrelSpanMm {
+            let x0 = foamX + Double(a) / 609.6, x1 = foamX + Double(b) / 609.6, ramp = 1.5
+            W.hollowAt = { X in min(1, max(0, min((X - x0) / ramp + 1, (x1 - X) / ramp + 1))) }
+        } else { W.hollowAt = nil }
         let phi = Double(normAng(st.ang)) * 360 / 1024
         var rs = sc.rs
         if let lp = lastPhi, dt > 0 {

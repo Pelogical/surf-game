@@ -43,6 +43,15 @@ final class RideView: SKNode {
     /// A new ride: the rider's smoothing, spray and camera start over.
     func restart() { ride.resetRider(); adapter.reset(); fallT = 0; lastTick = -1 }
 
+    /// Where the rules throw a barrel, mm ahead of the white water: the covered stretch now, or the next barrel section.
+    private func barrelSpan(_ sim: FreeSim) -> (Int, Int)? {
+        let now = sim.barrelLength
+        if now > 0 { return (0, unitsToMm(now) + 3000) }
+        guard let a = sim.hollowAhead() else { return nil }
+        let start = unitsToMm(a.distance)
+        return (start, start + 30000)
+    }
+
     func draw(session: GameSession, dt: Double, goofy: Bool, right: Bool, size: CGSize) {
         layout(size: size)
         let sim = session.sim, st = sim.st
@@ -53,7 +62,7 @@ final class RideView: SKNode {
         let fell = session.finished && ["fall_lip", "fall_tube", "foam", "closeout"].contains(sim.outcome)
         fallT = fell ? fallT + dt : 0
         adapter.apply(st, waveHeightMm: session.content.wave.heightMm, inBarrel: st.inTube != 0, barrelAhead: sim.hollowAhead() != nil,
-                      fell: fell, fallT: fallT, to: ride, dt: dt)
+                      fell: fell, fallT: fallT, barrelSpanMm: barrelSpan(sim), to: ride, dt: dt)
         if ride.ts.lipContact && fell && fallT == dt { ride.wipeoutBurst() }
         ride.frame(dt: dt, body: adapter.body)
         let tex = SKTexture(data: Data(ride.world.buf), size: CGSize(width: World.W, height: World.H), flipped: true)
