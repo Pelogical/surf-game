@@ -284,12 +284,15 @@ final class SheetNode: Page {
         }
         switch fe.port.buy(item.id, now: fe.now()) {
         case .bought(let equipped):
+            MenuAudio.shared.play(.purchase)
             fe.prefs.unseenItems += equipped ? 0 : 1
             fe.dismissSheet()
             fs?.toast(item.name, detail: equipped ? "BOUGHT AND EQUIPPED" : "BOUGHT", color: UI.rarity(item.rarity))
         case .notEnoughCoins(let short):
+            MenuAudio.shared.play(.error)
             fs?.toast("NOT ENOUGH COINS", detail: "\(Format.grouped(short)) MORE TO GO", color: UI.coral)
         case .unavailable(let why):
+            MenuAudio.shared.play(.error)
             fs?.toast(why, color: UI.coral)
         case .alreadyOwned:
             fe.dismissSheet()
@@ -374,7 +377,12 @@ final class SheetNode: Page {
             if self.revealed >= r.count {
                 fe.dismissSheet()
             } else {
+                if self.revealed == 0 { MenuAudio.shared.play(.packTear) }
                 self.revealed += 1
+                let card = r[self.revealed - 1]
+                let cues: [ItemRarity: MenuAudio.Cue] = [.common: .revealCommon, .uncommon: .revealUncommon, .rare: .revealRare,
+                                                         .epic: .revealEpic, .legendary: .revealLegendary]
+                MenuAudio.shared.play(card.kind == .duplicate || card.kind == .coins ? .coins : cues[card.rarity] ?? .revealCommon)
                 self.rebuild()
             }
         }

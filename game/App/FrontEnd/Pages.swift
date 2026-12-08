@@ -288,8 +288,14 @@ final class WaterHUD: SKNode {
     }
 
     /// The score card: wave score, the trick chain, XP and coins, the streak. No button; the next wave follows.
+    private var lastStreak = 1
+
     func showScoreCard(_ r: WaveReport, _ s: RideSummary) {
         card?.removeFromParent()
+        if r.streak > lastStreak { MenuAudio.shared.play(.streakUp) }
+        else if r.streak < lastStreak { MenuAudio.shared.play(.streakBreak) }
+        else { MenuAudio.shared.play(.scorePop) }
+        lastStreak = r.streak
         let n = SKNode()
         let w = min(size.width - 48, 300)
         let back = UI.panelNode(CGSize(width: w, height: 150), fill: SKColor(white: 0, alpha: 0.55), border: SKColor(white: 1, alpha: 0.6), shadow: false)
@@ -400,6 +406,7 @@ final class SessionEndPage: Page {
     /// Career contest results: place, the field, what it paid, and what it opened.
     private func buildHeat(_ h: HeatResult) {
         let fe = self.fe
+        if h.cleared { MenuAudio.shared.play(.trophy); if h.place == 1 { MenuAudio.shared.stinger() } }
         let headline = h.cleared ? (h.place == 1 ? "YOU WON!" : "STOP CLEARED") : "HEAT OVER"
         let t = PixelLabel(headline, scale: 3.5, color: h.cleared ? UI.gold : UI.coral, shadow: UI.ink)
         t.position = CGPoint(x: midX, y: top - 50)

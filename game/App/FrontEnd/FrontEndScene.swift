@@ -101,10 +101,7 @@ final class FrontEndScene: SKScene {
         hudLayer.addChild(hud)
         fe.onChange = { [weak self] in self?.refresh() }
         fe.onWave = { [weak self] report, summary in self?.hud.showScoreCard(report, summary) }
-        PixelButton.onPress = { [weak self] in
-            guard let self = self, self.fe.prefs.haptics else { return }
-            self.haptics?.selectionChanged()
-        }
+        PixelButton.onPress = { MenuAudio.shared.play(.tap) }
     }
 
     required init?(coder aDecoder: NSCoder) { fatalError("not used") }
@@ -176,6 +173,17 @@ final class FrontEndScene: SKScene {
             }
         }
         view?.accessibilityValue = fe.stateString
+        // Settings and the music for where the player is.
+        MenuAudio.shared.apply(sounds: fe.prefs.sounds, music: fe.prefs.music, haptics: fe.prefs.haptics)
+        let track: MenuAudio.Track
+        switch screen {
+        case .title: track = .title
+        case .surfing: track = fe.port.heat != nil ? .contest : .session
+        default: track = .menu
+        }
+        MenuAudio.shared.playMusic(track)
+        // The ocean under every menu; the ride has its own sound.
+        if screen.inWater { MenuAudio.shared.stopLoop("ocean_ambience_loop") } else { MenuAudio.shared.startLoop("ocean_ambience_loop", gain: 0.6) }
         // Backdrop: the ocean behind every menu, hidden in the water (the game shows there).
         let water = screen.inWater
         ocean.node.isHidden = water || !(page?.showsBackdrop ?? true)
@@ -260,9 +268,18 @@ final class FrontEndScene: SKScene {
         if heatRefresh > 0.5, !hud.isHidden { heatRefresh = 0; hud.refresh() }
         // Rewards: toasts any time; cards and celebrations only away from the wave.
         let phase: PlayPhase = fe.nav.screen.inWater ? (hud.cardShowing ? .betweenWaves : .riding) : .menu
-        if toastLayer.children.isEmpty, let r = fe.feed.take(.toast, phase: phase) { toast(r.title, detail: r.detail) }
-        if toastLayer.children.isEmpty, let r = fe.feed.take(.card, phase: phase) { toast(r.title, detail: r.detail, color: UI.rarity(r.rarity)) }
-        if toastLayer.children.isEmpty, let r = fe.feed.take(.celebration, phase: phase) { toast("★ " + r.title + " ★", detail: r.detail, color: UI.gold) }
+        if toastLayer.children.isEmpty, let r = fe.feed.take(.toast, phase: phase) {
+            if r.title.hasPrefix("LEVEL") { MenuAudio.shared.play(.levelUp) }
+            toast(r.title, detail: r.detail)
+        }
+        if toastLayer.children.isEmpty, let r = fe.feed.take(.card, phase: phase) {
+            MenuAudio.shared.play(.medal)
+            toast(r.title, detail: r.detail, color: UI.rarity(r.rarity))
+        }
+        if toastLayer.children.isEmpty, let r = fe.feed.take(.celebration, phase: phase) {
+            MenuAudio.shared.play(.unlock)
+            toast("★ " + r.title + " ★", detail: r.detail, color: UI.gold)
+        }
     }
 
     // MARK: touches
