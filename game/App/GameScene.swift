@@ -379,6 +379,7 @@ final class GameScene: SKScene {
             else { catchLineup = CatchLineup(cfg: cfg, place: place, seed: Int(Date().timeIntervalSince1970) & 0xFFFFFF,
                                              stoke: progress.map { $0.profile.surferStats($0.rules).speed } ?? 0, auto: autoPaddle) }
             catchTouches = [:]; catchHeld = false; catchStrokes = 0; catchSinceStroke = nil
+            dressRider()
             return
         }
         lineup = Lineup(config: content.lineup, heightsMm: content.lineupWaves.map { $0.wave.heightMm })
@@ -416,6 +417,7 @@ final class GameScene: SKScene {
                               tierSpeeds: content.surf.free.tierSpeedMmps)
         }
         lateDrop = 0
+        dressRider()
         airLanded = false
         kick = CameraKick()
         wipeout = nil
@@ -760,6 +762,12 @@ final class GameScene: SKScene {
         #if DEBUG
         lastDepth = f.depth
         #endif
+    }
+
+    /// The riding view wears what the player equipped (water fit, hair, skin).
+    private func dressRider() {
+        let o = progress?.profile.economy?.outfit
+        rideView.wear(slots: o?.slots ?? [:], hair: o?.hair, hairColour: o?.hairColour, skin: o?.skin)
     }
 
     /// The judge's moves as they land: the name, and what it added to the wave score.

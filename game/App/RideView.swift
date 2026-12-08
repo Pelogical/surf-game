@@ -112,6 +112,21 @@ final class RideView: SKNode {
         return true
     }
 
+    /// Each wearable's look fields (data/collection.json), for the code rig.
+    static let wearableLooks: [String: [String: String]] = {
+        guard let url = Bundle.main.url(forResource: "collection", withExtension: "json"), let data = try? Data(contentsOf: url),
+              let d = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let items = d["cosmetics"] as? [[String: Any]] else { return [:] }
+        var out: [String: [String: String]] = [:]
+        for it in items { if let id = it["id"] as? String, let look = it["look"] as? [String: Any] { out[id] = look.compactMapValues { $0 as? String } } }
+        return out
+    }()
+
+    /// Dresses the rider in the equipped water fit (slot -> item id) and the free appearance.
+    func wear(slots: [String: String], hair: String?, hairColour: String?, skin: String?) {
+        let looks = ["water_bottom", "water_top", "water_full", "head"].compactMap { slots[$0] }.compactMap { Self.wearableLooks[$0] }
+        ride.look = RigLook.wearing(looks, hair: hair, hairCol: hairColour, skin: skin)
+    }
+
     private func show() {
         let tex = SKTexture(data: Data(ride.world.buf), size: CGSize(width: World.W, height: World.H), flipped: true)
         tex.filteringMode = .nearest
