@@ -1,0 +1,51 @@
+{
+ "Version": 1.0,
+ "Metadata": {
+  "Project": "SURF.EXE",
+  "Created": "2026-12-08",
+  "Description": "Turn release, tier 1: the whip lands, then the drive"
+ },
+ "Pattern": [
+  {
+   "Event": {
+    "Time": 0,
+    "EventType": "HapticTransient",
+    "EventParameters": [
+     {
+      "ParameterID": "HapticIntensity",
+      "ParameterValue": 0.62
+     },
+     {
+      "ParameterID": "HapticSharpness",
+      "ParameterValue": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "Event": {
+    "Time": 0.01,
+    "EventType": "HapticContinuous",
+    "EventDuration": 0.1,
+    "EventParameters": [
+     {
+      "ParameterID": "HapticIntensity",
+      "ParameterValue": 0.341
+     },
+     {
+      "ParameterID": "HapticSharpness",
+      "ParameterValue": 0.3
+     },
+     {
+      "ParameterID": "ReleaseTime",
+      "ParameterValue": 0.08000000000000002
+     },
+     {
+      "ParameterID": "Sustained",
+      "ParameterValue": 0.0
+     }
+    ]
+   }
+  }
+ ]
+}
