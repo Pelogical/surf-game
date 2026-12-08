@@ -280,7 +280,15 @@ final class FrontEndScene: SKScene {
             MenuAudio.shared.play(.unlock)
             toast("★ " + r.title + " ★", detail: r.detail, color: UI.gold)
         }
+        // Keep the state (and the DEBUG hit list) current between page changes: waves, coins and fading-in controls.
+        stateRefresh += dt
+        if stateRefresh > 0.25 {
+            stateRefresh = 0
+            let v = fe.stateString + hitList()
+            if view?.accessibilityValue != v { view?.accessibilityValue = v }
+        }
     }
+    private var stateRefresh: Double = 0
 
     // MARK: touches
 
