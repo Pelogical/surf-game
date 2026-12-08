@@ -73,7 +73,7 @@ final class PlayerProgressTests: XCTestCase {
     func testTheQuiverListsTheRiddenClassEquippedFirst() throws {
         let p = try progress()
         p.nextRideClass()
-        XCTAssertEqual(p.profile.rideClass, "midlength")
+        XCTAssertEqual(p.profile.rideClass, "fish", "owner 2026-12-08: shortboard, fish, longboard are the starters")
         let boards = p.quiverBoards
         XCTAssertEqual(boards.count, 1)
         XCTAssertTrue(p.quiverLine(boards[0]).hasPrefix("* "), "the equipped one is marked")
@@ -91,11 +91,12 @@ final class PlayerProgressTests: XCTestCase {
         }
     }
 
-    func testAPerfectTenAtNewportCountsTowardMalibu() throws {
+    func testAPerfectTenIsPrestigeAndNoLongerGatesMalibu() throws {
+        // Owner 2026-12-08: a top-2 contest finish clears a stop; a perfect 10 is an optional prestige challenge.
         let p = try progress()
-        XCTAssertEqual(p.campaignLine, "NEXT: MALIBU  LVL 2 + A 10 AT NEWPORT")
+        XCTAssertEqual(p.campaignLine, "NEXT: MALIBU  LVL 2")
         p.finish(RideResult(outcome: "completed", scoreMilli: 10_200, tricks: [], ticks: 1_800), at: "newport")
         XCTAssertTrue(p.awardLine(try XCTUnwrap(p.lastAward)).hasSuffix("PERFECT 10!"))
-        XCTAssertFalse(p.campaignLine.contains("A 10 AT NEWPORT"))
+        XCTAssertFalse(p.campaignLine.contains("A 10 AT"))
     }
 }

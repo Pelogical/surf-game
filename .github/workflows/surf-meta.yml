@@ -14,3 +14,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swift test --package-path game/SurfMeta
+      # Pacing report (the same numbers the PacingTests gate), for the run log.
+      - run: swift run -c release --package-path game/SurfMeta ProgressionSim 120

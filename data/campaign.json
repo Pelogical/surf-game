@@ -1,84 +1,199 @@
 {
   "status": "provisional",
-  "note": "Campaign (owner 2026-12-07): a break unlocks when the player has reached its level and has scored a perfect 10 on one ride at the break before it. No barrel goals at the small breaks. The biggest break, Mavericks, unlocks at level 25. Levels between are provisional. Only Newport has wave data; the rest are listed so the path shows, with playable false until each is built.",
+  "note": "Career (owner 2026-12-08): breaks open by difficulty tier plus the break's level; a stop is cleared by finishing 1st or 2nd in its contest; a perfect 10 is an optional prestige challenge that never gates anything. The map shows 5 regions. Only Newport has wave data; the rest are data so the path shows, playable false until each is built. Contest formats, rivals and challenges: data/contests.json.",
   "perfectScoreMilli": 10000,
+  "clearPlace": 2,
+  "tiers": [
+    {
+      "tier": 1,
+      "name": "Beginner",
+      "opensAfterTier": 0,
+      "clearsNeeded": 0
+    },
+    {
+      "tier": 2,
+      "name": "Performance",
+      "opensAfterTier": 1,
+      "clearsNeeded": 2
+    },
+    {
+      "tier": 3,
+      "name": "Hollow reef",
+      "opensAfterTier": 2,
+      "clearsNeeded": 2
+    },
+    {
+      "tier": 4,
+      "name": "Big wave",
+      "opensAfterTier": 3,
+      "clearsNeeded": 2
+    }
+  ],
+  "tiersNote": "clearsNeeded counts contest clears in the tier before (tier 1 has 2 breaks, so 'tier 1 fully cleared').",
+  "regions": [
+    {
+      "id": "california",
+      "name": "California"
+    },
+    {
+      "id": "australia",
+      "name": "Australia"
+    },
+    {
+      "id": "south_africa",
+      "name": "South Africa"
+    },
+    {
+      "id": "indo_pacific",
+      "name": "Indo-Pacific"
+    },
+    {
+      "id": "hawaii",
+      "name": "Hawaii"
+    }
+  ],
   "breaks": [
     {
       "id": "newport",
       "name": "Newport",
-      "group": "easy",
+      "tier": 1,
+      "region": "california",
       "level": 1,
-      "playable": true
+      "playable": true,
+      "contestBoards": null,
+      "perfectTitle": "Newport Local"
     },
     {
       "id": "malibu",
       "name": "Malibu",
-      "group": "easy",
+      "tier": 1,
+      "region": "california",
       "level": 2,
-      "playable": false
+      "playable": false,
+      "contestBoards": null,
+      "perfectTitle": "Malibu Glider"
     },
     {
       "id": "lower_trestles",
       "name": "Lower Trestles",
-      "group": "easy",
+      "tier": 2,
+      "region": "california",
       "level": 4,
-      "playable": false
+      "playable": false,
+      "contestBoards": null,
+      "perfectTitle": "Lowers Ripper"
     },
     {
       "id": "snapper_rocks",
       "name": "Snapper Rocks",
-      "group": "easy",
+      "tier": 2,
+      "region": "australia",
       "level": 6,
-      "playable": false
+      "playable": false,
+      "contestBoards": null,
+      "perfectTitle": "Superbank Speedster"
     },
     {
       "id": "jeffreys_bay",
       "name": "Jeffreys Bay",
-      "group": "medium",
+      "tier": 2,
+      "region": "south_africa",
       "level": 8,
-      "playable": false
+      "playable": false,
+      "contestBoards": null,
+      "perfectTitle": "J-Bay Railman"
     },
     {
       "id": "uluwatu",
       "name": "Uluwatu",
-      "group": "medium",
+      "tier": 3,
+      "region": "indo_pacific",
       "level": 10,
-      "playable": false
+      "playable": false,
+      "contestBoards": null,
+      "perfectTitle": "Bukit Charger"
     },
     {
       "id": "pipeline",
       "name": "Pipeline",
-      "group": "medium",
+      "tier": 3,
+      "region": "hawaii",
       "level": 13,
-      "playable": false
+      "playable": false,
+      "contestBoards": null,
+      "perfectTitle": "Pipe Master"
     },
     {
       "id": "teahupoo",
       "name": "Teahupo’o",
-      "group": "medium",
+      "tier": 3,
+      "region": "indo_pacific",
       "level": 16,
-      "playable": false
+      "playable": false,
+      "contestBoards": null,
+      "perfectTitle": "End of the Road"
     },
     {
       "id": "waimea_bay",
       "name": "Waimea Bay",
-      "group": "hard",
+      "tier": 4,
+      "region": "hawaii",
       "level": 19,
-      "playable": false
+      "playable": false,
+      "contestBoards": [
+        "gun"
+      ],
+      "perfectTitle": "Bay Charger"
     },
     {
       "id": "jaws",
       "name": "Jaws",
-      "group": "hard",
+      "tier": 4,
+      "region": "hawaii",
       "level": 22,
-      "playable": false
+      "playable": false,
+      "contestBoards": [
+        "gun"
+      ],
+      "perfectTitle": "Peahi Pilot"
     },
     {
       "id": "mavericks",
       "name": "Mavericks",
-      "group": "hard",
+      "tier": 4,
+      "region": "california",
       "level": 25,
-      "playable": false
+      "playable": false,
+      "contestBoards": [
+        "gun"
+      ],
+      "perfectTitle": "Mavs Survivor"
     }
-  ]
+  ],
+  "perfect10": {
+    "rewards": [
+      {
+        "kind": "boardGraphic",
+        "status": "awaiting_art"
+      },
+      {
+        "kind": "title"
+      },
+      {
+        "kind": "pack",
+        "pack": "boards"
+      }
+    ],
+    "allBreaksReward": {
+      "kind": "title",
+      "id": "perfect_tour",
+      "label": "Perfect Tour",
+      "note": "plus a Legendary board, awaiting_art"
+    },
+    "countsIn": [
+      "free",
+      "career"
+    ],
+    "note": "Paid once per break, shown with a gold frame once the stop is cleared, never gates anything."
+  }
 }

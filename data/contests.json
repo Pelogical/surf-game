@@ -1,0 +1,782 @@
+{
+  "status": "provisional",
+  "note": "Career contests (owner 2026-12-08): a heat against 3 AI rivals with a heat clock, priority and best-two-wave scoring; 1st or 2nd clears the stop. Rival scores are seeded and deterministic per heat; the player's waves are scored by the gameplay rules and then by the judging panel here. Rival numbers are tuned by game/SurfMeta ProgressionSim to the pacing in progression_proposal_v2.json and must be re-run with TestFlight score data. Rival names are original; no real surfer is named.",
+  "judging": {
+    "panel": 5,
+    "dropHighLow": true,
+    "judgeSpreadMilli": 300,
+    "scale": {
+      "maxMilli": 10000,
+      "stepMilli": 10,
+      "bands": [
+        {
+          "fromMilli": 0,
+          "label": "POOR"
+        },
+        {
+          "fromMilli": 2000,
+          "label": "FAIR"
+        },
+        {
+          "fromMilli": 4000,
+          "label": "AVERAGE"
+        },
+        {
+          "fromMilli": 6000,
+          "label": "GOOD"
+        },
+        {
+          "fromMilli": 8000,
+          "label": "EXCELLENT"
+        }
+      ]
+    },
+    "criteria": [
+      "Commitment and degree of difficulty",
+      "Innovative and progressive maneuvers",
+      "Combination of major maneuvers",
+      "Variety of maneuvers",
+      "Speed, power and flow"
+    ],
+    "criteriaNote": "Professional judging criteria; the gameplay thread's trick scoring weights moves by these. Here they label the score card. A perfect 10 is only possible when every judge gives 10 (a ride the rules score 10.0 is never pulled down by judge spread).",
+    "countingWaves": 2,
+    "tieBreak": [
+      "bestWave",
+      "secondWave",
+      "earliestTotal"
+    ]
+  },
+  "priority": {
+    "enabled": true,
+    "rule": "The surfer with priority has right of way. After riding a wave (or paddling for and missing it) a surfer drops to last. Rivals never take a wave the player holds priority on.",
+    "startOrder": "random"
+  },
+  "formats": [
+    {
+      "tier": 1,
+      "heatSeconds": 300,
+      "rivals": 3,
+      "maxWaves": 10,
+      "fieldMeanShiftMilli": 0
+    },
+    {
+      "tier": 2,
+      "heatSeconds": 360,
+      "rivals": 3,
+      "maxWaves": 10,
+      "fieldMeanShiftMilli": 0
+    },
+    {
+      "tier": 3,
+      "heatSeconds": 420,
+      "rivals": 3,
+      "maxWaves": 10,
+      "fieldMeanShiftMilli": 0
+    },
+    {
+      "tier": 4,
+      "heatSeconds": 480,
+      "rivals": 3,
+      "maxWaves": 8,
+      "fieldMeanShiftMilli": 600
+    }
+  ],
+  "rivals": [
+    {
+      "id": "dusty_vane",
+      "name": "Dusty Vane",
+      "stance": "regular",
+      "board": "longboard",
+      "tiers": [
+        1,
+        1
+      ],
+      "meanMilli": 3900,
+      "spreadMilli": 1400,
+      "waves": [
+        4,
+        7
+      ],
+      "specialty": "trim"
+    },
+    {
+      "id": "marlo_reyes",
+      "name": "Marlo Reyes",
+      "stance": "goofy",
+      "board": "fish",
+      "tiers": [
+        1,
+        2
+      ],
+      "meanMilli": 4300,
+      "spreadMilli": 1500,
+      "waves": [
+        5,
+        8
+      ],
+      "specialty": "speed"
+    },
+    {
+      "id": "juno_okafor",
+      "name": "Juno Okafor",
+      "stance": "regular",
+      "board": "shortboard",
+      "tiers": [
+        1,
+        2
+      ],
+      "meanMilli": 4600,
+      "spreadMilli": 1300,
+      "waves": [
+        4,
+        6
+      ],
+      "specialty": "turns"
+    },
+    {
+      "id": "tamsin_hale",
+      "name": "Tamsin Hale",
+      "stance": "goofy",
+      "board": "midlength",
+      "tiers": [
+        1,
+        2
+      ],
+      "meanMilli": 4400,
+      "spreadMilli": 1100,
+      "waves": [
+        5,
+        7
+      ],
+      "specialty": "rail"
+    },
+    {
+      "id": "ollie_brandt",
+      "name": "Ollie Brandt",
+      "stance": "regular",
+      "board": "shortboard",
+      "tiers": [
+        2,
+        3
+      ],
+      "meanMilli": 5100,
+      "spreadMilli": 1500,
+      "waves": [
+        5,
+        8
+      ],
+      "specialty": "airs"
+    },
+    {
+      "id": "paz_ito",
+      "name": "Paz Ito",
+      "stance": "goofy",
+      "board": "shortboard",
+      "tiers": [
+        2,
+        3
+      ],
+      "meanMilli": 5300,
+      "spreadMilli": 1200,
+      "waves": [
+        4,
+        6
+      ],
+      "specialty": "turns"
+    },
+    {
+      "id": "rafa_quint",
+      "name": "Rafa Quint",
+      "stance": "regular",
+      "board": "fish",
+      "tiers": [
+        2,
+        2
+      ],
+      "meanMilli": 4900,
+      "spreadMilli": 1300,
+      "waves": [
+        6,
+        9
+      ],
+      "specialty": "speed"
+    },
+    {
+      "id": "nalu_ferro",
+      "name": "Nalu Ferro",
+      "stance": "goofy",
+      "board": "shortboard",
+      "tiers": [
+        3,
+        4
+      ],
+      "meanMilli": 5800,
+      "spreadMilli": 1300,
+      "waves": [
+        4,
+        6
+      ],
+      "specialty": "tubes"
+    },
+    {
+      "id": "sunny_achebe",
+      "name": "Sunny Achebe",
+      "stance": "regular",
+      "board": "shortboard",
+      "tiers": [
+        3,
+        3
+      ],
+      "meanMilli": 5600,
+      "spreadMilli": 1500,
+      "waves": [
+        5,
+        7
+      ],
+      "specialty": "tubes"
+    },
+    {
+      "id": "wren_takoda",
+      "name": "Wren Takoda",
+      "stance": "goofy",
+      "board": "shortboard",
+      "tiers": [
+        3,
+        4
+      ],
+      "meanMilli": 6000,
+      "spreadMilli": 1200,
+      "waves": [
+        3,
+        5
+      ],
+      "specialty": "rail"
+    },
+    {
+      "id": "bodhi_lark",
+      "name": "Bodhi Lark",
+      "stance": "regular",
+      "board": "gun",
+      "tiers": [
+        4,
+        4
+      ],
+      "meanMilli": 6100,
+      "spreadMilli": 1600,
+      "waves": [
+        3,
+        5
+      ],
+      "specialty": "big drops"
+    },
+    {
+      "id": "coral_nash",
+      "name": "Coral Nash",
+      "stance": "goofy",
+      "board": "gun",
+      "tiers": [
+        4,
+        4
+      ],
+      "meanMilli": 6300,
+      "spreadMilli": 1300,
+      "waves": [
+        3,
+        4
+      ],
+      "specialty": "big drops"
+    },
+    {
+      "id": "ike_morrow",
+      "name": "Ike Morrow",
+      "stance": "regular",
+      "board": "gun",
+      "tiers": [
+        4,
+        4
+      ],
+      "meanMilli": 5900,
+      "spreadMilli": 1400,
+      "waves": [
+        3,
+        5
+      ],
+      "specialty": "survival lines"
+    }
+  ],
+  "rewards": {
+    "clearXp": [
+      500,
+      1200,
+      2500,
+      4000
+    ],
+    "clearCoins": [
+      150,
+      250,
+      400,
+      600
+    ],
+    "firstPlacePermille": 1250,
+    "repeatClearPermille": 250,
+    "note": "Paid for 1st or 2nd. 1st pays 25% more and puts a trophy on the break card. A stop already cleared pays a quarter, so contests can't be farmed; waves in a heat still pay their normal ride XP and coins (no streak).",
+    "firstClearPrize": {
+      "kind": "cosmetic",
+      "idPattern": "contest-{break}",
+      "rarity": "rare",
+      "note": "One break-themed cosmetic per break, first clear only, never sold (ids from the economy workstream's catalogue; art awaiting)."
+    }
+  },
+  "challenges": {
+    "note": "Fixed challenges per Career stop, played in continuous waves at that break (failing just means the next wave). 3 per break in tiers 1 and 2, 4 in tier 3, 5 in tier 4 (41). Each pays XP now and a cosmetic once the art lands (awaiting_art). They never count in Practice. Newport and Malibu are final for this sprint; the rest are drafts (status below) so the simulator can measure pacing, to be revised when each break is built.",
+    "xpEach": [
+      150,
+      300,
+      500,
+      800
+    ],
+    "perBreakByTier": [
+      3,
+      3,
+      4,
+      5
+    ],
+    "breaks": {
+      "newport": [
+        {
+          "id": "newport_1",
+          "label": "Finish 3 waves without falling",
+          "goal": {
+            "kind": "clean_finishes",
+            "target": 3,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "newport_2",
+          "label": "Link 3 turns on one wave",
+          "goal": {
+            "kind": "maneuvers",
+            "maneuver": "turn",
+            "target": 3,
+            "scope": "wave"
+          }
+        },
+        {
+          "id": "newport_3",
+          "label": "Score a 7.0",
+          "goal": {
+            "kind": "waves_at_least",
+            "scoreMilli": 7000,
+            "target": 1,
+            "scope": "session"
+          }
+        }
+      ],
+      "malibu": [
+        {
+          "id": "malibu_1",
+          "label": "Score 6.0 on a longboard",
+          "goal": {
+            "kind": "waves_at_least",
+            "scoreMilli": 6000,
+            "target": 1,
+            "scope": "session",
+            "boardClass": "longboard"
+          }
+        },
+        {
+          "id": "malibu_2",
+          "label": "Reach a x3 streak",
+          "goal": {
+            "kind": "streak_step",
+            "target": 3,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "malibu_3",
+          "label": "Score an 8.0",
+          "goal": {
+            "kind": "waves_at_least",
+            "scoreMilli": 8000,
+            "target": 1,
+            "scope": "session"
+          }
+        }
+      ],
+      "lower_trestles": [
+        {
+          "id": "lowers_1",
+          "label": "Link 4 turns on one wave",
+          "goal": {
+            "kind": "maneuvers",
+            "target": 4,
+            "scope": "wave",
+            "maneuver": "turn"
+          }
+        },
+        {
+          "id": "lowers_2",
+          "label": "Land an air",
+          "goal": {
+            "kind": "maneuvers",
+            "target": 1,
+            "scope": "session",
+            "maneuver": "air"
+          }
+        },
+        {
+          "id": "lowers_3",
+          "label": "Score an 8.0",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 1,
+            "scope": "session",
+            "scoreMilli": 8000
+          }
+        }
+      ],
+      "snapper_rocks": [
+        {
+          "id": "snapper_1",
+          "label": "Ride 10 waves without falling",
+          "goal": {
+            "kind": "clean_finishes",
+            "target": 10,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "snapper_2",
+          "label": "Reach a x4 streak",
+          "goal": {
+            "kind": "streak_step",
+            "target": 4,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "snapper_3",
+          "label": "Score 7.0 on 3 waves",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 3,
+            "scope": "session",
+            "scoreMilli": 7000
+          }
+        }
+      ],
+      "jeffreys_bay": [
+        {
+          "id": "jbay_1",
+          "label": "Link 5 turns on one wave",
+          "goal": {
+            "kind": "maneuvers",
+            "target": 5,
+            "scope": "wave",
+            "maneuver": "turn"
+          }
+        },
+        {
+          "id": "jbay_2",
+          "label": "Ride a set wave",
+          "goal": {
+            "kind": "set_waves",
+            "target": 1,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "jbay_3",
+          "label": "Score an 8.5",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 1,
+            "scope": "session",
+            "scoreMilli": 8500
+          }
+        }
+      ],
+      "uluwatu": [
+        {
+          "id": "ulu_1",
+          "label": "Get barreled",
+          "goal": {
+            "kind": "barrels",
+            "target": 1,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "ulu_2",
+          "label": "Score 7.0 on 3 waves",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 3,
+            "scope": "session",
+            "scoreMilli": 7000
+          }
+        },
+        {
+          "id": "ulu_3",
+          "label": "Reach a x4 streak",
+          "goal": {
+            "kind": "streak_step",
+            "target": 4,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "ulu_4",
+          "label": "Score a 9.0",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 1,
+            "scope": "session",
+            "scoreMilli": 9000
+          }
+        }
+      ],
+      "pipeline": [
+        {
+          "id": "pipe_1",
+          "label": "Get barreled 3 times",
+          "goal": {
+            "kind": "barrels",
+            "target": 3,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "pipe_2",
+          "label": "Ride 10 waves without falling",
+          "goal": {
+            "kind": "clean_finishes",
+            "target": 10,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "pipe_3",
+          "label": "Get barreled twice on one wave",
+          "goal": {
+            "kind": "barrels",
+            "target": 2,
+            "scope": "wave"
+          }
+        },
+        {
+          "id": "pipe_4",
+          "label": "Score a 9.0",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 1,
+            "scope": "session",
+            "scoreMilli": 9000
+          }
+        }
+      ],
+      "teahupoo": [
+        {
+          "id": "chopes_1",
+          "label": "Get barreled",
+          "goal": {
+            "kind": "barrels",
+            "target": 1,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "chopes_2",
+          "label": "Ride a set wave",
+          "goal": {
+            "kind": "set_waves",
+            "target": 1,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "chopes_3",
+          "label": "Reach a x5 streak",
+          "goal": {
+            "kind": "streak_step",
+            "target": 5,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "chopes_4",
+          "label": "Score 8.0 on 3 waves",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 3,
+            "scope": "session",
+            "scoreMilli": 8000
+          }
+        }
+      ],
+      "waimea_bay": [
+        {
+          "id": "waimea_1",
+          "label": "Make 3 drops on the gun",
+          "goal": {
+            "kind": "clean_finishes",
+            "target": 3,
+            "scope": "session",
+            "boardClass": "gun"
+          }
+        },
+        {
+          "id": "waimea_2",
+          "label": "Ride a set wave",
+          "goal": {
+            "kind": "set_waves",
+            "target": 1,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "waimea_3",
+          "label": "Reach a x3 streak",
+          "goal": {
+            "kind": "streak_step",
+            "target": 3,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "waimea_4",
+          "label": "Score 7.0 on 3 waves",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 3,
+            "scope": "session",
+            "scoreMilli": 7000
+          }
+        },
+        {
+          "id": "waimea_5",
+          "label": "Score a 9.0",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 1,
+            "scope": "session",
+            "scoreMilli": 9000
+          }
+        }
+      ],
+      "jaws": [
+        {
+          "id": "jaws_1",
+          "label": "Make 3 drops on the gun",
+          "goal": {
+            "kind": "clean_finishes",
+            "target": 3,
+            "scope": "session",
+            "boardClass": "gun"
+          }
+        },
+        {
+          "id": "jaws_2",
+          "label": "Ride a set wave",
+          "goal": {
+            "kind": "set_waves",
+            "target": 1,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "jaws_3",
+          "label": "Reach a x3 streak",
+          "goal": {
+            "kind": "streak_step",
+            "target": 3,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "jaws_4",
+          "label": "Score 7.0 on 3 waves",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 3,
+            "scope": "session",
+            "scoreMilli": 7000
+          }
+        },
+        {
+          "id": "jaws_5",
+          "label": "Score a 9.0",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 1,
+            "scope": "session",
+            "scoreMilli": 9000
+          }
+        }
+      ],
+      "mavericks": [
+        {
+          "id": "mavs_1",
+          "label": "Make 3 drops on the gun",
+          "goal": {
+            "kind": "clean_finishes",
+            "target": 3,
+            "scope": "session",
+            "boardClass": "gun"
+          }
+        },
+        {
+          "id": "mavs_2",
+          "label": "Ride a set wave",
+          "goal": {
+            "kind": "set_waves",
+            "target": 1,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "mavs_3",
+          "label": "Reach a x3 streak",
+          "goal": {
+            "kind": "streak_step",
+            "target": 3,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "mavs_4",
+          "label": "Score 7.0 on 3 waves",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 3,
+            "scope": "session",
+            "scoreMilli": 7000
+          }
+        },
+        {
+          "id": "mavs_5",
+          "label": "Score a 9.0",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 1,
+            "scope": "session",
+            "scoreMilli": 9000
+          }
+        }
+      ]
+    },
+    "draftBreaks": [
+      "lower_trestles",
+      "snapper_rocks",
+      "jeffreys_bay",
+      "uluwatu",
+      "pipeline",
+      "teahupoo",
+      "waimea_bay",
+      "jaws",
+      "mavericks"
+    ]
+  }
+}

@@ -1,33 +1,46 @@
 {
   "status": "provisional",
-  "note": "Player progression (decisions brief section 7). Technique, Stoke and Style are decided; Air and Nerve are approved in principle but not built (open question 2). Every number is provisional. The app reads this file; the rules never do. Ranks reach the rules only through the surfer stats (data/free.json surfer, 1..10).",
+  "note": "Player progression (decisions brief section 7, Technique/Stoke/Style only; owner decisions 2026-12-08 in the v2 front-end doc, 'Jack's decisions and the simulated curve'). Numbers from progression_proposal_v2.json, simulated by game/SurfMeta ProgressionSim (swift run --package-path game/SurfMeta ProgressionSim). Every number is provisional until re-run with TestFlight data. The app reads this file; the rules never do. Ranks reach the rules only through the surfer stats (data/free.json surfer, 1..10).",
   "levelCap": 25,
   "xpToNext": [
-    300,
-    740,
-    1250,
-    1820,
-    2430,
-    3080,
-    3760,
-    4480,
-    5220,
-    5990,
-    6780,
-    7590,
-    8420,
-    9270,
+    240,
+    590,
+    1000,
+    1460,
+    1940,
+    2460,
+    3010,
+    3580,
+    4180,
+    8000,
+    9010,
     10140,
-    11030,
-    11930,
+    11410,
     12850,
-    13790,
-    14740,
-    15700,
-    16680,
-    17680,
-    18680
+    14460,
+    16280,
+    18330,
+    20640,
+    23230,
+    26150,
+    29440,
+    33140,
+    37310,
+    42000
   ],
+  "legend": {
+    "xpPerLevel": 40000,
+    "coinsPerLevel": 300,
+    "packEvery": 5,
+    "pack": "legend",
+    "badgesAt": [
+      10,
+      25,
+      50,
+      100
+    ],
+    "note": "Past the cap, XP fills unlimited Legend levels: coins each, a Legend pack every 5th, badges; never tokens (owner 2026-12-08)."
+  },
   "stats": [
     {
       "id": "technique",
@@ -64,12 +77,59 @@
   ],
   "rankToSimNote": "A new surfer rides at 5, the tuning everyone has played so far. Every second rank moves the rules value by one, which is also when a rank shows on the board (approved in principle: every second rank unlocks something visible).",
   "styleBonusPermillePerRank": 30,
+  "perks": [
+    {
+      "stat": "technique",
+      "rank": 5,
+      "id": "quick_recovery",
+      "label": "QUICK RECOVERY",
+      "blurb": "Control returns sooner after any move"
+    },
+    {
+      "stat": "technique",
+      "rank": 10,
+      "id": "combo_link",
+      "label": "COMBO LINK",
+      "blurb": "A move straight out of a move keeps its speed"
+    },
+    {
+      "stat": "stoke",
+      "rank": 5,
+      "id": "wave_sense",
+      "label": "WAVE SENSE",
+      "blurb": "Catch small, mushy waves"
+    },
+    {
+      "stat": "stoke",
+      "rank": 10,
+      "id": "charger",
+      "label": "CHARGER",
+      "blurb": "Catch the steepest set waves; back in the lineup in 0.8 s"
+    },
+    {
+      "stat": "style",
+      "rank": 5,
+      "id": "gouge_turns",
+      "label": "GOUGE TURNS",
+      "blurb": "Gouge-tier turns at full speed"
+    },
+    {
+      "stat": "style",
+      "rank": 10,
+      "id": "massive_turns",
+      "label": "MASSIVE TURNS",
+      "blurb": "Massive-tier turns and the widest timing windows"
+    }
+  ],
+  "perksNote": "Specialization (owner 2026-12-08): 24 tokens for 3 stats of 10 ranks, signature perks at rank 5 and 10. The gameplay thread reads PlayerProfile.perks(rules) to switch them on. Guard rail: every scoring move works at rank 0.",
   "resetFreeBelowLevel": 10,
-  "resetCostCoins": 500,
+  "resetCostCoins": 1000,
+  "respecNote": "Free below level 10, then 1,000 coins (owner 2026-12-08). Not allowed during a contest; bought riding styles stay owned.",
   "ride": {
     "xpBase": {
       "completed": 40,
       "closeout": 40,
+      "kick_out": 40,
       "foam": 15,
       "fall_lip": 15,
       "wipeout": 15,
@@ -77,13 +137,178 @@
     },
     "xpPerScorePoint": 10,
     "coinsBase": {
-      "completed": 5,
-      "closeout": 5,
+      "completed": 3,
+      "closeout": 3,
+      "kick_out": 3,
       "default": 1
     },
     "coinsPerScorePoint": 1,
-    "scoreCapPoints": 400
+    "scoreCapPoints": 400,
+    "coinsPerWaveCap": 30,
+    "practicePayPermille": 500,
+    "note": "XP = (base + 10 per point) x (1 + streak + Style bonus, max +80%) x tier pay; coins = (base + 1 per point) x (streak + Style mult, max 2.0) x tier pay, at most 30 a wave. Practice pays half (assumption, 2026-12-08: it jumps straight to a section)."
   },
+  "breakTierPayPermille": {
+    "xp": [
+      1000,
+      1200,
+      1400,
+      1600
+    ],
+    "coins": [
+      1000,
+      1100,
+      1200,
+      1300
+    ],
+    "note": "Rewards scale with the break's Career tier. A break opened only by the All Breaks pass pays at the player's highest cleared tier."
+  },
+  "streak": {
+    "labels": [
+      "x1",
+      "x1.5",
+      "x2",
+      "x3",
+      "x4",
+      "x5"
+    ],
+    "sessionScorePermille": [
+      1000,
+      1500,
+      2000,
+      3000,
+      4000,
+      5000
+    ],
+    "xpBonusPermille": [
+      0,
+      100,
+      200,
+      300,
+      400,
+      500
+    ],
+    "coinMultPermille": [
+      1000,
+      1200,
+      1400,
+      1600,
+      1800,
+      2000
+    ],
+    "growAtScoreMilli": 5000,
+    "setWaveEveryGrowingWaves": 5,
+    "grow": [
+      "completed",
+      "closeout"
+    ],
+    "reset": [
+      "wipeout",
+      "fall_lip",
+      "foam",
+      "caught_inside",
+      "barrel_fall",
+      "quit_mid_wave"
+    ],
+    "hold": [
+      "kick_out",
+      "missed_takeoff",
+      "wave_passed"
+    ],
+    "note": "Free Surf only (no streak in Career contests or Practice). Finish clean at 5.0+ grows a step, clean under 5.0 or a kick-out holds, a wipeout resets to x1 (owner 2026-12-08). On a reset the wave's raw points still count, unmultiplied. Every 5th growing wave in a row brings a set wave."
+  },
+  "bonusCaps": {
+    "xpBonusMaxPermille": 800,
+    "coinMultMaxPermille": 2000,
+    "rule": "Style and streak bonuses add, then cap (owner 2026-12-08)."
+  },
+  "dailyGoals": {
+    "count": 3,
+    "xpEach": 100,
+    "coinsEach": 30,
+    "note": "Three a day from this pool, picked by the day number so they are the same all day. They read raw wave scores, never the multiplied session score, and never count in Practice.",
+    "pool": [
+      {
+        "id": "ride_15",
+        "kind": "waves_ridden",
+        "target": 15,
+        "label": "Ride 15 waves"
+      },
+      {
+        "id": "score6_x3",
+        "kind": "waves_at_least",
+        "scoreMilli": 6000,
+        "target": 3,
+        "label": "Score 6.0+ on 3 waves"
+      },
+      {
+        "id": "score8_x1",
+        "kind": "waves_at_least",
+        "scoreMilli": 8000,
+        "target": 1,
+        "label": "Score an 8.0+"
+      },
+      {
+        "id": "streak3",
+        "kind": "streak_step",
+        "target": 3,
+        "label": "Reach a x3 streak"
+      },
+      {
+        "id": "streak5",
+        "kind": "streak_step",
+        "target": 5,
+        "label": "Reach a x5 streak"
+      },
+      {
+        "id": "clean_10",
+        "kind": "clean_finishes",
+        "target": 10,
+        "label": "Finish 10 waves without falling"
+      },
+      {
+        "id": "turns_20",
+        "kind": "maneuvers",
+        "maneuver": "turn",
+        "target": 20,
+        "label": "Land 20 turns"
+      },
+      {
+        "id": "air_2",
+        "kind": "maneuvers",
+        "maneuver": "air",
+        "target": 2,
+        "label": "Land 2 airs"
+      },
+      {
+        "id": "barrel_1",
+        "kind": "barrels",
+        "target": 1,
+        "label": "Get barreled",
+        "minBreakTier": 3
+      },
+      {
+        "id": "set_wave",
+        "kind": "set_waves",
+        "target": 1,
+        "label": "Ride a set wave"
+      },
+      {
+        "id": "contest",
+        "kind": "heats",
+        "target": 1,
+        "label": "Surf a Career heat"
+      }
+    ]
+  },
+  "boardClasses": [
+    "shortboard",
+    "fish",
+    "longboard",
+    "midlength",
+    "gun"
+  ],
+  "boardClassesNote": "Five classes (owner 2026-12-08). Shortboard, fish and longboard are free starters; the midlength is earned by completing Career tier 1; the Common gun arrives at level 13. Neither earned board ever needs a pack. How each class rides is the gameplay thread's (data/equipment_classes.json / SurfCore).",
   "starterBoards": [
     {
       "cls": "shortboard",
@@ -93,18 +318,11 @@
       "scheme": 0
     },
     {
-      "cls": "midlength",
-      "nose": "rounded",
-      "tail": "round_pin",
-      "graphic": "stripes",
-      "scheme": 1
-    },
-    {
-      "cls": "gun",
-      "nose": "pointed",
-      "tail": "pin",
-      "graphic": "rails",
-      "scheme": 2
+      "cls": "fish",
+      "nose": "semi",
+      "tail": "fish",
+      "graphic": "panel",
+      "scheme": 4
     },
     {
       "cls": "longboard",
@@ -114,6 +332,290 @@
       "scheme": 3
     }
   ],
+  "earnedBoards": [
+    {
+      "design": {
+        "cls": "midlength",
+        "nose": "rounded",
+        "tail": "round_pin",
+        "graphic": "stripes",
+        "scheme": 1
+      },
+      "rarity": "common",
+      "when": {
+        "careerTierComplete": 1
+      },
+      "label": "Common midlength"
+    },
+    {
+      "design": {
+        "cls": "gun",
+        "nose": "pointed",
+        "tail": "pin",
+        "graphic": "rails",
+        "scheme": 2
+      },
+      "rarity": "common",
+      "when": {
+        "level": 13
+      },
+      "label": "Common gun"
+    }
+  ],
+  "levelTrack": {
+    "note": "Every level gives a token plus the items here (owner asked for reward density, 2026-12-08). 'choose' gives the first one the player does not own yet; if they own them all it pays coins instead. Pack entries are credits for the pack flow (data/packs.json ids).",
+    "fallbackCoins": {
+      "common": 40,
+      "uncommon": 80,
+      "rare": 150,
+      "epic": 300,
+      "legendary": 600
+    },
+    "levels": {
+      "2": [
+        {
+          "kind": "cosmetic",
+          "rarity": "common",
+          "choose": [
+            "shorts-mid",
+            "shorts-short",
+            "shorts-pro"
+          ]
+        }
+      ],
+      "3": [
+        {
+          "kind": "pack",
+          "pack": "standard"
+        }
+      ],
+      "4": [
+        {
+          "kind": "styleTrial",
+          "style": "groundswell",
+          "sessions": 1
+        }
+      ],
+      "5": [
+        {
+          "kind": "cosmetic",
+          "rarity": "uncommon",
+          "choose": [
+            "suit-arms",
+            "suit-panel",
+            "suit-arms-lime"
+          ]
+        }
+      ],
+      "6": [
+        {
+          "kind": "pack",
+          "pack": "standard"
+        }
+      ],
+      "7": [
+        {
+          "kind": "board",
+          "rarity": "uncommon",
+          "design": {
+            "cls": "shortboard",
+            "nose": "pointed",
+            "tail": "swallow",
+            "graphic": "sunburst",
+            "scheme": 5
+          }
+        }
+      ],
+      "8": [
+        {
+          "kind": "cosmetic",
+          "rarity": "rare",
+          "choose": [
+            "top-rash-waves",
+            "top-rash-hibiscus",
+            "top-rash-tiedye"
+          ]
+        }
+      ],
+      "9": [
+        {
+          "kind": "pack",
+          "pack": "standard"
+        }
+      ],
+      "10": [
+        {
+          "kind": "pack",
+          "pack": "boards"
+        }
+      ],
+      "11": [
+        {
+          "kind": "cosmetic",
+          "rarity": "uncommon",
+          "choose": [
+            "head-cap-red",
+            "head-cap-lime",
+            "head-band-sky"
+          ]
+        }
+      ],
+      "12": [
+        {
+          "kind": "pack",
+          "pack": "standard"
+        }
+      ],
+      "13": [
+        {
+          "kind": "milestone",
+          "label": "Common gun"
+        }
+      ],
+      "14": [
+        {
+          "kind": "cosmetic",
+          "rarity": "rare",
+          "choose": [
+            "shorts-palms",
+            "shorts-waves"
+          ]
+        },
+        {
+          "kind": "cosmetic",
+          "rarity": "rare",
+          "choose": [
+            "top-rash-camo",
+            "top-rash-check"
+          ]
+        }
+      ],
+      "15": [
+        {
+          "kind": "pack",
+          "pack": "boards"
+        }
+      ],
+      "16": [
+        {
+          "kind": "pack",
+          "pack": "standard",
+          "count": 2
+        }
+      ],
+      "17": [
+        {
+          "kind": "cosmetic",
+          "rarity": "epic",
+          "choose": [
+            "suit-sunset",
+            "suit-flames",
+            "suit-bolt"
+          ]
+        }
+      ],
+      "18": [
+        {
+          "kind": "pack",
+          "pack": "boards"
+        }
+      ],
+      "19": [
+        {
+          "kind": "cosmetic",
+          "rarity": "rare",
+          "choose": [
+            "head-bigwave-hood",
+            "head-hood-teal"
+          ]
+        },
+        {
+          "kind": "cosmetic",
+          "rarity": "uncommon",
+          "choose": [
+            "top-impact-vest",
+            "top-vest-blue"
+          ]
+        }
+      ],
+      "20": [
+        {
+          "kind": "board",
+          "rarity": "epic",
+          "design": {
+            "cls": "shortboard",
+            "nose": "pointed",
+            "tail": "squash",
+            "graphic": "split",
+            "scheme": 3
+          }
+        }
+      ],
+      "21": [
+        {
+          "kind": "pack",
+          "pack": "standard",
+          "count": 2
+        }
+      ],
+      "22": [
+        {
+          "kind": "cosmetic",
+          "rarity": "epic",
+          "choose": [
+            "shorts-flames",
+            "shorts-sunset"
+          ]
+        },
+        {
+          "kind": "cosmetic",
+          "rarity": "epic",
+          "choose": [
+            "top-rash-flames",
+            "top-rash-koi"
+          ]
+        }
+      ],
+      "23": [
+        {
+          "kind": "pack",
+          "pack": "boards"
+        }
+      ],
+      "24": [
+        {
+          "kind": "pack",
+          "pack": "standard",
+          "count": 3
+        }
+      ],
+      "25": [
+        {
+          "kind": "board",
+          "rarity": "legendary",
+          "design": {
+            "cls": "gun",
+            "nose": "pointed",
+            "tail": "pin",
+            "graphic": "checker",
+            "scheme": 0
+          }
+        },
+        {
+          "kind": "title",
+          "id": "tour_legend",
+          "label": "Tour Legend"
+        }
+      ]
+    }
+  },
+  "mastery": {
+    "fromLevel": 8,
+    "wavesPerRank": 30,
+    "classRanks": 3,
+    "styleRanks": 4,
+    "note": "From level 8, riding a board class or riding style earns mastery ranks: one every 30 completed waves on that track. Class ranks unlock class designs, style ranks flair animations and palettes (art: awaiting_art)."
+  },
   "boardClassesRide": {
     "status": "unimplemented",
     "note": "Decided: only the board class changes how a board rides. The numbers per class are not written yet, so every class rides like the current shortboard tuning."
@@ -126,15 +628,16 @@
     {
       "animation": "gouge",
       "stat": "style",
-      "rank": 4,
+      "rank": 5,
       "tier": 2
     },
     {
       "animation": "massive",
       "stat": "style",
-      "rank": 8,
+      "rank": 10,
       "tier": 2
     }
   ],
-  "animationUnlocksNote": "Owner 2026-12-07: Style also unlocks better animations. An unlocked animation can be equipped in its speed tier (2 = max speed) in place of the default from data/free.json loadout. Each still needs its wave height (minWaveHeightMm): on a wave too small the rules use the biggest one that fits, so a massive carve waits for a big break. Ranks provisional."
+  "animationUnlocksNote": "Owner 2026-12-07: Style also unlocks better animations. An unlocked animation can be equipped in its speed tier (2 = max speed) in place of the default from data/free.json loadout. Each still needs its wave height (minWaveHeightMm): on a wave too small the rules use the biggest one that fits, so a massive carve waits for a big break. Gouge moved to Style 5 and massive to Style 10 with the perks (owner 2026-12-08).",
+  "statsNote": "Stats are earned only: never sold, never in packs, never on the level track (owner 2026-12-07)."
 }

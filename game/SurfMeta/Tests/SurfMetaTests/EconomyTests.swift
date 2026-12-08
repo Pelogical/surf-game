@@ -159,11 +159,12 @@ final class EconomyTests: XCTestCase {
     }
 
     func testAnEarnedClassArrivesWithItsFirstDesignEquipped() {
+        // Owner 2026-12-08: fish is a starter; the midlength is the first earned class.
         var p = player()
-        XCTAssertNotNil(p.grantClass("fish", catalog: catalog, now: monday, id: "fish-1"))
-        XCTAssertEqual(p.quiver["fish"], "fish-1")
-        XCTAssertNil(p.grantClass("fish", catalog: catalog, now: monday), "only once")
-        XCTAssertTrue(p.ownedClasses(catalog).contains("fish"))
+        XCTAssertNotNil(p.grantClass("midlength", catalog: catalog, now: monday, id: "midlength-1"))
+        XCTAssertEqual(p.quiver["midlength"], "midlength-1")
+        XCTAssertNil(p.grantClass("midlength", catalog: catalog, now: monday), "only once")
+        XCTAssertTrue(p.ownedClasses(catalog).contains("midlength"))
     }
 
     // MARK: shop
