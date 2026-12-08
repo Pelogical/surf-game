@@ -170,7 +170,7 @@ public struct PackReveal: Codable, Equatable {
     public var done: Bool { shown >= drops.count }
 }
 
-public enum PackError: Error, Equatable { case unknownPack, notEnoughCoins, notForSale, levelTooLow }
+public enum PackError: Error, Equatable { case unknownPack, notEnoughCoins, notForSale, levelTooLow, noCredit }
 
 extension PlayerProfile {
     public var packState: PackState {
@@ -211,6 +211,24 @@ extension PlayerProfile {
         var e = econ
         e.record(.init(at: now, coins: -pack.priceCoins, reason: "pack:\(id)"))
         economy = e
+        _ = draw(pack, rules: rules, now: now, makeID: makeID, requestId: requestId)
+        return econ.pendingReveal!
+    }
+
+    /// Unopened packs the player has earned (level track, Legend levels, Perfect 10s), by pack id.
+    public var packCredits: [String: Int] { prog.packCredits.filter { $0.value > 0 } }
+
+    /// Opens one earned pack. Once per `requestId`, like `buyPack`: a repeat returns the same reveal and uses no
+    /// second credit.
+    public mutating func openCredit(_ id: String, requestId: String, rules: PackRules, now: Date = Date(),
+                                    makeID: () -> String = { UUID().uuidString }) throws -> PackReveal {
+        if let r = econ.pendingReveal, r.requestId == requestId { return r }
+        guard let pack = rules.pack(id) else { throw PackError.unknownPack }
+        guard (prog.packCredits[id] ?? 0) > 0 else { throw PackError.noCredit }
+        var p = prog
+        let left = (p.packCredits[id] ?? 0) - 1
+        p.packCredits[id] = left > 0 ? left : nil
+        progress = p
         _ = draw(pack, rules: rules, now: now, makeID: makeID, requestId: requestId)
         return econ.pendingReveal!
     }
