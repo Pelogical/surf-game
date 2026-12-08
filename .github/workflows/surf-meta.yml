@@ -3,9 +3,9 @@ name: surf-meta
 on:
   push:
     branches: [production, 'integration/**']
-    paths: ['game/SurfMeta/**', 'data/progression.json', 'data/packs.json', 'data/campaign.json', '.github/workflows/surf-meta.yml']
+    paths: ['game/SurfMeta/**', 'data/**', '.github/workflows/surf-meta.yml']
   pull_request:
-    paths: ['game/SurfMeta/**', 'data/progression.json', 'data/packs.json', 'data/campaign.json', '.github/workflows/surf-meta.yml']
+    paths: ['game/SurfMeta/**', 'data/**', '.github/workflows/surf-meta.yml']
   workflow_dispatch:
 jobs:
   test:
