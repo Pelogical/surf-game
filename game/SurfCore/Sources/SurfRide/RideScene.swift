@@ -1,0 +1,685 @@
+// The riding view of the approved look: the board's frame on the wave face, the rider's pose built from the board's
+// motion and the riding style, spray, wake and contact shading, the barrel space check and the chase / barrel camera,
+// all drawn into World's pixel buffer. A port of tools/art/pixel-look/v5/surfer.js and tube.js. The prototype's own
+// physics and scripted autopilot are not ported: in the game the rules (SurfCore FreeSim) move the board, and the
+// app's adapter writes the board's place, heading and speed into `rs` each frame (see RideAdapter).
+import Foundation
+
+public enum Stance: String { case regular, goofy }
+public enum WaveDirection: String { case right = "R", left = "L" }
+
+/// What the body is doing this frame, beyond what the board's motion says (the prototype's controller command).
+public struct BodyCommand: Equatable {
+    /// Weight toward the front foot (+) or back foot (-).
+    public var w = 0.1
+    /// Target compression 0..1 before the style's resting crouch; nil = 0.35.
+    public var comp: Double? = nil
+    /// Extra gaze angle (degrees) ahead of the board's heading.
+    public var look = 0.0
+    public var lookExit = false
+    public var snapArms = false
+    public var tube = false
+    public var drag = false
+    public var airTuck = 0.0, armsUp = 0.0
+    public init() {}
+}
+
+public struct RiderState {
+    public var X = 6.0, s = 0.38, phi = 4.0, psi = 4.0, v = 6.0, omega = 0.0, psiRate = 0.0
+    public var roll = 0.0, pitch = 0.0, comp = 0.35, rail = 0.0
+    public var air = false, airT = 0.0
+    public var p = V3(0, 0, 0), vel = V3(0, 0, 0)
+    public var airU: V3? = nil, airN: V3? = nil
+    public var land = 0.0, landQ: Double? = nil, impact = 0.0, wipe = 0.0
+    public var H = V3(1, 0, 0), Y = V3(0, 0, -1), Z = V3(0, 1, 0), U = V3(0, 1, 0), N = V3(0, 0, 1)
+    /// Camera cues from the move: a drop or bottom turn lowers the camera; barrel intent lets the barrel camera start
+    /// on the forecast before the surfer is covered.
+    public var lowTurn = false, barrelIntent = false
+    /// Barrel camera blend 0..1 (written by the camera), head-top height (written by the pose).
+    public internal(set) var tube = 0.0, headH = 1.5
+    public var exitFlash = 0.0, spit = 0.0
+    public internal(set) var camInHollow = false
+    var reset = true
+    public init() {}
+}
+
+/// The space under the lip at the surfer, judged against the surfer's own body heights (tube.js).
+public struct TubeState {
+    public enum Cls: Int, Comparable {
+        case none = 0, coverUp, tight, barrel, open, noRoom = -1
+        public static func < (a: Cls, b: Cls) -> Bool { a.rawValue < b.rawValue }
+        public var name: String {
+            switch self { case .none: return "open face"; case .coverUp: return "cover-up"; case .tight: return "tight barrel"
+            case .barrel: return "barrel"; case .open: return "open barrel"; case .noRoom: return "no room" }
+        }
+    }
+    public struct Space { public var covered = false, clearance = 99.0, depth = -9.0, q = 0.0, tz = 0.0, cls = Cls.none, compNeed = 0.4 }
+    public var now = Space(), fore: Space? = nil, far: Space? = nil
+    public var exitOpen = true
+    public var tubeT = 0.0, outT = 0.0
+    /// The body is taller than the space under the lip, past the very tip: the lip lands on the surfer.
+    public var lipContact = false
+    public var covered: Bool { now.covered }
+    public var cls: Cls { now.cls }
+    public init() {}
+}
+
+struct Particle { var x, y, z, vx, vy, vz, life, a: Double; var big: Bool }
+
+public final class RideScene {
+    public let world = World()
+    public var stance = Stance.regular
+    public var waveDir = WaveDirection.right
+    public var style = RidingStyle.named("fundamentals")
+    public var look = RigLook.rider
+    public var rs = RiderState()
+    public var ts = TubeState()
+    /// How much faster than normal the break is peeling (a closeout section), for the barrel forecast.
+    public var peelMul = 1.0
+    /// Frontside / backside barrel stances (BarrelStance.swift); without data the v5 tube pose is used.
+    var barrel = BarrelStance()
+    public var barrelPhase: BarrelPhase { barrel.phase }
+    /// The pose drawn last frame (rig stance space), for tests and the debug overlay.
+    public private(set) var lastPose = RigPose()
+    public var barrelRatio: Double { barrel.ratio }
+    public var barrelTight: Double { barrel.wTight }
+    public var barrelWeight: Double { barrel.cur.weight }
+    public func loadBarrelPoses(_ data: Data) throws { barrel.poses = try BarrelPoses.load(data) }
+    public static let RIG_K = 2.8              // world units per rig unit: the surfer is ~1.55 m tall in a surf stance
+    var wparts: [Particle] = [], trail: [(x: Double, y: Double, z: Double, t: Double, v: Double)] = []
+    var emitAcc = 0.0
+    var rng: UInt64 = 12345
+    // the pose's smoothed targets
+    var BP: (P: V3, sp: V3, hf: V3, hb: V3, lk: V3, kb: V3, kf: V3)? = nil
+    // camera state
+    struct CamS {
+        var p = V3(0, 5, 3), t = V3(8, 1, 0), F = 150.0, tb = 0.0, tbv = 0.0
+        var cand: V3? = nil, candBack: Double? = nil, candDy = 0.0, candDz = 0.0, searchT = 0.0
+        var want = false, exitClamp = 0.0, exitX: Double? = nil
+        var initialised = false
+    }
+    var camS = CamS()
+    var tintCache: [Int: RGB] = [:]
+
+    public init() {}
+
+    var isFS: Bool { (stance == .regular) == (waveDir == .right) }
+    /// The rig draws its body facing its +Y side; with the wall mapped to +Y that is frontside.
+    var rigGoofy: Bool { !isFS }
+    func random() -> Double { rng = (rng &* 16807) % 2147483647; return Double(rng) / 2147483647 }
+    var style0: RidingStyle { style }
+
+    public func resetRider() {
+        rs = RiderState(); ts = TubeState(); BP = nil; barrel.reset(); camS = CamS(); wparts = []; trail = []; peelMul = 1; tintCache = [:]
+    }
+
+    // MARK: frames
+
+    public func faceFrame(_ X: Double, _ s: Double) -> (p: V3, U: V3, N: V3, L: Double) {
+        let S2 = world.section(X), dz = S2.fw - S2.FT.x, dy = -2 * S2.FT.y * (1 - s), L = hypot(dz, dy)
+        return (V3(X, S2.FT.y * (1 - s) * (1 - s), S2.FT.x + dz * s), V3(0, -dy / L, -dz / L), V3(0, dz / L, -dy / L), L)
+    }
+
+    /// Writes the board's place on the face into rs (p, U, N, vel) from X, s, psi and v. The adapter calls this after
+    /// setting those.
+    public func placeOnFace() {
+        let F = faceFrame(rs.X, clamp(rs.s, 0, 1))
+        rs.p = F.p; rs.U = F.U; rs.N = F.N
+        let d = Rig.D
+        rs.vel = (V3(1, 0, 0) * cos(rs.psi * d) + F.U * sin(rs.psi * d)) * rs.v
+    }
+
+    struct BoardBasis { let H: V3, Y: V3, Z: V3 }
+
+    func boardFrame() -> BoardBasis {
+        var U = rs.U, N = rs.N
+        if rs.air, let au = rs.airU, let an = rs.airN { U = au; N = an }
+        let d = Rig.D, ph = rs.phi * d, pt = rs.pitch * d, ro = rs.roll * d
+        let H0v = V3(1, 0, 0) * cos(ph) + U * sin(ph)
+        let Hp = norm(H0v * cos(pt) + N * sin(pt)), Np = norm(N * cos(pt) - H0v * sin(pt))
+        let Yr = cross(Np, Hp)
+        let Z = norm(Np * cos(ro) + Yr * sin(ro)), Y = norm(Yr * cos(ro) - Np * sin(ro))
+        rs.H = Hp; rs.Y = Y; rs.Z = Z
+        return BoardBasis(H: Hp, Y: Y, Z: Z)
+    }
+
+    func toRig(_ B: BoardBasis, _ w: V3) -> V3 { let ts: Double = rigGoofy ? -1 : 1; return V3(dot(w, B.H), dot(w, B.Y) * ts, dot(w, B.Z)) }
+
+    // MARK: pose
+
+    /// The rider's pose, built from the board's motion every frame and shaped by the riding style (surfer.js buildPose).
+    func buildPose(_ B: BoardBasis, _ c: BodyCommand, _ dt: Double) -> RigPose {
+        let st = style0, fs = isFS, D = Rig.D
+        let rate = rs.psiRate, inside = rate >= 0 ? rs.Y : rs.Y * -1
+        let turnAcc = abs(rate) * D * rs.v
+        let UPW = V3(0, 1, 0)
+        let upEff = rs.air ? UPW : norm(UPW * 9.8 + inside * min(8.5, turnAcc))
+        let up = toRig(B, upEff), rail = abs(rs.rail)
+        let load = min(1, turnAcc / 9)
+        let comp = clamp(rs.comp + rs.land * 0.45 + load * 0.22 * st.turnComp, 0, 1)
+        let Wd = st.width, fa = V3(0.23 * Wd, 0, 0.035), ba = V3(-0.27 * Wd, 0, 0.035), mid = V3((fa.x + ba.x) / 2, 0, 0.035)
+        let wgt = clamp(c.w + st.hipFore * 0.5, -1, 1)
+        let hipD = 0.44 - 0.27 * comp
+        let dirHip = norm(up * 0.62 + V3(0, 0, 0.38))
+        var P = mid + dirHip * hipD + V3(wgt * 0.075 * Wd, 0.03, 0)
+        let bend = c.tube ? max(0, comp - 0.6) * 1.6 + max(0, comp - 0.85) * 6 : st.torso * 0.35 + max(0, comp - 0.6) * 0.7
+        var sp = norm(norm(up * 0.7 + V3(0, 0, 0.3)) + V3(0.12 * bend + wgt * 0.06, 0.5 * bend + 0.05, 0))
+        let tuck = clamp((0.25 + rail * 0.9 + max(0, comp - 0.4)) * st.tuck, 0, 1.2)
+        var kb = mix3(V3(-0.35, 1, 0.25), V3(0.6, 0.85, -0.12), min(1, tuck))
+        let kf = V3(0.35, 1, 0.25)
+        let lead = clamp(-rate * 0.12 * (0.7 + st.armAct * 0.3), -65, 65)
+        let sw = (fs ? -20.0 : -34.0) + lead, hy = (fs ? -8.0 : -14.0) + lead * 0.35
+        let fut = (rs.phi + rs.omega * st.lead + c.look) * D
+        let Uf = rs.air ? (rs.airU ?? rs.U) : rs.U
+        var lookW = norm(V3(1, 0, 0) * cos(fut) + Uf * sin(fut) + V3(0, -0.12, 0))
+        if c.lookExit { lookW = norm(V3(1, -0.05, 0.03)) }
+        var lk = toRig(B, lookW)
+        if !fs { lk = norm(lk + V3(0.25, 0, 0)) }
+        let ins = toRig(B, inside), act = st.armAct, low = st.armLow, wide = st.armWide
+        let reach = norm(V3(lk.x, lk.y * 0.8, max(-0.25, lk.z)))
+        var hf = P + reach * (0.34 + 0.06 * act) + V3(0.02, 0.06 * wide, 0.1 - comp * 0.07 - low)
+        var hb = P + V3(-0.28 - 0.06 * (wide - 1), 0.14 * wide, 0.03 - comp * 0.09 - low)
+        if rail > 0.15 && !rs.air {
+            hb = hb + ins * (0.28 * rail * act) + V3(0.04, 0, -0.14 * rail)
+            hf = hf + V3(0, 0, 0.08 * rail * act)
+        }
+        if c.snapArms { hb = hb + reach * (-0.18 * act); hf = hf + V3(0, 0, 0.1 * act) }
+        if rs.air {
+            let a = st.airArms
+            hf = hf + V3(0.05, 0.12 * a, 0.12 * a + c.armsUp); hb = hb + V3(-0.05, 0.12 * a, 0.1 * a + c.armsUp)
+            P = P + V3(0, 0, -0.06 * st.airTuck * c.airTuck)
+        }
+        if c.tube && barrel.poses == nil {
+            if !fs {            // pig dog: rear knee to the deck, trailing hand on the outside rail
+                kb = mix3(kb, V3(0.35, 0.55, -0.9), 0.85); hb = V3(0.02, 0.17, 0.06); P = P + V3(0, 0, -0.04 * comp)
+            } else if st.tube == .drag || c.drag {
+                hb = P + V3(-0.12, 0.34, -0.26)
+            } else if st.tube == .tall { hb = P + V3(-0.24, 0.16, 0.0) }
+            hf = P + V3(0.36, 0.1, 0.06)
+        } else if c.drag { hb = P + V3(-0.16, -0.2 * (fs ? -1 : 1) + 0.1, -0.24) }
+        var sw2 = sw, hy2 = hy
+        let bw = barrel.cur.weight
+        if bw > 0 {
+            let e = barrel.cur.e
+            func v(_ a: [Double]) -> V3 { V3(a[0], a[1], a.count > 2 ? a[2] : 0) }
+            P = P + V3(e.hipShift[0], e.hipShift[1], e.hipDrop) * bw
+            sp = norm(mix3(sp, norm(v(e.spine)), e.spineWeight * bw))
+            if let t = e.kb { kb = mix3(kb, v(t), e.kbWeight * bw) }
+            if let t = e.hb { hb = mix3(hb, e.hbFrame == "deck" ? v(t) : P + v(t), e.hbWeight * bw) }
+            if let t = e.hf { hf = mix3(hf, P + v(t), e.hfWeight * bw) }
+            if let t = e.look { lk = norm(mix3(lk, norm(v(t)), bw)) }
+            if let a = e.swDeg { sw2 = sw + (a - sw) * bw }
+            if let a = e.hyDeg { hy2 = hy + (a - hy) * bw }
+        }
+        let k = min(1, dt * 16 / st.flow)
+        if BP == nil || rs.reset { BP = (P, sp, hf, hb, lk, kb, kf); rs.reset = false }
+        else {
+            var b = BP!
+            b.P = mix3(b.P, P, k); b.sp = mix3(b.sp, sp, k); b.hf = mix3(b.hf, hf, k); b.hb = mix3(b.hb, hb, k)
+            b.lk = mix3(b.lk, lk, min(1, k * 1.6)); b.kb = mix3(b.kb, kb, k); b.kf = mix3(b.kf, kf, k)
+            BP = b
+        }
+        let bp = BP!
+        rs.headH = (bp.P.z + norm(bp.sp).z * 0.3 + 0.1 + 0.075) * RideScene.RIG_K
+        var pose = RigPose()
+        pose.P = bp.P; pose.hy = hy2; pose.sp = norm(bp.sp); pose.sw = sw2; pose.st = clamp(rs.roll / 300, -0.12, 0.12)
+        pose.hf = bp.hf; pose.hb = bp.hb; pose.lk = norm(bp.lk); pose.fa = fa; pose.ba = ba; pose.kf = bp.kf; pose.kb = bp.kb
+        return pose
+    }
+
+    /// Compression follows the command at the style's pace; extension speed is the style's explosiveness.
+    public func settleCompression(_ c: BodyCommand, dt: Double) {
+        var target = clamp((c.comp ?? 0.35) + style0.comp, 0, 1)
+        if barrel.cur.weight > 0 {
+            let tall = style0.tube == .tall ? -0.06 * (1 - barrel.wTight) : 0
+            target = target + (clamp(barrel.cur.e.comp + tall, 0, 1) - target) * barrel.cur.weight
+        }
+        let ext = target < rs.comp
+        rs.comp += (target - rs.comp) * min(1, dt * 9 / style0.flow * (ext ? style0.extend : 1))
+        rs.land = max(0, rs.land - dt * 2.4); rs.impact = max(0, rs.impact - dt * 3.2)
+    }
+
+    // MARK: barrel space
+
+    /// Height of the surfer's head above the deck for a compression (world units).
+    public func bodyH(_ c: Double) -> Double {
+        let Pz = 0.035 + 0.44 - 0.27 * c, bend = max(0, c - 0.6) * 1.6 + max(0, c - 0.85) * 6
+        let spz = 1 / (1 + pow(0.12 * bend, 2) + pow(0.5 * bend + 0.05, 2)).squareRoot()
+        return (Pz + spz * 0.3 + 0.175) * RideScene.RIG_K
+    }
+
+    public func hollowPoly(_ X: Double) -> [V2]? {
+        let S2 = world.section(X)
+        if S2.q < 0.08 { return nil }
+        guard let first = S2.pts.firstIndex(where: { $0.reg == 4 }) else { return nil }
+        let tip = first - 1
+        if tip < 0 { return nil }
+        var poly: [V2] = []
+        for i in tip..<S2.pts.count {
+            poly.append(V2(S2.pts[i].z, S2.pts[i].y))
+            if S2.pts[i].y <= 0.001 && S2.pts[i].z > S2.FT.x { break }
+        }
+        poly.append(V2(S2.tz + 0.05, 0))
+        return poly
+    }
+
+    func inPoly(_ poly: [V2], _ z: Double, _ y: Double) -> Bool {
+        var c = false
+        var j = poly.count - 1
+        for i in 0..<poly.count {
+            let a = poly[i], b = poly[j]
+            if (a.y > y) != (b.y > y) && z < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x { c.toggle() }
+            j = i
+        }
+        return c
+    }
+
+    func inHollow(_ p: V3, _ margin: Double = 0.15) -> Bool {
+        guard let poly = hollowPoly(p.x) else { return false }
+        return inPoly(poly, p.z, p.y) && inPoly(poly, p.z - margin, p.y) && inPoly(poly, p.z, p.y + margin)
+    }
+
+    public func tubeSpace(_ X: Double, _ p: V3) -> TubeState.Space {
+        let S2 = world.section(X)
+        guard S2.q >= 0.08, let poly = hollowPoly(X) else { return TubeState.Space(covered: false, clearance: 99, depth: -9, q: S2.q) }
+        let depth = S2.tz - p.z, covered = depth > 0.05
+        var ceil = 99.0
+        var j = poly.count - 1
+        for i in 0..<poly.count {
+            defer { j = i }
+            let a = poly[i], b = poly[j]
+            if (a.x - p.z) * (b.x - p.z) > 0 || a.x == b.x { continue }
+            let y = a.y + (b.y - a.y) * (p.z - a.x) / (b.x - a.x)
+            if y > p.y + 0.05 && y < ceil { ceil = y }
+        }
+        return TubeState.Space(covered: covered, clearance: ceil - p.y, depth: depth, q: S2.q, tz: S2.tz)
+    }
+
+    public func classify(_ t0: TubeState.Space) -> TubeState.Space {
+        var t = t0
+        if !t.covered { t.cls = .none; t.compNeed = 0.4; return t }
+        let hT = bodyH(0.35), hB = bodyH(0.75), hM = bodyH(1) - (isFS ? 0 : 0.04 * RideScene.RIG_K)
+        let tall = style0.tube == .tall ? 0.35 : 0.55
+        if t.clearance >= hT * 1.05 { t.cls = .open; t.compNeed = tall }
+        else if t.clearance >= hB { t.cls = .barrel; t.compNeed = 0.75 }
+        else if t.clearance >= hM * 1.02 { t.cls = .tight; t.compNeed = 1 }
+        else if t.clearance >= hM * 0.7 && t.depth < 0.55 { t.cls = .coverUp; t.compNeed = 1 }
+        else { t.cls = .noRoom; t.compNeed = 1 }
+        return t
+    }
+
+    /// The space now and ~0.6 s ahead, whether the exit is open, and lip contact (tube.js updateTube, without the
+    /// prototype's autopilot line choice; the rules decide what a contact does).
+    public func updateTube(dt: Double) {
+        if rs.air || rs.wipe > 0 {
+            ts.now.covered = false; ts.lipContact = false
+            barrel.advance(fs: isFS, now: ts.now, fore: nil, far: nil, comp: rs.comp, rail: rs.rail, air: rs.air, wipe: rs.wipe > 0,
+                           rigK: RideScene.RIG_K, dt: dt)
+            return
+        }
+        ts.now = classify(tubeSpace(rs.X, rs.p))
+        ts.exitOpen = world.section(rs.X + 2.5 * world.SZ).q < 0.35
+        if ts.now.covered { ts.tubeT += dt; ts.outT = 0 } else { ts.tubeT = max(0, ts.tubeT - dt * 2); ts.outT += dt }
+        ts.fore = forecast(0.6)
+        ts.far = forecast(1.2)
+        barrel.advance(fs: isFS, now: ts.now, fore: ts.fore, far: ts.far, comp: rs.comp, rail: rs.rail, air: false, wipe: false,
+                       rigK: RideScene.RIG_K, dt: dt)
+        // The lip lands on the surfer when even the tightest stance is taller than the room under it, past the tip.
+        ts.lipContact = ts.now.covered && ts.now.depth > 0.55 && (barrel.poses != nil ? barrel.noFit(fs: isFS) : rs.headH > ts.now.clearance + 0.06)
+    }
+
+    /// The space where the surfer will be `ahead` seconds from now, on the wave as it will be then.
+    func forecast(_ ahead: Double) -> TubeState.Space {
+        let save = world.Xb, Xf = rs.X + rs.v * cos(rs.psi * Rig.D) * ahead
+        world.Xb += world.PEEL * peelMul * ahead
+        world.newFrame()
+        let t = classify(tubeSpace(Xf, faceFrame(Xf, clamp(rs.s, 0, 1)).p))
+        world.Xb = save
+        world.newFrame()
+        return t
+    }
+
+    // MARK: camera
+
+    func underside(_ X: Double, _ z: Double) -> Double? {
+        guard let poly = hollowPoly(X) else { return nil }
+        var ceil: Double? = nil
+        var j = poly.count - 1
+        for i in 0..<poly.count {
+            defer { j = i }
+            let a = poly[i], b = poly[j]
+            if (a.x - z) * (b.x - z) > 0 || a.x == b.x { continue }
+            let y = a.y + (b.y - a.y) * (z - a.x) / (b.x - a.x)
+            if y > 0.2 && (ceil == nil || y > ceil!) { ceil = y }
+        }
+        return ceil
+    }
+
+    func clearLine(_ a: V3, _ b: V3, _ mg: Double = 0.02) -> Bool {
+        for i in 1..<8 {
+            let q = mix3(a, b, Double(i) / 8)
+            let S2 = world.section(q.x)
+            if S2.q < 0.08 || q.z > S2.tz {
+                let s = (q.z - S2.FT.x) / (S2.fw - S2.FT.x)
+                if s >= 0 && s <= 1 && q.y < S2.FT.y * (1 - s) * (1 - s) { return false }
+                continue
+            }
+            if !inHollow(q, mg) { return false }
+        }
+        return true
+    }
+
+    /// A spot in the open hollow behind the surfer: far back and high in the upper interior, clear sight lines to the
+    /// head, hips and board, close to the last chosen spot.
+    func tubeCam(_ P0: V3) -> V3? {
+        let head = V3(P0.x, P0.y + rs.headH * 0.85, P0.z), board = V3(P0.x + 0.4, P0.y + 0.1, P0.z)
+        var best: V3? = nil, bs = -1e9
+        var back = 3.6
+        while back >= 0.5 - 1e-9 {
+            for hf in [0.82, 0.72, 0.62, 0.5] { for dz in [0, -0.25, -0.5, 0.25] {
+                let X = P0.x - back, z = P0.z + dz
+                guard let ceil = underside(X, z) else { continue }
+                let S2 = world.section(X), s = (z - S2.FT.x) / (S2.fw - S2.FT.x), floor = s >= 0 && s <= 1 ? S2.FT.y * (1 - s) * (1 - s) : 0
+                if ceil - floor < 0.6 { continue }
+                let q = V3(X, floor + (ceil - floor) * hf, z)
+                let hip = V3(P0.x, P0.y + rs.headH * 0.45, P0.z)
+                if !inHollow(q, 0.14) || !clearLine(q, head, 0.12) || !clearLine(q, hip, 0.12) || !clearLine(q, board, 0.08) { continue }
+                var sc = back * 1.0 + hf * 0.9 - (dz > 0 ? dz * 1.6 : -dz * 0.3)
+                if let cb = camS.candBack { sc -= len(V3(back - cb, q.y - P0.y - camS.candDy, q.z - P0.z - camS.candDz)) * 0.8 }
+                if sc > bs { bs = sc; best = q }
+            } }
+            back -= 0.3
+        }
+        return best
+    }
+
+    /// Chase camera behind, low and back, aimed down the line; in the barrel a spring-driven blend into a searched
+    /// spot inside the hollow, widening the field of view when it gets tight (tube.js camera3).
+    func camera(_ dt: Double) {
+        let W = world, sz = W.SZ, P0 = rs.p, along = max(0.25, cos(rs.psi * Rig.D)), H0 = W.H0, PEEL = W.PEEL
+        var dist = 10.6 * sz, hgt = 4.5 * sz
+        let side = 4.4 * sz, ahead = 4.5 * sz * (0.5 + 0.5 * along)
+        var aimY = 0.3 * H0
+        dist += clamp((rs.v / PEEL - 1.05) * 3.5, 0, 2.2) * sz
+        if rs.lowTurn { hgt -= 0.7 * sz; aimY += 0.25 * H0 }
+        if rs.air { dist += 2.2 * sz; hgt += 0.8 * sz; aimY += 0.3 * H0 }
+        if rs.wipe > 0 { dist += 1.5 * sz; hgt += 1.2 * sz }
+        var pos = V3(P0.x - dist, hgt + P0.y * 0.3, P0.z * 0.45 + side)
+        var tgt = V3(P0.x + ahead, aimY + P0.y * 0.35, P0.z * 0.55 - 0.6 * sz)
+        if rs.wipe > 0 { pos.x = camS.p.x + PEEL * 0.4 * dt; tgt.x = camS.t.x + PEEL * 0.4 * dt }
+        let Sc = W.section(camS.p.x), camInside = camS.want && camS.tb > 0.6 && Sc.q >= 0.08 && Sc.tz > camS.p.z - 0.3
+        let fore = ts.fore
+        let wantB = rs.wipe == 0 && (camInside || (ts.now.covered && ts.now.cls != .noRoom)
+            || (!ts.now.covered && fore != nil && fore!.covered && fore!.cls != .noRoom && rs.barrelIntent))
+        let want: Double = wantB ? 1 : 0
+        if !wantB && camS.want { camS.exitClamp = 1; camS.exitX = camS.p.x }
+        camS.want = wantB; camS.exitClamp = max(0, camS.exitClamp - dt / 1.8)
+        if camS.exitClamp > 0, let ex = camS.exitX {
+            let k = sstep(min(1, camS.exitClamp * 1.6)), hX = W.section(ex).h
+            camS.exitX = ex + rs.v * dt
+            pos.x = lerp(pos.x, max(pos.x, camS.exitX!), k); pos.y = lerp(pos.y, max(pos.y, hX * 1.2), k)
+        }
+        let w = wantB ? 9.0 : 4.5
+        camS.tbv += (-2 * w * camS.tbv - w * w * (camS.tb - want)) * dt; camS.tb = clamp(camS.tb + camS.tbv * dt, 0, 1)
+        let b = sstep(camS.tb)
+        rs.tube = b
+        var F = 150.0, cy = 0.40
+        if b > 0.001 {
+            camS.searchT -= dt
+            let leaving = !ts.now.covered && camS.candBack != nil
+            if leaving { camS.candBack = max(1.3, camS.candBack! - 4 * dt); camS.candDz += (0 - camS.candDz) * min(1, 4 * dt) }
+            var q: V3? = nil
+            if !leaving && camS.searchT <= 0 { camS.searchT = 0.09; q = tubeCam(P0) }
+            if let q = q { camS.cand = q; camS.candBack = P0.x - q.x; camS.candDy = q.y - P0.y; camS.candDz = q.z - P0.z }
+            var tp: V3? = camS.candBack.map { V3(P0.x - $0, P0.y + camS.candDy, P0.z + camS.candDz) }
+            if tp == nil || (ts.now.covered && !inHollow(tp!, 0.08) && !leaving) {
+                let ceil = underside(P0.x, P0.z)
+                tp = V3(P0.x - 0.5, P0.y + ((ceil ?? P0.y + 2) - P0.y) * 0.55, P0.z)
+                if q == nil { camS.candBack = 0.5; camS.candDy = tp!.y - P0.y; camS.candDz = 0; camS.searchT = 0 }
+            }
+            let tt = V3(P0.x + 9, P0.y + 0.7, P0.z - 0.2)
+            let S0 = W.section(P0.x + 0.3), ceil0 = underside(P0.x + 0.3, P0.z) ?? (P0.y + 2)
+            let door = camS.want ? V3(P0.x + 0.3, P0.y + (ceil0 - P0.y) * 0.55, max(P0.z + 0.4, S0.tz + 0.5))
+                : V3(camS.exitX ?? P0.x - 1, W.section(camS.exitX ?? P0.x).h * 1.2, P0.z + 0.8)
+            let u = 1 - b
+            pos = pos * (u * u) + door * (2 * u * b) + tp! * (b * b)
+            tgt = V3(lerp(tgt.x, tt.x, b), lerp(tgt.y, tt.y, b), lerp(tgt.z, tt.z, b))
+            let back = camS.candBack ?? 2
+            F = lerp(150, clamp(64 + back * 9, 66, 96), b); cy = lerp(0.40, 0.5, b)
+            rs.camInHollow = inHollow(camS.p, 0)
+        } else { rs.camInHollow = false; camS.cand = nil; camS.candBack = nil }
+        do {
+            let hd = V3(P0.x, P0.y + 0.9, P0.z), dv = pos - hd, L = len(dv), mn = lerp(2.9, 1.5, b)
+            if L < mn { pos = hd + (L > 1e-3 ? dv : V3(-1, 0.3, 0)) * (mn / max(L, 1e-3)) }
+        }
+        if rs.exitFlash > 0 { F *= 1 - 0.12 * sin(min(1, 1 - rs.exitFlash) * Double.pi) }
+        if !camS.initialised { camS.p = pos; camS.t = tgt; camS.F = F; camS.initialised = true }
+        let fast = 1 - exp(-dt * (9 + b * 10)), slow = 1 - exp(-dt * (3 + b * 12)), side2 = 1 - exp(-dt * (2.2 + b * 12))
+        camS.p = V3(camS.p.x + (pos.x - camS.p.x) * fast, camS.p.y + (pos.y - camS.p.y) * slow, camS.p.z + (pos.z - camS.p.z) * side2)
+        let et = 1 - exp(-dt * (4 + b * 8))
+        camS.t = V3(camS.t.x + (tgt.x - camS.t.x) * max(et, fast * 0.6), camS.t.y + (tgt.y - camS.t.y) * et, camS.t.z + (tgt.z - camS.t.z) * et)
+        camS.F += (F - camS.F) * (1 - exp(-dt * 8))
+        do {
+            let hd = V3(P0.x, P0.y + 0.9, P0.z), dv = camS.p - hd, L = len(dv), mn = lerp(2.2, 1.4, rs.tube)
+            if L < mn { camS.p = hd + (L > 1e-3 ? dv : V3(-1, 0.3, 0)) * (mn / max(L, 1e-3)) }
+        }
+        let sh = rs.impact * rs.impact * 0.22 * sz * (1 - b), R = sin(W.tms * 0.09), R2 = cos(W.tms * 0.13)
+        lookAt(camS.p, V3(camS.t.x, camS.t.y + sh * R, camS.t.z + sh * R2))
+        W.cam.F = camS.F; W.cam.cy = Double(World.H) * cy
+        W.cam.basis()
+    }
+
+    func lookAt(_ pos: V3, _ tgt: V3) {
+        let d = norm(tgt - pos)
+        world.cam.x = pos.x; world.cam.y = pos.y; world.cam.z = pos.z
+        world.cam.pitch = asin(clamp(-d.y, -1, 1)); world.cam.yaw = atan2(-d.z, d.x)
+    }
+
+    // MARK: spray, wake, contact
+
+    func emitSpray(_ dt: Double) {
+        if rs.air { return }
+        let rail = abs(rs.rail), turn = min(1, abs(rs.omega) / 300)
+        emitAcc += dt * (rs.v * rs.v * 0.5 + rail * turn * rs.v * 40 + (rs.omega < -300 ? 40 : 0))
+        let n = Int(emitAcc.rounded(.down)); emitAcc -= Double(n)
+        let outward = rs.omega >= 0 ? rs.Y * -1 : rs.Y
+        for _ in 0..<n {
+            let tailF = 0.7 + random() * 0.5, at = rs.p + rs.H * (-tailF * RideScene.RIG_K * 0.45) + outward * 0.15
+            let pw = (0.6 + rs.v * 0.22) * (0.5 + rail * turn * 1.6) * (0.6 + random() * 0.7)
+            let d = norm(outward * (1.1 * (0.3 + turn)) + rs.N * (0.9 + random() * 0.6) + rs.H * -0.35)
+            let vx = d.x * pw * 2 + rs.vel.x * 0.4 + (random() - 0.5) * 0.4, vy = d.y * pw * 2, vz = d.z * pw * 2 + (random() - 0.5) * 0.4
+            let life = 0.3 + random() * 0.5 * (0.4 + turn)
+            wparts.append(Particle(x: at.x, y: at.y + 0.05, z: at.z, vx: vx, vy: vy, vz: vz, life: life, a: 0, big: random() < 0.1 + turn * 0.3))
+        }
+    }
+
+    func stepParts(_ dt: Double) {
+        for i in wparts.indices {
+            wparts[i].x += wparts[i].vx * dt; wparts[i].y += wparts[i].vy * dt; wparts[i].z += wparts[i].vz * dt
+            wparts[i].vy -= 9 * dt; wparts[i].vx *= 1 - 1.2 * dt; wparts[i].vz *= 1 - 0.8 * dt; wparts[i].a += dt
+        }
+        wparts.removeAll { $0.a > $0.life || $0.y < -0.3 }
+        if !rs.air { let tail = rs.p + rs.H * (-RideScene.RIG_K * 0.4); trail.append((tail.x, tail.y, tail.z, world.tms, rs.v / world.PEEL)) }
+        while let f = trail.first, world.tms - f.t > 1100 { trail.removeFirst() }
+    }
+
+    func emitLip(_ dt: Double) {
+        let W = world
+        var i = 0.0
+        while i < 16 * dt {
+            let X = W.Xb + (random() - 0.7) * W.LP, S3 = W.section(X)
+            let vx = (random() - 0.5) * 0.5, vy = 0.8 + random() * 1.2, vz = -1.2 - random() * 1.5, life = 0.45 + random() * 0.4
+            wparts.append(Particle(x: X, y: S3.h + 0.05, z: 0.1, vx: vx, vy: vy, vz: vz, life: life, a: 0, big: false))
+            i += 1
+        }
+        let X1 = W.Xb - W.LP
+        i = 0
+        while i < 30 * dt {
+            let x = X1 + (random() - 0.5) * 1.4, z = W.H0 * 0.95 + (random() - 0.3) * 0.6
+            let vx = (random() - 0.5) * 1, vy = 2.5 + random() * 3.5, vz = 1 + random() * 2, life = 0.45 + random() * 0.5
+            wparts.append(Particle(x: x, y: 0.1, z: z, vx: vx, vy: vy, vz: vz, life: life, a: 0, big: random() < 0.08))
+            i += 1
+        }
+    }
+
+    func emitSpit() {
+        let X = rs.p.x - 1.2
+        for _ in 0..<90 {
+            let x = X - random() * 1.5, y = rs.p.y + 0.5 + random() * 1.2, z = rs.p.z + (random() - 0.5) * 0.8
+            let vx = world.PEEL * (1.4 + random()), vy = 0.5 + random() * 1.5, vz = (random() - 0.5) * 1.5, life = 0.5 + random() * 0.6
+            wparts.append(Particle(x: x, y: y, z: z, vx: vx, vy: vy, vz: vz, life: life, a: 0, big: random() < 0.3))
+        }
+    }
+
+    /// A burst of white water when the lip lands on the surfer.
+    public func wipeoutBurst() {
+        for _ in 0..<140 {
+            let x = rs.p.x + (random() - 0.5) * 1.5, y = rs.p.y + random() * 0.5, z = rs.p.z + (random() - 0.3) * 1.2
+            let vx = (random() - 0.3) * 2, vy = 1 + random() * 4, vz = 0.5 + random() * 2.5, life = 0.5 + random() * 0.9
+            wparts.append(Particle(x: x, y: y, z: z, vx: vx, vy: vy, vz: vz, life: life, a: 0, big: random() < 0.25))
+        }
+    }
+
+    func drawWake() {
+        let p = world.pal, W = World.W, H = World.H
+        for (i, q) in trail.enumerated() {
+            let age = (world.tms - q.t) / 1100, spread = 0.06 + age * 0.35
+            for side in [-1.0, 1.0] {
+                guard let pr = world.cam.proj(q.x, q.y + 0.02, q.z + side * spread) else { continue }
+                let x = Int(jround(pr.x)), y = Int(jround(pr.y))
+                if x < 0 || y < 0 || x >= W || y >= H { continue }
+                if Double(world.zbuf[y * W + x]) < pr.z - 0.25 { continue }
+                if hsh(Double(i * 3 + (side > 0 ? 1 : 0)), (world.tms / 90).rounded(.down)) < age * 0.9 { continue }
+                world.put(x, y, age < 0.3 ? p.foam[0] : age < 0.6 ? p.foam[1] : p.foam[2])
+            }
+        }
+    }
+
+    func drawContact() {
+        if rs.air { return }
+        let W = World.W, H = World.H
+        var a = -1.0
+        while a <= 1 + 1e-9 {
+            var b = -0.12
+            while b <= 0.12 + 1e-9 {
+                let q = rs.p + rs.H * (a * RideScene.RIG_K * 0.5) + rs.Y * (b * RideScene.RIG_K)
+                if let pr = world.cam.proj(q.x, q.y - 0.01, q.z) {
+                    let x = Int(jround(pr.x)), y = Int(jround(pr.y + 1))
+                    if x >= 0 && y >= 0 && x < W && y < H {
+                        let i = (y * W + x) * 4
+                        world.buf[i] = byte(Double(world.buf[i]) * 0.74); world.buf[i + 1] = byte(Double(world.buf[i + 1]) * 0.78)
+                        world.buf[i + 2] = byte(Double(world.buf[i + 2]) * 0.84)
+                    }
+                }
+                b += 0.04
+            }
+            a += 0.08
+        }
+    }
+
+    func drawParts() {
+        let p = world.pal, W = World.W, H = World.H
+        for q in wparts {
+            guard let pr = world.cam.proj(q.x, q.y, q.z) else { continue }
+            let x = Int(jround(pr.x)), y = Int(jround(pr.y))
+            if x < 0 || y < 0 || x >= W || y >= H { continue }
+            if Double(world.zbuf[y * W + x]) < pr.z - 0.3 { continue }
+            let k = q.a / q.life, c = k > 0.6 ? p.foam[2] : k > 0.3 ? p.foam[1] : p.foam[0]
+            world.put(x, y, c)
+            if q.big && k < 0.5 && pr.z < 10 && pr.z > 4 { world.put(x + 1, y, c); world.put(x, y + 1, p.foam[2]); world.put(x + 1, y + 1, p.foam[3]) }
+        }
+    }
+
+    // MARK: rider
+
+    /// Pixels per body height the rider was last drawn at, and where (for tests and the app's touch layer).
+    public private(set) var riderPx = V2(0, 0), riderScale = 0.0
+
+    func drawRider(_ B: BoardBasis, _ pose: RigPose) {
+        let W = World.W, H = World.H, RR = world.pal.ramp
+        guard let pr = world.cam.proj(rs.p.x, rs.p.y, rs.p.z) else { return }
+        let cam = world.cam
+        let view = { (q: V3) -> V3 in let w = B.H * q.y + B.Y * q.x + B.Z * q.z; return V3(dot(w, cam.r), -dot(w, cam.u), dot(w, cam.f)) }
+        let c = cam.f * -1, toCam = V3(dot(c, B.Y), dot(c, B.H), dot(c, B.Z))
+        let Spx = max(8, jround(cam.F / pr.z * RideScene.RIG_K))
+        riderScale = Spx
+        let cv = Rig.sprite(pose, look: look, S: Spx, opt: Rig.Options(goofy: rigGoofy, view: view, toCam: toCam))
+        let cx = pr.x, cy = pr.y, depth = pr.z
+        let OUT = mix3(RR[0], RGB(10, 14, 30), 0.35)
+        riderPx = V2(cx, cy)
+        let palKey = world.palette == .day ? 0 : 1
+        for y in 0..<cv.h { for x in 0..<cv.w {
+            let part = cv.part[y * cv.w + x]
+            if part == .none || part == .shadow { continue }
+            let X = Int(jround(cx - Double(cv.ox) + Double(x))), Y = Int(jround(cy - Double(cv.oy) + Double(y)))
+            if X < 0 || Y < 0 || X >= W || Y >= H { continue }
+            if Double(world.zbuf[Y * W + X]) < depth - 0.8 { continue }
+            var col: RGB
+            if part == .ink { col = OUT } else {
+                let tone = Int(cv.tone[y * cv.w + x]), key = (palKey * 64 + Int(part.rawValue)) * 4 + tone
+                if let base = tintCache[key] { col = base } else {
+                    let c0 = Rig.color(part, tone, cv.look), lum = (c0.x * 0.3 + c0.y * 0.59 + c0.z * 0.11) / 255
+                    let base = mix3(mix3(c0, RR[3], (1 - lum) * 0.26), RR[6], 0.07)
+                    tintCache[key] = base; col = base
+                }
+                let low = Double(y) / Double(cv.h)
+                if low > 0.55 && !rs.air { col = mix3(col, RR[9], (low - 0.55) * 0.42) }
+                if rs.tube > 0.5 { col = mix3(col, RR[2], 0.25 * rs.tube) }
+            }
+            world.put(X, Y, RGB(jround(col.x), jround(col.y), jround(col.z)))
+        } }
+    }
+
+    // MARK: frame
+
+    /// One frame. Before calling, the caller sets the board's state in `rs` (X, s, phi, psi, v, omega, psiRate, roll,
+    /// rail, air, ...) and `world.Xb`, then calls `placeOnFace()` (or sets p/vel when airborne). `dt` is the time
+    /// since the last frame (0 = redraw without moving anything).
+    public func frame(dt: Double, body c: BodyCommand) {
+        let W = world
+        if dt > 0 {
+            W.tms += dt * 1000; W.flowT += dt * 1.5 * (W.H0 / 3).squareRoot(); W.propT += dt * 0.6
+            rs.exitFlash = max(0, rs.exitFlash - dt * 1.6)
+        }
+        W.newFrame()
+        updateTube(dt: dt)
+        if dt > 0 { settleCompression(c, dt: dt) }
+        let B = boardFrame(), pose = buildPose(B, c, dt > 0 ? dt : 0.016)
+        lastPose = pose
+        camera(dt > 0 ? dt : 0.016)
+        if dt > 0 {
+            if rs.wipe == 0 { emitSpray(dt) }
+            emitLip(dt); stepParts(dt)
+            if rs.spit > 0 { emitSpit(); rs.spit = 0 }
+        }
+        render(B, pose)
+    }
+
+    func render(_ B: BoardBasis, _ pose: RigPose) {
+        let W = world
+        W.drawSky(); W.drawWave(); drawContact(); drawWake()
+        if rs.wipe == 0 || rs.wipe < 0.55 { drawRider(B, pose) }
+        drawParts()
+        // light: the tube is in the lip's shadow; coming out, the light comes back with a brief lift
+        let dk = rs.tube * 0.2 * clamp(ts.now.depth / 1.2, 0.3, 1), lift = rs.exitFlash * 0.16
+        if dk > 0.01 || lift > 0.01 {
+            var i = 0
+            while i < W.buf.count {
+                let r = Double(W.buf[i]), g = Double(W.buf[i + 1]), b = Double(W.buf[i + 2])
+                W.buf[i] = byte(r * (1 - dk) + (255 - r) * lift); W.buf[i + 1] = byte(g * (1 - dk * 0.8) + (255 - g) * lift)
+                W.buf[i + 2] = byte(b * (1 - dk * 0.6) + (255 - b) * lift)
+                i += 4
+            }
+        }
+        if waveDir == .left { mirror() }
+    }
+
+    func mirror() {
+        let W = World.W, H = World.H
+        for y in 0..<H { for x in 0..<(W / 2) {
+            let a = (y * W + x) * 4, b = (y * W + W - 1 - x) * 4
+            for k in 0..<4 { W_swap(a + k, b + k) }
+        } }
+    }
+    @inline(__always) func W_swap(_ a: Int, _ b: Int) { let t = world.buf[a]; world.buf[a] = world.buf[b]; world.buf[b] = t }
+}

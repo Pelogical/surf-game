@@ -35,6 +35,6 @@ Builds and tests the iPhone app on a GitHub-hosted Mac, so native work continues
 
 ## Reading screenshots without downloading artifacts
 
-Pushes to `integration/**` and `production` also publish the run's screenshots and a 540p copy of the UI-test
+Pushes to `integration/**`, `production` and `ci/**`, and PRs from this repo (to `qa/screens/pr-<number>`), also publish the run's screenshots and a 540p copy of the UI-test
 recording to the orphan branch `qa/screens/<branch>` (for integration/rc: `qa/screens/integration-rc`), overwritten
 by every run. `git fetch origin qa/screens/integration-rc && git switch --detach FETCH_HEAD` to browse them.

@@ -194,7 +194,13 @@ jobs:
   # keeps read-only permissions. Pushes to integration/** and production only; never on pull requests.
   publish:
     needs: ios
-    if: always() && github.event_name == 'push' && (startsWith(github.ref_name, 'integration/') || github.ref_name == 'production')
+    # Pushes to integration/**, production and ci/**, and PRs from branches in this repo (never forks: their token
+    # cannot write). PR runs publish to qa/screens/pr-<number>.
+    if: >-
+      always() && (
+        (github.event_name == 'push' && (startsWith(github.ref_name, 'integration/') || github.ref_name == 'production' || startsWith(github.ref_name, 'ci/'))) ||
+        (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+        github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -219,7 +225,10 @@ jobs:
             ffmpeg -loglevel error -y -i raw/ui-tests-recording.mp4 -vf "scale=-2:540" -c:v libx264 -crf 30 -an review/ui-tests-540p.mp4 || true
           fi
           [ -d review ] || mkdir review
-      - name: Publish to qa/screens/BRANCH
+      - name: Publish to qa/screens/BRANCH (or qa/screens/pr-N)
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: game/ci/publish-screens.sh review "qa/screens/${GITHUB_REF_NAME//\//-}"
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -n "$PR_NUMBER" ]; then dest="qa/screens/pr-$PR_NUMBER"; else dest="qa/screens/${GITHUB_REF_NAME//\//-}"; fi
+          game/ci/publish-screens.sh review "$dest"
