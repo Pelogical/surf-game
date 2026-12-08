@@ -88,6 +88,8 @@ targets:
         optional: true
     dependencies:
       - package: SurfCore
+      - package: SurfCore
+        product: SurfRide
       - package: SurfMeta
     settings:
       base:

@@ -15,6 +15,8 @@ final class GameScene: SKScene {
     private var lastFrameInterval = 0.0
     #endif
     private let renderer: WaveRenderer
+    /// The approved look (SurfRide), drawn from the rules; replaces `renderer` and `barrelView` while RideView.enabled.
+    private let rideView = RideView()
     /// Sprint A: the barrel view, the tell drawn over the riding view, and the moment's clock.
     private let barrelView: BarrelRenderer
     private let tell: BarrelTell
@@ -130,6 +132,7 @@ final class GameScene: SKScene {
             errorLabel.text = "Failed to start: \(error)"
         }
         addChild(renderer)
+        addChild(rideView)
         tell.zPosition = 3
         addChild(tell)
         barrelView.zPosition = 4
@@ -445,9 +448,14 @@ final class GameScene: SKScene {
         // barrel view covers the screen, and the two cross-fade while the camera swings.
         let barrelUp = flow.screen == .riding && moment.showing
         renderer.isHidden = barrelUp && moment.view >= 0.999
-        if !renderer.isHidden { renderer.draw(session: session, dt: dt, time: currentTime, spray: spray, wipeout: wipeout, rider: look) }
+        if !renderer.isHidden && !RideView.enabled { renderer.draw(session: session, dt: dt, time: currentTime, spray: spray, wipeout: wipeout, rider: look) }
         barrelView.isHidden = !barrelUp
-        if barrelUp { drawBarrel(session, column: look.column, dt: dt, time: currentTime) }
+        if barrelUp && !RideView.enabled { drawBarrel(session, column: look.column, dt: dt, time: currentTime) }
+        rideView.isHidden = !RideView.enabled
+        if RideView.enabled {
+            renderer.isHidden = true; barrelView.isHidden = true
+            rideView.draw(session: session, dt: dt, goofy: settings.stance == .goofy, right: settings.mirrored, size: size)
+        }
         // The kick zooms the drawing about the middle of the screen; the HUD stays put. A right is a left mirrored.
         // Coming in from the lineup the riding view starts pulled back and closes in. At rest the scale is exactly 1
         // (exactly -1 across when mirrored), so the rider's art pixels sit on the screen's 2-point grid.
