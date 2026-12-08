@@ -298,9 +298,31 @@ function drawParts() {
 }
 const mix = (c, d, t) => [c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t, c[2] + (d[2] - c[2]) * t];
 const tintCache = new Map();
+// The rider is drawn through the wave's own camera, standing on the face: rig X = down the line, rig Y = up the
+// face (wall side), rig Z = the water's surface normal. The board lies on the slope and turns with it.
+let RIG_K = 2.3, RIG_SLOPE = 0.3, RIG_MIRROR = 1, RIG_OLD = 0;                       // world units per rig unit (rig 1.0 = a standing surfer's height)
+function riderFrame() {
+  const s = Math.min(0.96, Math.max(0.02, rider.s)), a = facePoint(rider.X, s - 0.02), b = facePoint(rider.X, s + 0.02);
+  let U = [0, b.y - a.y, b.z - a.z]; if (rider.air) U = [0, 0.75, -0.66];
+  const l = Math.hypot(U[1], U[2]) || 1; U = [0, U[1] / l, U[2] / l]; if (U[1] < 0) U = [0, -U[1], -U[2]];
+  // the poses already lean into the wall themselves, so the board only takes part of the face slope
+  const T = [1, 0, 0], fN = [0, -U[2], U[1]], SL = RIG_SLOPE;
+  let N = [0, (1 - SL) + SL * fN[1], SL * fN[2]]; const nl = Math.hypot(N[1], N[2]); N = [0, N[1] / nl, N[2] / nl];
+  U = [0, -N[2], N[1]];                                    // N x T, so that T x U = N
+  return { T, U, N };
+}
+function rider3D(f, pr) {
+  const { T, U, N } = riderFrame(), { r, u, f: fw } = CB;
+  const toW = q => [T[0] * q[0] + U[0] * q[1] + N[0] * q[2], T[1] * q[0] + U[1] * q[1] + N[1] * q[2], T[2] * q[0] + U[2] * q[1] + N[2] * q[2]];
+  const view = q => { const w = toW(q); return [w[0] * r[0] + w[1] * r[1] + w[2] * r[2], -(w[0] * u[0] + w[1] * u[1] + w[2] * u[2]), w[0] * fw[0] + w[1] * fw[1] + w[2] * fw[2]]; };
+  // toCam in rig space: the camera direction expressed on the rider's axes
+  const c = [-fw[0], -fw[1], -fw[2]], toCam = [c[0] * T[0] + c[1] * T[1] + c[2] * T[2], c[0] * U[0] + c[1] * U[1] + c[2] * U[2], c[0] * N[0] + c[1] * N[1] + c[2] * N[2]];
+  const Spx = Math.max(10, Math.round(cam.F / pr[2] * RIG_K));
+  return R1.sprite(f.p, { skin: 'skinTan', hair: 'mop', hairCol: 'hairBrown', shortsCol: 'coral' }, Spx, Object.assign({}, f.o, { goofy: RIG_MIRROR ? !f.o.goofy : f.o.goofy, noFx: 1, view, toCam }));
+}
 function drawRiderSprite(f) {
   const p = P[pal], RR = RAMP[pal], pr = proj(rider.X, rider.y, rider.z); if (!pr) return;
-  const cv = riderSprite(f), cx = pr[0], cy = pr[1], depth = pr[2];
+  const cv = RIG_OLD ? riderSprite(f) : rider3D(f, pr), cx = pr[0], cy = pr[1], depth = pr[2]; window.__rpx = [cx, cy];
   // the rider's outline joins the scene's outline family: deepest ocean navy instead of a separate near-black
   const OUT = mix(RR[0], [10, 14, 30], 0.35);
   // lowest board pixel per column: where the rail meets the water

@@ -21,3 +21,5 @@ window.addEventListener('load', () => {
   const pb = document.getElementById('pause'); pb.onclick = () => { playing = !playing; pb.textContent = playing ? 'Pause' : 'Play'; };
   requestAnimationFrame(frame);
 });
+// capture hook for review scripts: jump to frame i of move m, paused
+window.__dbg = { go(m, i) { moveSel = m; fi = i; ft = 0; playing = false; }, n(m) { return MOVES[m].FS.length; }, px() { return window.__rpx; }, play() { playing = true; }, old(v) { RIG_OLD = v; } };

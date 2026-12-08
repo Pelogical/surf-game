@@ -40,7 +40,7 @@ ol.plan{max-width:72ch}ol.plan li{margin:10px 0}
 <section class="band hero">
   <div class="phonebox"><canvas id="scr" width="130" height="282"></canvas></div>
   <div>
-    <h1>SURF.EXE pixel look, run-through 6: every move on the wave</h1>
+    <h1>SURF.EXE pixel look, run-through 7: rider drawn through the wave camera</h1>
 <p style="max-width:62ch">The Move menu now has every animation: the base set plus the whole trick library (layback hack, tail slide, blowtail, power gouge, massive carve, foam rebound, down carve, 360 carve, midlength roundhouse, grab air, air reverse, alley-oop, full rotation, sketchy landing, deep tube with spit, tube stall, soul arch, kick-out, late drop, straighten out, bail, cross-step, hang five, hang ten, cheater five, drop-knee turn, tail pivot). The Wave buttons change the size: the break peels slower on small waves and faster as they get bigger. FS is shown; the game also has every move drawn backside.</p>
     <p class="mut">Everything on this screen, the wave included, is drawn at the same chunky pixel size as the surfer: 130 by 282 art pixels, each one 3 points on the phone. The surfer is the current model you picked. Drag the speed and watch the board spray and the rushing water change.</p>
     <div class="ctl"><b>Speed</b><input type="range" id="speed" min="0" max="100" value="70"><span id="speedOut"></span></div>
@@ -99,7 +99,7 @@ function color(code,look){const[p,t]=code.split(':');if(p==='ink')return INK;if(
  const k={skin:look.skin,hair:look.hairCol,shorts:look.shortsCol,suit:look.suitCol,panel:look.panelCol,gfx:look.gfxCol,gfx2:look.gfx2Col}[p]||p;return RAMP[k][+t]}
 const V={a:(p,q)=>p.map((v,i)=>v+q[i]),s:(p,q)=>p.map((v,i)=>v-q[i]),m:(p,k)=>p.map(v=>v*k),d:(p,q)=>p.reduce((t,v,i)=>t+v*q[i],0),l:p=>Math.hypot(...p),n:p=>{const L=Math.hypot(...p)||1;return p.map(v=>v/L)},mix:(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t)};
 const AZ=.25,EL=.56,CE=Math.cos(EL),SE=Math.sin(EL);
-const view=w=>{const xr=w[0]*Math.cos(AZ)+w[1]*Math.sin(AZ),dp=-w[0]*Math.sin(AZ)+w[1]*Math.cos(AZ);return[xr,-(w[2]*CE+dp*SE),dp*CE-w[2]*SE]};
+const VIEW0=w=>{const xr=w[0]*Math.cos(AZ)+w[1]*Math.sin(AZ),dp=-w[0]*Math.sin(AZ)+w[1]*Math.cos(AZ);return[xr,-(w[2]*CE+dp*SE),dp*CE-w[2]*SE]};
 // Poses: stance space, units of body height. X toward nose, Y toward toes, Z up. Board: th = heading toward the wave, pi = nose up, ro = bank toward the wave (deg).
 const POSES={
 trimFS:{th:8,pi:0,ro:-6,P:[-.02,.05,.39],hy:-10,sp:[.06,.12,1],sw:-25,st:0,hf:[.36,.2,.5],hb:[-.3,.22,.42],lk:[1,.35,.05],fx:'trail'},
@@ -155,7 +155,7 @@ function boardShape(c,hv,wv,mode,look,big,fu){const det=hv[0]*wv[1]-hv[1]*wv[0],
 function rnd(seed){let s=seed;return()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff}}
 // One rider + board sprite. S = px per body height. opt: goofy, only (slot), noFx, noShadow, parts (spray particles [[x,y,tone]] in body heights)
 function sprite(p,look,S,opt){opt=opt||{};look=Object.assign({},LOOK,look);const big=S>=45,W=Math.ceil(S*2.3),H=Math.ceil(S*2.1),ox=Math.round(W/2),oy=Math.round(H*.7),cv=canvas(W,H);cv.ox=ox;cv.oy=oy;
- const F=frame(p),sg=opt.goofy?-1:1,J=skeleton(p),tw=q=>V.a(V.a(V.m(F.X,q[0]),V.m(F.Y,sg*q[1])),V.m(F.Z,q[2])),tv=q=>view(tw(q)),px=q=>{const v=tv(q);return[ox+v[0]*S,oy+v[1]*S]},dep=q=>tv(q)[2];
+ const view=opt.view||VIEW0,F=frame(p),sg=opt.goofy?-1:1,J=skeleton(p),tw=q=>V.a(V.a(V.m(F.X,q[0]),V.m(F.Y,sg*q[1])),V.m(F.Z,q[2])),tv=q=>view(tw(q)),px=q=>{const v=tv(q);return[ox+v[0]*S,oy+v[1]*S]},dep=q=>tv(q)[2];
  const only=opt.only,list=[],r=k=>k*S;
  const C=(a,b,ra,rb,part,grp,slot,o)=>list.push(Object.assign(cap(px(a),px(b),r(ra),r(rb),Object.assign({part,grp,slot},o||{})),{z:(dep(a)+dep(b))/2+((o&&o.zb)||0)}));
  const suit=look.suit,full=suit==='full',bp=suit?'suit':'skin',bs=suit?'suit':'body';
@@ -186,7 +186,7 @@ function sprite(p,look,S,opt){opt=opt||{};look=Object.assign({},LOOK,look);const
  list.push(headAt('body'));list.push(headAt('hair'));
  list.sort((a,b)=>b.z-a.z);
  // board
- const FB=p.board?frame(p.board):F,c=p.board?px(p.board.at):[ox,oy],hv=V.m(view(FB.X),.52*S).slice(0,2),wv=V.m(view(FB.Y),.135*S).slice(0,2),toCam=[Math.sin(AZ)*CE,-Math.cos(AZ)*CE,SE],deckUp=V.d(FB.Z,toCam)>0,th=V.m(view(FB.Z),-(deckUp?1:-1)*Math.max(1,S*.03)).slice(0,2),fu=opt.goofy?-1:1,bOK=(!only||only==='board')&&(!p.show||p.show.includes('board'));
+ const FB=p.board?frame(p.board):F,c=p.board?px(p.board.at):[ox,oy],hv=V.m(view(FB.X),.52*S).slice(0,2),wv=V.m(view(FB.Y),.135*S).slice(0,2),toCam=opt.toCam||[Math.sin(AZ)*CE,-Math.cos(AZ)*CE,SE],deckUp=V.d(FB.Z,toCam)>0,th=V.m(view(FB.Z),-(deckUp?1:-1)*Math.max(1,S*.03)).slice(0,2),fu=opt.goofy?-1:1,bOK=(!only||only==='board')&&(!p.show||p.show.includes('board'));
  if(!opt.noShadow&&!only)put(cv,boardShape(V.a(c,[S*.03,S*(.06+(p.lift||0)*.8)]),hv,V.m(wv,1.15),'shadow',look,big,1),S);
  const drawBoard=()=>{if(!bOK)return;put(cv,boardShape(V.a(c,th),hv,wv,'rail',look,big,fu),S);put(cv,boardShape(c,hv,wv,deckUp?'deck':'bottom',look,big,fu),S)};
  if(deckUp)drawBoard();
@@ -601,9 +601,31 @@ function drawParts() {
 }
 const mix = (c, d, t) => [c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t, c[2] + (d[2] - c[2]) * t];
 const tintCache = new Map();
+// The rider is drawn through the wave's own camera, standing on the face: rig X = down the line, rig Y = up the
+// face (wall side), rig Z = the water's surface normal. The board lies on the slope and turns with it.
+let RIG_K = 2.3, RIG_SLOPE = 0.3, RIG_MIRROR = 1, RIG_OLD = 0;                       // world units per rig unit (rig 1.0 = a standing surfer's height)
+function riderFrame() {
+  const s = Math.min(0.96, Math.max(0.02, rider.s)), a = facePoint(rider.X, s - 0.02), b = facePoint(rider.X, s + 0.02);
+  let U = [0, b.y - a.y, b.z - a.z]; if (rider.air) U = [0, 0.75, -0.66];
+  const l = Math.hypot(U[1], U[2]) || 1; U = [0, U[1] / l, U[2] / l]; if (U[1] < 0) U = [0, -U[1], -U[2]];
+  // the poses already lean into the wall themselves, so the board only takes part of the face slope
+  const T = [1, 0, 0], fN = [0, -U[2], U[1]], SL = RIG_SLOPE;
+  let N = [0, (1 - SL) + SL * fN[1], SL * fN[2]]; const nl = Math.hypot(N[1], N[2]); N = [0, N[1] / nl, N[2] / nl];
+  U = [0, -N[2], N[1]];                                    // N x T, so that T x U = N
+  return { T, U, N };
+}
+function rider3D(f, pr) {
+  const { T, U, N } = riderFrame(), { r, u, f: fw } = CB;
+  const toW = q => [T[0] * q[0] + U[0] * q[1] + N[0] * q[2], T[1] * q[0] + U[1] * q[1] + N[1] * q[2], T[2] * q[0] + U[2] * q[1] + N[2] * q[2]];
+  const view = q => { const w = toW(q); return [w[0] * r[0] + w[1] * r[1] + w[2] * r[2], -(w[0] * u[0] + w[1] * u[1] + w[2] * u[2]), w[0] * fw[0] + w[1] * fw[1] + w[2] * fw[2]]; };
+  // toCam in rig space: the camera direction expressed on the rider's axes
+  const c = [-fw[0], -fw[1], -fw[2]], toCam = [c[0] * T[0] + c[1] * T[1] + c[2] * T[2], c[0] * U[0] + c[1] * U[1] + c[2] * U[2], c[0] * N[0] + c[1] * N[1] + c[2] * N[2]];
+  const Spx = Math.max(10, Math.round(cam.F / pr[2] * RIG_K));
+  return R1.sprite(f.p, { skin: 'skinTan', hair: 'mop', hairCol: 'hairBrown', shortsCol: 'coral' }, Spx, Object.assign({}, f.o, { goofy: RIG_MIRROR ? !f.o.goofy : f.o.goofy, noFx: 1, view, toCam }));
+}
 function drawRiderSprite(f) {
   const p = P[pal], RR = RAMP[pal], pr = proj(rider.X, rider.y, rider.z); if (!pr) return;
-  const cv = riderSprite(f), cx = pr[0], cy = pr[1], depth = pr[2];
+  const cv = RIG_OLD ? riderSprite(f) : rider3D(f, pr), cx = pr[0], cy = pr[1], depth = pr[2]; window.__rpx = [cx, cy];
   // the rider's outline joins the scene's outline family: deepest ocean navy instead of a separate near-black
   const OUT = mix(RR[0], [10, 14, 30], 0.35);
   // lowest board pixel per column: where the rail meets the water
@@ -699,6 +721,8 @@ window.addEventListener('load', () => {
   const pb = document.getElementById('pause'); pb.onclick = () => { playing = !playing; pb.textContent = playing ? 'Pause' : 'Play'; };
   requestAnimationFrame(frame);
 });
+// capture hook for review scripts: jump to frame i of move m, paused
+window.__dbg = { go(m, i) { moveSel = m; fi = i; ft = 0; playing = false; }, n(m) { return MOVES[m].FS.length; }, px() { return window.__rpx; }, play() { playing = true; }, old(v) { RIG_OLD = v; } };
 
 }
 </script>
