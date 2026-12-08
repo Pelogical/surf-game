@@ -109,6 +109,23 @@ public final class RideScene {
     func random() -> Double { rng = (rng &* 16807) % 2147483647; return Double(rng) / 2147483647 }
     var style0: RidingStyle { style }
 
+    /// Moves everything that lives in world X (camera, wake, spray) by dx, so a new ride that starts at another X
+    /// continues the shot without a sweep.
+    public func shiftX(_ dx: Double) {
+        camS.p.x += dx; camS.t.x += dx
+        if let c = camS.cand { camS.cand = V3(c.x + dx, c.y, c.z) }
+        camS.exitX = camS.exitX.map { $0 + dx }
+        for i in wparts.indices { wparts[i].x += dx }
+        trail = trail.map { (x: $0.x + dx, y: $0.y, z: $0.z, t: $0.t, v: $0.v) }
+    }
+
+    /// A new ride that continues from the takeoff: the body and barrel state start over, the camera carries on.
+    public func continueRider() {
+        let cam = camS
+        rs = RiderState(); ts = TubeState(); BP = nil; barrel.reset()
+        camS = cam
+    }
+
     public func resetRider() {
         rs = RiderState(); ts = TubeState(); BP = nil; barrel.reset(); camS = CamS(); wparts = []; trail = []; peelMul = 1; tintCache = [:]
     }

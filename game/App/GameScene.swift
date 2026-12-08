@@ -454,7 +454,9 @@ final class GameScene: SKScene {
         rideView.isHidden = !RideView.enabled
         if RideView.enabled {
             renderer.isHidden = true; barrelView.isHidden = true
-            rideView.draw(session: session, dt: dt, goofy: settings.stance == .goofy, right: settings.mirrored, size: size)
+            if flow.screen != .lineup {
+                rideView.draw(session: session, dt: dt, goofy: settings.stance == .goofy, right: settings.mirrored, size: size)
+            }
         }
         // The kick zooms the drawing about the middle of the screen; the HUD stays put. A right is a left mirrored.
         // Coming in from the lineup the riding view starts pulled back and closes in. At rest the scale is exactly 1
@@ -464,7 +466,7 @@ final class GameScene: SKScene {
         lineupView.xScale = mirror
         lineupView.position = CGPoint(x: settings.mirrored ? size.width : 0, y: 0)
         lineupView.alpha = flow.screen == .lineup ? 1 : CGFloat(1 - settle)
-        lineupView.isHidden = !(flow.screen == .lineup || (flow.screen == .riding && takeoffHold > 0))
+        lineupView.isHidden = RideView.enabled || !(flow.screen == .lineup || (flow.screen == .riding && takeoffHold > 0))
         renderer.xScale = zoom * mirror
         renderer.yScale = zoom
         renderer.position = CGPoint(x: size.width / 2 * (1 - zoom * mirror), y: size.height / 2 * (1 - zoom))
@@ -501,7 +503,10 @@ final class GameScene: SKScene {
             let f = p.update(l, dt: dt)
             lineupPose = p
             lineupFrame = f
-            lineupView.draw(l, side: settings.side, column: f.column, time: time)
+            if !(RideView.enabled && rideView.drawLineup(l, goofy: settings.stance == .goofy, right: settings.mirrored,
+                                                          waveHeightMm: l.height(l.target ?? l.next), dt: dt, size: size)) {
+                lineupView.draw(l, side: settings.side, column: f.column, time: time)
+            } else { lineupView.isHidden = true }
             riderFrame = RiderFrame(move: f.move, index: f.index, column: f.column, kind: "", freeRide: false)
         }
         turnButton.isHidden = l.phase != .seated
