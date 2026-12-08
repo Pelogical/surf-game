@@ -8,6 +8,10 @@ on:
         description: Tape names separated by spaces (empty = all)
         type: string
         default: ''
+      publish:
+        description: Also push stills and 9:16 clips to the branch qa/capture-out (viewable with git, no artifact download)
+        type: boolean
+        default: true
   push:
     branches: ['capture/**']
     paths: ['game/**', 'data/**', 'art/**', '.github/workflows/ios-capture.yml']
@@ -17,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write   # only for the optional qa/capture-out push below; nothing else writes
 
 jobs:
   capture:
@@ -55,7 +59,38 @@ jobs:
           app=$(find "$DD/Build/Products" -maxdepth 2 -name '*.app' -path '*iphonesimulator*' | head -1)
           xcrun simctl install "$UDID" "$app"
       - name: Film the tapes
-        run: game/ci/capture.sh "$UDID" "$OUT" ${{ inputs.tapes }}
+        env:
+          TAPES: ${{ inputs.tapes }}
+        run: game/ci/capture.sh "$UDID" "$OUT" $TAPES
+      - name: Stills for review
+        if: always()
+        run: |
+          mkdir -p "$OUT/stills"
+          for f in "$OUT"/9x16/*.mp4; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f" .mp4)
+            ffmpeg -loglevel error -y -i "$f" -vf "fps=1/2,scale=360:-2:flags=neighbor" "$OUT/stills/$n-%02d.png"
+          done
+      - name: Publish stills and clips to qa/capture-out
+        if: always() && (github.event_name == 'push' || inputs.publish)
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SRC: ${{ github.ref_name }}@${{ github.sha }}
+        run: |
+          pub=$(mktemp -d)
+          mkdir -p "$pub/stills" "$pub/9x16" "$pub/marks"
+          cp "$OUT"/stills/*.png "$pub/stills/" 2>/dev/null || true
+          cp "$OUT"/raw/*.marks.json "$pub/marks/" 2>/dev/null || true
+          for f in "$OUT"/9x16/*.mp4; do
+            [ -f "$f" ] || continue
+            ffmpeg -loglevel error -y -i "$f" -vf "scale=540:960:flags=neighbor" -c:v libx264 -crf 30 -an "$pub/9x16/$(basename "$f")"
+          done
+          echo "Capture of $SRC, run ${{ github.run_id }}. Full-quality clips are in the run's artifact." > "$pub/README.md"
+          cd "$pub"
+          git init -q && git checkout -q --orphan out
+          git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "capture $SRC"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${REPO}.git" HEAD:refs/heads/qa/capture-out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
