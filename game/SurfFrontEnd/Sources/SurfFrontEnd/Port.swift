@@ -1,0 +1,312 @@
+// What the front end reads from the rest of the game, and the few things it asks the game to do.
+//
+// The menus never read progression tables, economy numbers or gameplay rules directly. The app implements
+// `GameDataPort` over SurfMeta and the bundled data (game/App/FrontEnd/MetaAdapter.swift); tests use `SamplePort`.
+// When the progression, economy or career work adds a system, only the adapter changes.
+import Foundation
+
+public enum ItemRarity: String, Codable, CaseIterable, Comparable {
+    case common, uncommon, rare, epic, legendary
+    public var label: String { rawValue.uppercased() }
+    public static func < (a: ItemRarity, b: ItemRarity) -> Bool {
+        allCases.firstIndex(of: a)! < allCases.firstIndex(of: b)!
+    }
+}
+
+/// The top-edge numbers: level, XP toward the next one, coins and unspent skill tokens.
+public struct PlayerSummary: Equatable {
+    public var level: Int
+    public var xp: Int
+    /// XP the current level needs; nil at the level cap.
+    public var xpForLevel: Int?
+    public var coins: Int
+    public var tokens: Int
+    public var legendLevel: Int
+
+    public init(level: Int, xp: Int, xpForLevel: Int?, coins: Int, tokens: Int, legendLevel: Int = 0) {
+        self.level = level; self.xp = xp; self.xpForLevel = xpForLevel; self.coins = coins; self.tokens = tokens
+        self.legendLevel = legendLevel
+    }
+
+    /// 0...1 toward the next level (1 at the cap).
+    public var progress: Double {
+        guard let need = xpForLevel, need > 0 else { return 1 }
+        return min(1, max(0, Double(xp) / Double(need)))
+    }
+}
+
+public struct BoardClassInfo: Equatable {
+    public let id: String
+    public let label: String
+    /// One plain sentence: "Fast and loose, best in good waves".
+    public let blurb: String
+    public let unlocked: Bool
+    /// Where a locked class comes from ("Clear Tier 1 in Career").
+    public let unlockHint: String?
+
+    public init(id: String, label: String, blurb: String, unlocked: Bool = true, unlockHint: String? = nil) {
+        self.id = id; self.label = label; self.blurb = blurb; self.unlocked = unlocked; self.unlockHint = unlockHint
+    }
+}
+
+/// One owned board, as the Quiver shows it.
+public struct BoardInfo: Equatable {
+    public let id: String
+    public let cls: String
+    public let name: String
+    public let rarity: ItemRarity
+    /// Look-only parts, for the board art: nose, tail, graphic, colour scheme index.
+    public let nose: String, tail: String, graphic: String
+    public let scheme: Int
+    public let source: String
+    public let acquiredAt: Date
+    public let equipped: Bool
+
+    public init(id: String, cls: String, name: String, rarity: ItemRarity, nose: String, tail: String, graphic: String,
+                scheme: Int, source: String, acquiredAt: Date, equipped: Bool) {
+        self.id = id; self.cls = cls; self.name = name; self.rarity = rarity; self.nose = nose; self.tail = tail
+        self.graphic = graphic; self.scheme = scheme; self.source = source; self.acquiredAt = acquiredAt; self.equipped = equipped
+    }
+}
+
+/// The avatar's wardrobe slots, in strip order.
+public enum CosmeticSlot: String, CaseIterable, Codable {
+    case hair, head, top, trunks, wetsuit, accessory
+    public var label: String {
+        switch self {
+        case .hair: return "HAIR"
+        case .head: return "HEAD"
+        case .top: return "TOP"
+        case .trunks: return "TRUNKS"
+        case .wetsuit: return "WETSUIT"
+        case .accessory: return "EXTRA"
+        }
+    }
+}
+
+public struct CosmeticInfo: Equatable {
+    public let id: String
+    public let slot: CosmeticSlot
+    public let name: String
+    public let rarity: ItemRarity
+    public let owned: Bool
+    public let equipped: Bool
+    /// For an item not owned: where it comes from ("Standard pack", "Level 8", "Shop").
+    public let source: String?
+
+    public init(id: String, slot: CosmeticSlot, name: String, rarity: ItemRarity, owned: Bool, equipped: Bool, source: String? = nil) {
+        self.id = id; self.slot = slot; self.name = name; self.rarity = rarity; self.owned = owned; self.equipped = equipped
+        self.source = source
+    }
+}
+
+/// A riding-style package (cosmetic only: the same physics and scoring for every style).
+public struct StyleInfo: Equatable {
+    public let id: String
+    public let name: String
+    public let archetype: String
+    public let owned: Bool
+    public let equipped: Bool
+    /// Why it is locked, if it is ("Style rank 2", "Link 4 moves in one ride").
+    public let lockedReason: String?
+    public let priceCoins: Int?
+
+    public init(id: String, name: String, archetype: String, owned: Bool, equipped: Bool, lockedReason: String? = nil, priceCoins: Int? = nil) {
+        self.id = id; self.name = name; self.archetype = archetype; self.owned = owned; self.equipped = equipped
+        self.lockedReason = lockedReason; self.priceCoins = priceCoins
+    }
+}
+
+public struct AttributeInfo: Equatable {
+    public let id: String
+    public let label: String
+    public let blurb: String
+    public let rank: Int
+    public let maxRank: Int
+    /// Perks and where they unlock, e.g. [(5, "Quick recovery")]. Shown behind Details.
+    public let perks: [Perk]
+
+    public struct Perk: Equatable {
+        public let rank: Int
+        public let text: String
+        public init(rank: Int, text: String) { self.rank = rank; self.text = text }
+    }
+
+    public init(id: String, label: String, blurb: String, rank: Int, maxRank: Int, perks: [Perk] = []) {
+        self.id = id; self.label = label; self.blurb = blurb; self.rank = rank; self.maxRank = maxRank; self.perks = perks
+    }
+}
+
+public enum Price: Equatable {
+    case coins(Int)
+    /// A real-money item. Never purchasable in this build: shown with its label and "Not available in the beta".
+    case realMoney(String)
+    case free
+}
+
+/// The shop's sections, in page order. Each is also a filter chip.
+public enum ShopSection: String, CaseIterable, Codable {
+    case weekly, daily, packs, styles, boards, coins, passes
+    public var label: String {
+        switch self {
+        case .weekly: return "WEEKLY DROP"
+        case .daily: return "DAILY PICKS"
+        case .packs: return "PACKS"
+        case .styles: return "STYLES"
+        case .boards: return "BOARDS"
+        case .coins: return "COINS"
+        case .passes: return "PASSES"
+        }
+    }
+}
+
+/// What a shop item previews as.
+public enum PreviewKind: Equatable {
+    case cosmetic(CosmeticSlot), board(cls: String), style, pack, coins, pass
+}
+
+public struct ShopItem: Equatable {
+    public let id: String
+    public let section: ShopSection
+    public let name: String
+    public let detail: String
+    public let rarity: ItemRarity?
+    public let price: Price
+    public let owned: Bool
+    public let preview: PreviewKind
+    /// When the offer ends (weekly and daily items).
+    public let endsAt: Date?
+
+    public init(id: String, section: ShopSection, name: String, detail: String, rarity: ItemRarity?, price: Price,
+                owned: Bool, preview: PreviewKind, endsAt: Date? = nil) {
+        self.id = id; self.section = section; self.name = name; self.detail = detail; self.rarity = rarity; self.price = price
+        self.owned = owned; self.preview = preview; self.endsAt = endsAt
+    }
+}
+
+public enum PurchaseResult: Equatable {
+    case bought(equipped: Bool)
+    case notEnoughCoins(short: Int)
+    case unavailable(String)
+    case alreadyOwned
+}
+
+/// One thing out of an opened pack, for the reveal.
+public struct PackReveal: Equatable {
+    public enum Kind: Equatable { case board, cosmetic, duplicate, coins }
+    public let kind: Kind
+    public let name: String
+    public let rarity: ItemRarity
+    public let coins: Int
+    public init(kind: Kind, name: String, rarity: ItemRarity, coins: Int = 0) {
+        self.kind = kind; self.name = name; self.rarity = rarity; self.coins = coins
+    }
+}
+
+public struct BreakInfo: Equatable {
+    public let id: String
+    public let name: String
+    public let region: String
+    /// Has waves in this build. Only Newport this sprint.
+    public let playable: Bool
+    /// Open in Free Surf.
+    public let unlocked: Bool
+    public let suggestedLevel: Int
+    public let lockedReason: String?
+
+    public init(id: String, name: String, region: String, playable: Bool, unlocked: Bool, suggestedLevel: Int, lockedReason: String? = nil) {
+        self.id = id; self.name = name; self.region = region; self.playable = playable; self.unlocked = unlocked
+        self.suggestedLevel = suggestedLevel; self.lockedReason = lockedReason
+    }
+
+    /// Can be surfed right now.
+    public var surfable: Bool { playable && unlocked }
+}
+
+public struct ChallengeInfo: Equatable {
+    public let id: String
+    public let text: String
+    public let done: Bool
+    public init(id: String, text: String, done: Bool) { self.id = id; self.text = text; self.done = done }
+}
+
+public struct CareerStop: Equatable {
+    public enum State: Equatable { case cleared, current, open, locked(String), comingLater }
+    public let breakId: String
+    public let name: String
+    public let region: String
+    public let tier: Int
+    public let state: State
+    public let challenges: [ChallengeInfo]
+    /// Best contest finish (1 = won), if any.
+    public let bestPlace: Int?
+    public let reward: String?
+
+    public init(breakId: String, name: String, region: String, tier: Int, state: State, challenges: [ChallengeInfo] = [],
+                bestPlace: Int? = nil, reward: String? = nil) {
+        self.breakId = breakId; self.name = name; self.region = region; self.tier = tier; self.state = state
+        self.challenges = challenges; self.bestPlace = bestPlace; self.reward = reward
+    }
+}
+
+/// What Continue Career does next.
+public enum CareerNext: Equatable {
+    case challenge(breakId: String, index: Int, text: String)
+    case contest(breakId: String, text: String)
+    /// Nothing playable left in this build.
+    case waiting(String)
+}
+
+public struct CareerSnapshot: Equatable {
+    public let stops: [CareerStop]
+    public let next: CareerNext
+    public init(stops: [CareerStop], next: CareerNext) { self.stops = stops; self.next = next }
+
+    public var current: CareerStop? { stops.first { $0.state == .current } ?? stops.first }
+}
+
+/// The game, as the menus see it.
+public protocol GameDataPort: AnyObject {
+    var player: PlayerSummary { get }
+
+    // Quiver
+    var boardClasses: [BoardClassInfo] { get }
+    func boards(ofClass cls: String) -> [BoardInfo]
+    /// The class the player rides next.
+    var rideClass: String { get }
+    func setRideClass(_ cls: String)
+    @discardableResult func equipBoard(_ id: String) -> Bool
+
+    // Character
+    func cosmetics(in slot: CosmeticSlot) -> [CosmeticInfo]
+    /// Equipped cosmetic id per slot, for drawing the avatar.
+    var outfit: [CosmeticSlot: String] { get }
+    @discardableResult func equipCosmetic(_ id: String?, in slot: CosmeticSlot) -> Bool
+
+    // Riding style
+    var styles: [StyleInfo] { get }
+    @discardableResult func equipStyle(_ id: String) -> Bool
+
+    // Attributes
+    var attributes: [AttributeInfo] { get }
+    @discardableResult func spendToken(on id: String) -> Bool
+
+    // Shop and packs
+    func shopItems(now: Date) -> [ShopItem]
+    func buy(_ id: String, now: Date) -> PurchaseResult
+    /// Packs earned in play, waiting to be opened (pack ids).
+    var packStack: [String] { get }
+    func packLabel(_ id: String) -> String
+    func packOdds(_ id: String) -> [String]
+    /// Opens a pack from the stack, or buys and opens one from the shop. Nil if it cannot.
+    func openPack(_ id: String, fromStack: Bool) -> [PackReveal]?
+
+    // Breaks and career
+    var breaks: [BreakInfo] { get }
+    var career: CareerSnapshot { get }
+}
+
+public extension GameDataPort {
+    var activeBreak: BreakInfo? { breaks.first { $0.surfable } }
+    func breakInfo(_ id: String) -> BreakInfo? { breaks.first { $0.id == id } }
+}
