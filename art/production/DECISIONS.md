@@ -39,3 +39,10 @@ Reversible calls made without asking, newest last. Each says what to change if y
     reference's own colours (peach skin, blond hair, maroon beanie, dark shoes) through recolours any player can pick;
     `referenceLook.colours` in hero.json carries them. Camo blotch colours are fixed by the pattern; recolour changes
     the base. Gameplay rider (rig.mjs) untouched.
+14. **In-water cosmetics (2026-12-08)**: the gameplay rider keeps the approved rig.mjs look. Wearables reach it as
+    (a) the base variant (hair x lower: 12 sheets, all now bundled), (b) part ramps, and (c) accessory overlay strips
+    drawn by the same rig on the same cells (`art/sprites/overlays/`, 26 strips: hood, top rash/vest/impact per hair,
+    neck, wrist, booties, leash, pad patterns). `art/sprites/ride_cosmetics.json` maps all 130 ride wearables.
+    Patterns are too fine for the 76 px rider: at ride scale an item shows its main + accent colour; Legendary items
+    palette-cycle. Necklaces sit under a full suit and are mostly hidden from the behind camera (honest, not a bug).
+    Base sheets are pixel-identical to before. Shipped sprite budget raised 2 MB -> 3 MB (now ~2.25 MB).
