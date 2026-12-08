@@ -94,6 +94,10 @@ public final class World {
     public var Xb = 0.0
     public var kind = BreakKind.point { didSet { fwCache.removeAll() } }
     public var palette = Palette.day
+    /// How hollow the lip throws at X, 0..1 (1 on the sections the rules make barrels): the lip pitches further out and
+    /// holds its height longer, so there is real room under it. This is the wave's shape, not a scaled rider or tube.
+    public var hollowAt: ((Double) -> Double)? = nil
+    public var hollowReach = 0.75, hollowHold = 0.3
     var pal: PaletteColors { PaletteColors.of(palette) }
     /// Water circulation, slow surface motion and the clock in ms (flowT, propT, tms in the reference).
     public var flowT = 0.0, propT = 0.0, tms = 0.0
@@ -139,8 +143,9 @@ public final class World {
         var h: Double, fw: Double, q = 0.0
         if ph < 0 { h = H0 * (0.3 + 0.7 * exp(ph * 0.22)) * ahead; fw = h * (0.85 + 1.9 * (1 - exp(ph * 0.3))) }
         else { h = H0; fw = h * 0.85; q = min(1, ph) }
-        let org = vn(X * 0.55, 11), reach = (0.62 + 0.22 * org) * H0 * kind.reach
-        let tz = reach * sstep(min(1, q * 1.45)), ty = h * (1 - q * q)
+        let hl = hollowAt.map { min(1, max(0, $0(X))) } ?? 0
+        let org = vn(X * 0.55, 11), reach = (0.62 + 0.22 * org) * H0 * kind.reach * (1 + hollowReach * hl)
+        let tz = reach * sstep(min(1, q * 1.45)), ty = h * (1 - q * q * (1 - hollowHold * hl))
         let thick = (0.1 + 0.08 * vn(X * 0.8, 23)) * h * sstep(q * 3) * kind.thick
         let crest = V2(0, h), FT = V2(0.12 * h, 0.78 * h)
         var P: [(Double, Double, Int)] = []

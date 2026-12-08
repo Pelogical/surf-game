@@ -114,6 +114,16 @@ extension BarrelStanceTests {
             }
             lines.append(row)
         }
+        sc.world.hollowAt = { _ in 1 }
+        for kind in BreakKind.allCases {
+            sc.world.kind = kind
+            var row = "\(kind.rawValue) hollow:"
+            for ft in [4.6, 5.6, 6.0, 8.0, 12.0] {
+                sc.world.setSize(ft)
+                row += String(format: " %.1fft %.2f", ft, findBarrel(sc, want: 9)?.ratio ?? 0)
+            }
+            lines.append(row)
+        }
         print("room under the lip (body heights; BS pig dog needs 0.58, FS 0.61):\n" + lines.joined(separator: "\n"))
     }
 }
