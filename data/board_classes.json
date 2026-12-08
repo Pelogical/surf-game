@@ -1,0 +1,42 @@
+{
+  "_comment": "How each board class rides (owner direction 2026-12-08: five classes, each genuinely different, none best everywhere). Applied on top of data/free.json and data/wave_catching.json by game/SurfCore/BoardClasses.swift. Multipliers are Q10 (1024 = unchanged); stabilityHQ10 is added to free.json lipFallQ10 (how far over the top you can go before falling). fitByWaveMm scales drive by wave face height: the board's sweet spot. Shortboard is the current tuning exactly. Every number is provisional until played on a phone.",
+  "version": 1,
+  "research": "Shortboard (5'8-6'4, thruster): tight radius and quick rail-to-rail, best in the air, little paddle and glide, needs a wave with push. Fish (5'2-5'10, wide, twin keel): fast and loose in small soft surf, generates speed with pumps, glides, but skates out of steep hollow turns and spins out at speed. Midlength (6'10-8'0): paddles in early, glides and trims, drawn-out flowing turns, little air. Longboard (9'0+): catches anything, most glide and stability, slow wide turns, no airs, struggles in steep or big surf. Gun (7'0-10'0, pintail, narrow): paddles into big waves early, holds a rail at high speed, top speed and stability in size; stiff and slow to turn in small surf.",
+  "classes": [
+    {
+      "id": "shortboard", "name": "Shortboard",
+      "ride": { "turnQ10": 1024, "steerQ10": 1024, "glideQ10": 1024, "topSpeedQ10": 1024, "driveQ10": 1024, "pumpQ10": 1024,
+                "radiusQ10": 1024, "railQ10": 1024, "airQ10": 1024, "stabilityHQ10": 0 },
+      "fitByWaveMm": [[0, 1024]],
+      "paddle": { "strokeQ10": 1024, "vmaxQ10": 1024, "pickupQ10": 1024, "lateQ10": 1024 }
+    },
+    {
+      "id": "fish", "name": "Fish",
+      "ride": { "turnQ10": 1000, "steerQ10": 1080, "glideQ10": 1140, "topSpeedQ10": 980, "driveQ10": 1060, "pumpQ10": 1300,
+                "radiusQ10": 1150, "railQ10": 900, "airQ10": 990, "stabilityHQ10": 0 },
+      "fitByWaveMm": [[600, 1120], [1400, 1080], [2200, 960], [3200, 820], [4600, 660]],
+      "paddle": { "strokeQ10": 1100, "vmaxQ10": 1060, "pickupQ10": 940, "lateQ10": 880 }
+    },
+    {
+      "id": "midlength", "name": "Midlength",
+      "ride": { "turnQ10": 800, "steerQ10": 900, "glideQ10": 1200, "topSpeedQ10": 1040, "driveQ10": 1060, "pumpQ10": 800,
+                "radiusQ10": 1320, "railQ10": 1080, "airQ10": 760, "stabilityHQ10": 20 },
+      "fitByWaveMm": [[600, 1060], [1400, 1060], [2200, 1024], [3200, 940], [4600, 840]],
+      "paddle": { "strokeQ10": 1220, "vmaxQ10": 1150, "pickupQ10": 860, "lateQ10": 1080 }
+    },
+    {
+      "id": "longboard", "name": "Longboard",
+      "ride": { "turnQ10": 600, "steerQ10": 760, "glideQ10": 1320, "topSpeedQ10": 930, "driveQ10": 1100, "pumpQ10": 560,
+                "radiusQ10": 1650, "railQ10": 760, "airQ10": 460, "stabilityHQ10": 40 },
+      "fitByWaveMm": [[600, 1160], [1400, 1100], [2200, 960], [3200, 800], [4600, 620]],
+      "paddle": { "strokeQ10": 1400, "vmaxQ10": 1300, "pickupQ10": 740, "lateQ10": 760 }
+    },
+    {
+      "id": "gun", "name": "Gun",
+      "ride": { "turnQ10": 700, "steerQ10": 820, "glideQ10": 1080, "topSpeedQ10": 1200, "driveQ10": 960, "pumpQ10": 640,
+                "radiusQ10": 1450, "railQ10": 1260, "airQ10": 620, "stabilityHQ10": 30 },
+      "fitByWaveMm": [[600, 700], [1400, 800], [2200, 940], [3200, 1100], [4600, 1220]],
+      "paddle": { "strokeQ10": 1260, "vmaxQ10": 1220, "pickupQ10": 800, "lateQ10": 1280 }
+    }
+  ]
+}
