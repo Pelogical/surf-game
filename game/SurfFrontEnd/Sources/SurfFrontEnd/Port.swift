@@ -345,6 +345,11 @@ public protocol GameDataPort: AnyObject {
     func packOdds(_ id: String) -> [String]
     /// Opens a pack from the stack, or buys and opens one from the shop. Nil if it cannot.
     func openPack(_ id: String, fromStack: Bool) -> [PackCard]?
+    /// A pack opened but not finished last time (the app closed mid-reveal): its cards and title, shown again at launch.
+    func resumeReveal() -> [PackCard]?
+    func packRevealLabel() -> String?
+    /// The opening sheet closed: the reveal is done and will not show again.
+    func finishPackReveal()
 
     // Breaks and career
     var breaks: [BreakInfo] { get }
@@ -374,6 +379,9 @@ public protocol GameDataPort: AnyObject {
 }
 
 public extension GameDataPort {
+    func resumeReveal() -> [PackCard]? { nil }
+    func packRevealLabel() -> String? { nil }
+    func finishPackReveal() {}
     func beginSession(breakId: String, practice: Bool) {}
     func finishSession() {}
     var streakLabel: String? { nil }

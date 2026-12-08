@@ -21,7 +21,7 @@ final class SheetNode: Page {
         self.sheet = sheet
         super.init(fe)
         if case .packOpening(let id, let fromStack) = sheet {
-            reveals = fe.port.openPack(id, fromStack: fromStack)
+            reveals = id == FrontEnd.resumePackId ? fe.port.resumeReveal() : fe.port.openPack(id, fromStack: fromStack)
             packFailed = reveals == nil
             if let r = reveals, r.contains(where: { $0.rarity >= .epic }) {
                 fe.feed.post(.celebration, r.first { $0.rarity >= .epic }!.rarity.label + " PULL", detail: r.first { $0.rarity >= .epic }!.name)
@@ -331,7 +331,7 @@ final class SheetNode: Page {
             addChild(ok)
             return
         }
-        let title = PixelLabel(fe.port.packLabel(id), scale: 3, color: UI.gold, shadow: UI.ink)
+        let title = PixelLabel(id == FrontEnd.resumePackId ? (fe.port.packRevealLabel() ?? "YOUR PACK") : fe.port.packLabel(id), scale: 3, color: UI.gold, shadow: UI.ink)
         title.position = CGPoint(x: midX, y: top - 60)
         addChild(title)
         let cardW = min(110, (size.width - 40) / CGFloat(max(1, r.count)) - 8), cardH = cardW * 1.45
@@ -375,6 +375,7 @@ final class SheetNode: Page {
                             style: done ? .primary : .gold, scale: 3) { [weak self] in
             guard let self = self else { return }
             if self.revealed >= r.count {
+                fe.port.finishPackReveal()
                 fe.dismissSheet()
             } else {
                 if self.revealed == 0 { MenuAudio.shared.play(.packTear) }

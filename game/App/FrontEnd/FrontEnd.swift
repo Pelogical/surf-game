@@ -45,8 +45,15 @@ final class FrontEnd {
     func go(_ s: Screen) {
         nav.open(s)
         remember(s)
+        // A pack the app closed in the middle of opening shows again, same cards, the first time the menu appears.
+        if s == .menu, !checkedPendingReveal {
+            checkedPendingReveal = true
+            if port.resumeReveal()?.isEmpty == false { nav.present(.packOpening(packId: Self.resumePackId, fromStack: true)) }
+        }
         onChange?()
     }
+    static let resumePackId = "__resume__"
+    private var checkedPendingReveal = false
 
     /// A tab or chip within the page: no Back step.
     func switchTo(_ s: Screen) {
