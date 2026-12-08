@@ -60,6 +60,32 @@ final class GameScene: SKScene {
     private var lastTime: TimeInterval?
     private var popAge = 10.0
     private var landed: [LandedTrick] = []
+    // The lineup on the catch rules (SurfCore CatchLineup), drawn by RideView. The old Lineup stays for -oldRidingView.
+    private var catchLineup: CatchLineup?
+    private var catchStrokes = 0
+    private var catchSinceStroke: Double?
+    /// Fingers down in the lineup and how long each has been down; one held past holdDelay is the pop-up hold.
+    private var catchTouches: [ObjectIdentifier: Double] = [:]
+    private var catchHeld = false
+    private static let catchHoldDelay = 0.16
+    /// Arcade (the Free Surf default once the front end picks it): the surfer commits and paddles by themself.
+    var autoPaddle = false
+    private var lateDrop = 0.0
+    private var lastRideWiped = false
+    /// Plays the ride's sounds and haptic patterns (the front end's shared audio service). While it is set, the
+    /// built-in impact haptics for tricks stay quiet so nothing doubles.
+    weak var cueSink: CueSink?
+    private lazy var catchConfig: WaveCatchConfig? = Bundle.main.url(forResource: "wave_catching", withExtension: "json").flatMap { try? WaveCatchConfig.load($0) }
+    private lazy var judgeData: JudgeData? = Bundle.main.url(forResource: "trick_scoring", withExtension: "json").flatMap { try? JudgeData.load($0) }
+    /// Names and scores the ride 0-10 (the score on screen and in the results); FreeSim's own points stay raw.
+    private var judge: RideJudge?
+    private var judgedShown = 0
+    private var lineupPlace: LineupBreak? {
+        guard let cfg = catchConfig, let c = cfg.breaks?["newport"],
+              let b = Bundle.main.url(forResource: "breaks", withExtension: "json").flatMap({ try? WaveGen.loadBreaks($0) })?.first(where: { $0.id == "newport" })
+        else { return nil }
+        return LineupBreak(id: b.id, kind: c.kind, swellFt: Double(c.swellFtPermille) / 1000, ride: b.generator, sectionTypes: content.surf.sectionTypes)
+    }
     private var airLanded = false           // the next scored trick is an air
     private var kick = CameraKick()
     private var haptics: Haptics?
@@ -248,6 +274,19 @@ final class GameScene: SKScene {
         // The DBG corner (view points, y down) toggles the overlay and never steers.
         if p.x > size.width - 72 && p.y < safeArea.top + 56 { debug.toggle(); return }
         #endif
+        if flow.screen == .lineup, var l = catchLineup {
+            // Every touch is a tap (commit, then strokes); one held down is the pop-up hold.
+            let tapped = l.tap()
+            for c in RideCues.cues(for: tapped, stroke: catchStrokes) { cueSink?.play(c) }
+            switch tapped {
+            case .stroke: catchStrokes += 1; catchSinceStroke = 0
+            case .committed: catchStrokes = 0; catchSinceStroke = nil; catchLast = ""; haptics?.play(Feedback.Cue(strength: 0.35, style: .light, zoom: 0))
+            default: break
+            }
+            catchLineup = l
+            catchTouches[id] = 0
+            return
+        }
         if flow.screen == .lineup, var l = lineup {
             // Seated: only the button acts. Turned round: every touch is a stroke, and holding it pops up.
             if l.phase == .seated {
@@ -270,6 +309,10 @@ final class GameScene: SKScene {
     private var lineupTouches = Set<ObjectIdentifier>()
 
     func touchUp(_ id: ObjectIdentifier) {
+        if catchTouches.removeValue(forKey: id) != nil {
+            if catchTouches.isEmpty { catchLineup?.holdUp(); catchHeld = false }
+            return
+        }
         if lineupTouches.remove(id) != nil {
             if lineupTouches.isEmpty { lineup?.touchUp() }
             return
@@ -317,6 +360,7 @@ final class GameScene: SKScene {
     }
     func touchCancel(_ id: ObjectIdentifier) {
         menuTouches.removeValue(forKey: id)
+        if catchTouches.removeValue(forKey: id) != nil, catchTouches.isEmpty { catchLineup?.holdUp(); catchHeld = false }
         if lineupTouches.remove(id) != nil, lineupTouches.isEmpty { lineup?.touchUp() }
         input.pointerCancel(id)
     }
@@ -324,6 +368,9 @@ final class GameScene: SKScene {
         menuTouches = [:]
         lineupTouches = []
         lineup?.touchUp()
+        catchTouches = [:]
+        catchLineup?.holdUp()
+        catchHeld = false
         input.releaseAll()
         lastTime = nil
         #if DEBUG
@@ -349,6 +396,15 @@ final class GameScene: SKScene {
 
     /// Sitting out the back, waves on their way in.
     private func openLineup() {
+        if RideView.enabled, let cfg = catchConfig, let place = lineupPlace {
+            // One lineup for the whole session: coming back from a ride, the next wave shows a moment later.
+            if var l = catchLineup { l.rideEnded(wiped: lastRideWiped); catchLineup = l }
+            else { catchLineup = CatchLineup(cfg: cfg, place: place, seed: Int(Date().timeIntervalSince1970) & 0xFFFFFF,
+                                             stoke: progress.map { $0.profile.surferStats($0.rules).speed } ?? 0, auto: autoPaddle) }
+            catchTouches = [:]; catchHeld = false; catchStrokes = 0; catchSinceStroke = nil
+            dressRider()
+            return
+        }
         lineup = Lineup(config: content.lineup, heightsMm: content.lineupWaves.map { $0.wave.heightMm })
         lineupTouches = []
         if let p = lineupPose { lineupPose = LineupPose(moves: p.moves, timingMs: p.timingMs) }
@@ -376,6 +432,16 @@ final class GameScene: SKScene {
         popAge = 10
         popLabel.text = ""
         landed = []
+        judgedShown = 0
+        if let d = judgeData {
+            let sim = session?.sim
+            judgedTubeMilli = 0
+            judge = RideJudge(data: d, wave: sim?.wave ?? content.wave, boardClass: progress?.profile.rideClass ?? "shortboard",
+                              backside: (settings.stance == .regular) != settings.mirrored, lateDrop: fromLineup ? lateDrop : 0,
+                              tierSpeeds: content.surf.free.tierSpeedMmps)
+        }
+        lateDrop = 0
+        dressRider()
         airLanded = false
         kick = CameraKick()
         wipeout = nil
@@ -420,6 +486,7 @@ final class GameScene: SKScene {
             seenSteerMax = max(seenSteerMax, sample.steer ?? 0)
             return sample
         }, observe: { sample, stepped in
+            judge?.observe(session.sim.st, stepped)
             capture.observe(sample)
             #if DEBUG
             lastSample = sample
@@ -427,6 +494,8 @@ final class GameScene: SKScene {
             #endif
         })
         for e in events { show(e) }
+        showJudged()
+        cueSink?.setLoops(RideCues.loops(session.sim.st, riding: flow.screen == .riding && !session.finished, vCapMmps: session.sim.F.vCapMmps))
         kick.advance(dt)
         let st = session.sim.st
         updateBarrel(session, dt: dt, time: currentTime)
@@ -449,13 +518,14 @@ final class GameScene: SKScene {
             spray.follow(st, turnCode: content.surf.free.tricks["turn"]!.code, s: session.pose.s, floaterRideTicks: content.surf.free.floater.rideTicks)
         }
         spray.advance(dt)
-        flow.advance(dt, ended: session.finished && !barrelFalling ? RideResult(outcome: session.sim.outcome, scoreMilli: st.score, tricks: landed, ticks: st.tick) : nil,
+        flow.advance(dt, ended: session.finished && !barrelFalling ? RideResult(outcome: session.sim.outcome, scoreMilli: st.score, tricks: landed, ticks: st.tick, judgedMilli: judge?.scoreMilli) : nil,
                      delay: wipeout?.duration ?? Double(content.presentation.finish.durationMs) / 1000)
         capture.frame(dt, rideFinished: session.finished, sim: session.sim)
         if session.finished { capture.playerRideEnded(sim: session.sim) }
         // A replayed tape never pays: it is not the player's ride.
         if case .results(let r) = flow.screen, paidRide != r, capture.mode != .replay {
             paidRide = r
+            lastRideWiped = !["completed", "closeout"].contains(r.outcome)
             progress?.finish(r, at: session.content.wave.breakId)
         }
         if flow.screen == .title { paidRide = nil }
@@ -484,7 +554,9 @@ final class GameScene: SKScene {
         rideView.isHidden = !RideView.enabled
         if RideView.enabled {
             renderer.isHidden = true; barrelView.isHidden = true
-            rideView.draw(session: session, dt: dt, goofy: settings.stance == .goofy, right: settings.mirrored, size: size)
+            if flow.screen != .lineup {
+                rideView.draw(session: session, dt: dt, goofy: settings.stance == .goofy, right: settings.mirrored, size: size)
+            }
         }
         // The kick zooms the drawing about the middle of the screen; the HUD stays put. A right is a left mirrored.
         // Coming in from the lineup the riding view starts pulled back and closes in. At rest the scale is exactly 1
@@ -494,7 +566,7 @@ final class GameScene: SKScene {
         lineupView.xScale = mirror
         lineupView.position = CGPoint(x: settings.mirrored ? size.width : 0, y: 0)
         lineupView.alpha = flow.screen == .lineup ? 1 : CGFloat(1 - settle)
-        lineupView.isHidden = !(flow.screen == .lineup || (flow.screen == .riding && takeoffHold > 0))
+        lineupView.isHidden = RideView.enabled || !(flow.screen == .lineup || (flow.screen == .riding && takeoffHold > 0))
         renderer.xScale = zoom * mirror
         renderer.yScale = zoom
         renderer.position = CGPoint(x: size.width / 2 * (1 - zoom * mirror), y: size.height / 2 * (1 - zoom))
@@ -509,14 +581,69 @@ final class GameScene: SKScene {
         #endif
 
         #if DEBUG
-        view?.accessibilityValue = "screen=\(screenName);lineup=\(lineupName);power=\(String(format: "%.2f", lineup?.power ?? 0));needed=\(lineup?.needed ?? 0);lclock=\(String(format: "%.1f", lineup?.clock ?? 0));move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","));barrel=\(moment.phase);view=\(String(format: "%.2f", moment.view));slow=\(String(format: "%.2f", slow.scale));inTube=\(st.inTube);tell=\(tell.isHidden ? 0 : 1);frozen=\(frozen ? 1 : 0);\(capture.state)"
+        view?.accessibilityValue = "screen=\(screenName);lineup=\(lineupName);catch=\(catchLast);power=\(String(format: "%.2f", lineup?.power ?? 0));needed=\(lineup?.needed ?? 0);lclock=\(String(format: "%.1f", lineup?.clock ?? 0));move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","));barrel=\(moment.phase);view=\(String(format: "%.2f", moment.view));slow=\(String(format: "%.2f", slow.scale));inTube=\(st.inTube);tell=\(tell.isHidden ? 0 : 1);frozen=\(frozen ? 1 : 0);\(capture.state)"
         #endif
+    }
+
+    /// The lineup on the catch rules: 60 Hz ticks, the hold, cues, and the drawing. A pop-up starts the ride on the
+    /// caught wave's own record.
+    private var catchAcc = 0.0
+    /// The barrel's worth on the judged 0-10 scale while in the tube, kept for the banking display after the exit.
+    private var judgedTubeMilli = 0
+    /// The last way a catch attempt ended (missed, early, overTheFalls), for the UI tests' state string.
+    private var catchLast = ""
+    private func updateCatchLineup(_ dt: Double) {
+        guard var l = catchLineup else { return }
+        for k in catchTouches.keys { catchTouches[k]! += dt }
+        if !catchHeld, catchTouches.values.contains(where: { $0 >= Self.catchHoldDelay }) { catchHeld = true; l.holdDown() }
+        catchSinceStroke = catchSinceStroke.map { $0 + dt }
+        var scale = 1.0
+        #if DEBUG
+        // Test hook: the simulator UI test runs the lineup slower, because synthesised touches arrive late.
+        let asked = UserDefaults.standard.double(forKey: "lineupTimeScale")
+        if asked > 0 { scale = asked }
+        #endif
+        catchAcc += dt * scale
+        let tick = 1 / Double(l.cfg.tickHz)
+        var popped: Double?
+        while catchAcc >= tick {
+            catchAcc -= tick
+            let e = l.step()
+            for c in RideCues.cues(for: e, stroke: catchStrokes) { cueSink?.play(c) }
+            switch e {
+            case .ready: haptics?.play(Feedback.Cue(strength: 0.2, style: .light, zoom: 0))
+            case .caught: haptics?.play(Feedback.Cue(strength: 0.6, style: .medium, zoom: 0))
+            case .overTheFalls: haptics?.play(Feedback.Cue(strength: 1, style: .heavy, zoom: 0)); popLabel.text = "OVER THE FALLS"; popAge = 0; catchLast = "overTheFalls"
+            case .missed: popLabel.text = "MISSED IT"; popAge = 0; catchLast = "missed"
+            case .early: popLabel.text = "TOO EARLY"; popAge = 0; catchLast = "early"
+            case .committed: catchStrokes = 0; catchSinceStroke = nil
+            case .popped(let late): popped = late
+            default: break
+            }
+            if popped != nil { break }
+        }
+        catchLineup = l
+        _ = rideView.drawCatch(l, strokes: catchStrokes, sinceStroke: catchSinceStroke, goofy: settings.stance == .goofy,
+                               right: settings.mirrored, dt: dt, size: size)
+        lineupView.isHidden = true
+        lineupHint.isHidden = false
+        switch l.phase {
+        case .watching: lineupHint.text = l.ready ? "TAP TO PADDLE" : ""
+        case .attempt: lineupHint.text = l.live?.caught == true ? "HOLD TO POP UP" : autoPaddle ? "" : "PADDLE"
+        default: lineupHint.text = ""
+        }
+        if let late = popped, let w = l.target {
+            lateDrop = late
+            flow.caught()
+            startRide(content: content.riding(wave: l.rideWave(w)), fromLineup: true)
+        }
     }
 
     /// The lineup's clock, its drawing and its prompts. A caught wave starts the ride.
     private func updateLineup(_ dt: Double, time: TimeInterval) {
         let showing = flow.screen == .lineup
         for n in [turnButton, turnLabel, lineupHint, strokeBack, strokeFill] as [SKNode] { n.isHidden = true }
+        if showing, catchLineup != nil { updateCatchLineup(dt); return }
         guard showing, var l = lineup else { return }
         var scale = 1.0
         #if DEBUG
@@ -531,7 +658,10 @@ final class GameScene: SKScene {
             let f = p.update(l, dt: dt)
             lineupPose = p
             lineupFrame = f
-            lineupView.draw(l, side: settings.side, column: f.column, time: time)
+            if !(RideView.enabled && rideView.drawLineup(l, goofy: settings.stance == .goofy, right: settings.mirrored,
+                                                          waveHeightMm: l.height(l.target ?? l.next), dt: dt, size: size)) {
+                lineupView.draw(l, side: settings.side, column: f.column, time: time)
+            } else { lineupView.isHidden = true }
             riderFrame = RiderFrame(move: f.move, index: f.index, column: f.column, kind: "", freeRide: false)
         }
         turnButton.isHidden = l.phase != .seated
@@ -558,10 +688,14 @@ final class GameScene: SKScene {
     private func drawHUD(_ session: GameSession, dt: Double) {
         let sim = session.sim, st = sim.st
         // A banked barrel counts into the score on screen.
-        scoreLabel.text = String(format: "%.1f", (Double(st.score) - moment.unbanked) / 1000)
+        scoreLabel.text = judge.map { String(format: "%.1f", Double($0.scoreMilli) / 1000) }
+            ?? String(format: "%.1f", (Double(st.score) - moment.unbanked) / 1000)
         potStrike.path = nil
+        if st.inTube != 0, let j = judge { judgedTubeMilli = j.tubePreviewMilli(ticks: st.tubeT) }
         if let p = moment.potText {
-            potLabel.text = (p.state == "banking" ? "+" : "") + String(format: "%.1f", p.value / 1000)
+            // With the judge, the barrel counts on the same 0-10 scale as the ride score (the rules' pot is raw points).
+            let value = judge != nil ? Double(judgedTubeMilli) : p.value
+            potLabel.text = (p.state == "banking" ? "+" : "") + String(format: "%.1f", value / 1000)
             potLabel.fontColor = p.state == "lost" ? SKColor(red: 0.91, green: 0.38, blue: 0.37, alpha: 1)
                 : p.state == "banking" ? SKColor(red: 0.99, green: 0.82, blue: 0.40, alpha: 1) : .white
             if p.state == "lost" {
@@ -597,7 +731,19 @@ final class GameScene: SKScene {
 
     #if DEBUG
     private var lineupName: String {
-        guard flow.screen == .lineup, let l = lineup else { return "" }
+        guard flow.screen == .lineup else { return "" }
+        if let c = catchLineup {
+            // The catch lineup (riding view): watching -> ready -> attempt (paddling) -> caught (hold to pop) -> riding.
+            switch c.phase {
+            case .watching: return c.ready ? "ready" : "watching"
+            case .attempt: return c.live?.caught == true ? "caught" : "attempt"
+            case .passing: return "passing"
+            case .standing: return "standing"
+            case .wiped: return "wiped"
+            case .away: return "away"
+            }
+        }
+        guard let l = lineup else { return "" }
         switch l.phase {
         case .seated: return "seated"
         case .turning: return "turning"
@@ -686,9 +832,32 @@ final class GameScene: SKScene {
         return min(1, max(0, (barrel - gap) / (barrel - foamBall)))
     }
 
+    /// The riding view wears what the player equipped (water fit, hair, skin).
+    private func dressRider() {
+        let o = progress?.profile.economy?.outfit
+        rideView.wear(slots: o?.slots ?? [:], hair: o?.hair, hairColour: o?.hairColour, skin: o?.skin)
+    }
+
+    /// The judge's moves as they land: the name, and what it added to the wave score.
+    private func showJudged() {
+        guard let j = judge, j.moves.count > judgedShown else { return }
+        for m in j.moves[judgedShown...] where m.valueMilli > 0 || m.id == "kick_out" || m.id == "claim" {
+            let name = m.id.replacingOccurrences(of: "_", with: " ").uppercased()
+            // The score card lists what scored; a finish (kick out, claim) only pops its name.
+            if m.valueMilli > 0 { landed.append(LandedTrick(name: name.lowercased(), pointsMilli: m.valueMilli)) }
+            if m.family(in: j.data) == "bottom_turn" { continue }   // setups count, but the screen stays quiet
+            let added = Double(m.addedMilli) / 1000
+            // Shown to one decimal: a move that adds under 0.05 (a repeat the variety rule cut) says so instead of +0.0.
+            popLabel.text = added >= 0.05 ? name + "  +" + String(format: "%.1f", added) : m.valueMilli > 0 ? name + "  REPEAT" : name
+            popAge = 0
+        }
+        judgedShown = j.moves.count
+    }
+
     private func show(_ e: FreeEvent) {
+        for c in RideCues.cues(for: e, air: airLanded) { cueSink?.play(c) }
         if let cue = Feedback.cue(for: e, air: airLanded, tuning: content.presentation) {
-            haptics?.play(cue)
+            if cueSink == nil { haptics?.play(cue) }
             kick.hit(zoom: cue.zoom, duration: Double(content.presentation.camera.durationMs) / 1000)
         }
         let text: String?
@@ -699,9 +868,11 @@ final class GameScene: SKScene {
         case "trick_scored":
             // The name shows as the trick lands.
             airLanded = false
-            let points = e.pointsMilli ?? 0
-            landed.append(LandedTrick(name: e.name, pointsMilli: points))
-            text = e.name.uppercased() + "  +" + String(format: "%.1f", Double(points) / 1000)
+            if judge == nil {
+                let points = e.pointsMilli ?? 0
+                landed.append(LandedTrick(name: e.name, pointsMilli: points))
+                text = e.name.uppercased() + "  +" + String(format: "%.1f", Double(points) / 1000)
+            } else { text = nil }
         case "swipe_missed": text = "CLIMB FIRST"
         case "animation_too_big": text = "WAVE TOO SMALL"
         case "tube_entered":

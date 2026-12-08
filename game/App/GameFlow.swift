@@ -11,6 +11,8 @@ struct RideResult: Equatable {
     let scoreMilli: Int
     let tricks: [LandedTrick]       // in the order they landed
     let ticks: Int
+    /// The ride judge's 0-10 wave score (x1000), what the player saw; nil without the judge. scoreMilli stays raw.
+    var judgedMilli: Int? = nil
 }
 
 /// The results screen's lines. Past `limit` lines the last one says how many more there were.

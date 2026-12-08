@@ -58,8 +58,11 @@ public struct WaveCatchConfig: Codable, Equatable {
     }
     public struct Cameras: Codable, Equatable { public let A, B, C: CameraKey }
 
+    public struct BreakCatch: Codable, Equatable { public let kind: WaveKind; public let swellFtPermille: Int }
     public let version: Int
     public let tickHz: Int
+    /// Catch generator and swell per playable break, by break id.
+    public let breaks: [String: BreakCatch]?
     public let arrival: Arrival
     public let generator: Generators
     public let paddle: Paddle
@@ -181,55 +184,102 @@ public struct CatchOutcome: Equatable {
 
 /// attempt in sim.mjs: a pure function of (wave record, input timeline, Stoke rank) on a fixed 60 Hz tick.
 public func attemptCatch(_ cfg: WaveCatchConfig, wave w: CatchWave, timeline tl: CatchTimeline, stoke: Int = 0) -> CatchOutcome {
-    let K = stokeK(cfg, rank: stoke), dt = 1000 / Double(cfg.tickHz), pd = cfg.paddle, ct = cfg.catch
-    let vmax = pm(pd.vmaxPermille) * K.vmax, gain = pm(pd.strokeGainPermille) * K.stroke, drag = pm(pd.dragPermillePerSec)
-    let pickup = pm(ct.pickupPermille) * pow(max(0.5, w.power), -pm(ct.pickupPowerExpPermille))
-    let lateMs = Double(ct.lateMs) * K.late / max(0.8, w.hollow)
-    let taps = tl.taps
-    var ti = 0, used = 0, v = 0.0, f = 1.0, caught = -1, t = 0
-    func popped(_ t: Int, _ caught: Int, late: Double) -> CatchOutcome {
-        CatchOutcome(result: .popped, taps: used, catchMs: caught, popMs: t, ms: t + ct.popAnimMs, late: late)
+    var lc = LiveCatch(cfg, wave: w, arriveMs: tl.arriveMs, stoke: stoke, autoPopDelayMs: tl.popDelayMs ?? 250)
+    for ms in tl.taps { lc.tap(at: ms) }
+    if let h = tl.holdMs { lc.hold(at: h) }
+    for _ in 1...(cfg.tickHz * 20) { if let o = lc.step() { return o } }
+    return CatchOutcome(result: .missed, taps: lc.used, catchMs: nil, popMs: nil, ms: lc.t, late: nil)
+}
+
+/// The same catch rules, one 60 Hz tick at a time, for the game: taps and the hold arrive as they happen (ms counted
+/// from the commit, the turn toward shore). attemptCatch drives this too, so the live catch matches the fixtures.
+public struct LiveCatch {
+    public let cfg: WaveCatchConfig
+    public let wave: CatchWave
+    public let arriveMs: Int
+    let K: StokeK, dt: Double, vmax: Double, gain: Double, drag: Double, pickup: Double, lateMs: Double
+    /// Bots: pop this long after the catch when nobody holds (nil = wait for the hold).
+    let autoPopDelayMs: Int?
+    private var taps: [Int] = []
+    private var ti = 0
+    public private(set) var holdMs: Int? = nil
+    public private(set) var tick = 0, t = 0, used = 0
+    /// Board speed (fraction of what catches) and how much face is left to catch it on.
+    public private(set) var v = 0.0, f = 1.0
+    public private(set) var caughtMs: Int? = nil
+    public private(set) var outcome: CatchOutcome? = nil
+
+    public init(_ cfg: WaveCatchConfig, wave: CatchWave, arriveMs: Int, stoke: Int = 0, autoPopDelayMs: Int? = nil) {
+        self.cfg = cfg; self.wave = wave; self.arriveMs = arriveMs; self.autoPopDelayMs = autoPopDelayMs
+        K = stokeK(cfg, rank: stoke); dt = 1000 / Double(cfg.tickHz)
+        let pd = cfg.paddle, ct = cfg.catch
+        vmax = pm(pd.vmaxPermille) * K.vmax; gain = pm(pd.strokeGainPermille) * K.stroke; drag = pm(pd.dragPermillePerSec)
+        pickup = pm(ct.pickupPermille) * pow(max(0.5, wave.power), -pm(ct.pickupPowerExpPermille))
+        lateMs = Double(ct.lateMs) * K.late / max(0.8, wave.hollow)
     }
-    for i in 1...(cfg.tickHz * 20) {
-        t = Int(jsRound(Double(i) * dt))
-        if caught < 0 {
+
+    /// A paddle stroke at `ms` (taps must come in time order).
+    public mutating func tap(at ms: Int) { taps.append(ms) }
+    /// The pop-up hold starts at `ms` (the first hold counts).
+    public mutating func hold(at ms: Int) { if holdMs == nil { holdMs = ms } }
+    public var caught: Bool { caughtMs != nil }
+
+    /// One tick. Returns the outcome on the tick the attempt ends.
+    public mutating func step() -> CatchOutcome? {
+        if outcome != nil { return nil }
+        let pd = cfg.paddle, ct = cfg.catch
+        tick += 1
+        t = Int(jsRound(Double(tick) * dt))
+        if caughtMs == nil {
             while ti < taps.count && taps[ti] <= t {
                 if taps[ti] >= pd.turnToShoreMs { v += gain * max(0.1, 1 - v / vmax); used += 1 }
                 ti += 1
             }
             v -= drag * v * dt / 1000
-            if t >= tl.arriveMs {
+            if t >= arriveMs {
                 // The face only picks the board up once it is moving fast enough (weaker waves need more paddle
                 // speed); then its slope accelerates the board, more the higher up the face.
-                if v >= pickup { v += pm(ct.assistPermille) * K.assist * w.power * (1 - f) * dt / 1000 }
-                if v >= pm(ct.catchAtPermille) && f > 0.05 { caught = t }
+                if v >= pickup { v += pm(ct.assistPermille) * K.assist * wave.power * (1 - f) * dt / 1000 }
+                if v >= pm(ct.catchAtPermille) && f > 0.05 { caughtMs = t }
                 else {
                     f -= (1 - min(0.98, v)) * dt / Double(ct.faceMs)
-                    if f <= 0 { return CatchOutcome(result: .missed, taps: used, catchMs: nil, popMs: nil, ms: t, late: nil) }
+                    if f <= 0 { return end(CatchOutcome(result: .missed, taps: used, catchMs: nil, popMs: nil, ms: t, late: nil)) }
                 }
-                if caught < 0, let h = tl.holdMs, Double(h) <= Double(t) - Double(ct.earlyHoldGraceMs) * K.late {
+                if caughtMs == nil, let h = holdMs, Double(h) <= Double(t) - Double(ct.earlyHoldGraceMs) * K.late {
                     // Stood up before the wave had the board: it rolls through.
-                    return CatchOutcome(result: .early, taps: used, catchMs: nil, popMs: nil, ms: t, late: nil)
+                    return end(CatchOutcome(result: .early, taps: used, catchMs: nil, popMs: nil, ms: t, late: nil))
                 }
             }
-        } else {
+        } else if let caught = caughtMs {
             let since = t - caught
-            let holdAt = tl.holdMs.map { max($0, caught) } ?? caught + (tl.popDelayMs ?? 250)
-            let popAt: Int
-            if let h = tl.holdMs, h <= caught { popAt = caught } else { popAt = holdAt + ct.holdToPopMs }
-            if t >= popAt { return popped(t, caught, late: min(1, Double(since) / lateMs)) }
+            var popAt: Int? = nil
+            if let h = holdMs { popAt = h <= caught ? caught : h + ct.holdToPopMs }
+            else if let d = autoPopDelayMs { popAt = caught + d + ct.holdToPopMs }
+            if let p = popAt, t >= p {
+                return end(CatchOutcome(result: .popped, taps: used, catchMs: caught, popMs: t, ms: t + ct.popAnimMs, late: min(1, Double(since) / lateMs)))
+            }
             if Double(since) > lateMs {
-                if w.hollow * 1000 >= Double(ct.hollowFallsAtPermille) {
-                    return CatchOutcome(result: .falls, taps: used, catchMs: nil, popMs: nil, ms: t, late: nil)
+                if wave.hollow * 1000 >= Double(ct.hollowFallsAtPermille) {
+                    return end(CatchOutcome(result: .falls, taps: used, catchMs: nil, popMs: nil, ms: t, late: nil))
                 }
-                return popped(t, caught, late: 1)   // late drop on a soft wave
+                return end(CatchOutcome(result: .popped, taps: used, catchMs: caught, popMs: t, ms: t + ct.popAnimMs, late: 1))   // late drop on a soft wave
             }
         }
+        return nil
     }
-    return CatchOutcome(result: .missed, taps: used, catchMs: nil, popMs: nil, ms: t, late: nil)
+
+    private mutating func end(_ o: CatchOutcome) -> CatchOutcome { outcome = o; return o }
 }
 
 // MARK: - Incoming swell
+
+/// One incoming wave: when it reaches the seated surfer, its catch record, and the seed of the ride record it becomes.
+public struct IncomingWave: Equatable {
+    public let arriveMs: Int
+    public let wave: CatchWave
+    /// Seed for WaveGen: the same wave always rides the same sections.
+    public let rideSeed: Int
+}
 
 /// The endless stream of waves approaching the seated surfer in Free Surf: one record per wave, generated in order
 /// from a seed, with sets every few waves arriving after a longer gap. The renderer draws the swell from the same
@@ -240,7 +290,8 @@ public struct SwellStream {
     public let swellFt: Double
     private var rng: CatchRng
     private var untilSet: Int
-    public private(set) var waves: [(arriveMs: Int, wave: CatchWave)] = []
+    private var forceSet = false
+    public private(set) var waves: [IncomingWave] = []
 
     public init(cfg: WaveCatchConfig, kind: WaveKind, swellFt: Double, seed: Int, firstArrivalMs: Int = 2500) {
         self.cfg = cfg; self.kind = kind; self.swellFt = swellFt
@@ -252,13 +303,15 @@ public struct SwellStream {
 
     private mutating func append(at ms: Int) {
         untilSet -= 1
-        let isSet = untilSet <= 0
+        let isSet = untilSet <= 0 || forceSet
+        forceSet = false
         if isSet { let se = cfg.generator.kind(kind).setEvery; untilSet = se[0] + Int(rng.next() * Double(se[1] - se[0] + 1)) }
         let w = generateCatchWave(cfg, kind: kind, swellFt: swellFt, rng: &rng, set: isSet)
-        waves.append((ms, w))
+        waves.append(IncomingWave(arriveMs: ms, wave: w, rideSeed: Int(rng.next() * 2_000_000_000)))
     }
 
-    /// Makes sure every wave arriving before `ms` exists, and returns the index of the next one to arrive at or after it.
+    /// Makes sure every wave arriving before `ms` + the visible time exists, and returns the index of the next one to
+    /// arrive at or after `ms`.
     public mutating func next(after ms: Int) -> Int {
         while waves.last!.arriveMs < ms + cfg.arrival.visibleMs {
             let gap = cfg.arrival.gapMs[kind.rawValue] ?? [2000, 2000]
@@ -268,5 +321,13 @@ public struct SwellStream {
             append(at: w.arriveMs + Int(g.rounded()))
         }
         return waves.firstIndex { $0.arriveMs >= ms } ?? waves.count - 1
+    }
+
+    /// Back from a ride: the waves that would have arrived meanwhile are gone, and a fresh one shows `leadMs` from now.
+    /// `set` makes it a set wave (the Free Surf streak reward).
+    public mutating func resume(at ms: Int, leadMs: Int, set: Bool = false) {
+        waves.removeAll { $0.arriveMs >= ms || $0.arriveMs < ms - 10_000 }
+        forceSet = set
+        append(at: ms + leadMs)
     }
 }
