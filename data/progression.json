@@ -369,8 +369,8 @@
         "cls": "midlength",
         "nose": "rounded",
         "tail": "round_pin",
-        "graphic": "stripes",
-        "scheme": 1
+        "graphic": "solid",
+        "scheme": 2
       },
       "rarity": "common",
       "when": {
@@ -383,8 +383,8 @@
         "cls": "gun",
         "nose": "pointed",
         "tail": "pin",
-        "graphic": "rails",
-        "scheme": 2
+        "graphic": "solid",
+        "scheme": 4
       },
       "rarity": "common",
       "when": {
@@ -450,10 +450,10 @@
           "rarity": "uncommon",
           "design": {
             "cls": "shortboard",
-            "nose": "pointed",
+            "nose": "semi",
             "tail": "swallow",
-            "graphic": "sunburst",
-            "scheme": 5
+            "graphic": "nose_dip",
+            "scheme": 3
           }
         }
       ],
@@ -562,7 +562,7 @@
         },
         {
           "kind": "cosmetic",
-          "rarity": "uncommon",
+          "rarity": "rare",
           "choose": [
             "top-impact-vest",
             "top-vest-blue"
@@ -575,9 +575,9 @@
           "rarity": "epic",
           "design": {
             "cls": "shortboard",
-            "nose": "pointed",
-            "tail": "squash",
-            "graphic": "split",
+            "nose": "semi",
+            "tail": "swallow",
+            "graphic": "checker",
             "scheme": 3
           }
         }
