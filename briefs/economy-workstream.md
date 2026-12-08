@@ -38,8 +38,8 @@ Everything here is **implemented, compiled and tested in SurfMeta (Linux CI)**. 
 8. **Legend vault**: from level 25, two Legendary wearables a week at 1.5× price, as the endgame coin sink.
 9. **Riding styles**: Style rank makes a package available, coins buy it, owned packages are kept through a respec (proposal v2). Prices live in `data/store.json` until `data/riding_styles.json` reaches `integration/rc`; then its unlock/price fields (WS04-owned) take over and the two must agree.
 10. **All-breaks pass**: Free Surf only, never Career, 25,000 coins, and dormant until a second break is playable.
-11. **Land fits** (menu-only beach clothes) and accessories added; the menu avatar shows the land fit when one is worn, otherwise the water fit. 76 new wearables are data only (`art: "pending"`) until WS05 draws them. All names are original, no brands.
+11. **Land fits** (menu-only beach clothes) and accessories added; the menu avatar shows the land fit when one is worn, otherwise the water fit. All 172 now have menu-avatar art (WS05, PR 8); 34 are `art: "menu"` until their gameplay-rider frames are drawn (ride in the base outfit meanwhile). All names are original, no brands.
 12. **Money**: purchases and ads are both off, the beta is earned-only, product ids are placeholders that are not registered anywhere, and ads would be rewarded-only with daily caps. Purchased coins are tracked separately (`coinsPurchased`) so paid-random-item rules can apply by region at launch.
 
 ## Not done here
-- Screens (WS02), art for the pending wearables and fish boards (WS05), a StoreKit 2 service in the app (launch, needs Jack's approval).
+- Screens (WS02), gameplay-rider frames for the 34 `art: "menu"` wearables (WS05), a StoreKit 2 service in the app (launch, needs Jack's approval).

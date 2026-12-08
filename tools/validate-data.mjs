@@ -399,7 +399,7 @@ export function validateCollection(C, boards) {
     if (!['common', 'uncommon', 'rare'].includes(f.rarity)) out.push(`fixed board ${f.id}: fixed designs are Common to Rare`);
     const b = f.board;
     if (!classes.includes(b.cls)) out.push(`fixed board ${f.id}: unknown class ${b.cls}`);
-    if (f.art !== 'pending' && !has(boards.classes, b.cls)) out.push(`fixed board ${f.id}: class ${b.cls} has no art`);
+    if (f.art === 'drawn' && !has(boards.classes, b.cls)) out.push(`fixed board ${f.id}: class ${b.cls} has no art`);
     if (!has(boards.noses, b.nose) || !has(boards.tails, b.tail) || !has(boards.graphics, b.graphic)) out.push(`fixed board ${f.id} uses an unknown part`);
     if (!(b.scheme >= 0 && b.scheme < boards.schemes.length)) out.push(`fixed board ${f.id}: scheme out of range`);
   }

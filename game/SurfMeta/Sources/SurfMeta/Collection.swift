@@ -65,7 +65,8 @@ public struct CollectionCatalog: Decodable, Equatable {
         public let sources: [String]
         public let recolourable: Bool
         public let animated: Bool
-        /// "approved", "drawn" or "pending" (data only: show a placeholder until the art lands).
+        /// "approved" or "drawn" (menu avatar and gameplay rider), "menu" (menu avatar only so far: ride in the base
+        /// outfit), or "pending" (no art yet: show a placeholder).
         public let art: String
         public let `break`: String?
         public let set: String?
