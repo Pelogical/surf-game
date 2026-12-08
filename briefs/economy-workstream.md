@@ -38,8 +38,8 @@ Everything here is **implemented, compiled and tested in SurfMeta (Linux CI)**. 
 8. **Legend vault**: from level 25, two Legendary wearables a week at 1.5× price, as the endgame coin sink.
 9. **Riding styles**: Style rank makes a package available, coins buy it, owned packages are kept through a respec (proposal v2). Prices live in `data/store.json` until `data/riding_styles.json` reaches `integration/rc`; then its unlock/price fields (WS04-owned) take over and the two must agree.
 10. **All-breaks pass**: Free Surf only, never Career, 25,000 coins, and dormant until a second break is playable.
-11. **Land fits** (menu-only beach clothes) and accessories added; the menu avatar shows the land fit when one is worn, otherwise the water fit. All 172 now have menu-avatar art (WS05, PR 8); 34 are `art: "menu"` until their gameplay-rider frames are drawn (ride in the base outfit meanwhile). All names are original, no brands.
+11. **Land fits** (menu-only beach clothes) and accessories added; the menu avatar shows the land fit when one is worn, otherwise the water fit. All 172 have menu-avatar art (WS05, PR 8) and the 130 in-water items have rider frames (WS05, PR 19, `art/sprites/ride_cosmetics.json`); none is `art: "menu"` any more. Patterned contest and legendary items show only their main and accent colours in the water (patterns do not read at rider size), so item copy should not promise the pattern in-game. All names are original, no brands.
 12. **Money**: purchases and ads are both off, the beta is earned-only, product ids are placeholders that are not registered anywhere, and ads would be rewarded-only with daily caps. Purchased coins are tracked separately (`coinsPurchased`) so paid-random-item rules can apply by region at launch.
 
 ## Not done here
-- Screens (WS02), gameplay-rider frames for the 34 `art: "menu"` wearables (WS05), a StoreKit 2 service in the app (launch, needs Jack's approval).
+- Screens (WS02), wiring `ride_cosmetics.json` into the gameplay rider (WS01), a StoreKit 2 service in the app (launch, needs Jack's approval).
