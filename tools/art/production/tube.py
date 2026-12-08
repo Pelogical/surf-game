@@ -141,7 +141,7 @@ def colours_block():
         'note': 'WS05 proposal (2026-12-08) for data/presentation.json barrel.colors, matched to the owner\'s tube '
                 'reference and the muted house palette. Same keys and ramp lengths as the current block.',
         'wall': pick(WALL, 9), 'rib': h(WALL[7]), 'ribDark': h(WALL[1]),
-        'ceiling': pick(CEIL[:5], 4), 'exit': pick(SKY[:1] + CURTAIN[3:], 5), 'sky': pick(SKY, 4),
+        'ceiling': pick(CEIL[:5], 4), 'exit': [h(c) for c in (CURTAIN[3], SKY[0], CURTAIN[4], SKY[2], CURTAIN[5])], 'sky': pick(SKY, 4),
         'flats': pick(FLOOR[2:], 4), 'flatsGlint': h(SKY[1]), 'foot': h(FLOOR[4]), 'lane': h(SKY[2]),
         'tell': h(CURTAIN[4]), 'white': h(FOAM),
     }
