@@ -1,0 +1,380 @@
+// Title, the beach menu with its four doors, the in-water HUD and the session-end summary.
+import SpriteKit
+import SurfFrontEnd
+
+// MARK: - Title: tap anywhere
+
+final class TitlePage: Page {
+    override var backdropShade: CGFloat { 0 }
+    private let tap = TapArea(size: .zero)
+    private var prompt: PixelLabel?
+    private var logo: SKNode?
+    private var t = 0.0
+
+    override var backgroundTap: Touchable? { tap }
+
+    override func build() {
+        let fe = self.fe
+        tap.size = size
+        tap.position = CGPoint(x: midX, y: size.height / 2)
+        tap.action = { fe.go(.menu) }
+        addChild(tap)
+
+        let logo = SKNode()
+        let surf = PixelLabel("SURF", scale: min(14, size.width / 30), color: UI.gold, shadow: UI.coralDark)
+        let exe = PixelLabel(".EXE", scale: min(8, size.width / 52), color: UI.foam, shadow: UI.ink)
+        surf.position = CGPoint(x: 0, y: surf.size.height * 0.35)
+        exe.position = CGPoint(x: surf.size.width * 0.18, y: -surf.size.height * 0.55)
+        logo.addChild(surf)
+        logo.addChild(exe)
+        logo.position = CGPoint(x: midX, y: size.height * 0.80)
+        addChild(logo)
+        self.logo = logo
+
+        let p = PixelLabel("TAP ANYWHERE", scale: 2.5, shadow: UI.ink)
+        p.position = CGPoint(x: midX, y: bottom + max(70, size.height * 0.12))
+        addChild(p)
+        prompt = p
+
+        let studio = PixelLabel("A CREATED GOOD GAME", scale: 1.5, color: UI.ink)
+        studio.position = CGPoint(x: midX, y: bottom + 22)
+        addChild(studio)
+    }
+
+    override func tick(_ dt: Double) {
+        t += dt
+        prompt?.alpha = 0.55 + 0.45 * CGFloat(abs(sin(t * 2.2)))
+        logo?.position.y = (size.height * 0.80 + CGFloat(sin(t * 1.4)) * 3).rounded()
+    }
+}
+
+// MARK: - The beach: four doors
+
+final class MenuPage: Page {
+    override var backdropShade: CGFloat { 0.0 }
+    private var avatar: SKSpriteNode?
+    private var t = 0.0
+    private var blinkAt = 3.0
+
+    override func build() {
+        let fe = self.fe
+        let m = MainMenuModel(port: fe.port, prefs: fe.prefs, now: fe.now())
+        let w = size.width - 32
+
+        // Top edge: level badge (opens Profile), XP, coins, settings. Small and quiet.
+        let barY = top - 28
+        let badge = PixelButton("LV " + m.level, size: CGSize(width: 74, height: 40), style: .dark) { fe.go(.profile) }
+        badge.position = CGPoint(x: 16 + 37, y: barY)
+        badge.name = "level"
+        addChild(badge)
+        let xp = PixelMeter(size: CGSize(width: 90, height: 9), color: UI.mint)
+        xp.value = CGFloat(m.levelProgress)
+        xp.position = CGPoint(x: 16 + 74 + 12 + 45, y: barY)
+        addChild(xp)
+        let gear = PixelButton("⚙", size: CGSize(width: 44, height: 40), style: .dark) { fe.go(.settings) }
+        gear.position = CGPoint(x: size.width - 16 - 22, y: barY)
+        gear.name = "settings"
+        addChild(gear)
+        let coins = PixelLabel("© " + m.coins, scale: 2, color: UI.gold, align: .right, shadow: UI.ink)
+        coins.position = CGPoint(x: size.width - 16 - 44 - 12, y: barY)
+        addChild(coins)
+
+        // The doors, from the thumb up: Free Surf (biggest), Career, then My Surfer and Shop.
+        var y = bottom + 16
+        let freeH: CGFloat = 92
+        let free = PixelButton("FREE SURF", sub: m.freeSurfSubtitle, size: CGSize(width: w, height: freeH), style: .primary, scale: 4) {
+            fe.surf(.freeSurf)
+        }
+        free.position = CGPoint(x: midX, y: y + freeH / 2)
+        free.name = "freeSurf"
+        addChild(free)
+        // The chevron opens the break sheet; anywhere else on the button surfs.
+        let chev = PixelButton("▶", size: CGSize(width: 44, height: freeH - 24), style: .dark) { fe.present(.breakPicker) }
+        chev.zRotation = 0
+        chev.position = CGPoint(x: midX + w / 2 - 30, y: y + freeH / 2)
+        chev.name = "breakPicker"
+        addChild(chev)
+        y += freeH + 12
+
+        let careerH: CGFloat = 70
+        let career = PixelButton(m.careerHeadline, sub: m.careerDetail, size: CGSize(width: w, height: careerH), style: .gold, scale: 3) {
+            switch fe.port.career.next {
+            case .challenge(let b, _, _), .contest(let b, _): fe.surf(.career(breakId: b))
+            case .waiting: fe.go(.career)
+            }
+        }
+        career.position = CGPoint(x: midX, y: y + careerH / 2)
+        career.name = "career"
+        addChild(career)
+        let tour = PixelButton("TOUR", size: CGSize(width: 64, height: 30), style: .dark) { fe.go(.career) }
+        tour.position = CGPoint(x: midX + w / 2 - 40, y: y + careerH - 4)
+        tour.name = "tour"
+        addChild(tour)
+        y += careerH + 12
+
+        let halfW = (w - 12) / 2, rowH: CGFloat = 56
+        let surfer = PixelButton("MY SURFER", size: CGSize(width: halfW, height: rowH), style: .secondary, scale: 2.5) { fe.go(.mySurfer(fe.prefs.surferTab)) }
+        surfer.position = CGPoint(x: 16 + halfW / 2, y: y + rowH / 2)
+        surfer.name = "mySurfer"
+        addChild(surfer)
+        if m.surferDot {
+            let dot = SKSpriteNode(color: UI.coral, size: CGSize(width: 12, height: 12))
+            dot.position = CGPoint(x: surfer.position.x + halfW / 2 - 10, y: surfer.position.y + rowH / 2 - 8)
+            addChild(dot)
+        }
+        let shop = PixelButton("SHOP", sub: m.shopNew ? "NEW DROP" : "", size: CGSize(width: halfW, height: rowH), style: .secondary, scale: 2.5) {
+            fe.go(.shop(.weekly))
+        }
+        shop.position = CGPoint(x: size.width - 16 - halfW / 2, y: y + rowH / 2)
+        shop.name = "shop"
+        addChild(shop)
+        y += rowH + 8
+
+        // The stage: your surfer and the board you ride next, standing on the sand.
+        let stageTop = barY - 34, stageBottom = y + 6
+        let stageH = max(120, stageTop - stageBottom)
+        let scale = max(2, min(5, floor(stageH / CGFloat(HeroAvatar.h + 4))))
+        let av = SKSpriteNode(texture: HeroAvatar.texture(outfit: fe.port.outfit, look: fe.prefs.appearance))
+        av.size = CGSize(width: CGFloat(HeroAvatar.w) * scale, height: CGFloat(HeroAvatar.h) * scale)
+        av.anchorPoint = CGPoint(x: 0.5, y: 0)
+        av.position = CGPoint(x: midX - 24, y: stageBottom)
+        addChild(av)
+        avatar = av
+        let avTap = TapArea(size: av.size) { fe.go(.mySurfer(.character)) }
+        avTap.position = CGPoint(x: av.position.x, y: av.position.y + av.size.height / 2)
+        avTap.pressTarget = av
+        avTap.name = "avatar"
+        addChild(avTap)
+
+        let cls = fe.port.rideClass
+        let board: SKSpriteNode
+        if let b = fe.port.boards(ofClass: cls).first(where: { $0.equipped }) { board = BoardArt.node(b, scale: scale * 0.9) }
+        else { board = BoardArt.node(cls: cls, scale: scale * 0.9) }
+        // Boards taller than the surfer lean back a little.
+        board.anchorPoint = CGPoint(x: 0.5, y: 0)
+        board.position = CGPoint(x: av.position.x + av.size.width / 2 + board.size.width / 2 + 6, y: stageBottom)
+        if board.size.height > av.size.height * 1.1 { board.zRotation = -0.12 }
+        addChild(board)
+        let bTap = TapArea(size: CGSize(width: board.size.width + 20, height: board.size.height)) { fe.go(.mySurfer(.quiver)) }
+        bTap.position = CGPoint(x: board.position.x, y: board.position.y + board.size.height / 2)
+        bTap.pressTarget = board
+        bTap.name = "board"
+        addChild(bTap)
+        let clsLabel = PixelLabel(Format.label(cls), scale: 1.5, shadow: UI.ink)
+        clsLabel.position = CGPoint(x: board.position.x, y: stageBottom - 8)
+        addChild(clsLabel)
+
+        // Packs earned in play wait here until opened.
+        if m.packsWaiting > 0, let first = fe.port.packStack.first {
+            let pack = PixelButton("PACK x\(m.packsWaiting)", size: CGSize(width: 96, height: 40), style: .gold) {
+                fe.present(.packOpening(packId: first, fromStack: true))
+            }
+            pack.position = CGPoint(x: 16 + 48, y: stageBottom + 30)
+            pack.name = "packStack"
+            addChild(pack)
+            if let h = fe.hint(.packStack) { (scene as? FrontEndScene)?.coach(h) }
+        }
+    }
+
+    override func tick(_ dt: Double) {
+        t += dt
+        blinkAt -= dt
+        guard let av = avatar else { return }
+        if blinkAt <= 0 {
+            av.texture = HeroAvatar.texture(outfit: fe.port.outfit, look: fe.prefs.appearance, blink: true)
+            if blinkAt < -0.12 {
+                av.texture = HeroAvatar.texture(outfit: fe.port.outfit, look: fe.prefs.appearance)
+                blinkAt = 2.5 + Double((Int(t * 1000) % 7)) * 0.4
+            }
+        }
+    }
+}
+
+// MARK: - In the water: pause, score card, session line
+
+final class WaterHUD: SKNode {
+    unowned let fe: FrontEnd
+    private var size = CGSize.zero, safe = UIEdgeInsets.zero
+    private let pauseButton: PixelButton
+    private let sessionLine = PixelLabel("", scale: 1.5, align: .right, shadow: UI.ink)
+    private let objective = SKNode()
+    private var card: SKNode?
+    private var cardLeft = 0.0
+    private(set) var cardShowing = false
+
+    init(_ fe: FrontEnd) {
+        self.fe = fe
+        pauseButton = PixelButton("‖", size: CGSize(width: 46, height: 42), style: .ghost) { fe.pause() }
+        super.init()
+        pauseButton.name = "pause"
+        addChild(pauseButton)
+        addChild(sessionLine)
+        addChild(objective)
+    }
+
+    required init?(coder aDecoder: NSCoder) { fatalError("not used") }
+
+    private var pauseX: CGFloat {
+        #if DEBUG
+        return size.width - 100       // clear of the game's DBG corner
+        #else
+        return size.width - 36
+        #endif
+    }
+
+    func layout(size: CGSize, safe: UIEdgeInsets) {
+        self.size = size
+        self.safe = safe
+        pauseButton.position = CGPoint(x: pauseX, y: size.height - safe.top - 40)
+        sessionLine.position = CGPoint(x: size.width - 14, y: size.height - safe.top - 78)
+    }
+
+    func takesTouch(at p: CGPoint) -> Bool {
+        !isHidden && pauseButton.hitTest(convert(p, to: pauseButton))
+    }
+
+    func refresh() {
+        let l = fe.ledger
+        sessionLine.text = l.count == 0 ? "" : "SESSION \(Format.points(l.sessionScoreMilli))  BEST \(Format.score(l.bestWaveMilli))"
+        if !isHidden, l.count == 0, card == nil, let h = fe.hint(.ride) {
+            (scene as? FrontEndScene)?.coach(h)
+        }
+        if !isHidden, case .surfing(.career(let b)) = fe.nav.screen, l.count == 0, objective.children.isEmpty {
+            showObjective(b)
+        }
+        if isHidden { objective.removeAllChildren() }
+    }
+
+    /// Career: the objective card floats over the water for 3 s, then fades.
+    private func showObjective(_ breakId: String) {
+        let text: String
+        switch fe.port.career.next {
+        case .challenge(_, let i, let s): text = "CHALLENGE \(i + 1)/3: " + s.uppercased()
+        case .contest(_, let s): text = "CONTEST: " + s.uppercased()
+        case .waiting(let s): text = s.uppercased()
+        }
+        let name = fe.port.breakInfo(breakId)?.name.uppercased() ?? Format.label(breakId)
+        let w = min(size.width - 40, 330)
+        let back = UI.panelNode(CGSize(width: w, height: 70), fill: UI.night, border: UI.ink, highlight: SKColor(hex: 0x2E3B6B))
+        objective.addChild(back)
+        let a = PixelLabel(name, scale: 2.5, color: UI.gold)
+        a.position = CGPoint(x: 0, y: 14)
+        objective.addChild(a)
+        let b = PixelLabel(text, scale: 1.5)
+        b.maxWidth = w - 20
+        b.position = CGPoint(x: 0, y: -10)
+        objective.addChild(b)
+        objective.position = CGPoint(x: size.width / 2, y: size.height * 0.62)
+        objective.alpha = 1
+        objective.run(.sequence([.wait(forDuration: 3), .fadeOut(withDuration: 0.4)]))
+    }
+
+    /// The score card: wave score, the trick chain, XP and coins, the streak. No button; the next wave follows.
+    func showScoreCard(_ r: WaveReport, _ s: RideSummary) {
+        card?.removeFromParent()
+        let n = SKNode()
+        let w = min(size.width - 48, 300)
+        let back = UI.panelNode(CGSize(width: w, height: 150), fill: SKColor(white: 0, alpha: 0.55), border: SKColor(white: 1, alpha: 0.6), shadow: false)
+        n.addChild(back)
+        let head: String
+        switch r.outcome {
+        case .kickedOut: head = s.barrel ? "BARREL!" : "KICK OUT"
+        case .closedOut: head = "CLOSED OUT"
+        case .wipedOut: head = "WIPEOUT"
+        case .caughtInside: head = "CAUGHT INSIDE"
+        }
+        let h = PixelLabel(head, scale: 2, color: r.outcome.isWipeout ? UI.coral : UI.mint, shadow: UI.ink)
+        h.position = CGPoint(x: 0, y: 52)
+        n.addChild(h)
+        let score = PixelLabel(Format.score(r.scoreMilli), scale: 7, color: .white, shadow: UI.ink)
+        score.position = CGPoint(x: 0, y: 14)
+        n.addChild(score)
+        let chain = r.tricks.isEmpty ? "" : r.tricks.prefix(4).map { Format.label($0) }.joined(separator: " · ") + (r.tricks.count > 4 ? " +\(r.tricks.count - 4)" : "")
+        let c = PixelLabel(chain, scale: 1.5)
+        c.maxWidth = w - 20
+        c.position = CGPoint(x: 0, y: -24)
+        n.addChild(c)
+        var pay = "+\(r.xp) XP  +\(r.coins) ©"
+        if r.multiplierPermille != 1000 || r.streak > 1 { pay += "  STREAK " + Format.multiplier(r.multiplierPermille) }
+        let p = PixelLabel(pay, scale: 2, color: UI.gold, shadow: UI.ink)
+        p.position = CGPoint(x: 0, y: -50)
+        n.addChild(p)
+        n.position = CGPoint(x: size.width / 2, y: size.height * 0.60)
+        n.setScale(0.9)
+        n.alpha = 0
+        n.run(.group([.fadeIn(withDuration: 0.15), .scale(to: 1, duration: 0.15)]))
+        addChild(n)
+        card = n
+        cardLeft = FrontEnd.scoreCardSeconds
+        cardShowing = true
+        refresh()
+        if let hint = fe.hint(.nextWave) { (scene as? FrontEndScene)?.coach(hint) }
+    }
+
+    func tick(_ dt: Double) {
+        guard cardShowing else { return }
+        // The card waits while paused.
+        if fe.nav.sheet != nil { return }
+        cardLeft -= dt
+        if cardLeft <= 0 {
+            cardShowing = false
+            card?.run(.sequence([.fadeOut(withDuration: 0.2), .removeFromParent()]))
+            card = nil
+            fe.nextWave()
+        }
+    }
+}
+
+// MARK: - Session end: the one summary Free Surf has
+
+final class SessionEndPage: Page {
+    override var backdropShade: CGFloat { 0.55 }
+
+    override func build() {
+        let fe = self.fe
+        let l = fe.ledger
+        let t = PixelLabel("SESSION OVER", scale: 3.5, color: UI.gold, shadow: UI.ink)
+        t.position = CGPoint(x: midX, y: top - 50)
+        addChild(t)
+        let big = PixelLabel(Format.points(l.sessionScoreMilli), scale: 9, shadow: UI.ink)
+        big.position = CGPoint(x: midX, y: top - 130)
+        addChild(big)
+        let sub = PixelLabel("SESSION SCORE", scale: 1.5, color: UI.foam)
+        sub.position = CGPoint(x: midX, y: top - 172)
+        addChild(sub)
+
+        let rows: [(String, String)] = [
+            ("WAVES", "\(l.count)"),
+            ("BEST WAVE", Format.score(l.bestWaveMilli)),
+            ("BEST TWO", Format.score(l.bestTwoMilli)),
+            ("LONGEST STREAK", "\(l.longestStreak)"),
+            ("XP", "+" + Format.grouped(l.xp)),
+            ("COINS", "+" + Format.grouped(l.coins)),
+        ] + (l.signatureTrick.map { [("SIGNATURE", Format.label($0))] } ?? []) + (l.levelsGained > 0 ? [("LEVELS", "+\(l.levelsGained)")] : [])
+        let panelW = min(size.width - 40, 340), rowH: CGFloat = 30
+        let panel = UI.panelNode(CGSize(width: panelW, height: CGFloat(rows.count) * rowH + 24), fill: UI.night, border: UI.ink,
+                                 highlight: SKColor(hex: 0x2E3B6B))
+        let panelTop = top - 200
+        panel.position = CGPoint(x: midX, y: panelTop - panel.size.height / 2 + 6)
+        addChild(panel)
+        for (i, r) in rows.enumerated() {
+            let y = panelTop - 22 - CGFloat(i) * rowH
+            let a = PixelLabel(r.0, scale: 2, color: UI.foam, align: .left)
+            a.position = CGPoint(x: midX - panelW / 2 + 18, y: y)
+            addChild(a)
+            let b = PixelLabel(r.1, scale: 2, color: UI.gold, align: .right)
+            b.position = CGPoint(x: midX + panelW / 2 - 18, y: y)
+            addChild(b)
+        }
+
+        let w = size.width - 32
+        let again = PixelButton("SURF AGAIN", size: CGSize(width: w, height: 80), style: .primary, scale: 4) { fe.surfAgain() }
+        again.position = CGPoint(x: midX, y: bottom + 16 + 40 + 64)
+        again.name = "surfAgain"
+        addChild(again)
+        let menu = PixelButton("MENU", size: CGSize(width: w, height: 52), style: .dark, scale: 2.5) { fe.go(.menu) }
+        menu.position = CGPoint(x: midX, y: bottom + 16 + 26)
+        menu.name = "menu"
+        addChild(menu)
+    }
+}

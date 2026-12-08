@@ -8,7 +8,7 @@ public final class SamplePort: GameDataPort {
     private var equippedBoard: [String: String] = ["shortboard": "b1", "fish": "b3", "longboard": "b4"]
     private var ownedBoards: [BoardInfo]
     private var wardrobe: [CosmeticInfo]
-    private var outfitIds: [CosmeticSlot: String] = [.hair: "hair-mop", .trunks: "shorts-long"]
+    private var outfitIds: [CosmeticSlot: String] = [.trunks: "shorts-long"]
     private var styleList: [StyleInfo]
     private var ranks: [String: Int] = ["technique": 2, "stoke": 1, "style": 0]
     private var owned: Set<String> = []
@@ -24,9 +24,7 @@ public final class SamplePort: GameDataPort {
                        board("b2", "shortboard", "SUNBURST SWALLOW", .epic, "sunburst", 4),
                        board("b3", "fish", "TWIN KEEL", .common, "stripes", 1),
                        board("b4", "longboard", "NOSE DIP LOG", .common, "nose_dip", 3)]
-        wardrobe = [CosmeticInfo(id: "hair-mop", slot: .hair, name: "MOP", rarity: .common, owned: true, equipped: false),
-                    CosmeticInfo(id: "hair-buzz", slot: .hair, name: "BUZZ", rarity: .common, owned: true, equipped: false),
-                    CosmeticInfo(id: "beanie-camo", slot: .head, name: "CAMO BEANIE", rarity: .rare, owned: false, equipped: false, source: "STANDARD PACK"),
+        wardrobe = [CosmeticInfo(id: "beanie-camo", slot: .head, name: "CAMO BEANIE", rarity: .rare, owned: false, equipped: false, source: "STANDARD PACK"),
                     CosmeticInfo(id: "tank-white", slot: .top, name: "WHITE TANK", rarity: .common, owned: true, equipped: false),
                     CosmeticInfo(id: "shorts-long", slot: .trunks, name: "LONG TRUNKS", rarity: .common, owned: true, equipped: false),
                     CosmeticInfo(id: "shorts-sunset", slot: .trunks, name: "SUNSET TRUNKS", rarity: .uncommon, owned: true, equipped: false),

@@ -74,6 +74,13 @@ final class PlayerProgress {
     }
     func nextRideClass() { profile.nextRideClass(rules); save() }
 
+    /// Rides `cls` next, if the rules know it.
+    func setRideClass(_ cls: String) {
+        guard rules.boardClasses.contains(cls), profile.rideClass != cls else { return }
+        profile.rideClass = cls
+        save()
+    }
+
     private func save() { try? store?.save(profile) }
 
     // MARK: packs
@@ -99,6 +106,29 @@ final class PlayerProgress {
     }
 
     func clearPack() { lastPack = [] }
+
+    /// Buys and opens a pack for the front end's reveal. Nil if it cannot (not enough coins, unknown pack).
+    func openPackDrops(_ id: String) -> [PackDrop]? {
+        guard let rules = packRules, let drops = try? profile.openPack(id, rules: rules) else { return nil }
+        save()
+        return drops
+    }
+
+    /// Spends earned coins (the front end's provisional shop until the economy store lands). False if short.
+    @discardableResult
+    func spend(coins: Int) -> Bool {
+        guard coins >= 0, profile.coins >= coins else { return false }
+        profile.coins -= coins
+        save()
+        return true
+    }
+
+    /// Adds a bought wearable to the inventory.
+    func addCosmetic(_ id: String, rarity: Rarity, source: String) {
+        guard !profile.ownsCosmetic(id) else { return }
+        profile.add(cosmetic: id, rarity: rarity, source: source)
+        save()
+    }
 
     static func line(_ d: PackDrop) -> String {
         switch d {

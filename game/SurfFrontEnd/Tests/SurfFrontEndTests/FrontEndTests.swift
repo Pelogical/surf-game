@@ -103,6 +103,17 @@ final class PrefsTests: XCTestCase {
         XCTAssertTrue(p.haptics)
     }
 
+    func testAppearanceIsFreeAndCycles() {
+        var a = Appearance()
+        XCTAssertEqual(a.hair, "mop")
+        for _ in Appearance.hairStyles { a.next(.hair) }
+        XCTAssertEqual(a.hair, "mop")
+        a.set(.skin, "skinDeep")
+        XCTAssertEqual(a.skin, "skinDeep")
+        a.set(.skin, "not-a-skin")
+        XCTAssertEqual(a.skin, "skinDeep")
+    }
+
     func testHintsShowOnceAndNotWhenOff() {
         var p = FrontEndPrefs()
         XCTAssertTrue(p.firstTime(.popUp))

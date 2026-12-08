@@ -1,18 +1,31 @@
 import UIKit
 import SpriteKit
+import SurfFrontEnd
 
 /// Hosts the SpriteKit view and turns touches into one-thumb input. Touch positions are taken in view
 /// points, y down, which is what ThumbInput expects.
 final class GameViewController: UIViewController {
     private let skView = SKView()
     private var game: GameScene?
+    /// The menus and in-water HUD: a transparent view over the game (game/App/FrontEnd).
+    private let frontEndView = FrontEndView()
+    private var frontEnd: FrontEnd?
+    private var frontEndScene: FrontEndScene?
+    /// `-classicMenus YES` keeps the old text menus (for comparison while the new front end is reviewed).
+    private let classicMenus = UserDefaults.standard.bool(forKey: "classicMenus")
 
     override var prefersStatusBarHidden: Bool { true }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
 
     override func loadView() {
-        view = skView
+        // A plain container: the game view, and the front end's view beside it (so UI tests can read both).
+        let root = UIView()
+        root.backgroundColor = .black
+        root.isMultipleTouchEnabled = true
+        skView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        root.addSubview(skView)
+        view = root
         skView.isMultipleTouchEnabled = true
         skView.preferredFramesPerSecond = 60
         skView.ignoresSiblingOrder = false
@@ -25,17 +38,51 @@ final class GameViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        skView.frame = view.bounds
         if game == nil && skView.bounds.width > 0 {
             do {
                 let scene = GameScene(content: try GameContent(bundle: .main), size: skView.bounds.size)
                 game = scene
                 skView.presentScene(scene)
+                if !classicMenus { installFrontEnd(over: scene) }
                 showStudioIntro()
             } catch {
                 showFailure(error)
             }
         }
         game?.safeArea = view.safeAreaInsets
+        frontEndScene?.safe = view.safeAreaInsets
+    }
+
+    /// The v2 front end: title, the beach menu, My Surfer, Shop, World Tour, pause and the Free Surf loop.
+    private func installFrontEnd(over scene: GameScene) {
+        guard let progress = scene.progress else { return }
+        // A fresh profile (UI tests) also starts the front end's picks and hints fresh.
+        let store: KeyValueStore = UserDefaults.standard.bool(forKey: "freshProfile") ? MemoryStore() : DefaultsStore()
+        let fe = FrontEnd(port: MetaAdapter(progress: progress), store: store, settings: Settings.load())
+        fe.host = scene
+        scene.frontEndDriven = true
+        scene.onRideFinished = { [weak fe] summary, payout in fe?.rideFinished(summary, payout: payout) }
+        let menus = FrontEndScene(fe: fe, size: skView.bounds.size)
+        frontEndView.frame = skView.bounds
+        frontEndView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        frontEndView.allowsTransparency = true
+        frontEndView.backgroundColor = .clear
+        frontEndView.isOpaque = false
+        frontEndView.isMultipleTouchEnabled = false
+        frontEndView.preferredFramesPerSecond = 60
+        frontEndView.ignoresSiblingOrder = false
+        frontEndView.frontEnd = menus
+        frontEndView.isAccessibilityElement = true
+        frontEndView.accessibilityIdentifier = "frontEnd"
+        view.addSubview(frontEndView)
+        frontEndView.presentScene(menus)
+        frontEnd = fe
+        frontEndScene = menus
+        menus.safe = view.safeAreaInsets
+        // The game waits, paused, behind the title until the player goes surfing.
+        scene.end()
+        if let s = UserDefaults.standard.string(forKey: "frontEndScreen") { fe.openForTesting(s) }
     }
 
     /// The studio intro plays once, over the title screen, with the scene paused underneath it.
@@ -45,7 +92,8 @@ final class GameViewController: UIViewController {
         intro.frame = view.bounds
         intro.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         skView.isPaused = true
-        intro.onFinish = { [weak self] in self?.skView.isPaused = false }
+        // With the new front end the game stays parked behind the title; the classic menus resume it.
+        intro.onFinish = { [weak self] in if self?.frontEnd == nil { self?.skView.isPaused = false } }
         view.addSubview(intro)
         intro.play()
     }

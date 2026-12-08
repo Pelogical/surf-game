@@ -62,6 +62,8 @@ public struct FrontEndPrefs: Codable, Equatable {
     public var shopSection: ShopSection = .weekly
     /// Water gear or menu-only land fits, in My Surfer > Character.
     public var landFit = false
+    /// Hair, hair colour and skin: free for everyone, never sold, never locked (decided).
+    public var appearance = Appearance()
 
     // Settings
     public var music: Int = 8          // 0...10
@@ -98,6 +100,7 @@ public struct FrontEndPrefs: Codable, Equatable {
         surferTab = (try? c.decode(SurferTab.self, forKey: .surferTab)) ?? d.surferTab
         shopSection = (try? c.decode(ShopSection.self, forKey: .shopSection)) ?? d.shopSection
         landFit = (try? c.decode(Bool.self, forKey: .landFit)) ?? d.landFit
+        appearance = (try? c.decode(Appearance.self, forKey: .appearance)) ?? d.appearance
         music = (try? c.decode(Int.self, forKey: .music)) ?? d.music
         sounds = (try? c.decode(Int.self, forKey: .sounds)) ?? d.sounds
         haptics = (try? c.decode(Bool.self, forKey: .haptics)) ?? d.haptics
@@ -122,9 +125,42 @@ public struct FrontEndPrefs: Codable, Equatable {
     public mutating func resetHints() { seen = seen.filter { Hint(rawValue: $0) == nil } }
 }
 
+/// Free appearance. Ids match art/cosmetics/catalog.json `freeAppearance`.
+public struct Appearance: Codable, Equatable {
+    public static let hairStyles = ["mop", "buzz", "crop", "long", "curly", "bun", "mullet", "dreads"]
+    public static let hairColours = ["hairBrown", "hairBlond", "hairBlack", "hairAuburn", "hairPlatinum", "hairPink"]
+    public static let skins = ["skinFair", "skinLight", "skinTan", "skinOlive", "skinBrown", "skinDeep"]
+
+    public var hair = "mop"
+    public var hairColour = "hairBrown"
+    public var skin = "skinTan"
+    public init() {}
+
+    public enum Part: CaseIterable { case hair, hairColour, skin }
+
+    /// Steps one part to its next option.
+    public mutating func next(_ part: Part) {
+        func step(_ list: [String], _ v: String) -> String { list[((list.firstIndex(of: v) ?? -1) + 1) % list.count] }
+        switch part {
+        case .hair: hair = step(Self.hairStyles, hair)
+        case .hairColour: hairColour = step(Self.hairColours, hairColour)
+        case .skin: skin = step(Self.skins, skin)
+        }
+    }
+
+    public mutating func set(_ part: Part, _ value: String) {
+        switch part {
+        case .hair: if Self.hairStyles.contains(value) { hair = value }
+        case .hairColour: if Self.hairColours.contains(value) { hairColour = value }
+        case .skin: if Self.skins.contains(value) { skin = value }
+        }
+    }
+}
+
 /// One-time coach marks. Each shows once, at the moment it is useful, and never blocks play.
 public enum Hint: String, CaseIterable {
     case popUp = "hint.popUp"            // first Free Surf wave: hold to pop up
+    case ride = "hint.ride"              // first ride: the one-thumb controls (decisions brief s4)
     case nextWave = "hint.nextWave"      // first score card: the next wave comes by itself
     case pause = "hint.pause"            // first session: pause to change board or end
     case holdToBuy = "hint.holdToBuy"    // first shop visit
@@ -134,7 +170,8 @@ public enum Hint: String, CaseIterable {
 
     public var text: String {
         switch self {
-        case .popUp: return "HOLD TO POP UP AS THE WAVE LIFTS YOU"
+        case .popUp: return "TAP TO PADDLE. HOLD TO POP UP AS THE WAVE LIFTS YOU"
+        case .ride: return "DRAG TO CLIMB AND DROP. FLICK FOR TRICKS. SWEEP BACK AND FORTH TO PUMP"
         case .nextWave: return "THE NEXT WAVE IS ALREADY ON ITS WAY"
         case .pause: return "PAUSE TO SWITCH BOARDS OR END THE SESSION"
         case .holdToBuy: return "HOLD TO BUY. NOTHING IS SPENT BY A TAP"

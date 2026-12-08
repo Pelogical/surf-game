@@ -22,10 +22,13 @@ public struct PlayerSummary: Equatable {
     public var coins: Int
     public var tokens: Int
     public var legendLevel: Int
+    /// Waves ridden and the best wave score, for Profile.
+    public var rides: Int
+    public var bestWaveMilli: Int
 
-    public init(level: Int, xp: Int, xpForLevel: Int?, coins: Int, tokens: Int, legendLevel: Int = 0) {
+    public init(level: Int, xp: Int, xpForLevel: Int?, coins: Int, tokens: Int, legendLevel: Int = 0, rides: Int = 0, bestWaveMilli: Int = 0) {
         self.level = level; self.xp = xp; self.xpForLevel = xpForLevel; self.coins = coins; self.tokens = tokens
-        self.legendLevel = legendLevel
+        self.legendLevel = legendLevel; self.rides = rides; self.bestWaveMilli = bestWaveMilli
     }
 
     /// 0...1 toward the next level (1 at the cap).
@@ -69,12 +72,11 @@ public struct BoardInfo: Equatable {
     }
 }
 
-/// The avatar's wardrobe slots, in strip order.
+/// The avatar's wardrobe slots, in strip order. Hair and skin are free appearance, not items (see `Appearance`).
 public enum CosmeticSlot: String, CaseIterable, Codable {
-    case hair, head, top, trunks, wetsuit, accessory
+    case head, top, trunks, wetsuit, accessory
     public var label: String {
         switch self {
-        case .hair: return "HAIR"
         case .head: return "HEAD"
         case .top: return "TOP"
         case .trunks: return "TRUNKS"
