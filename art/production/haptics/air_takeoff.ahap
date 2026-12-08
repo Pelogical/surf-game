@@ -1,0 +1,51 @@
+{
+ "Version": 1.0,
+ "Metadata": {
+  "Project": "SURF.EXE",
+  "Created": "2026-12-08",
+  "Description": "Leaving the lip"
+ },
+ "Pattern": [
+  {
+   "Event": {
+    "Time": 0,
+    "EventType": "HapticTransient",
+    "EventParameters": [
+     {
+      "ParameterID": "HapticIntensity",
+      "ParameterValue": 0.7
+     },
+     {
+      "ParameterID": "HapticSharpness",
+      "ParameterValue": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "Event": {
+    "Time": 0.01,
+    "EventType": "HapticContinuous",
+    "EventDuration": 0.12,
+    "EventParameters": [
+     {
+      "ParameterID": "HapticIntensity",
+      "ParameterValue": 0.3
+     },
+     {
+      "ParameterID": "HapticSharpness",
+      "ParameterValue": 0.8
+     },
+     {
+      "ParameterID": "ReleaseTime",
+      "ParameterValue": 0.1
+     },
+     {
+      "ParameterID": "Sustained",
+      "ParameterValue": 0.0
+     }
+    ]
+   }
+  }
+ ]
+}

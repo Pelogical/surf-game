@@ -1,0 +1,1468 @@
+{
+ "status": "generated, awaiting owner veto",
+ "note": "Wearables as data for the rider rig (tools/art/sprites/rig2.mjs). look = rig2 look fields. recolourable follows decisions brief s9. Free appearance: hair styles and skins.",
+ "rig": "rig2",
+ "counts": {
+  "boardshorts": {
+   "common": 4,
+   "uncommon": 14,
+   "rare": 12,
+   "epic": 8,
+   "legendary": 4
+  },
+  "wetsuit": {
+   "common": 3,
+   "uncommon": 8,
+   "rare": 6,
+   "epic": 4,
+   "legendary": 2
+  },
+  "rashguard": {
+   "common": 2,
+   "uncommon": 6,
+   "rare": 6,
+   "epic": 3,
+   "legendary": 1
+  },
+  "head": {
+   "common": 3,
+   "uncommon": 4,
+   "rare": 3,
+   "epic": 2,
+   "legendary": 1
+  }
+ },
+ "freeAppearance": {
+  "hair": [
+   "buzz",
+   "crop",
+   "mop",
+   "long",
+   "curly",
+   "bun",
+   "mullet",
+   "dreads"
+  ],
+  "hairColours": [
+   "hairBrown",
+   "hairBlond",
+   "hairBlack",
+   "hairAuburn",
+   "hairPlatinum",
+   "hairPink"
+  ],
+  "skins": [
+   "skinFair",
+   "skinLight",
+   "skinTan",
+   "skinOlive",
+   "skinBrown",
+   "skinDeep"
+  ]
+ },
+ "items": [
+  {
+   "id": "shorts-long",
+   "name": "Classic long",
+   "category": "boardshorts",
+   "rarity": "common",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "red"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-mid",
+   "name": "Mid cut",
+   "category": "boardshorts",
+   "rarity": "common",
+   "look": {
+    "shorts": "mid",
+    "shortsCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-short",
+   "name": "Short cut",
+   "category": "boardshorts",
+   "rarity": "common",
+   "look": {
+    "shorts": "short",
+    "shortsCol": "teal"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-pro",
+   "name": "Pro fit",
+   "category": "boardshorts",
+   "rarity": "common",
+   "look": {
+    "shorts": "pro",
+    "shortsCol": "black"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-piping",
+   "name": "Side piping",
+   "category": "boardshorts",
+   "rarity": "uncommon",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "navy",
+    "pat": "piping",
+    "accCol": "white",
+    "acc2Col": "red"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-hipstripe",
+   "name": "Hip stripe",
+   "category": "boardshorts",
+   "rarity": "uncommon",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "red",
+    "pat": "stripe",
+    "accCol": "white"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-sidepanel",
+   "name": "Side panel",
+   "category": "boardshorts",
+   "rarity": "uncommon",
+   "look": {
+    "shorts": "mid",
+    "shortsCol": "black",
+    "pat": "sidepanel",
+    "accCol": "lime"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-hem",
+   "name": "Contrast hem",
+   "category": "boardshorts",
+   "rarity": "uncommon",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "sky",
+    "pat": "hem",
+    "accCol": "navy",
+    "acc2Col": "white"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-twin",
+   "name": "Twin stripe",
+   "category": "boardshorts",
+   "rarity": "uncommon",
+   "look": {
+    "shorts": "pro",
+    "shortsCol": "white",
+    "pat": "twin",
+    "accCol": "red"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-waist",
+   "name": "Contrast waist",
+   "category": "boardshorts",
+   "rarity": "uncommon",
+   "look": {
+    "shorts": "mid",
+    "shortsCol": "olive",
+    "pat": "waist",
+    "accCol": "sand"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-patch",
+   "name": "Back patch",
+   "category": "boardshorts",
+   "rarity": "uncommon",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "slate",
+    "pat": "patch",
+    "accCol": "gold"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-chevron",
+   "name": "Chevron hem",
+   "category": "boardshorts",
+   "rarity": "uncommon",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "purple",
+    "pat": "chevron",
+    "accCol": "white"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-piping-sun",
+   "name": "Sun piping",
+   "category": "boardshorts",
+   "rarity": "uncommon",
+   "look": {
+    "shorts": "short",
+    "shortsCol": "orange",
+    "pat": "piping",
+    "accCol": "white",
+    "acc2Col": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-sidepanel-reef",
+   "name": "Reef panel",
+   "category": "boardshorts",
+   "rarity": "uncommon",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "teal",
+    "pat": "sidepanel",
+    "accCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-hem-dusk",
+   "name": "Dusk hem",
+   "category": "boardshorts",
+   "rarity": "uncommon",
+   "look": {
+    "shorts": "mid",
+    "shortsCol": "violet",
+    "pat": "hem",
+    "accCol": "coral",
+    "acc2Col": "gold"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-twin-lane",
+   "name": "Lane lines",
+   "category": "boardshorts",
+   "rarity": "uncommon",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "navy",
+    "pat": "twin",
+    "accCol": "gold"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-stripe-lime",
+   "name": "Lime band",
+   "category": "boardshorts",
+   "rarity": "uncommon",
+   "look": {
+    "shorts": "pro",
+    "shortsCol": "black",
+    "pat": "stripe",
+    "accCol": "lime"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-patch-coral",
+   "name": "Coral patch",
+   "category": "boardshorts",
+   "rarity": "uncommon",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "sand",
+    "pat": "patch",
+    "accCol": "coral"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-hibiscus",
+   "name": "Hibiscus",
+   "category": "boardshorts",
+   "rarity": "rare",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "teal",
+    "pat": "hibiscus",
+    "accCol": "white",
+    "acc2Col": "gold"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-palms",
+   "name": "Palm shade",
+   "category": "boardshorts",
+   "rarity": "rare",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "sand",
+    "pat": "palms",
+    "accCol": "olive"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-check",
+   "name": "Checkerboard",
+   "category": "boardshorts",
+   "rarity": "rare",
+   "look": {
+    "shorts": "mid",
+    "shortsCol": "black",
+    "pat": "check",
+    "accCol": "white"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-plaid",
+   "name": "Beach plaid",
+   "category": "boardshorts",
+   "rarity": "rare",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "red",
+    "pat": "plaid",
+    "accCol": "navy",
+    "acc2Col": "gold"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-waves",
+   "name": "Set waves",
+   "category": "boardshorts",
+   "rarity": "rare",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "navy",
+    "pat": "waves",
+    "accCol": "sky"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-polka",
+   "name": "Polka",
+   "category": "boardshorts",
+   "rarity": "rare",
+   "look": {
+    "shorts": "short",
+    "shortsCol": "red",
+    "pat": "polka",
+    "accCol": "white"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-pinstripe",
+   "name": "Pinstripe",
+   "category": "boardshorts",
+   "rarity": "rare",
+   "look": {
+    "shorts": "pro",
+    "shortsCol": "slate",
+    "pat": "pinstripe",
+    "accCol": "white"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-tiedye",
+   "name": "Tie-dye",
+   "category": "boardshorts",
+   "rarity": "rare",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "magenta",
+    "pat": "tiedye",
+    "accCol": "sky",
+    "acc2Col": "gold"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-leopard",
+   "name": "Leopard",
+   "category": "boardshorts",
+   "rarity": "rare",
+   "look": {
+    "shorts": "mid",
+    "shortsCol": "gold2",
+    "pat": "leopard",
+    "accCol": "orange",
+    "acc2Col": "black"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-camo",
+   "name": "Reef camo",
+   "category": "boardshorts",
+   "rarity": "rare",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "olive",
+    "pat": "camo",
+    "accCol": "slate",
+    "acc2Col": "sand"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-hibiscus-night",
+   "name": "Night hibiscus",
+   "category": "boardshorts",
+   "rarity": "rare",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "black",
+    "pat": "hibiscus",
+    "accCol": "red",
+    "acc2Col": "gold"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-palms-dusk",
+   "name": "Dusk palms",
+   "category": "boardshorts",
+   "rarity": "rare",
+   "look": {
+    "shorts": "mid",
+    "shortsCol": "violet",
+    "pat": "palms",
+    "accCol": "orange"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "shorts-sunset",
+   "name": "Golden hour",
+   "category": "boardshorts",
+   "rarity": "epic",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "violet",
+    "pat": "sunset",
+    "accCol": "orange",
+    "acc2Col": "gold"
+   },
+   "recolourable": false,
+   "animated": false
+  },
+  {
+   "id": "shorts-split",
+   "name": "Two-face",
+   "category": "boardshorts",
+   "rarity": "epic",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "black",
+    "pat": "split",
+    "accCol": "white"
+   },
+   "recolourable": false,
+   "animated": false
+  },
+  {
+   "id": "shorts-retro",
+   "name": "Retro bands",
+   "category": "boardshorts",
+   "rarity": "epic",
+   "look": {
+    "shorts": "mid",
+    "shortsCol": "sand",
+    "pat": "bands3",
+    "accCol": "orange",
+    "acc2Col": "red"
+   },
+   "recolourable": false,
+   "animated": false
+  },
+  {
+   "id": "shorts-bolt",
+   "name": "Lightning",
+   "category": "boardshorts",
+   "rarity": "epic",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "navy",
+    "pat": "bolt",
+    "accCol": "gold2"
+   },
+   "recolourable": false,
+   "animated": false
+  },
+  {
+   "id": "shorts-teeth",
+   "name": "Shark bite",
+   "category": "boardshorts",
+   "rarity": "epic",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "slate",
+    "pat": "teeth",
+    "accCol": "white"
+   },
+   "recolourable": false,
+   "animated": false
+  },
+  {
+   "id": "shorts-flames",
+   "name": "Hot rod",
+   "category": "boardshorts",
+   "rarity": "epic",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "black",
+    "pat": "flames",
+    "accCol": "orange",
+    "acc2Col": "gold"
+   },
+   "recolourable": false,
+   "animated": false
+  },
+  {
+   "id": "shorts-koi",
+   "name": "Koi",
+   "category": "boardshorts",
+   "rarity": "epic",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "sky",
+    "pat": "koi",
+    "accCol": "orange",
+    "acc2Col": "white"
+   },
+   "recolourable": false,
+   "animated": false
+  },
+  {
+   "id": "shorts-tiedye-acid",
+   "name": "Acid wash",
+   "category": "boardshorts",
+   "rarity": "epic",
+   "look": {
+    "shorts": "short",
+    "shortsCol": "acid",
+    "pat": "tiedye",
+    "accCol": "magenta",
+    "acc2Col": "cyan"
+   },
+   "recolourable": false,
+   "animated": false
+  },
+  {
+   "id": "shorts-circuit",
+   "name": "Mainframe",
+   "category": "boardshorts",
+   "rarity": "legendary",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "black",
+    "pat": "circuit",
+    "accCol": "cyan"
+   },
+   "recolourable": false,
+   "animated": true
+  },
+  {
+   "id": "shorts-lava",
+   "name": "Magma",
+   "category": "boardshorts",
+   "rarity": "legendary",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "black",
+    "pat": "lava",
+    "accCol": "lava"
+   },
+   "recolourable": false,
+   "animated": true
+  },
+  {
+   "id": "shorts-aurora",
+   "name": "Aurora",
+   "category": "boardshorts",
+   "rarity": "legendary",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "navy",
+    "pat": "aurora",
+    "accCol": "aurora"
+   },
+   "recolourable": false,
+   "animated": true
+  },
+  {
+   "id": "shorts-stars",
+   "name": "Night sky",
+   "category": "boardshorts",
+   "rarity": "legendary",
+   "look": {
+    "shorts": "long",
+    "shortsCol": "navy",
+    "pat": "stars",
+    "accCol": "white"
+   },
+   "recolourable": false,
+   "animated": true
+  },
+  {
+   "id": "suit-full",
+   "name": "Full suit",
+   "category": "wetsuit",
+   "rarity": "common",
+   "look": {
+    "suit": "full",
+    "suitCol": "black",
+    "panelCol": "black"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "suit-spring",
+   "name": "Springsuit",
+   "category": "wetsuit",
+   "rarity": "common",
+   "look": {
+    "suit": "spring",
+    "suitCol": "black",
+    "panelCol": "black"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "suit-full-navy",
+   "name": "Full suit, navy",
+   "category": "wetsuit",
+   "rarity": "common",
+   "look": {
+    "suit": "full",
+    "suitCol": "navy",
+    "panelCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "suit-arms",
+   "name": "Colour arms",
+   "category": "wetsuit",
+   "rarity": "uncommon",
+   "look": {
+    "suit": "spring",
+    "suitCol": "navy",
+    "panelCol": "coral"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "suit-arms-lime",
+   "name": "Lime arms",
+   "category": "wetsuit",
+   "rarity": "uncommon",
+   "look": {
+    "suit": "full",
+    "suitCol": "black",
+    "panelCol": "lime"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "suit-panel",
+   "name": "Side panel",
+   "category": "wetsuit",
+   "rarity": "uncommon",
+   "look": {
+    "suit": "full",
+    "suitCol": "black",
+    "panelCol": "black",
+    "suitPat": "sidepanel",
+    "accCol": "sky"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "suit-hem",
+   "name": "Ankle band",
+   "category": "wetsuit",
+   "rarity": "uncommon",
+   "look": {
+    "suit": "full",
+    "suitCol": "slate",
+    "panelCol": "slate",
+    "suitPat": "hem",
+    "accCol": "black",
+    "acc2Col": "gold"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "suit-waist",
+   "name": "Belt line",
+   "category": "wetsuit",
+   "rarity": "uncommon",
+   "look": {
+    "suit": "spring",
+    "suitCol": "teal",
+    "panelCol": "teal",
+    "suitPat": "waist",
+    "accCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "suit-twin",
+   "name": "Racer stripes",
+   "category": "wetsuit",
+   "rarity": "uncommon",
+   "look": {
+    "suit": "full",
+    "suitCol": "navy",
+    "panelCol": "navy",
+    "suitPat": "twin",
+    "accCol": "white"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "suit-arms-red",
+   "name": "Red arms",
+   "category": "wetsuit",
+   "rarity": "uncommon",
+   "look": {
+    "suit": "full",
+    "suitCol": "black",
+    "panelCol": "red"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "suit-chevron",
+   "name": "Chevron",
+   "category": "wetsuit",
+   "rarity": "uncommon",
+   "look": {
+    "suit": "full",
+    "suitCol": "black",
+    "panelCol": "black",
+    "suitPat": "chevron",
+    "accCol": "orange"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "suit-camo",
+   "name": "Reef camo",
+   "category": "wetsuit",
+   "rarity": "rare",
+   "look": {
+    "suit": "full",
+    "suitCol": "teal",
+    "panelCol": "navy",
+    "suitPat": "camo",
+    "accCol": "navy",
+    "acc2Col": "sand"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "suit-check",
+   "name": "Checker",
+   "category": "wetsuit",
+   "rarity": "rare",
+   "look": {
+    "suit": "spring",
+    "suitCol": "black",
+    "panelCol": "black",
+    "suitPat": "check",
+    "accCol": "white"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "suit-waves",
+   "name": "Wave print",
+   "category": "wetsuit",
+   "rarity": "rare",
+   "look": {
+    "suit": "full",
+    "suitCol": "navy",
+    "panelCol": "navy",
+    "suitPat": "waves",
+    "accCol": "sky"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "suit-palms",
+   "name": "Palm print",
+   "category": "wetsuit",
+   "rarity": "rare",
+   "look": {
+    "suit": "spring",
+    "suitCol": "sand",
+    "panelCol": "sand",
+    "suitPat": "palms",
+    "accCol": "olive"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "suit-leopard",
+   "name": "Leopard",
+   "category": "wetsuit",
+   "rarity": "rare",
+   "look": {
+    "suit": "full",
+    "suitCol": "gold2",
+    "panelCol": "black",
+    "suitPat": "leopard",
+    "accCol": "orange",
+    "acc2Col": "black"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "suit-pinstripe",
+   "name": "Pinstripe",
+   "category": "wetsuit",
+   "rarity": "rare",
+   "look": {
+    "suit": "full",
+    "suitCol": "slate",
+    "panelCol": "slate",
+    "suitPat": "pinstripe",
+    "accCol": "white"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "suit-sunset",
+   "name": "Golden hour",
+   "category": "wetsuit",
+   "rarity": "epic",
+   "look": {
+    "suit": "full",
+    "suitCol": "violet",
+    "panelCol": "violet",
+    "suitPat": "sunset",
+    "accCol": "orange",
+    "acc2Col": "gold"
+   },
+   "recolourable": false,
+   "animated": false
+  },
+  {
+   "id": "suit-split",
+   "name": "Two-face",
+   "category": "wetsuit",
+   "rarity": "epic",
+   "look": {
+    "suit": "full",
+    "suitCol": "black",
+    "panelCol": "white",
+    "suitPat": "split",
+    "accCol": "white"
+   },
+   "recolourable": false,
+   "animated": false
+  },
+  {
+   "id": "suit-flames",
+   "name": "Hot rod",
+   "category": "wetsuit",
+   "rarity": "epic",
+   "look": {
+    "suit": "full",
+    "suitCol": "black",
+    "panelCol": "black",
+    "suitPat": "flames",
+    "accCol": "orange",
+    "acc2Col": "gold"
+   },
+   "recolourable": false,
+   "animated": false
+  },
+  {
+   "id": "suit-bolt",
+   "name": "Lightning",
+   "category": "wetsuit",
+   "rarity": "epic",
+   "look": {
+    "suit": "full",
+    "suitCol": "navy",
+    "panelCol": "gold2",
+    "suitPat": "bolt",
+    "accCol": "gold2"
+   },
+   "recolourable": false,
+   "animated": false
+  },
+  {
+   "id": "suit-circuit",
+   "name": "Mainframe",
+   "category": "wetsuit",
+   "rarity": "legendary",
+   "look": {
+    "suit": "full",
+    "suitCol": "black",
+    "panelCol": "black",
+    "suitPat": "circuit",
+    "accCol": "cyan"
+   },
+   "recolourable": false,
+   "animated": true
+  },
+  {
+   "id": "suit-aurora",
+   "name": "Aurora",
+   "category": "wetsuit",
+   "rarity": "legendary",
+   "look": {
+    "suit": "full",
+    "suitCol": "navy",
+    "panelCol": "navy",
+    "suitPat": "aurora",
+    "accCol": "aurora"
+   },
+   "recolourable": false,
+   "animated": true
+  },
+  {
+   "id": "top-rash",
+   "name": "Rashguard",
+   "category": "rashguard",
+   "rarity": "common",
+   "look": {
+    "top": "rash",
+    "topCol": "white",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "top-vest",
+   "name": "Contest vest",
+   "category": "rashguard",
+   "rarity": "common",
+   "look": {
+    "top": "vest",
+    "topCol": "red",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "top-rash-short",
+   "name": "Short-sleeve rash",
+   "category": "rashguard",
+   "rarity": "uncommon",
+   "look": {
+    "top": "tee",
+    "topCol": "sky",
+    "topPat": "waist",
+    "accCol": "navy",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "top-rash-twin",
+   "name": "Racer rash",
+   "category": "rashguard",
+   "rarity": "uncommon",
+   "look": {
+    "top": "rash",
+    "topCol": "black",
+    "topPat": "twin",
+    "accCol": "lime",
+    "shorts": "pro",
+    "shortsCol": "black"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "top-vest-yellow",
+   "name": "Heat vest, yellow",
+   "category": "rashguard",
+   "rarity": "uncommon",
+   "look": {
+    "top": "vest",
+    "topCol": "gold2",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "top-vest-blue",
+   "name": "Heat vest, blue",
+   "category": "rashguard",
+   "rarity": "uncommon",
+   "look": {
+    "top": "vest",
+    "topCol": "sky",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "top-rash-chevron",
+   "name": "Chevron rash",
+   "category": "rashguard",
+   "rarity": "uncommon",
+   "look": {
+    "top": "rash",
+    "topCol": "navy",
+    "topPat": "chevron",
+    "accCol": "white",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "top-rash-hem",
+   "name": "Banded rash",
+   "category": "rashguard",
+   "rarity": "uncommon",
+   "look": {
+    "top": "tee",
+    "topCol": "white",
+    "topPat": "hem",
+    "accCol": "red",
+    "acc2Col": "navy",
+    "shorts": "long",
+    "shortsCol": "red"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "top-rash-hibiscus",
+   "name": "Hibiscus rash",
+   "category": "rashguard",
+   "rarity": "rare",
+   "look": {
+    "top": "tee",
+    "topCol": "teal",
+    "topPat": "hibiscus",
+    "accCol": "white",
+    "acc2Col": "gold",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "top-rash-waves",
+   "name": "Wave rash",
+   "category": "rashguard",
+   "rarity": "rare",
+   "look": {
+    "top": "rash",
+    "topCol": "navy",
+    "topPat": "waves",
+    "accCol": "sky",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "top-rash-camo",
+   "name": "Camo rash",
+   "category": "rashguard",
+   "rarity": "rare",
+   "look": {
+    "top": "rash",
+    "topCol": "olive",
+    "topPat": "camo",
+    "accCol": "slate",
+    "acc2Col": "sand",
+    "shorts": "long",
+    "shortsCol": "olive"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "top-rash-check",
+   "name": "Checker rash",
+   "category": "rashguard",
+   "rarity": "rare",
+   "look": {
+    "top": "tee",
+    "topCol": "black",
+    "topPat": "check",
+    "accCol": "white",
+    "shorts": "mid",
+    "shortsCol": "black"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "top-rash-tiedye",
+   "name": "Tie-dye rash",
+   "category": "rashguard",
+   "rarity": "rare",
+   "look": {
+    "top": "tee",
+    "topCol": "magenta",
+    "topPat": "tiedye",
+    "accCol": "sky",
+    "acc2Col": "gold",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "top-rash-polka",
+   "name": "Polka rash",
+   "category": "rashguard",
+   "rarity": "rare",
+   "look": {
+    "top": "tee",
+    "topCol": "red",
+    "topPat": "polka",
+    "accCol": "white",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "top-rash-sunset",
+   "name": "Golden hour rash",
+   "category": "rashguard",
+   "rarity": "epic",
+   "look": {
+    "top": "rash",
+    "topCol": "violet",
+    "topPat": "sunset",
+    "accCol": "orange",
+    "acc2Col": "gold",
+    "shorts": "long",
+    "shortsCol": "violet"
+   },
+   "recolourable": false,
+   "animated": false
+  },
+  {
+   "id": "top-rash-koi",
+   "name": "Koi rash",
+   "category": "rashguard",
+   "rarity": "epic",
+   "look": {
+    "top": "tee",
+    "topCol": "sky",
+    "topPat": "koi",
+    "accCol": "orange",
+    "acc2Col": "white",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": false,
+   "animated": false
+  },
+  {
+   "id": "top-rash-flames",
+   "name": "Hot rod rash",
+   "category": "rashguard",
+   "rarity": "epic",
+   "look": {
+    "top": "rash",
+    "topCol": "black",
+    "topPat": "flames",
+    "accCol": "orange",
+    "acc2Col": "gold",
+    "shorts": "long",
+    "shortsCol": "black"
+   },
+   "recolourable": false,
+   "animated": false
+  },
+  {
+   "id": "top-rash-holo",
+   "name": "Hologram rash",
+   "category": "rashguard",
+   "rarity": "legendary",
+   "look": {
+    "top": "rash",
+    "topCol": "magenta",
+    "topPat": "holo",
+    "accCol": "cyan",
+    "acc2Col": "gold2",
+    "shorts": "long",
+    "shortsCol": "black"
+   },
+   "recolourable": false,
+   "animated": true
+  },
+  {
+   "id": "head-hood",
+   "name": "Wetsuit hood",
+   "category": "head",
+   "rarity": "common",
+   "look": {
+    "suit": "full",
+    "suitCol": "black",
+    "panelCol": "black",
+    "head": "hood"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "head-cap",
+   "name": "Surf cap",
+   "category": "head",
+   "rarity": "common",
+   "look": {
+    "head": "cap",
+    "hatCol": "navy",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "head-band",
+   "name": "Headband",
+   "category": "head",
+   "rarity": "common",
+   "look": {
+    "head": "band",
+    "hatCol": "red",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "head-cap-red",
+   "name": "Surf cap, red",
+   "category": "head",
+   "rarity": "uncommon",
+   "look": {
+    "head": "cap",
+    "hatCol": "red",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "head-band-sweat",
+   "name": "Sweatband",
+   "category": "head",
+   "rarity": "uncommon",
+   "look": {
+    "head": "band",
+    "hatCol": "white",
+    "shorts": "long",
+    "shortsCol": "red"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "head-cap-lime",
+   "name": "Surf cap, lime",
+   "category": "head",
+   "rarity": "uncommon",
+   "look": {
+    "head": "cap",
+    "hatCol": "lime",
+    "shorts": "long",
+    "shortsCol": "black"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "head-band-sky",
+   "name": "Headband, sky",
+   "category": "head",
+   "rarity": "uncommon",
+   "look": {
+    "head": "band",
+    "hatCol": "sky",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "head-cap-gold",
+   "name": "Gold cap",
+   "category": "head",
+   "rarity": "rare",
+   "look": {
+    "head": "cap",
+    "hatCol": "gold2",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "head-band-purple",
+   "name": "Purple band",
+   "category": "head",
+   "rarity": "rare",
+   "look": {
+    "head": "band",
+    "hatCol": "purple",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "head-hood-teal",
+   "name": "Teal hood",
+   "category": "head",
+   "rarity": "rare",
+   "look": {
+    "suit": "full",
+    "suitCol": "teal",
+    "panelCol": "teal",
+    "head": "hood"
+   },
+   "recolourable": true,
+   "animated": false
+  },
+  {
+   "id": "head-cap-magenta",
+   "name": "Magenta cap",
+   "category": "head",
+   "rarity": "epic",
+   "look": {
+    "head": "cap",
+    "hatCol": "magenta",
+    "shorts": "long",
+    "shortsCol": "black"
+   },
+   "recolourable": false,
+   "animated": false
+  },
+  {
+   "id": "head-band-lava",
+   "name": "Lava band",
+   "category": "head",
+   "rarity": "epic",
+   "look": {
+    "head": "band",
+    "hatCol": "lava",
+    "shorts": "long",
+    "shortsCol": "black"
+   },
+   "recolourable": false,
+   "animated": true
+  },
+  {
+   "id": "head-cap-aurora",
+   "name": "Aurora cap",
+   "category": "head",
+   "rarity": "legendary",
+   "look": {
+    "head": "cap",
+    "hatCol": "aurora",
+    "shorts": "long",
+    "shortsCol": "navy"
+   },
+   "recolourable": false,
+   "animated": true
+  }
+ ]
+}
