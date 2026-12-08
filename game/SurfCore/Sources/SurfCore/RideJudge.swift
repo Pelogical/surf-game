@@ -83,6 +83,13 @@ public final class RideJudge {
 
     public var names: [String] { moves.map(\.id) }
 
+    /// What a barrel of this many ticks is worth on the 0-10 scale (x1000), before the spit bonus: the number the
+    /// barrel counter shows while the rider is in the tube.
+    public func tubePreviewMilli(ticks: Int) -> Int {
+        let T = data.tube
+        return min(T.capX10, T.baseX10 + T.perSecondX10 * ticks / 60) * 100
+    }
+
     private func pocketPermille(_ st: FreeState) -> Int { keysAt(data.wave.pocketPermilleByFoamMm, unitsToMm(st.s - st.foam)) }
     private var sizePermille: Int {
         let w = data.wave

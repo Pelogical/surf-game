@@ -435,6 +435,7 @@ final class GameScene: SKScene {
         judgedShown = 0
         if let d = judgeData {
             let sim = session?.sim
+            judgedTubeMilli = 0
             judge = RideJudge(data: d, wave: sim?.wave ?? content.wave, boardClass: progress?.profile.rideClass ?? "shortboard",
                               backside: (settings.stance == .regular) != settings.mirrored, lateDrop: fromLineup ? lateDrop : 0,
                               tierSpeeds: content.surf.free.tierSpeedMmps)
@@ -587,6 +588,8 @@ final class GameScene: SKScene {
     /// The lineup on the catch rules: 60 Hz ticks, the hold, cues, and the drawing. A pop-up starts the ride on the
     /// caught wave's own record.
     private var catchAcc = 0.0
+    /// The barrel's worth on the judged 0-10 scale while in the tube, kept for the banking display after the exit.
+    private var judgedTubeMilli = 0
     /// The last way a catch attempt ended (missed, early, overTheFalls), for the UI tests' state string.
     private var catchLast = ""
     private func updateCatchLineup(_ dt: Double) {
@@ -688,8 +691,11 @@ final class GameScene: SKScene {
         scoreLabel.text = judge.map { String(format: "%.1f", Double($0.scoreMilli) / 1000) }
             ?? String(format: "%.1f", (Double(st.score) - moment.unbanked) / 1000)
         potStrike.path = nil
+        if st.inTube != 0, let j = judge { judgedTubeMilli = j.tubePreviewMilli(ticks: st.tubeT) }
         if let p = moment.potText {
-            potLabel.text = (p.state == "banking" ? "+" : "") + String(format: "%.1f", p.value / 1000)
+            // With the judge, the barrel counts on the same 0-10 scale as the ride score (the rules' pot is raw points).
+            let value = judge != nil ? Double(judgedTubeMilli) : p.value
+            potLabel.text = (p.state == "banking" ? "+" : "") + String(format: "%.1f", value / 1000)
             potLabel.fontColor = p.state == "lost" ? SKColor(red: 0.91, green: 0.38, blue: 0.37, alpha: 1)
                 : p.state == "banking" ? SKColor(red: 0.99, green: 0.82, blue: 0.40, alpha: 1) : .white
             if p.state == "lost" {
@@ -837,9 +843,12 @@ final class GameScene: SKScene {
         guard let j = judge, j.moves.count > judgedShown else { return }
         for m in j.moves[judgedShown...] where m.valueMilli > 0 || m.id == "kick_out" || m.id == "claim" {
             let name = m.id.replacingOccurrences(of: "_", with: " ").uppercased()
-            landed.append(LandedTrick(name: name.lowercased(), pointsMilli: m.valueMilli))
+            // The score card lists what scored; a finish (kick out, claim) only pops its name.
+            if m.valueMilli > 0 { landed.append(LandedTrick(name: name.lowercased(), pointsMilli: m.valueMilli)) }
             if m.family(in: j.data) == "bottom_turn" { continue }   // setups count, but the screen stays quiet
-            popLabel.text = m.addedMilli > 0 ? name + "  +" + String(format: "%.1f", Double(m.addedMilli) / 1000) : name
+            let added = Double(m.addedMilli) / 1000
+            // Shown to one decimal: a move that adds under 0.05 (a repeat the variety rule cut) says so instead of +0.0.
+            popLabel.text = added >= 0.05 ? name + "  +" + String(format: "%.1f", added) : m.valueMilli > 0 ? name + "  REPEAT" : name
             popAge = 0
         }
         judgedShown = j.moves.count

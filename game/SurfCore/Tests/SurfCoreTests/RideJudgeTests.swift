@@ -134,4 +134,11 @@ final class RideJudgeTests: XCTestCase {
         XCTAssertEqual(RideJudge(data: data, wave: wave, lateDrop: 0.8).names, ["late_drop"])
         XCTAssertEqual(RideJudge(data: data, wave: wave, lateDrop: 0.1).names, [])
     }
+
+    func testTubePreviewIsOnTheZeroToTenScale() {
+        let j = RideJudge(data: data, wave: wave)
+        XCTAssertEqual(j.tubePreviewMilli(ticks: 0), j.data.tube.baseX10 * 100)
+        XCTAssertEqual(j.tubePreviewMilli(ticks: 60 * 60), j.data.tube.capX10 * 100)
+        XCTAssertLessThanOrEqual(j.tubePreviewMilli(ticks: 600), 10_000)
+    }
 }
