@@ -5,7 +5,7 @@ import XCTest
 import Foundation
 @testable import SurfMeta
 
-final class JourneyTests: XCTestCase {
+final class CareerJourneyTests: XCTestCase {
     var rules: ProgressionRules!
     var career: CareerRules!
     var packs: PackRules!
