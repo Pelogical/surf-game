@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>SURF.EXE pixel look v2</title>
+<meta name="claude:search" content="A style study for a portrait pixel-art surfing game. A phone-sized screen renders the whole scene at low resolution with chunky pixels: a banded wave face with streaks that rush past, pixel-noise foam with dark outlines, and a surfer throwing a pixel spray that grows with a speed slider. Below it, a breakdown of the reference art style and how to build it in the game engine.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: an art director's style sheet for one owner: what the references do, shown working.
+   IDEA: a game's style bible page: the live screen first, then the rules that make it.
+   PICTURE: the phone running the chunky-pixel ride at 3 pt per pixel.
+   COLOUR and TYPE: deep sea navy field, foam white, sunset gold accent; Silkscreen titles, Inter body.
+   LAYOUT: phone and controls, then the style rules, then the engine plan. */
+:root{color-scheme:light dark;--bg:light-dark(#F4EBDD,#0B1B2A);--ink:light-dark(#14202B,#EEF2F6);--mut:light-dark(#5B6772,#9FB0BF);--deep:light-dark(#0E3A5C,#06111C);--panel:light-dark(#FFF8EE,#12283B);--line:light-dark(#E2D5C1,#22405A);--acc:#F0564A}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Silkscreen,ui-monospace,monospace;font-weight:700;line-height:1.05;text-wrap:balance;margin:0 0 12px}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:clamp(24px,3.2vw,32px)}h3{margin:0 0 6px;font-size:17px}
+p{max-width:68ch}.mut{color:var(--mut)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.hero{background:var(--deep);color:#EEF2F6;display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+.hero .mut{color:#A9C2D6}
+.phonebox{width:100%;aspect-ratio:390/846;border:10px solid #05080C;border-radius:44px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.45);background:#000}
+#scr{width:100%;height:100%;display:block;image-rendering:pixelated}
+.ctl{margin:14px 0}.ctl b{display:block;font-size:13px;color:#A9C2D6;font-weight:600;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,#pause{font:600 14px Inter,sans-serif;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid #2B5576;background:#123049;color:#EEF2F6;cursor:pointer}
+.seg button.on{background:#FCD265;color:#14202B;border-color:#FCD265}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=range]{width:min(360px,100%);height:40px;accent-color:#FCD265}
+#speedOut{font-weight:700;color:#FCD265;margin-left:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.rule{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.rule p{margin:0;font-size:15px}
+ol.plan{max-width:72ch}ol.plan li{margin:10px 0}
+.ask{background:#1F7FC4;color:#fff}.ask ol{max-width:70ch;padding-left:1.2em}.ask li{margin:8px 0}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.phonebox{margin:0 auto}}
+body.rec>*:not(.hero){display:none}body.rec .hero>div:not(.phonebox){display:none}body.rec .hero{display:block;padding:0;margin:0}body.rec .phonebox{width:390px!important;height:844px!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}body.rec{margin:0;overflow:hidden}
+</style></head><body>
+<section class="band hero">
+  <div class="phonebox" style="position:relative"><canvas id="scr" width="130" height="282"></canvas><canvas id="dbg" width="520" height="1128" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas></div>
+  <div>
+    <h1>SURF.EXE run-through 8: surfer, board, wave and camera as one system</h1>
+    <p style="max-width:62ch">The board is now the foundation. Its heading, slope, rail and speed come from physics on the wave face, and the surfer's body is built from that every frame: lean from the turn, compression from the controller and landings, shoulders leading the rotation, eyes on where the board is going next. Moves are steps of preparation, execution and recovery that end on what the board is doing, not on a timer. The camera sits lower and further back looking down the line, and slides into the tube on a barrel.</p>
+    <p class="mut">Turn on Debug to see the board heading, velocity, down-the-line, shoreward, surface normal, up-face, rail, move phase, pocket, camera target and the barrel's open space. Free ride takes the arrow keys: left and right steer, up pumps, down stalls.</p>
+    <div class="ctl"><b>Ride</b><div class="seg" id="ctlScen"></div></div>
+    <div class="ctl"><b>Stance</b><div class="seg" id="ctlStance"></div></div>
+    <div class="ctl"><b>Wave</b><div class="seg" id="ctlDir"></div></div>
+    <div class="ctl"><b>Size</b><div class="seg" id="ctlSize"></div></div>
+    <div class="ctl"><b>Debug</b><div class="seg" id="ctlDbg"></div></div>
+    <div class="ctl"><b>Speed</b><div class="seg" id="ctlSlow"></div></div>
+    <div class="ctl"><b>Palette</b><div class="seg" id="ctlPal"></div></div>
+    <button id="pause">Pause</button>
+  </div>
+</section>
+<section class="band">
+  <h2>What makes your references feel the way they do</h2>
+  <div class="grid">
+    <div class="rule"><h3>Big, honest pixels</h3><p>All three are low resolution blown up, so every pixel is a visible block. The camo trousers, the sunset and the Great Wave are each only 60 to 130 pixels across. Nothing is smoothed, blurred or anti-aliased.</p></div>
+    <div class="rule"><h3>One pixel size for everything</h3><p>The character and the world share a grid. That is what makes them feel like one game: the wave cannot be finer than the surfer. On the mock, rider, wave, foam and spray all sit on the same 3 point grid.</p></div>
+    <div class="rule"><h3>Few colours, used in clusters</h3><p>Each material gets three or four tones, and texture comes from clusters of those tones rather than gradients. The sunset water is short horizontal dashes in four blues; the camo is blocks in four greens.</p></div>
+    <div class="rule"><h3>Texture is broken-up pixels</h3><p>The Great Wave's foam is scattered single pixels of white, cyan and blue. The sunset's glare is broken dashes. That noise is what reads as spray, sparkle and motion, and it is cheap to animate.</p></div>
+    <div class="rule"><h3>Dark outline on what you care about</h3><p>The character has a dark edge and the foam clusters get one too. Open water does not. That makes the surfer and the breaking water pop off the face, the way your claw-foam lip did on Dec 5.</p></div>
+    <div class="rule"><h3>Motion from streaming detail</h3><p>Speed reads from things rushing past: water streaks pour out of the distance down the line, lip noise slides along, and the board throws a steady pixel spray that grows with speed and bursts on each turn.</p></div>
+  </div>
+</section>
+<section class="band" style="background:var(--panel)">
+  <h2>How the game gets this look</h2>
+  <ol class="plan">
+    <li><b>Render the scene small, then scale it up.</b> SpriteKit draws the whole ride into a 130 by 282 texture every frame, then shows it full screen with nearest-neighbour scaling. That is what turns the current smooth wave into hard pixels. It is a standard SpriteKit setup and costs about the same as today.</li>
+    <li><b>Snap colours to a palette.</b> A small shader maps every pixel to the nearest colour in the break's palette (daytime, golden hour, and later one per break). This keeps the wave in four-tone bands like the references.</li>
+    <li><b>Wave texture as data.</b> The face bands, streaks, lip noise and white water are drawn from the wave's own shape and the surfer's speed, so they scroll faster as you go faster and work on every break and wave size.</li>
+    <li><b>Board spray as a particle stream.</b> A steady emitter on the tail, rate and spread tied to speed, plus a burst on each turn's swing, every particle one art pixel (some two). It replaces the spray sheets from the last run.</li>
+    <li><b>Rider re-rendered at the new pixel size.</b> The current model, drawn by the same rig at 50 pixels tall instead of 76, so the surfer and the wave share one grid. Cosmetics come along automatically.</li>
+  </ol>
+  <p class="mut">The mock runs in the browser, so on a phone it may stutter; in the game this is GPU work and should run smoothly, but that is not measured yet.</p>
+</section>
+<section class="band ask">
+  <h2>Your call</h2>
+  <ol>
+    <li>Is this pixel size right, or chunkier, or finer?</li>
+    <li>Daytime blue or golden hour as the Newport look?</li>
+    <li>Does the board spray and the rushing water feel fast enough at full speed?</li>
+  </ol>
+</section>
