@@ -280,7 +280,7 @@ final class GameScene: SKScene {
             for c in RideCues.cues(for: tapped, stroke: catchStrokes) { cueSink?.play(c) }
             switch tapped {
             case .stroke: catchStrokes += 1; catchSinceStroke = 0
-            case .committed: catchStrokes = 0; catchSinceStroke = nil; haptics?.play(Feedback.Cue(strength: 0.35, style: .light, zoom: 0))
+            case .committed: catchStrokes = 0; catchSinceStroke = nil; catchLast = ""; haptics?.play(Feedback.Cue(strength: 0.35, style: .light, zoom: 0))
             default: break
             }
             catchLineup = l
@@ -580,19 +580,27 @@ final class GameScene: SKScene {
         #endif
 
         #if DEBUG
-        view?.accessibilityValue = "screen=\(screenName);lineup=\(lineupName);power=\(String(format: "%.2f", lineup?.power ?? 0));needed=\(lineup?.needed ?? 0);lclock=\(String(format: "%.1f", lineup?.clock ?? 0));move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","));barrel=\(moment.phase);view=\(String(format: "%.2f", moment.view));slow=\(String(format: "%.2f", slow.scale));inTube=\(st.inTube);tell=\(tell.isHidden ? 0 : 1);frozen=\(frozen ? 1 : 0);\(capture.state)"
+        view?.accessibilityValue = "screen=\(screenName);lineup=\(lineupName);catch=\(catchLast);power=\(String(format: "%.2f", lineup?.power ?? 0));needed=\(lineup?.needed ?? 0);lclock=\(String(format: "%.1f", lineup?.clock ?? 0));move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","));barrel=\(moment.phase);view=\(String(format: "%.2f", moment.view));slow=\(String(format: "%.2f", slow.scale));inTube=\(st.inTube);tell=\(tell.isHidden ? 0 : 1);frozen=\(frozen ? 1 : 0);\(capture.state)"
         #endif
     }
 
     /// The lineup on the catch rules: 60 Hz ticks, the hold, cues, and the drawing. A pop-up starts the ride on the
     /// caught wave's own record.
     private var catchAcc = 0.0
+    /// The last way a catch attempt ended (missed, early, overTheFalls), for the UI tests' state string.
+    private var catchLast = ""
     private func updateCatchLineup(_ dt: Double) {
         guard var l = catchLineup else { return }
         for k in catchTouches.keys { catchTouches[k]! += dt }
         if !catchHeld, catchTouches.values.contains(where: { $0 >= Self.catchHoldDelay }) { catchHeld = true; l.holdDown() }
         catchSinceStroke = catchSinceStroke.map { $0 + dt }
-        catchAcc += dt
+        var scale = 1.0
+        #if DEBUG
+        // Test hook: the simulator UI test runs the lineup slower, because synthesised touches arrive late.
+        let asked = UserDefaults.standard.double(forKey: "lineupTimeScale")
+        if asked > 0 { scale = asked }
+        #endif
+        catchAcc += dt * scale
         let tick = 1 / Double(l.cfg.tickHz)
         var popped: Double?
         while catchAcc >= tick {
@@ -602,9 +610,9 @@ final class GameScene: SKScene {
             switch e {
             case .ready: haptics?.play(Feedback.Cue(strength: 0.2, style: .light, zoom: 0))
             case .caught: haptics?.play(Feedback.Cue(strength: 0.6, style: .medium, zoom: 0))
-            case .overTheFalls: haptics?.play(Feedback.Cue(strength: 1, style: .heavy, zoom: 0)); popLabel.text = "OVER THE FALLS"; popAge = 0
-            case .missed: popLabel.text = "MISSED IT"; popAge = 0
-            case .early: popLabel.text = "TOO EARLY"; popAge = 0
+            case .overTheFalls: haptics?.play(Feedback.Cue(strength: 1, style: .heavy, zoom: 0)); popLabel.text = "OVER THE FALLS"; popAge = 0; catchLast = "overTheFalls"
+            case .missed: popLabel.text = "MISSED IT"; popAge = 0; catchLast = "missed"
+            case .early: popLabel.text = "TOO EARLY"; popAge = 0; catchLast = "early"
             case .committed: catchStrokes = 0; catchSinceStroke = nil
             case .popped(let late): popped = late
             default: break
@@ -717,7 +725,19 @@ final class GameScene: SKScene {
 
     #if DEBUG
     private var lineupName: String {
-        guard flow.screen == .lineup, let l = lineup else { return "" }
+        guard flow.screen == .lineup else { return "" }
+        if let c = catchLineup {
+            // The catch lineup (riding view): watching -> ready -> attempt (paddling) -> caught (hold to pop) -> riding.
+            switch c.phase {
+            case .watching: return c.ready ? "ready" : "watching"
+            case .attempt: return c.live?.caught == true ? "caught" : "attempt"
+            case .passing: return "passing"
+            case .standing: return "standing"
+            case .wiped: return "wiped"
+            case .away: return "away"
+            }
+        }
+        guard let l = lineup else { return "" }
         switch l.phase {
         case .seated: return "seated"
         case .turning: return "turning"
