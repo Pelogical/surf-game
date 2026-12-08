@@ -144,6 +144,7 @@ final class SurferPage: Page {
                 let label = o.replacingOccurrences(of: "hair", with: "").replacingOccurrences(of: "skin", with: "")
                 tiles.append((label, nil, o == current, true, nil, { [weak self] in
                     fe.prefs.appearance.set(part, o)
+                    fe.port.setLook(fe.prefs.appearance)
                     self?.rebuild()
                 }))
             }

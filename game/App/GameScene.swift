@@ -747,9 +747,16 @@ extension GameScene: GameHost {
                                   barrel: names.contains { $0.lowercased().contains("tube") || $0.lowercased().contains("barrel") },
                                   barrelSeconds: 0, wipeoutReason: outcome == .wipeout ? r.outcome : nil,
                                   boardClass: progress?.profile.rideClass ?? "")
-        let payout = progress?.lastAward.map {
+        var payout = progress?.lastAward.map {
             RidePayout(xp: $0.xp, coins: $0.coins, levelsGained: $0.levelsGained, newLevel: $0.newLevel,
                        perfectTen: progress?.lastPerfect ?? false)
+        }
+        // A Free Surf session (WS03): the wave's pay, the streak it left and its multiplier.
+        if let p = progress, let w = p.lastWave {
+            let S = p.rules.streak
+            payout = RidePayout(xp: w.payout.xp, coins: w.payout.coins, levelsGained: w.payout.levelsGained,
+                                newLevel: w.payout.newLevel, streak: w.stepAfter + 1,
+                                multiplierPermille: S.sessionScorePermille[min(max(w.stepAfter, 0), S.sessionScorePermille.count - 1)], perfectTen: p.lastPerfect)
         }
         onRideFinished?(summary, payout)
     }

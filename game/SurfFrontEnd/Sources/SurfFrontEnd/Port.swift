@@ -306,9 +306,26 @@ public protocol GameDataPort: AnyObject {
     // Breaks and career
     var breaks: [BreakInfo] { get }
     var career: CareerSnapshot { get }
+
+    // Free Surf session (streak, session score) and the free look
+    /// A Free Surf session starts: streaks and session totals count from here.
+    func beginSession(breakId: String, practice: Bool)
+    /// The session ends (Session End or leaving the water).
+    func finishSession()
+    /// The streak label for the HUD (x1 ... x5), nil outside a session or in Practice.
+    var streakLabel: String? { get }
+    /// The saved free look (hair, colour, skin), nil if the save has none yet.
+    var savedLook: SurferLook? { get }
+    func setLook(_ look: SurferLook)
 }
 
 public extension GameDataPort {
+    func beginSession(breakId: String, practice: Bool) {}
+    func finishSession() {}
+    var streakLabel: String? { nil }
+    var savedLook: SurferLook? { nil }
+    func setLook(_ look: SurferLook) {}
+
     var activeBreak: BreakInfo? { breaks.first { $0.surfable } }
     func breakInfo(_ id: String) -> BreakInfo? { breaks.first { $0.id == id } }
 }

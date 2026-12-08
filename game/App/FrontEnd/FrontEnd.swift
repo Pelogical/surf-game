@@ -37,6 +37,7 @@ final class FrontEnd {
         self.settings = settings
         prefs = FrontEndPrefs.load(store)
         if port.breakInfo(prefs.breakId)?.surfable != true, let b = port.activeBreak { prefs.breakId = b.id }
+        if let l = port.savedLook { prefs.appearance = l }
     }
 
     // MARK: navigation
@@ -72,6 +73,7 @@ final class FrontEnd {
 
     func surf(_ mode: PlayChoice) {
         ledger = SessionLedger()
+        if case .freeSurf = mode { port.beginSession(breakId: prefs.breakId, practice: prefs.takeoff == .practice) }
         apply(nav.surf(mode))
         onChange?()
     }
@@ -87,6 +89,7 @@ final class FrontEnd {
     }
 
     func endSession() {
+        port.finishSession()
         apply(nav.endSession())
         if case .sessionEnd(.career) = nav.screen { nav.open(.menu) }
         onChange?()
@@ -226,7 +229,7 @@ final class FrontEnd {
         case .boardCard?: sheet = "boardCard"
         case .compareClasses?: sheet = "compareClasses"
         }
-        return "screen=\(name(nav.screen));sheet=\(sheet);waves=\(ledger.count);coins=\(port.player.coins)"
+        return "screen=\(name(nav.screen));sheet=\(sheet);waves=\(ledger.count);coins=\(port.player.coins);streak=\(port.streakLabel ?? "none")"
     }
 
     /// Shows a hint the first time only. Returns its text, or nil.

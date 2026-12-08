@@ -32,7 +32,69 @@ final class PlayerProgress {
         let store = defaults.bool(forKey: "freshProfile") ? nil : try? ProfileStore.standard()
         let packs = bundle.url(forResource: "packs", withExtension: "json").flatMap { try? PackRules.load($0) }
         let campaign = bundle.url(forResource: "campaign", withExtension: "json").flatMap { try? CampaignRules.load($0) }
-        return PlayerProgress(rules: rules, packRules: packs, campaign: campaign, store: store)
+        let p = PlayerProgress(rules: rules, packRules: packs, campaign: campaign, store: store)
+        if let c = bundle.url(forResource: "campaign", withExtension: "json"),
+           let k = bundle.url(forResource: "contests", withExtension: "json") {
+            p.career = try? CareerRules.load(campaign: c, contests: k)
+        }
+        p.storeRules = bundle.url(forResource: "store", withExtension: "json").flatMap { try? StoreRules.load($0) }
+        p.catalog = bundle.url(forResource: "collection", withExtension: "json").flatMap { try? CollectionCatalog.load($0) }
+        return p
+    }
+
+    // MARK: merged systems (WS03 career, WS04 economy). Nil when their data is missing: the front end falls back.
+
+    /// Career stops, contests and challenges (data/campaign.json + data/contests.json).
+    var career: CareerRules?
+    /// Shop shelves, prices and riding style packages (data/store.json).
+    var storeRules: StoreRules?
+    /// Every board design and wearable (data/collection.json).
+    var catalog: CollectionCatalog?
+
+    /// The Free Surf session in progress: streak, session score and totals. Nil between sessions.
+    private(set) var session: FreeSurfSession?
+    /// What the last wave did in the session (for the score card).
+    private(set) var lastWave: FreeSurfSession.WaveResult?
+
+    func startSession(at breakId: String, practice: Bool) {
+        session = FreeSurfSession.start(at: breakId, profile: profile, campaign: campaign, practice: practice)
+        lastWave = nil
+    }
+
+    @discardableResult
+    func endSession() -> FreeSurfSession.Summary? {
+        guard var s = session else { return nil }
+        let summary = s.end(profile: &profile)
+        profile.endSession()
+        session = nil
+        save()
+        return summary
+    }
+
+    /// Any SurfMeta change to the profile, saved afterwards.
+    @discardableResult
+    func update<T>(_ change: (inout PlayerProfile) throws -> T) rethrows -> T {
+        let r = try change(&profile)
+        save()
+        return r
+    }
+
+    /// Quitting mid-wave: the streak resets (the session carries on if the player comes back).
+    func quitMidWave() { session?.quitMidWave() }
+
+    /// The streak label for the HUD (x1 ... x5), or nil outside a session.
+    var streakLabel: String? { session.map { $0.label(rules) } }
+
+    static func report(_ r: RideResult, boardClass: String, style: String?) -> RideReport {
+        var families: [String: Int] = [:]
+        for t in r.tricks {
+            let n = t.name.lowercased()
+            let f = n.contains("air") ? "air" : (n.contains("tube") || n.contains("barrel")) ? "barrel"
+                : n.contains("floater") ? "floater" : "turn"
+            families[f, default: 0] += 1
+        }
+        return RideReport(outcome: r.outcome, scoreMilli: r.scoreMilli, maneuvers: families,
+                          barrels: families["barrel"] ?? 0, boardClass: boardClass, ridingStyle: style)
     }
 
     /// The rules' default turn per speed tier (data/free.json loadout.turn). The scene sets it from the content.
@@ -59,6 +121,18 @@ final class PlayerProgress {
 
     /// Pays out a finished ride once.
     func finish(_ result: RideResult, at breakId: String = "") {
+        if var s = session {
+            let style = storeRules.map { profile.activeStyle($0) }
+            let wave = s.finish(Self.report(result, boardClass: profile.rideClass, style: style),
+                                profile: &profile, rules: rules, career: career)
+            session = s
+            lastWave = wave
+            lastAward = nil
+            lastPerfect = campaign.map { profile.recordScore(result.scoreMilli, at: breakId, campaign: $0) } ?? false
+            save()
+            return
+        }
+        lastWave = nil
         lastAward = profile.award(outcome: result.outcome, scoreMilli: result.scoreMilli, rules: rules)
         lastPerfect = campaign.map { profile.recordScore(result.scoreMilli, at: breakId, campaign: $0) } ?? false
         save()

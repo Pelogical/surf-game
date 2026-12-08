@@ -1,10 +1,8 @@
 // The front end's view of the meta game, over PlayerProgress (SurfMeta) and the bundled data.
 //
-// Provisional parts, each to be replaced by its owner's API without touching any screen:
-//  - Shop shelves, prices and the weekly/daily rotation: a stand-in until WS04's store (PR 7, `refreshStore()`, `buy`).
-//  - Worn outfit, riding style ownership and equip: kept in UserDefaults here until WS04's `wear` / `equipStyle`.
-//  - Career: Newport from data/campaign.json with no challenges yet, until WS03's CareerRules.
-//  - Board classes: the five decided ids; a class shows as unlocked when the player owns a board of it.
+// Everything is saved in the SurfMeta profile: the shop (WS04 StoreRules), outfit and look (wear / setAppearance),
+// riding styles (buyStyle / equipStyle), packs (buyPack, earned pack credits), Career (WS03 careerStep).
+// Board classes: the five decided ids; a class shows as unlocked when the player owns a board of it.
 import Foundation
 import SurfFrontEnd
 import SurfMeta
@@ -75,95 +73,125 @@ final class MetaAdapter: GameDataPort {
         return true
     }
 
-    // MARK: character
+    // MARK: character (WS04 collection: data/collection.json, worn outfit in the save)
 
-    private static let categories: [CosmeticSlot: String] = [.head: "head", .top: "rashguard", .trunks: "boardshorts", .wetsuit: "wetsuit"]
-    private static let nouns: [CosmeticSlot: String] = [.head: "", .top: "TOP", .trunks: "TRUNKS", .wetsuit: "SUIT"]
+    /// Front-end slots over the catalog's slots. EXTRA collects the necklace, wrist and face slots.
+    static let slotMap: [CosmeticSlot: [String]] = [
+        .head: ["head"], .top: ["water_top"], .trunks: ["water_bottom"], .wetsuit: ["water_full"], .accessory: ["neck", "wrist", "face"],
+    ]
+
+    static func frontSlot(_ catalogSlot: String) -> CosmeticSlot? { slotMap.first { $0.value.contains(catalogSlot) }?.key }
+
+    private var catalog: CollectionCatalog? { progress.catalog }
 
     static func itemName(_ id: String, slot: CosmeticSlot) -> String {
         var parts = id.split(separator: "-").map(String.init)
         if parts.count > 1 { parts.removeFirst() }
-        let base = parts.joined(separator: " ").uppercased()
-        let noun = nouns[slot] ?? ""
-        return noun.isEmpty || base.contains(noun) ? base : base + " " + noun
+        return parts.joined(separator: " ").uppercased()
     }
 
-    private var catalogue: [PackRules.Cosmetic] { progress.packRules?.cosmetics ?? [] }
+    private func name(of c: CollectionCatalog.Cosmetic) -> String { c.name.uppercased() }
 
     func cosmetics(in slot: CosmeticSlot) -> [CosmeticInfo] {
-        guard let cat = Self.categories[slot] else { return [] }
-        let worn = outfit[slot]
-        return catalogue.filter { $0.category == cat }.map { c in
-            let owned = profile.ownsCosmetic(c.id)
-            return CosmeticInfo(id: c.id, slot: slot, name: Self.itemName(c.id, slot: slot), rarity: ItemRarity(rawValue: c.rarity.rawValue) ?? .common,
-                                owned: owned, equipped: worn == c.id, source: owned ? nil : "PACKS OR THE SHOP")
+        guard let cat = catalog, let slots = Self.slotMap[slot] else { return [] }
+        let worn = Set(profile.econ.outfit.slots.values)
+        return cat.cosmetics.filter { slots.contains($0.slot) }.map { c in
+            let owned = profile.ownsCosmetic(c.id) || c.sources.contains("starter")
+            let source: String? = owned ? nil : c.sources.contains("career") ? "A CAREER REWARD"
+                : c.sources.contains("store") ? "PACKS OR THE SHOP" : c.sources.contains("pack") ? "PACKS" : "A REWARD"
+            return CosmeticInfo(id: c.id, slot: slot, name: name(of: c), rarity: ItemRarity(rawValue: c.rarity.rawValue) ?? .common,
+                                owned: owned, equipped: worn.contains(c.id), source: source)
         }.sorted { ($0.owned ? 0 : 1, $0.rarity) < ($1.owned ? 0 : 1, $1.rarity) }
     }
 
-    private static let outfitKey = "frontEnd.outfit.v1"
-
     var outfit: [CosmeticSlot: String] {
         var out: [CosmeticSlot: String] = [:]
-        if let d = defaults.dictionary(forKey: Self.outfitKey) as? [String: String] {
-            for (k, v) in d { if let s = CosmeticSlot(rawValue: k), profile.ownsCosmetic(v) { out[s] = v } }
+        for (catalogSlot, id) in profile.econ.outfit.slots.sorted(by: { $0.key < $1.key }) {
+            if let s = Self.frontSlot(catalogSlot), out[s] == nil { out[s] = id }
         }
         // Nobody surfs without trunks or a suit: the first owned trunks by default.
         if out[.trunks] == nil && out[.wetsuit] == nil,
-           let first = catalogue.first(where: { $0.category == "boardshorts" && profile.ownsCosmetic($0.id) }) { out[.trunks] = first.id }
+           let first = catalog?.cosmetics.first(where: { $0.slot == "water_bottom" && profile.ownsCosmetic($0.id) }) { out[.trunks] = first.id }
         return out
     }
 
     func equipCosmetic(_ id: String?, in slot: CosmeticSlot) -> Bool {
-        var d = (defaults.dictionary(forKey: Self.outfitKey) as? [String: String]) ?? [:]
-        if let id = id {
-            guard profile.ownsCosmetic(id) else { return false }
-            d[slot.rawValue] = id
-            if slot == .wetsuit { d[CosmeticSlot.trunks.rawValue] = nil; d[CosmeticSlot.top.rawValue] = nil }
-            if slot == .trunks || slot == .top { d[CosmeticSlot.wetsuit.rawValue] = nil }
-        } else {
-            d[slot.rawValue] = nil
+        guard let cat = catalog else { return false }
+        guard let id = id else {
+            for s in Self.slotMap[slot] ?? [] { progress.update { $0.takeOff(slot: s) } }
+            return true
         }
-        defaults.set(d, forKey: Self.outfitKey)
-        return true
+        do { try progress.update { try $0.wear(id, catalog: cat) }; return true } catch { return false }
     }
 
-    // MARK: riding styles (looks only)
+    /// Hair, hair colour and skin are free and saved with the outfit. Ids the catalog does not know stay front-end only.
+    func setLook(_ look: SurferLook) {
+        guard let cat = catalog else { return }
+        let a = cat.appearance
+        try? progress.update {
+            try $0.setAppearance(hair: a.hair.contains(look.hair) ? look.hair : nil,
+                                 hairColour: a.hairColours.contains(look.hairColour) ? look.hairColour : nil,
+                                 skin: a.skins.contains(look.skin) ? look.skin : nil, catalog: cat)
+        }
+    }
+
+    var savedLook: SurferLook? {
+        let o = profile.econ.outfit
+        guard o.hair != nil || o.hairColour != nil || o.skin != nil else { return nil }
+        var l = SurferLook()
+        if let h = o.hair, SurferLook.hairStyles.contains(h) { l.hair = h }
+        if let h = o.hairColour { l.hairColour = h }
+        if let s = o.skin { l.skin = s }
+        return l
+    }
+
+    // MARK: Free Surf session (WS03 FreeSurfSession)
+
+    func beginSession(breakId: String, practice: Bool) { progress.startSession(at: breakId, practice: practice) }
+    func finishSession() { progress.endSession() }
+    var streakLabel: String? { progress.session?.practice == false ? progress.streakLabel : nil }
+
+    // MARK: riding styles (looks only; WS04 packages in data/store.json)
 
     private static func loadStyles(_ bundle: Bundle) -> [StyleRecord] {
-        let fallback = [StyleRecord(id: "fundamentals", name: "Fundamentals", archetype: "Balanced baseline", level: 1, coins: 0, skill: nil)]
         guard let url = bundle.url(forResource: "riding_styles", withExtension: "json"), let data = try? Data(contentsOf: url),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let list = root["styles"] as? [[String: Any]] else {
-            return fallback
+            return []
         }
-        let parsed: [StyleRecord] = list.compactMap { s in
+        return list.compactMap { s in
             guard let id = s["id"] as? String, let name = s["name"] as? String else { return nil }
-            let unlock = s["unlock"] as? [String: Any]
-            let skill = (unlock?["skill"] as? [String: Any])?["label"] as? String
-            return StyleRecord(id: id, name: name, archetype: s["archetype"] as? String ?? "", level: unlock?["level"] as? Int ?? 1,
-                               coins: unlock?["coins"] as? Int ?? 0, skill: skill)
+            return StyleRecord(id: id, name: name, archetype: s["archetype"] as? String ?? "", level: 1, coins: 0, skill: nil)
         }
-        return parsed.isEmpty ? fallback : parsed
     }
 
-    private static let styleKey = "frontEnd.style.v1", ownedStylesKey = "frontEnd.ownedStyles.v1"
-    private var ownedStyles: Set<String> {
-        Set(defaults.stringArray(forKey: Self.ownedStylesKey) ?? []).union(stylesData.filter { $0.coins == 0 }.map(\.id))
-    }
+    /// Plain-words looks for each package until data/riding_styles.json is bundled.
+    static let styleBlurbs: [String: String] = [
+        "fundamentals": "BALANCED, CLEAN BASICS", "groundswell": "SMOOTH AND LOW", "low_pro": "COMPACT AND QUICK",
+        "drift": "LOOSE, SLIDING FINISHES", "long_line": "LONG, DRAWN-OUT LINES", "heavy_rail": "BURIED RAILS, BIG SPRAY",
+        "pit_rat": "TUCKED DEEP IN THE BARREL", "fly_line": "ABOVE THE LIP", "heat_mode": "SHARP, JUDGE-FRIENDLY",
+    ]
 
     var styles: [StyleInfo] {
-        let on = defaults.string(forKey: Self.styleKey) ?? stylesData.first?.id
-        return stylesData.map { s in
-            let owned = ownedStyles.contains(s.id)
-            let locked: String? = owned ? nil : (profile.level < s.level ? "LEVEL \(s.level)" : nil)
-            return StyleInfo(id: s.id, name: s.name.uppercased(), archetype: s.archetype.uppercased(), owned: owned, equipped: owned && s.id == on,
-                             lockedReason: locked, priceCoins: owned ? nil : s.coins)
+        guard let rules = progress.storeRules else { return [] }
+        let ids = [rules.ridingStyles.default] + rules.ridingStyles.packages.map(\.id)
+        return ids.map { id in
+            let rec = stylesData.first { $0.id == id }
+            let label = (rec?.name ?? Format.label(id)).uppercased()
+            let blurb = (rec?.archetype.uppercased()).flatMap { $0.isEmpty ? nil : $0 } ?? Self.styleBlurbs[id] ?? ""
+            switch profile.styleStatus(id, rules: rules) {
+            case .equipped: return StyleInfo(id: id, name: label, archetype: blurb, owned: true, equipped: true)
+            case .owned: return StyleInfo(id: id, name: label, archetype: blurb, owned: true, equipped: false)
+            case .trial(let n): return StyleInfo(id: id, name: label, archetype: blurb + " · TRIAL, \(n) SESSION\(n == 1 ? "" : "S") LEFT", owned: true, equipped: true)
+            case .buyable(let c): return StyleInfo(id: id, name: label, archetype: blurb, owned: false, equipped: false, priceCoins: c)
+            case .locked(let r): return StyleInfo(id: id, name: label, archetype: blurb, owned: false, equipped: false, lockedReason: "STYLE RANK \(r)")
+            case .unknown: return StyleInfo(id: id, name: label, archetype: blurb, owned: false, equipped: false, lockedReason: "COMING LATER")
+            }
         }
     }
 
     func equipStyle(_ id: String) -> Bool {
-        guard ownedStyles.contains(id) else { return false }
-        defaults.set(id, forKey: Self.styleKey)
-        return true
+        guard let rules = progress.storeRules else { return false }
+        do { try progress.update { try $0.equipStyle(id, rules: rules) }; return true } catch { return false }
     }
 
     // MARK: attributes
@@ -188,45 +216,34 @@ final class MetaAdapter: GameDataPort {
         return profile.rank(id) > before
     }
 
-    // MARK: shop (provisional until WS04's store)
+    // MARK: shop (WS04 store: data/store.json shelves, prices, rotation)
 
-    /// Stand-in prices by rarity (coins). WS04 owns the real table.
-    static let wearablePrice: [ItemRarity: Int] = [.common: 150, .uncommon: 400, .rare: 900, .epic: 2000, .legendary: 4500]
-
-    private func pick(_ pool: [PackRules.Cosmetic], count: Int, seed: Int) -> [PackRules.Cosmetic] {
-        guard !pool.isEmpty else { return [] }
-        var out: [PackRules.Cosmetic] = []
-        var x = UInt64(truncatingIfNeeded: seed) &* 0x9E37_79B9_7F4A_7C15 | 1
-        while out.count < min(count, pool.count) {
-            x ^= x << 13; x ^= x >> 7; x ^= x << 17
-            let c = pool[Int(x % UInt64(pool.count))]
-            if !out.contains(where: { $0.id == c.id }) { out.append(c) }
-        }
-        return out
+    private func shopName(_ o: StoreOffer) -> String {
+        if let b = o.board { return Format.label(b.graphic) + " " + Format.label(b.cls) }
+        return catalog?.cosmetic(o.itemId).map(name(of:)) ?? Format.label(o.itemId)
     }
-
-    private func slot(of c: PackRules.Cosmetic) -> CosmeticSlot? { Self.categories.first { $0.value == c.category }?.key }
 
     func shopItems(now: Date) -> [ShopItem] {
         var items: [ShopItem] = []
-        let week = WeeklyClock.week(now), day = WeeklyClock.dayIndex(now)
-        let featured = pick(catalogue.filter { $0.rarity == .rare || $0.rarity == .epic }, count: 1, seed: week)
-        for c in featured {
-            guard let s = slot(of: c) else { continue }
-            let r = ItemRarity(rawValue: c.rarity.rawValue) ?? .rare
-            items.append(ShopItem(id: c.id, section: .weekly, name: Self.itemName(c.id, slot: s), detail: "THIS WEEK ONLY", rarity: r,
-                                  price: .coins(Self.wearablePrice[r] ?? 900), owned: profile.ownsCosmetic(c.id), preview: .cosmetic(s),
-                                  endsAt: WeeklyClock.weekEnds(now)))
+        if let rules = progress.storeRules, let cat = catalog {
+            let offers = progress.update { $0.refreshStore(rules, catalog: cat, now: now) }
+            for o in offers {
+                let section: ShopSection = o.section == .daily ? .daily : .weekly
+                var detail = ""
+                switch o.section {
+                case .featured: detail = "THE WEEKLY DROP"
+                case .vault: detail = "LEGEND VAULT. BUY FROM LEVEL \(rules.vault.minLevel)"
+                default: break
+                }
+                let preview: PreviewKind
+                if let b = o.board { preview = .board(cls: b.cls) }
+                else { preview = .cosmetic(catalog?.cosmetic(o.itemId).flatMap { Self.frontSlot($0.slot) } ?? .accessory) }
+                items.append(ShopItem(id: "offer:" + o.key, section: section, name: shopName(o), detail: detail,
+                                      rarity: ItemRarity(rawValue: o.rarity.rawValue), price: .coins(o.price),
+                                      owned: profile.owns(o) || profile.bought(o), preview: preview, endsAt: o.endsAt))
+            }
         }
-        let daily = pick(catalogue.filter { [.common, .uncommon, .rare].contains($0.rarity) && !featured.contains($0) }, count: 6, seed: day &* 7 &+ 3)
-        for c in daily {
-            guard let s = slot(of: c) else { continue }
-            let r = ItemRarity(rawValue: c.rarity.rawValue) ?? .common
-            items.append(ShopItem(id: c.id, section: .daily, name: Self.itemName(c.id, slot: s), detail: "", rarity: r,
-                                  price: .coins(Self.wearablePrice[r] ?? 150), owned: profile.ownsCosmetic(c.id), preview: .cosmetic(s),
-                                  endsAt: WeeklyClock.dayEnds(now)))
-        }
-        for p in progress.packRules?.packs ?? [] {
+        for p in progress.packRules?.packs ?? [] where p.forSale {
             items.append(ShopItem(id: "pack:" + p.id, section: .packs, name: p.label, detail: "\(p.items) ITEM\(p.items == 1 ? "" : "S"). ODDS SHOWN BEFORE YOU BUY",
                                   rarity: nil, price: .coins(p.priceCoins), owned: false, preview: .pack))
         }
@@ -234,14 +251,14 @@ final class MetaAdapter: GameDataPort {
             items.append(ShopItem(id: "style:" + s.id, section: .styles, name: s.name, detail: s.archetype + ". LOOKS ONLY", rarity: nil,
                                   price: .coins(s.priceCoins!), owned: false, preview: .style))
         }
-        // Real money is never live in this build (no product ids, no StoreKit): shown, clearly unavailable.
+        // Real money is dormant in this build (data/monetization.json, no StoreKit): shown, clearly unavailable.
         items.append(ShopItem(id: "coins:pouch", section: .coins, name: "COIN POUCH", detail: "", rarity: nil, price: .realMoney("$0.99"), owned: false, preview: .coins))
         items.append(ShopItem(id: "coins:chest", section: .coins, name: "COIN CHEST", detail: "", rarity: nil, price: .realMoney("$4.99"), owned: false, preview: .coins))
-        items.append(ShopItem(id: "pass:breaks", section: .passes, name: "ALL BREAKS PASS",
-                              detail: "OPENS EVERY BREAK IN FREE SURF. CAREER STOPS, CONTESTS AND CAREER REWARDS STILL UNLOCK BY SURFING THEM.",
-                              rarity: nil, price: .realMoney("$4.99"), owned: false, preview: .pass))
-        items.append(ShopItem(id: "pass:noads", section: .passes, name: "REMOVE ADS", detail: "THERE ARE NO ADS IN THE BETA", rarity: nil,
-                              price: .realMoney("$2.99"), owned: false, preview: .pass))
+        for p in progress.storeRules?.passes ?? [] {
+            items.append(ShopItem(id: "pass:" + p.id, section: .passes, name: p.label.uppercased(),
+                                  detail: "OPENS BREAKS IN FREE SURF ONCE MORE THAN NEWPORT IS BUILT. CAREER STOPS AND REWARDS STILL UNLOCK BY SURFING THEM.",
+                                  rarity: nil, price: .realMoney("SOON"), owned: profile.ownsPass(p.id), preview: .pass))
+        }
         return items
     }
 
@@ -250,26 +267,34 @@ final class MetaAdapter: GameDataPort {
         if item.owned { return .alreadyOwned }
         guard case .coins(let price) = item.price else { return .unavailable("NOT AVAILABLE IN THE BETA") }
         guard profile.coins >= price else { return .notEnoughCoins(short: price - profile.coins) }
-        switch item.preview {
-        case .cosmetic(let slot):
-            guard progress.spend(coins: price) else { return .notEnoughCoins(short: price - profile.coins) }
-            progress.addCosmetic(id, rarity: Rarity(rawValue: item.rarity?.rawValue ?? "common") ?? .common, source: "store")
-            _ = equipCosmetic(id, in: slot)
-            return .bought(equipped: true)
-        case .style:
-            let sid = String(id.dropFirst("style:".count))
-            guard progress.spend(coins: price) else { return .notEnoughCoins(short: price - profile.coins) }
-            defaults.set(Array(ownedStyles.union([sid])), forKey: Self.ownedStylesKey)
-            _ = equipStyle(sid)
-            return .bought(equipped: true)
-        default:
-            return .unavailable("OPEN PACKS FROM THEIR PREVIEW")
+        if id.hasPrefix("offer:"), let rules = progress.storeRules, let cat = catalog {
+            let key = String(id.dropFirst("offer:".count))
+            do {
+                let owned = try progress.update { try $0.buy(key, rules: rules, catalog: cat, now: now) }
+                if let b = owned.board { _ = equipBoard(owned.id); _ = b }
+                else if let c = owned.cosmeticId { _ = try? progress.update { try $0.wear(c, catalog: cat) } }
+                return .bought(equipped: true)
+            } catch StoreError.notEnoughCoins { return .notEnoughCoins(short: max(1, price - profile.coins)) }
+            catch StoreError.levelTooLow { return .unavailable("REACH LEVEL \(rules.vault.minLevel)") }
+            catch StoreError.alreadyOwned, StoreError.alreadyBought { return .alreadyOwned }
+            catch { return .unavailable("NO LONGER IN THE SHOP") }
         }
+        if id.hasPrefix("style:"), let rules = progress.storeRules {
+            let sid = String(id.dropFirst("style:".count))
+            do { try progress.update { try $0.buyStyle(sid, rules: rules, now: now) }; return .bought(equipped: true) }
+            catch StoreError.notEnoughCoins { return .notEnoughCoins(short: max(1, price - profile.coins)) }
+            catch StoreError.locked(let r) { return .unavailable("STYLE RANK \(r) NEEDED") }
+            catch { return .unavailable("NOT AVAILABLE") }
+        }
+        return .unavailable("OPEN PACKS FROM THEIR PREVIEW")
     }
 
     // MARK: packs
 
-    var packStack: [String] { [] }
+    /// Packs earned and not opened yet (level track, Legend levels, Perfect 10s), one entry per pack.
+    var packStack: [String] {
+        profile.prog.packCredits.sorted { $0.key < $1.key }.flatMap { Array(repeating: $0.key, count: max(0, $0.value)) }
+    }
 
     func packLabel(_ id: String) -> String { progress.packRules?.pack(id)?.label ?? Format.label(id) + " PACK" }
 
@@ -279,20 +304,54 @@ final class MetaAdapter: GameDataPort {
     }
 
     func openPack(_ id: String, fromStack: Bool) -> [PackCard]? {
-        guard !fromStack, let drops = progress.openPackDrops(id) else { return nil }
-        return drops.map { d -> PackCard in
+        guard let rules = progress.packRules else { return nil }
+        let drops: [PackDrop]?
+        if fromStack {
+            guard (profile.prog.packCredits[id] ?? 0) > 0 else { return nil }
+            drops = try? progress.update { p -> [PackDrop] in
+                let d = try p.grantPack(id, rules: rules)
+                var g = p.prog
+                g.packCredits[id] = max(0, (g.packCredits[id] ?? 1) - 1)
+                if g.packCredits[id] == 0 { g.packCredits[id] = nil }
+                p.progress = g
+                return d
+            }
+        } else {
+            // Bought once per request: a repeat (double tap, retry after a kill) shows the same pack and charges nothing.
+            guard let reveal = try? progress.update({ p -> PackReveal in
+                let r = try p.buyPack(id, requestId: UUID().uuidString, rules: rules)
+                p.finishReveal()
+                return r
+            }) else { return nil }
+            return reveal.drops.map(card)
+        }
+        guard let list = drops else { return nil }
+        return list.map { d -> PackCard in
             switch d {
             case .item(let i):
                 let r = ItemRarity(rawValue: i.rarity.rawValue) ?? .common
-                if let b = i.board { return PackCard(kind: .board, name: Format.label(b.cls) + " " + Format.label(b.graphic), rarity: r) }
-                let c = catalogue.first { $0.id == i.cosmeticId }
-                let name = c.flatMap { slot(of: $0) }.map { Self.itemName(i.cosmeticId ?? "", slot: $0) } ?? Format.label(i.cosmeticId ?? "")
-                return PackCard(kind: .cosmetic, name: name, rarity: r)
+                if let b = i.board { return PackCard(kind: .board, name: Format.label(b.graphic) + " " + Format.label(b.cls), rarity: r) }
+                let n = i.cosmeticId.flatMap { catalog?.cosmetic($0) }.map(name(of:)) ?? Format.label(i.cosmeticId ?? "")
+                return PackCard(kind: .cosmetic, name: n, rarity: r)
             case .duplicate(let r, let coins):
                 return PackCard(kind: .duplicate, name: "DUPLICATE", rarity: ItemRarity(rawValue: r.rawValue) ?? .common, coins: coins)
             case .coins(let r, let coins):
                 return PackCard(kind: .coins, name: "COINS", rarity: ItemRarity(rawValue: r.rawValue) ?? .common, coins: coins)
             }
+        }
+    }
+
+    private func card(_ d: PackReveal.Drop) -> PackCard {
+        let r = ItemRarity(rawValue: d.rarity.rawValue) ?? .common
+        switch d.kind {
+        case "item":
+            if let item = d.itemId.flatMap({ profile.item($0) }), let b = item.board {
+                return PackCard(kind: .board, name: Format.label(b.graphic) + " " + Format.label(b.cls), rarity: r)
+            }
+            let cid = d.itemId.flatMap { profile.item($0)?.cosmeticId } ?? d.designId ?? ""
+            return PackCard(kind: .cosmetic, name: catalog?.cosmetic(cid).map(name(of:)) ?? Format.label(cid), rarity: r)
+        case "duplicate": return PackCard(kind: .duplicate, name: "DUPLICATE", rarity: r, coins: d.coins)
+        default: return PackCard(kind: .coins, name: "COINS", rarity: r, coins: d.coins)
         }
     }
 
@@ -316,12 +375,41 @@ final class MetaAdapter: GameDataPort {
     }
 
     var career: CareerSnapshot {
-        let list = breaks
-        let stops = list.enumerated().map { (i, b) -> CareerStop in
-            let tier = i < 2 ? 1 : i < 5 ? 2 : i < 8 ? 3 : 4
-            let state: CareerStop.State = b.playable ? .current : .comingLater
-            return CareerStop(breakId: b.id, name: b.name, region: b.region, tier: tier, state: state)
+        guard let k = progress.career else {
+            let stops = breaks.map { CareerStop(breakId: $0.id, name: $0.name, region: $0.region, tier: 1, state: $0.playable ? .current : .comingLater) }
+            return CareerSnapshot(stops: stops, next: .waiting("CAREER DATA MISSING"))
         }
-        return CareerSnapshot(stops: stops, next: .waiting("Newport contest arrives with the Career update"))
+        let c = k.campaign
+        let step = profile.careerStep(k)
+        var currentId: String? = nil
+        if case .stop(let b, _, _) = step { currentId = b.id }
+        let stops = c.breaks.map { b -> CareerStop in
+            let chal = (k.contests.challenges.breaks[b.id] ?? []).map { ChallengeInfo(id: $0.id, text: $0.label.uppercased(), done: profile.isChallengeDone($0.id)) }
+            let state: CareerStop.State
+            if !b.playable { state = .comingLater }
+            else if profile.isCleared(b.id) { state = b.id == currentId ? .current : .cleared }
+            else if profile.isUnlocked(b.id, campaign: c) { state = b.id == currentId ? .current : .open }
+            else { state = .locked(profile.level < b.level ? "LEVEL \(b.level)" : "CLEAR TIER \(max(1, b.tier - 1))") }
+            return CareerStop(breakId: b.id, name: b.name, region: Self.regions[b.id] ?? "World", tier: b.tier, state: state, challenges: chal)
+        }
+        let next: CareerNext
+        switch step {
+        case .stop(let b, let ch, let cleared):
+            if let ch = ch, let i = (k.contests.challenges.breaks[b.id] ?? []).firstIndex(of: ch) {
+                next = .challenge(breakId: b.id, index: i, text: ch.label.uppercased())
+            } else if !cleared {
+                next = .contest(breakId: b.id, text: "\(b.name.uppercased()) CONTEST. FINISH TOP \(c.clearPlace) TO CLEAR")
+            } else {
+                next = .waiting("EVERYTHING AT \(b.name.uppercased()) IS DONE")
+            }
+        case .locked(let b, let lvl, let clears, _):
+            if !b.playable { next = .waiting("\(b.name.uppercased()) ARRIVES IN A LATER BUILD") }
+            else if let l = lvl { next = .waiting("\(b.name.uppercased()) OPENS AT LEVEL \(l)") }
+            else if let n = clears { next = .waiting("CLEAR \(n) MORE STOP\(n == 1 ? "" : "S") TO OPEN \(b.name.uppercased())") }
+            else { next = .waiting("\(b.name.uppercased()) IS NEXT") }
+        case .tourComplete:
+            next = .waiting("TOUR COMPLETE")
+        }
+        return CareerSnapshot(stops: stops, next: next)
     }
 }
