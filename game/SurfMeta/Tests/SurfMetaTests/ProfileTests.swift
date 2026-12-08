@@ -25,7 +25,7 @@ final class ProfileTests: XCTestCase {
     func testANewPlayerHasEveryClassEquippedAndRidesAtTheCurrentTuning() {
         let p = newPlayer()
         XCTAssertEqual(p.level, 1)
-        XCTAssertEqual(Set(p.quiver.keys), ["shortboard", "midlength", "gun", "longboard"])
+        XCTAssertEqual(Set(p.quiver.keys), ["shortboard", "fish", "longboard"], "owner 2026-12-08: midlength and gun are earned")
         for cls in p.quiver.keys { XCTAssertEqual(p.equippedBoard(cls)?.board?.cls, cls) }
         XCTAssertEqual(Set(p.inventory.map(\.id)).count, p.inventory.count, "instance ids are unique")
         XCTAssertTrue(p.ownsCosmetic("shorts-long"), "the outfit the rider wears today")
@@ -38,12 +38,12 @@ final class ProfileTests: XCTestCase {
     func testRidesPayXPAndCoinsAndLevelUpsGiveTokens() {
         var p = newPlayer()
         let a = p.award(outcome: "completed", scoreMilli: 8_400, rules: rules)
-        XCTAssertEqual(a.xp, rules.ride.xpBase["completed"]! + 8 * rules.ride.xpPerScorePoint)
-        XCTAssertEqual(a.coins, rules.ride.coinsBase["completed"]! + 8 * rules.ride.coinsPerScorePoint)
+        XCTAssertEqual(a.xp, rules.ride.xpBase["completed"]! + 8_400 * rules.ride.xpPerScorePoint / 1000)
+        XCTAssertEqual(a.coins, rules.ride.coinsBase["completed"]! + 8_400 * rules.ride.coinsPerScorePoint / 1000)
         XCTAssertEqual(p.rides, 1)
         XCTAssertEqual(p.bestScoreMilli, 8_400)
         var gained = a.levelsGained
-        for _ in 0..<200 { gained += p.award(outcome: "completed", scoreMilli: 10_000, rules: rules).levelsGained }
+        for _ in 0..<400 { gained += p.award(outcome: "completed", scoreMilli: 10_000, rules: rules).levelsGained }
         XCTAssertGreaterThan(p.level, 1)
         XCTAssertEqual(p.unspentTokens, gained)
         XCTAssertEqual(p.level, 1 + gained)
@@ -114,7 +114,7 @@ final class ProfileTests: XCTestCase {
         let epic = p.add(board: d, rarity: .epic, source: "pack", now: Date(timeIntervalSince1970: 100), id: "epic-1")
         XCTAssertTrue(p.equip(epic.id))
         XCTAssertEqual(p.equippedBoard("gun")?.id, "epic-1")
-        XCTAssertEqual(p.boards(of: "gun").count, 2)
+        XCTAssertEqual(p.boards(of: "gun").count, 1, "the gun is earned, so this is the only one")
         XCTAssertFalse(p.equip("nope"))
         XCTAssertFalse(p.recolour("epic-1", scheme: 2, schemes: 6), "Epic keeps its colours")
         let starter = p.equippedBoard("shortboard")!.id
@@ -123,11 +123,14 @@ final class ProfileTests: XCTestCase {
         XCTAssertEqual(p.item(starter)?.board?.scheme, 4)
     }
 
-    func testTheRideClassCyclesThroughTheFour() {
+    func testTheRideClassCyclesThroughTheClassesThePlayerOwns() {
         var p = newPlayer()
         var seen: [String] = [p.rideClass]
-        for _ in 0..<4 { p.nextRideClass(rules); seen.append(p.rideClass) }
-        XCTAssertEqual(seen, ["shortboard", "midlength", "gun", "longboard", "shortboard"])
+        for _ in 0..<3 { p.nextRideClass(rules); seen.append(p.rideClass) }
+        XCTAssertEqual(seen, ["shortboard", "fish", "longboard", "shortboard"])
+        p.addXP(rules.xpToNext.prefix(12).reduce(0, +), rules: rules)
+        XCTAssertEqual(p.level, 13)
+        XCTAssertEqual(p.ridableClasses(rules), ["shortboard", "fish", "longboard", "gun"], "the gun arrives at level 13")
     }
 
     func testTheSaveRoundTripsAndABrokenSaveStartsOver() throws {
