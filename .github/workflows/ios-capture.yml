@@ -8,8 +8,8 @@ on:
         description: Tape names separated by spaces (empty = all)
         type: string
         default: ''
-      publish:
-        description: Also push stills and 9:16 clips to the branch qa/capture-out (viewable with git, no artifact download)
+      publish_screens:
+        description: Also push stills and 540p clips to qa/screens/SOURCE (readable with git, no artifact download)
         type: boolean
         default: true
   push:
@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write   # only for the optional qa/capture-out push below; nothing else writes
+  contents: read
 
 jobs:
   capture:
@@ -71,29 +71,45 @@ jobs:
             n=$(basename "$f" .mp4)
             ffmpeg -loglevel error -y -i "$f" -vf "fps=1/2,scale=360:-2:flags=neighbor" "$OUT/stills/$n-%02d.png"
           done
-      - name: Publish stills and clips to qa/capture-out
-        if: always() && (github.event_name == 'push' || inputs.publish)
-        env:
-          TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          SRC: ${{ github.ref_name }}@${{ github.sha }}
+      - name: Review set (stills + 540p clips)
+        if: always()
         run: |
-          pub=$(mktemp -d)
-          mkdir -p "$pub/stills" "$pub/9x16" "$pub/marks"
-          cp "$OUT"/stills/*.png "$pub/stills/" 2>/dev/null || true
-          cp "$OUT"/raw/*.marks.json "$pub/marks/" 2>/dev/null || true
+          mkdir -p "$OUT/review/9x16" "$OUT/review/marks"
+          cp -R "$OUT/stills" "$OUT/review/" 2>/dev/null || true
+          cp "$OUT"/raw/*.marks.json "$OUT/review/marks/" 2>/dev/null || true
           for f in "$OUT"/9x16/*.mp4; do
             [ -f "$f" ] || continue
-            ffmpeg -loglevel error -y -i "$f" -vf "scale=540:960:flags=neighbor" -c:v libx264 -crf 30 -an "$pub/9x16/$(basename "$f")"
+            ffmpeg -loglevel error -y -i "$f" -vf "scale=540:960:flags=neighbor" -c:v libx264 -crf 30 -an "$OUT/review/9x16/$(basename "$f")"
           done
-          echo "Capture of $SRC, run ${{ github.run_id }}. Full-quality clips are in the run's artifact." > "$pub/README.md"
-          cd "$pub"
-          git init -q && git checkout -q --orphan out
-          git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "capture $SRC"
-          git push -qf "https://x-access-token:${TOKEN}@github.com/${REPO}.git" HEAD:refs/heads/qa/capture-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capture-review-${{ github.run_number }}
+          path: capture-out/review
+          retention-days: 3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: capture-${{ github.run_number }}
           path: capture-out
           retention-days: 14
+
+  # Separate small job so the Mac job keeps read-only permissions. Never on pull requests.
+  publish:
+    needs: capture
+    if: always() && (github.event_name == 'push' || inputs.publish_screens)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: game/ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: capture-review-${{ github.run_number }}
+          path: review
+      - name: Publish to qa/screens/SOURCE
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: game/ci/publish-screens.sh review "qa/screens/${GITHUB_REF_NAME//\//-}"
