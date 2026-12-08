@@ -21,6 +21,11 @@ final class RideView: SKNode {
         super.init()
         sprite.anchorPoint = CGPoint(x: 0.5, y: 0.5)
         addChild(sprite)
+        // Frontside / backside barrel stances (art/production/anim/barrel_poses.json). Without the file the v5 tube
+        // pose is used.
+        if let url = Bundle.main.url(forResource: "barrel_poses", withExtension: "json"), let data = try? Data(contentsOf: url) {
+            try? ride.loadBarrelPoses(data)
+        }
     }
 
     required init?(coder aDecoder: NSCoder) { fatalError("not used") }
