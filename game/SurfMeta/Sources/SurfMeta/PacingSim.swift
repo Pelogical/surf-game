@@ -45,8 +45,9 @@ public struct PacingSim {
         public var bestStreakSeen = 0
 
         /// Longest stretch of play (minutes) with no major reward between `from` and `to` minutes.
-        public func longestGap(from: Double, to: Double) -> Double {
-            let ts = events.filter { $0.major && $0.minute >= from && $0.minute <= to }.map(\.minute)
+        /// With `packs`, free packs (level track, earned chance) count as rewards too.
+        public func longestGap(from: Double, to: Double, packs: Bool = false) -> Double {
+            let ts = events.filter { ($0.major || (packs && $0.what.hasPrefix("pack "))) && $0.minute >= from && $0.minute <= to }.map(\.minute)
             let pts = [from] + ts + [to]
             return zip(pts, pts.dropFirst()).map { $1 - $0 }.max() ?? (to - from)
         }
@@ -62,6 +63,9 @@ public struct PacingSim {
     public var styles: [(id: String, styleRank: Int, coins: Int)] = [
         ("groundswell", 1, 1500), ("low_pro", 1, 2000), ("drift", 2, 2500), ("long_line", 2, 3000),
         ("heavy_rail", 3, 3500), ("pit_rat", 4, 4000), ("fly_line", 5, 4500), ("heat_mode", 6, 5000)]
+
+    /// With pack rules, Free Surf waves roll the earned free-pack chance as the app does.
+    public var packs: PackRules?
 
     public init(rules: ProgressionRules, career: CareerRules, wavesPerHour: Double = 50) {
         self.rules = rules; self.career = career; self.wavesPerHour = wavesPerHour
@@ -194,7 +198,7 @@ public struct PacingSim {
                                       barrels: tier >= 3 && rng.unit() < 0.25 ? 1 : 0, boardClass: me.rideClass)
                 }
                 ride.ridingStyle = owned.last
-                let r = session.finish(ride, profile: &me, rules: rules, career: career)
+                let r = session.finish(ride, profile: &me, rules: rules, career: career, packs: packs)
                 rep.bestStreakSeen = max(rep.bestStreakSeen, r.stepAfter)
                 note(r.payout.grants, day: day)
                 if me.recordScore(ride.scoreMilli, at: here.id, campaign: c) {

@@ -69,3 +69,13 @@ Proposal targets: level 25 at day 139 / 72 / 38, about 36 hours. Longest gap wit
 30 minutes, 24 to 36 min in week 1 (casual, regular), 90 to 107 min late game (the proposal's 48 counted riding
 style purchases and mastery more densely). The player model is the design one (50 waves/hour, score spread, wipeout
 odds) and must be re-fitted with TestFlight data. `PacingTests` gates these bands.
+
+## Wave score scale (2026-12-08, phase 2)
+
+The gameplay rules score a ride in raw points with no ceiling: on the reference sim one clean 2 s Newport barrel
+alone is 10.5-19 raw points and two barrels 30-34, so treating raw points as the 0-10 score made any clean barrel a
+Perfect 10 and pinned every contest wave at 10. `ride.waveScale` in `data/progression.json` maps raw points onto
+the 0-10 wave score (identity to 6.0, a clean barrel about 7.3-8.6, a 10 needs 40 raw points).
+`ProgressionRules.Ride.waveMilli(_:)` does the mapping; the app converts once in `PlayerProgress.finish` and every
+meta system (XP, coins, streaks, goals, challenges, heats, Perfect 10) takes the wave score. The HUD and results
+should show `PlayerProgress.waveMilli(raw)`, not raw points. Re-fit the keys when trick scoring lands.
