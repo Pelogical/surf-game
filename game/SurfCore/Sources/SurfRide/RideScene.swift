@@ -54,7 +54,7 @@ public struct TubeState {
         }
     }
     public struct Space { public var covered = false, clearance = 99.0, depth = -9.0, q = 0.0, tz = 0.0, cls = Cls.none, compNeed = 0.4 }
-    public var now = Space(), fore: Space? = nil
+    public var now = Space(), fore: Space? = nil, far: Space? = nil
     public var exitOpen = true
     public var tubeT = 0.0, outT = 0.0
     /// The body is taller than the space under the lip, past the very tip: the lip lands on the surfer.
@@ -76,6 +76,15 @@ public final class RideScene {
     public var ts = TubeState()
     /// How much faster than normal the break is peeling (a closeout section), for the barrel forecast.
     public var peelMul = 1.0
+    /// Frontside / backside barrel stances (BarrelStance.swift); without data the v5 tube pose is used.
+    var barrel = BarrelStance()
+    public var barrelPhase: BarrelPhase { barrel.phase }
+    /// The pose drawn last frame (rig stance space), for tests and the debug overlay.
+    public private(set) var lastPose = RigPose()
+    public var barrelRatio: Double { barrel.ratio }
+    public var barrelTight: Double { barrel.wTight }
+    public var barrelWeight: Double { barrel.cur.weight }
+    public func loadBarrelPoses(_ data: Data) throws { barrel.poses = try BarrelPoses.load(data) }
     public static let RIG_K = 2.8              // world units per rig unit: the surfer is ~1.55 m tall in a surf stance
     var wparts: [Particle] = [], trail: [(x: Double, y: Double, z: Double, t: Double, v: Double)] = []
     var emitAcc = 0.0
@@ -101,7 +110,7 @@ public final class RideScene {
     var style0: RidingStyle { style }
 
     public func resetRider() {
-        rs = RiderState(); ts = TubeState(); BP = nil; camS = CamS(); wparts = []; trail = []; peelMul = 1; tintCache = [:]
+        rs = RiderState(); ts = TubeState(); BP = nil; barrel.reset(); camS = CamS(); wparts = []; trail = []; peelMul = 1; tintCache = [:]
     }
 
     // MARK: frames
@@ -154,7 +163,7 @@ public final class RideScene {
         let dirHip = norm(up * 0.62 + V3(0, 0, 0.38))
         var P = mid + dirHip * hipD + V3(wgt * 0.075 * Wd, 0.03, 0)
         let bend = c.tube ? max(0, comp - 0.6) * 1.6 + max(0, comp - 0.85) * 6 : st.torso * 0.35 + max(0, comp - 0.6) * 0.7
-        let sp = norm(norm(up * 0.7 + V3(0, 0, 0.3)) + V3(0.12 * bend + wgt * 0.06, 0.5 * bend + 0.05, 0))
+        var sp = norm(norm(up * 0.7 + V3(0, 0, 0.3)) + V3(0.12 * bend + wgt * 0.06, 0.5 * bend + 0.05, 0))
         let tuck = clamp((0.25 + rail * 0.9 + max(0, comp - 0.4)) * st.tuck, 0, 1.2)
         var kb = mix3(V3(-0.35, 1, 0.25), V3(0.6, 0.85, -0.12), min(1, tuck))
         let kf = V3(0.35, 1, 0.25)
@@ -180,7 +189,7 @@ public final class RideScene {
             hf = hf + V3(0.05, 0.12 * a, 0.12 * a + c.armsUp); hb = hb + V3(-0.05, 0.12 * a, 0.1 * a + c.armsUp)
             P = P + V3(0, 0, -0.06 * st.airTuck * c.airTuck)
         }
-        if c.tube {
+        if c.tube && barrel.poses == nil {
             if !fs {            // pig dog: rear knee to the deck, trailing hand on the outside rail
                 kb = mix3(kb, V3(0.35, 0.55, -0.9), 0.85); hb = V3(0.02, 0.17, 0.06); P = P + V3(0, 0, -0.04 * comp)
             } else if st.tube == .drag || c.drag {
@@ -188,6 +197,20 @@ public final class RideScene {
             } else if st.tube == .tall { hb = P + V3(-0.24, 0.16, 0.0) }
             hf = P + V3(0.36, 0.1, 0.06)
         } else if c.drag { hb = P + V3(-0.16, -0.2 * (fs ? -1 : 1) + 0.1, -0.24) }
+        var sw2 = sw, hy2 = hy
+        let bw = barrel.cur.weight
+        if bw > 0 {
+            let e = barrel.cur.e
+            func v(_ a: [Double]) -> V3 { V3(a[0], a[1], a.count > 2 ? a[2] : 0) }
+            P = P + V3(e.hipShift[0], e.hipShift[1], e.hipDrop) * bw
+            sp = norm(mix3(sp, norm(v(e.spine)), e.spineWeight * bw))
+            if let t = e.kb { kb = mix3(kb, v(t), e.kbWeight * bw) }
+            if let t = e.hb { hb = mix3(hb, e.hbFrame == "deck" ? v(t) : P + v(t), e.hbWeight * bw) }
+            if let t = e.hf { hf = mix3(hf, P + v(t), e.hfWeight * bw) }
+            if let t = e.look { lk = norm(mix3(lk, norm(v(t)), bw)) }
+            if let a = e.swDeg { sw2 = sw + (a - sw) * bw }
+            if let a = e.hyDeg { hy2 = hy + (a - hy) * bw }
+        }
         let k = min(1, dt * 16 / st.flow)
         if BP == nil || rs.reset { BP = (P, sp, hf, hb, lk, kb, kf); rs.reset = false }
         else {
@@ -199,14 +222,19 @@ public final class RideScene {
         let bp = BP!
         rs.headH = (bp.P.z + norm(bp.sp).z * 0.3 + 0.1 + 0.075) * RideScene.RIG_K
         var pose = RigPose()
-        pose.P = bp.P; pose.hy = hy; pose.sp = norm(bp.sp); pose.sw = sw; pose.st = clamp(rs.roll / 300, -0.12, 0.12)
+        pose.P = bp.P; pose.hy = hy2; pose.sp = norm(bp.sp); pose.sw = sw2; pose.st = clamp(rs.roll / 300, -0.12, 0.12)
         pose.hf = bp.hf; pose.hb = bp.hb; pose.lk = norm(bp.lk); pose.fa = fa; pose.ba = ba; pose.kf = bp.kf; pose.kb = bp.kb
         return pose
     }
 
     /// Compression follows the command at the style's pace; extension speed is the style's explosiveness.
     public func settleCompression(_ c: BodyCommand, dt: Double) {
-        let target = clamp((c.comp ?? 0.35) + style0.comp, 0, 1), ext = target < rs.comp
+        var target = clamp((c.comp ?? 0.35) + style0.comp, 0, 1)
+        if barrel.cur.weight > 0 {
+            let tall = style0.tube == .tall ? -0.06 * (1 - barrel.wTight) : 0
+            target = target + (clamp(barrel.cur.e.comp + tall, 0, 1) - target) * barrel.cur.weight
+        }
+        let ext = target < rs.comp
         rs.comp += (target - rs.comp) * min(1, dt * 9 / style0.flow * (ext ? style0.extend : 1))
         rs.land = max(0, rs.land - dt * 2.4); rs.impact = max(0, rs.impact - dt * 3.2)
     }
@@ -283,15 +311,32 @@ public final class RideScene {
     /// The space now and ~0.6 s ahead, whether the exit is open, and lip contact (tube.js updateTube, without the
     /// prototype's autopilot line choice; the rules decide what a contact does).
     public func updateTube(dt: Double) {
-        if rs.air || rs.wipe > 0 { ts.now.covered = false; ts.lipContact = false; return }
+        if rs.air || rs.wipe > 0 {
+            ts.now.covered = false; ts.lipContact = false
+            barrel.advance(fs: isFS, now: ts.now, fore: nil, far: nil, comp: rs.comp, rail: rs.rail, air: rs.air, wipe: rs.wipe > 0,
+                           rigK: RideScene.RIG_K, dt: dt)
+            return
+        }
         ts.now = classify(tubeSpace(rs.X, rs.p))
         ts.exitOpen = world.section(rs.X + 2.5 * world.SZ).q < 0.35
         if ts.now.covered { ts.tubeT += dt; ts.outT = 0 } else { ts.tubeT = max(0, ts.tubeT - dt * 2); ts.outT += dt }
-        let save = world.Xb, ahead = 0.6, Xf = rs.X + rs.v * cos(rs.psi * Rig.D) * ahead
+        ts.fore = forecast(0.6)
+        ts.far = forecast(1.2)
+        barrel.advance(fs: isFS, now: ts.now, fore: ts.fore, far: ts.far, comp: rs.comp, rail: rs.rail, air: false, wipe: false,
+                       rigK: RideScene.RIG_K, dt: dt)
+        // The lip lands on the surfer when even the tightest stance is taller than the room under it, past the tip.
+        ts.lipContact = ts.now.covered && ts.now.depth > 0.55 && (barrel.poses != nil ? barrel.noFit(fs: isFS) : rs.headH > ts.now.clearance + 0.06)
+    }
+
+    /// The space where the surfer will be `ahead` seconds from now, on the wave as it will be then.
+    func forecast(_ ahead: Double) -> TubeState.Space {
+        let save = world.Xb, Xf = rs.X + rs.v * cos(rs.psi * Rig.D) * ahead
         world.Xb += world.PEEL * peelMul * ahead
-        ts.fore = classify(tubeSpace(Xf, faceFrame(Xf, clamp(rs.s, 0, 1)).p))
+        world.newFrame()
+        let t = classify(tubeSpace(Xf, faceFrame(Xf, clamp(rs.s, 0, 1)).p))
         world.Xb = save
-        ts.lipContact = ts.now.covered && ts.now.depth > 0.55 && rs.headH > ts.now.clearance + 0.06
+        world.newFrame()
+        return t
     }
 
     // MARK: camera
@@ -597,9 +642,10 @@ public final class RideScene {
             rs.exitFlash = max(0, rs.exitFlash - dt * 1.6)
         }
         W.newFrame()
-        if dt > 0 { settleCompression(c, dt: dt) }
         updateTube(dt: dt)
+        if dt > 0 { settleCompression(c, dt: dt) }
         let B = boardFrame(), pose = buildPose(B, c, dt > 0 ? dt : 0.016)
+        lastPose = pose
         camera(dt > 0 ? dt : 0.016)
         if dt > 0 {
             if rs.wipe == 0 { emitSpray(dt) }
