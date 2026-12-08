@@ -60,7 +60,8 @@ jobs:
           xcrun simctl install "$UDID" "$app"
       - name: Film the tapes
         env:
-          TAPES: ${{ inputs.tapes }}
+          TAPES: ${{ inputs.tapes || 'barrel-newport-fs airs-fs turns-bs' }}
+          SCREENS: title menu character quiver style skills shop career settings profile
         run: game/ci/capture.sh "$UDID" "$OUT" $TAPES
       - name: Stills for review
         if: always()

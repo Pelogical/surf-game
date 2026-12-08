@@ -41,6 +41,16 @@ for t in "${TAPES[@]}"; do
   [ "$warn" = "0" ] || echo "::warning::$t rode differently from its tape ($marks)"
   ok=$((ok + 1))
 done
+# Menu screens (SCREENS="menu shop ..."): a returning player with 30 waves of progress, one screenshot each.
+if [ -n "${SCREENS:-}" ]; then
+  mkdir -p "$OUT/stills/screens"
+  for s in $SCREENS; do
+    xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+    xcrun simctl launch "$UDID" "$BUNDLE" -skipIntro YES -returningPlayer YES -qaProfile preview -qaReset YES -qaRides 30 -frontEndScreen "$s" >/dev/null || true
+    sleep 6
+    xcrun simctl io "$UDID" screenshot "$OUT/stills/screens/$s.png" >/dev/null 2>&1 || echo "::warning::no screenshot for $s"
+  done
+fi
 {
   echo "## Capture"
   echo "Clips: $ok of ${#TAPES[@]}. Full frame in full/, 9:16 1080x1920 in 9x16/, raw recordings and marks in raw/."
