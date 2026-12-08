@@ -1,0 +1,161 @@
+name: ios-native
+# Native iOS build and test on a GitHub-hosted Mac: XcodeGen -> compile -> unit tests -> simulator UI tests,
+# with screenshots, a screen recording of the UI tests, logs and result bundles as downloadable artifacts.
+# Simulator only: nothing is signed for distribution and nothing is uploaded to App Store Connect.
+# How to read and run it: game/ci/README.md
+on:
+  pull_request:
+    paths: ['game/**', 'data/**', 'art/**', '.github/workflows/ios-native.yml']
+  push:
+    branches: [production, 'ci/**']
+    paths: ['game/**', 'data/**', 'art/**', '.github/workflows/ios-native.yml']
+  workflow_dispatch:
+    inputs:
+      ui_tests:
+        description: Run the simulator UI tests (screenshots and recording)
+        type: boolean
+        default: true
+
+# Cost control: one run per branch at a time; a new push cancels the run it replaces.
+concurrency:
+  group: ios-native-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      DD: ${{ github.workspace }}/build/DerivedData
+      OUT: ${{ github.workspace }}/ci-out
+      RUN_UI: ${{ github.event_name != 'workflow_dispatch' || inputs.ui_tests }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -n "$x" ] || x=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+          mkdir -p "$OUT/logs" "$OUT/results"
+          { echo "## Toolchain"; echo '```'; xcodebuild -version; sw_vers; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install XcodeGen
+        run: |
+          command -v xcodegen || brew install xcodegen
+          xcodegen --version
+
+      - name: Generate the Xcode project
+        run: xcodegen generate --spec game/project.yml 2>&1 | tee "$OUT/logs/xcodegen.log"
+
+      - name: Boot a simulator
+        run: |
+          udid=$(game/ci/pick-simulator.sh)
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl list devices | grep "$udid" | tee "$OUT/logs/simulator.txt"
+
+      - name: Compile (app, unit tests, UI tests)
+        id: build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project game/SurfExe.xcodeproj -scheme SURF.EXE \
+            -destination "id=$UDID" -derivedDataPath "$DD" \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            2>&1 | tee "$OUT/logs/build.log" | xcbeautify --renderer github-actions
+
+      - name: Unit tests
+        id: unit
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        env:
+          TEST_RUNNER_WRITE_REVIEW: '1'
+          TEST_RUNNER_WRITE_TIMELINES: '1'
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project game/SurfExe.xcodeproj -scheme SURF.EXE \
+            -destination "id=$UDID" -derivedDataPath "$DD" \
+            -only-testing:SurfExeTests \
+            -resultBundlePath "$OUT/results/unit.xcresult" \
+            2>&1 | tee "$OUT/logs/unit-tests.log" | xcbeautify --renderer github-actions
+
+      - name: Simulator UI tests (recorded)
+        id: ui
+        if: steps.build.outcome == 'success' && env.RUN_UI == 'true'
+        continue-on-error: true
+        env:
+          TEST_RUNNER_WRITE_SCREENSHOTS: '1'
+        run: |
+          set -o pipefail
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/ui-tests-recording.mp4" &
+          rec=$!
+          sleep 2
+          status=0
+          xcodebuild test-without-building \
+            -project game/SurfExe.xcodeproj -scheme SURF.EXE \
+            -destination "id=$UDID" -derivedDataPath "$DD" \
+            -only-testing:SurfExeUITests \
+            -resultBundlePath "$OUT/results/ui.xcresult" \
+            2>&1 | tee "$OUT/logs/ui-tests.log" | xcbeautify --renderer github-actions || status=$?
+          kill -INT "$rec" || true
+          wait "$rec" || true
+          exit $status
+
+      - name: Collect screenshots, review frames and summary
+        if: always()
+        run: |
+          for b in unit ui; do
+            [ -d "$OUT/results/$b.xcresult" ] && game/ci/export-attachments.sh "$OUT/results/$b.xcresult" "$OUT/attachments/$b"
+          done
+          # Images and timelines the tests wrote into the repo (review frames, camera and barrel screenshots).
+          git ls-files -m -o --exclude-standard -- art tools tests | grep -Ei '\.(png|json|csv|mp4)$' > "$OUT/written-files.txt" || true
+          if [ -s "$OUT/written-files.txt" ]; then rsync -a --files-from="$OUT/written-files.txt" ./ "$OUT/written/"; fi
+          {
+            echo "## Results"
+            echo "Compile: **${{ steps.build.outcome }}** · Unit tests: **${{ steps.unit.outcome }}** · UI tests: **${{ steps.ui.outcome }}**"
+            echo
+            game/ci/summarize.sh "$OUT/results/unit.xcresult" "Unit tests (SurfExeTests, simulator)"
+            echo
+            game/ci/summarize.sh "$OUT/results/ui.xcresult" "UI tests (SurfExeUITests, simulator, recorded)"
+            echo
+            echo "Files the tests wrote: $(wc -l < "$OUT/written-files.txt" | tr -d ' ') (artifact \`ios-screens-*\`)."
+            echo "These are automated simulator results. Feel, haptics and device performance still need a phone."
+          } >> "$GITHUB_STEP_SUMMARY"
+          # Zip the result bundles: they are directories with many small files.
+          (cd "$OUT/results" && for b in *.xcresult; do [ -d "$b" ] && zip -qry "$b.zip" "$b" && rm -rf "$b"; done) || true
+
+      - name: Upload logs and result bundles
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-logs-${{ github.run_number }}
+          path: |
+            ci-out/logs
+            ci-out/results
+          retention-days: 14
+
+      - name: Upload screenshots and recording
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screens-${{ github.run_number }}
+          path: |
+            ci-out/attachments
+            ci-out/written
+            ci-out/ui-tests-recording.mp4
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Fail if any tests failed
+        if: always()
+        run: |
+          [ "${{ steps.build.outcome }}" = success ] || { echo "Compile failed"; exit 1; }
+          [ "${{ steps.unit.outcome }}" = success ] || { echo "Unit tests failed"; exit 1; }
+          [ "${{ steps.ui.outcome }}" != failure ] || { echo "UI tests failed"; exit 1; }
