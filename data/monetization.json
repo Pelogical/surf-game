@@ -1,0 +1,22 @@
+{
+ "status": "dormant",
+ "note": "Real money and ads are OFF. The beta is earned-only (owner 2026-12-07: real-money coin purchases come at launch). Nothing here is registered in App Store Connect or with any ad network; the product ids are placeholders for planning. Turning anything on needs the owner's approval, App Store Connect setup and a StoreKit service in the app. Packs bought with purchased coins need their odds shown (already done for all packs) and are blocked in the regions listed below.",
+ "purchasesEnabled": false,
+ "adsEnabled": false,
+ "earnedOnly": true,
+ "coinProducts": [
+  {"productId": "com.pelogical.surfexe.coins.handful", "coins": 500, "bonusCoins": 0, "tierNote": "smallest tier"},
+  {"productId": "com.pelogical.surfexe.coins.bag", "coins": 1200, "bonusCoins": 100, "tierNote": "about 2x the smallest"},
+  {"productId": "com.pelogical.surfexe.coins.chest", "coins": 2600, "bonusCoins": 400, "tierNote": "about 4x the smallest"},
+  {"productId": "com.pelogical.surfexe.coins.vault", "coins": 7000, "bonusCoins": 1500, "tierNote": "about 10x the smallest"}
+ ],
+ "unlocks": [
+  {"productId": "com.pelogical.surfexe.noads", "label": "NO ADS", "grants": "remove_ads"}
+ ],
+ "adPlacements": [
+  {"id": "double_session_coins", "format": "rewarded", "rewardCoins": 50, "dailyCap": 3},
+  {"id": "free_daily_pack_chance", "format": "rewarded", "rewardCoins": 0, "dailyCap": 1}
+ ],
+ "paidRandomItemsBlockedRegions": ["BE", "NL"],
+ "regionNote": "Belgium treats paid loot boxes as gambling; the Netherlands has ruled on them too. Check current law before launch; this list is a placeholder, not legal advice."
+}
