@@ -82,6 +82,8 @@ final class GameViewController: UIViewController {
         menus.safe = view.safeAreaInsets
         // The game waits, paused, behind the title until the player goes surfing.
         scene.end()
+        // UI tests: `-returningPlayer YES` has already had the first-wave lesson, so the title goes to the menu.
+        if UserDefaults.standard.bool(forKey: "returningPlayer") { var p = fe.prefs; _ = p.firstTime(.ride); fe.prefs = p }
         if let s = UserDefaults.standard.string(forKey: "frontEndScreen") { fe.openForTesting(s) }
     }
 

@@ -37,7 +37,7 @@ final class FrontEndUITests: XCTestCase {
 
     /// Journey 1 of the v2 doc: open the game and surf in 2 taps (tap anywhere, then Free Surf).
     func testReturningPlayerSurfsInTwoTaps() {
-        let (app, fe, game) = launch()
+        let (app, fe, game) = launch(["-returningPlayer", "YES"])
         waitFor(fe, "screen", "title")
         Thread.sleep(forTimeInterval: 1.0)
         attach("1-title")
@@ -51,6 +51,18 @@ final class FrontEndUITests: XCTestCase {
         let riding = NSPredicate { _, _ in self.state(game)["screen"] == "riding" && Int(self.state(game)["tick"] ?? "0") ?? 0 > 30 }
         wait(for: [expectation(for: riding, evaluatedWith: nil)], timeout: 15)
         attach("3-surfing")
+    }
+
+    /// A brand-new player: one tap on the title and they are on their first wave, with the controls lesson showing.
+    func testFirstTimePlayerSurfsInOneTap() {
+        let (app, fe, game) = launch()
+        waitFor(fe, "screen", "title")
+        Thread.sleep(forTimeInterval: 0.8)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        waitFor(fe, "screen", "surfing.freeSurf")
+        let riding = NSPredicate { _, _ in self.state(game)["screen"] == "riding" && Int(self.state(game)["tick"] ?? "0") ?? 0 > 30 }
+        wait(for: [expectation(for: riding, evaluatedWith: nil)], timeout: 15)
+        attach("first-wave-lesson")
     }
 
     /// Free Surf has no results screen: the score card floats and the next wave starts by itself. Then pause, end.

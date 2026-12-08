@@ -17,7 +17,8 @@ final class TitlePage: Page {
         let fe = self.fe
         tap.size = size
         tap.position = CGPoint(x: midX, y: size.height / 2)
-        tap.action = { fe.go(.menu) }
+        // A brand-new player goes straight into the water: the first wave teaches the controls. The menu comes after.
+        tap.action = { if fe.isFirstTime { fe.surf(.freeSurf) } else { fe.go(.menu) } }
         addChild(tap)
 
         let logo = SKNode()
@@ -198,6 +199,7 @@ final class WaterHUD: SKNode {
     private let pauseButton: PixelButton
     private let sessionLine = PixelLabel("", scale: 1.5, align: .right, shadow: UI.ink)
     private let objective = SKNode()
+    private let tutorial = ControlsTutorial()
     private var card: SKNode?
     private var cardLeft = 0.0
     private(set) var cardShowing = false
@@ -247,9 +249,14 @@ final class WaterHUD: SKNode {
             sessionLine.text = l.count == 0 ? (streak.isEmpty ? "" : "STREAK" + streak)
                 : "SESSION \(Format.points(l.sessionScoreMilli))  BEST \(Format.score(l.bestWaveMilli))" + streak
         }
-        if !isHidden, l.count == 0, card == nil, let h = fe.hint(.ride) {
-            (scene as? FrontEndScene)?.coach(h)
+        if !isHidden, l.count == 0, card == nil, fe.prefs.showHints, !fe.prefs.hasSeen(.ride), tutorial.parent == nil {
+            // The first ride: an animated thumb shows the three moves while the player surfs (never blocks the wave).
+            _ = fe.hint(.ride)
+            tutorial.start(width: size.width)
+            tutorial.position = CGPoint(x: size.width / 2, y: safe.bottom + 120)
+            addChild(tutorial)
         }
+        if l.count > 0 || isHidden { tutorial.stop() }
         if !isHidden, case .surfing(.career(let b)) = fe.nav.screen, l.count == 0, objective.children.isEmpty {
             showObjective(b)
         }
@@ -440,4 +447,105 @@ final class SessionEndPage: Page {
         menu.name = "menu"
         addChild(menu)
     }
+}
+
+
+// MARK: - The first-ride controls lesson
+
+/// Three looping steps drawn with a pixel thumb: drag up and down to climb and drop, flick for a trick, sweep side to
+/// side to pump. Sits low on the screen, takes no touches, and goes away after the first wave.
+final class ControlsTutorial: SKNode {
+    private let steps: [(String, String)] = [
+        ("DRAG UP TO CLIMB, DOWN TO DROP", "drag"),
+        ("FLICK AT THE LIP FOR A TRICK", "flick"),
+        ("SWEEP BACK AND FORTH TO PUMP", "pump"),
+    ]
+    private var index = 0
+    private let label = PixelLabel("", scale: 1.75, color: UI.ink)
+    private let thumb = SKSpriteNode()
+    private let trail = SKShapeNode()
+
+    override init() {
+        super.init()
+        isUserInteractionEnabled = false
+        zPosition = 5
+    }
+
+    required init?(coder aDecoder: NSCoder) { fatalError("not used") }
+
+    func start(width: CGFloat) {
+        removeAllChildren()
+        removeAllActions()
+        let w = min(width - 40, 320)
+        let back = UI.panelNode(CGSize(width: w, height: 112), fill: UI.gold, border: UI.ink, highlight: SKColor(hex: 0xFFE59A))
+        back.alpha = 0.95
+        addChild(back)
+        let head = PixelLabel("YOUR FIRST WAVE", scale: 1.5, color: UI.ink)
+        head.position = CGPoint(x: 0, y: 40)
+        addChild(head)
+        label.maxWidth = w - 24
+        label.position = CGPoint(x: 0, y: 20)
+        addChild(label)
+        thumb.texture = Self.thumbTexture
+        thumb.size = CGSize(width: 24, height: 30)
+        addChild(thumb)
+        alpha = 0
+        run(.fadeIn(withDuration: 0.3))
+        index = 0
+        show()
+    }
+
+    func stop() {
+        guard parent != nil, action(forKey: "out") == nil else { return }
+        run(.sequence([.fadeOut(withDuration: 0.3), .removeFromParent()]), withKey: "out")
+    }
+
+    private func show() {
+        let (text, kind) = steps[index % steps.count]
+        label.text = text
+        thumb.removeAllActions()
+        thumb.position = CGPoint(x: 0, y: -22)
+        let move: SKAction
+        switch kind {
+        case "drag":
+            move = .sequence([.moveBy(x: 0, y: 14, duration: 0.5), .moveBy(x: 0, y: -28, duration: 0.8), .moveBy(x: 0, y: 14, duration: 0.5)])
+        case "flick":
+            move = .sequence([.moveBy(x: -20, y: 0, duration: 0.4), .moveBy(x: 30, y: 16, duration: 0.12), .wait(forDuration: 0.3),
+                              .move(to: CGPoint(x: 0, y: -22), duration: 0.3)])
+        default:
+            move = .sequence([.moveBy(x: -34, y: 0, duration: 0.45), .moveBy(x: 68, y: 0, duration: 0.6), .moveBy(x: -34, y: 0, duration: 0.45)])
+        }
+        thumb.run(.repeatForever(move))
+        run(.sequence([.wait(forDuration: 3.2), .run { [weak self] in
+            guard let self = self else { return }
+            self.index += 1
+            self.show()
+        }]), withKey: "step")
+    }
+
+    /// A small pixel thumb pointing up (drawn in code, 8x10).
+    static let thumbTexture: SKTexture = {
+        let rows = [
+            "..XXXX..",
+            ".XssssX.",
+            ".XssssX.",
+            ".XssssX.",
+            ".XssssX.",
+            "XXssssXX",
+            "XssssssX",
+            "XssssssX",
+            ".XssssX.",
+            "..XXXX..",
+        ]
+        var px = [UInt32](repeating: 0, count: 8 * 10)
+        for (y, r) in rows.reversed().enumerated() {
+            for (x, ch) in r.enumerated() where x < 8 {
+                px[y * 8 + x] = ch == "X" ? 0xFF1A_1420 : ch == "s" ? 0xFF8A_B4F0 : 0
+            }
+        }
+        let data = px.withUnsafeBufferPointer { Data(buffer: $0) }
+        let t = SKTexture(data: data, size: CGSize(width: 8, height: 10))
+        t.filteringMode = .nearest
+        return t
+    }()
 }

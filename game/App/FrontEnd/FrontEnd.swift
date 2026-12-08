@@ -111,6 +111,9 @@ final class FrontEnd {
         onChange?()
     }
 
+    /// A brand-new player (no rides, controls lesson not seen): the title goes straight to the first wave.
+    var isFirstTime: Bool { port.player.rides == 0 && prefs.showHints && !prefs.hasSeen(.ride) }
+
     /// The last finished heat, for its results page.
     private(set) var lastHeat: HeatResult?
 

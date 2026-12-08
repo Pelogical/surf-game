@@ -270,7 +270,8 @@ final class FrontEndScene: SKScene {
     /// Whether the front end takes a touch at this view point; otherwise it falls through to the game.
     func wantsTouch(atView p: CGPoint) -> Bool {
         guard fe.nav.screen.inWater else { return true }
-        if fe.nav.sheet != nil || !coachLayer.children.isEmpty { return true }
+        // In the water a coach line never takes the thumb off the wave; only sheets and the pause button do.
+        if fe.nav.sheet != nil { return true }
         return hud.takesTouch(at: CGPoint(x: p.x, y: size.height - p.y))
     }
 
