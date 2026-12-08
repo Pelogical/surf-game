@@ -1,0 +1,91 @@
+// Drives the approved look from the rules. FreeSim (integer, 60 Hz) decides where the board is; this maps its state
+// onto the v5 world each drawn frame and says what the body is doing. It reads the rules and never writes them.
+//
+// Mapping (1 world unit = 2 ft = 0.6096 m; X down the line, the break point Xb, the face parameter s 0 = lip, 1 = trough):
+//   X        = st.s / UNIT / 0.6096                  the board's place down the line
+//   Xb       = foam X + LP                            the white water is where the lip lands (phase 1 = Xb - LP)
+//   s        = 1 - hF / 65536                         FreeSim's height on the face, 0 trough .. 65536 lip
+//   phi, psi = normAng(ang) * 360 / 1024              heading, + toward the wall; no slide in the rules
+//   v        = st.v (mm/s) / 609.6
+//   omega    = smoothed d(phi)/dt
+import Foundation
+import SurfCore
+
+public struct RideAdapter {
+    public static let M_PER_WU = 0.6096
+    var lastPhi: Double? = nil
+    var omegaS = 0.0
+    var waveMm = -1
+    public private(set) var body = BodyCommand()
+    public init() {}
+
+    public mutating func reset() { lastPhi = nil; omegaS = 0; body = BodyCommand() }
+
+    /// - Parameters:
+    ///   - inBarrel: the rules have the surfer covered (st.inTube).
+    ///   - barrelAhead: a barrel section is coming (FreeSim.hollowAhead), so the camera may start early.
+    ///   - fell: the ride ended in a fall; `fallT` seconds since.
+    ///   - barrelSpanMm: where the rules throw a barrel, as (start, end) mm ahead of the white water, or nil. The lip
+    ///     is hollow there (World.hollowAt), so the room under it is the wave's, never a scaled rider.
+    public mutating func apply(_ st: FreeState, waveHeightMm: Int, inBarrel: Bool, barrelAhead: Bool, fell: Bool, fallT: Double,
+                               barrelSpanMm: (Int, Int)? = nil, to sc: RideScene, dt: Double) {
+        let W = sc.world
+        if waveHeightMm != waveMm { waveMm = waveHeightMm; W.setSize(Double(waveHeightMm) / 304.8) }
+        let wu = Double(UNIT) * RideAdapter.M_PER_WU
+        let X = Double(st.s) / wu, foamX = Double(st.foam) / wu
+        W.Xb = foamX + W.LP
+        if let (a, b) = barrelSpanMm {
+            let x0 = foamX + Double(a) / 609.6, x1 = foamX + Double(b) / 609.6, ramp = 1.5
+            W.hollowAt = { X in min(1, max(0, min((X - x0) / ramp + 1, (x1 - X) / ramp + 1))) }
+        } else { W.hollowAt = nil }
+        let phi = Double(normAng(st.ang)) * 360 / 1024
+        var rs = sc.rs
+        if let lp = lastPhi, dt > 0 {
+            let raw = (phi - lp) / dt
+            omegaS += (raw - omegaS) * min(1, dt * 14)
+        } else if dt > 0 { omegaS = 0 }
+        if dt > 0 { lastPhi = phi }
+        let air = st.z > 0
+        rs.X = X; rs.s = min(1, max(0, 1 - Double(st.hF) / 65536))
+        rs.v = Double(st.v) / 609.6
+        rs.omega = omegaS; rs.psiRate = omegaS
+        rs.phi = phi + (air ? Double(st.rot) : 0); rs.psi = phi
+        if dt > 0 {
+            rs.roll += (max(-50, min(50, omegaS * rs.v * 0.012)) - rs.roll) * min(1, 10 * dt)
+            rs.rail = max(-1, min(1, rs.roll / 45))
+        }
+        if air {
+            if !rs.air { rs.airU = rs.U; rs.airN = rs.N }
+            rs.air = true
+            let lip = sc.faceFrame(X, 0)
+            let up = Double(st.z) / wu
+            rs.p = lip.p + V3(0, up, 0) + lip.N * 0.3
+            let d = Double.pi / 180
+            rs.vel = V3(cos(rs.psi * d) * rs.v, Double(st.vz) / 609.6, 0)
+            rs.roll *= max(0, 1 - 4 * dt); rs.rail = 0
+        } else {
+            if rs.air { rs.land = 1; rs.impact = 0.6; rs.air = false; rs.airU = nil; rs.airN = nil }
+        }
+        let low = rs.s > 0.62, turning = abs(omegaS) > 60
+        rs.lowTurn = low && turning
+        rs.barrelIntent = barrelAhead || inBarrel
+        rs.wipe = fell ? max(0.001, fallT) : 0
+        sc.rs = rs
+        if !air { sc.placeOnFace() }
+
+        // What the body does: compression from where on the face and how hard the turn is, weight and gaze.
+        var c = BodyCommand()
+        let load = min(1, abs(omegaS) * rs.v / 900)
+        if rs.air { c.comp = 0.3; c.airTuck = 0.6; c.armsUp = 0.05 }
+        else if inBarrel || sc.ts.covered {
+            c.tube = true; c.lookExit = true
+            c.comp = sc.ts.now.cls == .open ? (sc.style.tube == .tall ? 0.35 : 0.55) : sc.ts.now.compNeed
+        } else {
+            c.comp = 0.32 + 0.5 * load + (low ? 0.08 : 0)
+            c.w = low && omegaS > 0 ? 0 : omegaS < -30 ? 0.35 : 0.1
+            c.look = max(-30, min(45, omegaS * 0.25))
+            c.snapArms = !low && omegaS < -200
+        }
+        body = c
+    }
+}

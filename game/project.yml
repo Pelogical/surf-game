@@ -150,6 +150,8 @@ targets:
         buildPhase: resources
     dependencies:
       - package: SurfCore
+      - package: SurfCore
+        product: SurfRide
       - package: SurfMeta
     settings:
       base:
