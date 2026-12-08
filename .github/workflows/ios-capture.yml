@@ -1,0 +1,64 @@
+name: ios-capture
+# Films the capture tapes (game/capture/tapes) in the simulator and cuts full-frame and 9:16 clips for marketing review.
+# Manual only (or a push to a capture/** branch): it is not a test and does not gate merges. No signing, no upload.
+on:
+  workflow_dispatch:
+    inputs:
+      tapes:
+        description: Tape names separated by spaces (empty = all)
+        type: string
+        default: ''
+  push:
+    branches: ['capture/**']
+    paths: ['game/**', 'data/**', 'art/**', '.github/workflows/ios-capture.yml']
+
+concurrency:
+  group: ios-capture-${{ github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ${{ vars.IOS_RUNNER || 'macos-15' }}
+    timeout-minutes: 60
+    env:
+      DD: ${{ github.workspace }}/build/DerivedData
+      OUT: ${{ github.workspace }}/capture-out
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -n "$x" ] || x=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+      - name: Tools
+        run: |
+          command -v xcodegen || brew install xcodegen
+          command -v ffmpeg || brew install ffmpeg
+      - name: Generate the Xcode project
+        run: xcodegen generate --spec game/project.yml
+      - name: Boot a simulator
+        run: |
+          udid=$(game/ci/pick-simulator.sh)
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+      - name: Build and install the app
+        run: |
+          set -o pipefail
+          xcodebuild build -project game/SurfExe.xcodeproj -scheme SURF.EXE -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath "$DD" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            2>&1 | xcbeautify --renderer github-actions
+          app=$(find "$DD/Build/Products" -maxdepth 2 -name '*.app' -path '*iphonesimulator*' | head -1)
+          xcrun simctl install "$UDID" "$app"
+      - name: Film the tapes
+        run: game/ci/capture.sh "$UDID" "$OUT" ${{ inputs.tapes }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capture-${{ github.run_number }}
+          path: capture-out
+          retention-days: 14

@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "tapes": [
+    {
+      "name": "barrel-newport-fs",
+      "note": "Newport 1.7 m set wave, frontside barrel and exit",
+      "ticks": 2280,
+      "seconds": 38
+    },
+    {
+      "name": "barrel-newport-bs",
+      "note": "Same ride, backside (rail grab)",
+      "ticks": 2280,
+      "seconds": 38
+    },
+    {
+      "name": "barrel-clean-fs",
+      "note": "Tube lab: clean barrel, frontside on a right",
+      "ticks": 1699,
+      "seconds": 28.3
+    },
+    {
+      "name": "airs-fs",
+      "note": "Flick airs down the line",
+      "ticks": 1790,
+      "seconds": 29.8
+    },
+    {
+      "name": "turns-bs",
+      "note": "Big turns, backside",
+      "ticks": 1769,
+      "seconds": 29.5
+    },
+    {
+      "name": "smooth-air",
+      "note": "Smooth line into an air",
+      "ticks": 1708,
+      "seconds": 28.5
+    },
+    {
+      "name": "floater-air",
+      "note": "Floater into a flick air",
+      "ticks": 1805,
+      "seconds": 30.1
+    },
+    {
+      "name": "pump-line",
+      "note": "Pumping for speed (shows the control)",
+      "ticks": 1777,
+      "seconds": 29.6
+    },
+    {
+      "name": "big-loadout",
+      "note": "Gouges and massive turns on a small wave",
+      "ticks": 1811,
+      "seconds": 30.2
+    }
+  ]
+}

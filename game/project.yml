@@ -114,6 +114,10 @@ targets:
       - path: ../art/production/anim
         type: folder
         buildPhase: resources
+      # Capture tapes (seeded replays for footage and visual QA): game/App/Capture, made by tools/capture/make-tapes.mjs.
+      - path: capture/tapes
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: SurfCore
       - package: SurfMeta
