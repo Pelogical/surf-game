@@ -1,0 +1,42 @@
+{
+ "Version": 1.0,
+ "Metadata": {
+  "Project": "SURF.EXE",
+  "Created": "2026-12-08",
+  "Description": "Confirm / equip"
+ },
+ "Pattern": [
+  {
+   "Event": {
+    "Time": 0,
+    "EventType": "HapticTransient",
+    "EventParameters": [
+     {
+      "ParameterID": "HapticIntensity",
+      "ParameterValue": 0.45
+     },
+     {
+      "ParameterID": "HapticSharpness",
+      "ParameterValue": 0.75
+     }
+    ]
+   }
+  },
+  {
+   "Event": {
+    "Time": 0.07,
+    "EventType": "HapticTransient",
+    "EventParameters": [
+     {
+      "ParameterID": "HapticIntensity",
+      "ParameterValue": 0.6
+     },
+     {
+      "ParameterID": "HapticSharpness",
+      "ParameterValue": 0.85
+     }
+    ]
+   }
+  }
+ ]
+}

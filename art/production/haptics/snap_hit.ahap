@@ -1,0 +1,51 @@
+{
+ "Version": 1.0,
+ "Metadata": {
+  "Project": "SURF.EXE",
+  "Created": "2026-12-08",
+  "Description": "Snap / top turn: sharp crack at the lip"
+ },
+ "Pattern": [
+  {
+   "Event": {
+    "Time": 0,
+    "EventType": "HapticTransient",
+    "EventParameters": [
+     {
+      "ParameterID": "HapticIntensity",
+      "ParameterValue": 1.0
+     },
+     {
+      "ParameterID": "HapticSharpness",
+      "ParameterValue": 0.85
+     }
+    ]
+   }
+  },
+  {
+   "Event": {
+    "Time": 0.008,
+    "EventType": "HapticContinuous",
+    "EventDuration": 0.09,
+    "EventParameters": [
+     {
+      "ParameterID": "HapticIntensity",
+      "ParameterValue": 0.55
+     },
+     {
+      "ParameterID": "HapticSharpness",
+      "ParameterValue": 0.7
+     },
+     {
+      "ParameterID": "ReleaseTime",
+      "ParameterValue": 0.08
+     },
+     {
+      "ParameterID": "Sustained",
+      "ParameterValue": 0.0
+     }
+    ]
+   }
+  }
+ ]
+}

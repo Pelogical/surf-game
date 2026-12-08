@@ -160,6 +160,28 @@ export function validateAll() {
   for (const f of waveFiles) {
     for (const e of validateWave(readJson('data/waves/' + f), types, breakIds, data['section_types.json'].sectionTypes)) err('waves/' + f, e);
   }
+  // wave_catching.json (not part of the ride-sim manifest; read by the native session/takeoff layer)
+  if (existsSync(join(ROOT, 'data/wave_catching.json'))) {
+    const F = 'wave_catching.json';
+    let C; try { C = readJson('data/wave_catching.json'); noFloats(F, C, '$'); } catch (e) { err(F, 'cannot parse: ' + e.message); }
+    if (C) {
+      req(F, C, '$', { version: 'int', tickHz: 'int', arrival: 'obj', generator: 'obj', paddle: 'obj', catch: 'obj', stoke: 'obj', session: 'obj', camera: 'obj', cues: 'obj' });
+      if (C.tickHz !== 60) err(F, 'tickHz must be 60');
+      req(F, C.arrival, '$.arrival', { visibleMs: 'int', readyWindowMs: 'range', setGapPermille: 'int', passMs: 'int' });
+      for (const k of ['point', 'reef', 'beach']) {
+        const g = C.generator[k]; if (!g) { err(F, `generator.${k} missing`); continue; }
+        req(F, g, `$.generator.${k}`, { sizePermille: 'range', setSizePermille: 'int', steepPermille: 'range', reachPermille: 'range', taperPermille: 'range', peelPermille: 'range', rideMs: 'range', closeoutPermille: 'int', setEvery: 'range' });
+        if (!Array.isArray(C.arrival.gapMs?.[k])) err(F, `arrival.gapMs.${k} missing`);
+      }
+      req(F, C.paddle, '$.paddle', { strokeGainPermille: 'int', dragPermillePerSec: 'int', vmaxPermille: 'int', turnToShoreMs: 'int', strokeAnimMs: 'int' });
+      req(F, C.catch, '$.catch', { faceMs: 'int', assistPermille: 'int', catchAtPermille: 'int', pickupPermille: 'int', pickupPowerExpPermille: 'int', earlyHoldGraceMs: 'int', holdToPopMs: 'int', lateMs: 'int', hollowFallsAtPermille: 'int', popAnimMs: 'int' });
+      req(F, C.stoke, '$.stoke', { strokePermillePerRank: 'int', vmaxPermillePerRank: 'int', assistPermillePerRank: 'int', latePermillePerRank: 'int', recoverPermillePerRank: 'int' });
+      if (C.catch.pickupPermille >= C.catch.catchAtPermille) err(F, 'catch.pickupPermille must be below catchAtPermille');
+      const fr = C.session?.free; if (!fr || !Array.isArray(fr.streakMultPermille) || fr.streakMultPermille[0] !== 1000) err(F, 'session.free.streakMultPermille must start at 1000');
+      else if (fr.streakMultPermille.some((v, i, a) => i && v <= a[i - 1])) err(F, 'session.free.streakMultPermille must ascend');
+      for (const k of ['A', 'B', 'C']) if (!C.camera[k]) err(F, `camera.${k} missing`);
+    }
+  }
   return errors;
 }
 
