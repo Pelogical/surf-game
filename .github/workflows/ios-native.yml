@@ -143,6 +143,8 @@ jobs:
             echo
             game/ci/summarize.sh "$OUT/results/ui.xcresult" "UI tests (SurfExeUITests, simulator, recorded)"
             echo
+            game/ci/perf-report.sh "$DD" "$OUT/results/ui.xcresult" 200
+            echo
             echo "Files the tests wrote: $(wc -l < "$OUT/written-files.txt" | tr -d ' ') (artifact \`ios-screens-*\`)."
             echo "These are automated simulator results. Feel, haptics and device performance still need a phone."
           } >> "$GITHUB_STEP_SUMMARY"
