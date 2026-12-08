@@ -6,8 +6,9 @@ import SurfRide
 /// rules each frame. SurfRide paints a 130 x 282 art-pixel buffer on the CPU; this shows it on the screen's pixel
 /// grid with nearest filtering. It replaces the older riding view and barrel view while `enabled`.
 final class RideView: SKNode {
-    /// The approved look is the riding view. Off brings back the older WaveRenderer / BarrelRenderer pair.
-    static var enabled = true
+    /// The approved look is the riding view. Launching with `-oldRidingView` (Xcode scheme argument) brings back the
+    /// older WaveRenderer / BarrelRenderer pair, until the owner has played the new one on his phone.
+    static var enabled = !ProcessInfo.processInfo.arguments.contains("-oldRidingView")
 
     let ride = RideScene()
     private var adapter = RideAdapter()
