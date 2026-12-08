@@ -1,0 +1,42 @@
+{
+ "Version": 1.0,
+ "Metadata": {
+  "Project": "SURF.EXE",
+  "Created": "2026-12-08",
+  "Description": "Streak reset"
+ },
+ "Pattern": [
+  {
+   "Event": {
+    "Time": 0,
+    "EventType": "HapticTransient",
+    "EventParameters": [
+     {
+      "ParameterID": "HapticIntensity",
+      "ParameterValue": 0.6
+     },
+     {
+      "ParameterID": "HapticSharpness",
+      "ParameterValue": 0.2
+     }
+    ]
+   }
+  },
+  {
+   "Event": {
+    "Time": 0.12,
+    "EventType": "HapticTransient",
+    "EventParameters": [
+     {
+      "ParameterID": "HapticIntensity",
+      "ParameterValue": 0.4
+     },
+     {
+      "ParameterID": "HapticSharpness",
+      "ParameterValue": 0.1
+     }
+    ]
+   }
+  }
+ ]
+}

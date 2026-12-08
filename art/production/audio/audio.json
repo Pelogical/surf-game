@@ -1,0 +1,361 @@
+{
+ "note": "Original audio synthesized by tools/art/production/audio.py. SFX: CAF 16-bit PCM 44.1 kHz mono. Music: AAC .m4a stereo, loops are sample-exact (loopStart 0, loopEnd = duration).",
+ "buses": {
+  "music": 0.55,
+  "sfx": 1.0,
+  "ambience": 0.6,
+  "ui": 0.7
+ },
+ "sfx": {
+  "wave_crash_small": {
+   "file": "sfx/wave_crash_small.caf",
+   "seconds": 1.6,
+   "loop": false,
+   "bus": "sfx",
+   "use": "a wave breaks nearby (lineup, behind the rider)"
+  },
+  "wave_crash_large": {
+   "file": "sfx/wave_crash_large.caf",
+   "seconds": 3.2,
+   "loop": false,
+   "bus": "sfx",
+   "use": "big set wave / closeout"
+  },
+  "ocean_ambience_loop": {
+   "file": "sfx/ocean_ambience_loop.caf",
+   "seconds": 8.0,
+   "loop": true,
+   "bus": "ambience",
+   "use": "menus over the ocean, lineup bed"
+  },
+  "whitewater_loop": {
+   "file": "sfx/whitewater_loop.caf",
+   "seconds": 4.0,
+   "loop": true,
+   "bus": "ambience",
+   "use": "gain by distance to the foam front"
+  },
+  "barrel_roar_loop": {
+   "file": "sfx/barrel_roar_loop.caf",
+   "seconds": 3.0,
+   "loop": true,
+   "bus": "ambience",
+   "use": "inside the barrel; gain by depth"
+  },
+  "rail_hiss_loop": {
+   "file": "sfx/rail_hiss_loop.caf",
+   "seconds": 2.0,
+   "loop": true,
+   "bus": "ambience",
+   "use": "gain/pitch by speed while on rail"
+  },
+  "paddle_stroke_1": {
+   "file": "sfx/paddle_stroke_1.caf",
+   "seconds": 0.42,
+   "loop": false,
+   "bus": "sfx",
+   "use": "tap to paddle (rotate 1-3)"
+  },
+  "paddle_stroke_2": {
+   "file": "sfx/paddle_stroke_2.caf",
+   "seconds": 0.42,
+   "loop": false,
+   "bus": "sfx",
+   "use": "tap to paddle"
+  },
+  "paddle_stroke_3": {
+   "file": "sfx/paddle_stroke_3.caf",
+   "seconds": 0.42,
+   "loop": false,
+   "bus": "sfx",
+   "use": "tap to paddle"
+  },
+  "popup": {
+   "file": "sfx/popup.caf",
+   "seconds": 0.75,
+   "loop": false,
+   "bus": "sfx",
+   "use": "hold-to-pop-up completes"
+  },
+  "carve_spray_small": {
+   "file": "sfx/carve_spray_small.caf",
+   "seconds": 0.45,
+   "loop": false,
+   "bus": "sfx",
+   "use": "turn end, tier 0-1"
+  },
+  "carve_spray_medium": {
+   "file": "sfx/carve_spray_medium.caf",
+   "seconds": 0.7,
+   "loop": false,
+   "bus": "sfx",
+   "use": "turn end, tier 2"
+  },
+  "carve_spray_large": {
+   "file": "sfx/carve_spray_large.caf",
+   "seconds": 1.1,
+   "loop": false,
+   "bus": "sfx",
+   "use": "turn end, tier 3+ / power carve"
+  },
+  "snap": {
+   "file": "sfx/snap.caf",
+   "seconds": 0.5,
+   "loop": false,
+   "bus": "sfx",
+   "use": "snap / top turn hit"
+  },
+  "air_whoosh": {
+   "file": "sfx/air_whoosh.caf",
+   "seconds": 0.9,
+   "loop": false,
+   "bus": "sfx",
+   "use": "leaving the lip"
+  },
+  "landing": {
+   "file": "sfx/landing.caf",
+   "seconds": 0.8,
+   "loop": false,
+   "bus": "sfx",
+   "use": "air landed"
+  },
+  "wipeout": {
+   "file": "sfx/wipeout.caf",
+   "seconds": 2.2,
+   "loop": false,
+   "bus": "sfx",
+   "use": "any wipeout"
+  },
+  "barrel_exit_spit": {
+   "file": "sfx/barrel_exit_spit.caf",
+   "seconds": 1.0,
+   "loop": false,
+   "bus": "sfx",
+   "use": "barrel exit (spit)"
+  },
+  "pump": {
+   "file": "sfx/pump.caf",
+   "seconds": 0.35,
+   "loop": false,
+   "bus": "sfx",
+   "use": "each pump"
+  },
+  "hand_drag": {
+   "file": "sfx/hand_drag.caf",
+   "seconds": 0.6,
+   "loop": false,
+   "bus": "sfx",
+   "use": "hand drag start"
+  },
+  "floater_slide": {
+   "file": "sfx/floater_slide.caf",
+   "seconds": 0.9,
+   "loop": false,
+   "bus": "sfx",
+   "use": "floater on the lip"
+  },
+  "ui_tap": {
+   "file": "sfx/ui_tap.caf",
+   "seconds": 0.05,
+   "loop": false,
+   "bus": "ui",
+   "use": "button tap"
+  },
+  "ui_back": {
+   "file": "sfx/ui_back.caf",
+   "seconds": 0.07,
+   "loop": false,
+   "bus": "ui",
+   "use": "back / close"
+  },
+  "ui_confirm": {
+   "file": "sfx/ui_confirm.caf",
+   "seconds": 0.24,
+   "loop": false,
+   "bus": "ui",
+   "use": "confirm / equip"
+  },
+  "ui_error": {
+   "file": "sfx/ui_error.caf",
+   "seconds": 0.28,
+   "loop": false,
+   "bus": "ui",
+   "use": "not allowed / not enough coins"
+  },
+  "ui_toggle": {
+   "file": "sfx/ui_toggle.caf",
+   "seconds": 0.03,
+   "loop": false,
+   "bus": "ui",
+   "use": "switch"
+  },
+  "ui_swipe": {
+   "file": "sfx/ui_swipe.caf",
+   "seconds": 0.18,
+   "loop": false,
+   "bus": "ui",
+   "use": "carousel page"
+  },
+  "coin_pickup": {
+   "file": "sfx/coin_pickup.caf",
+   "seconds": 0.27,
+   "loop": false,
+   "bus": "ui",
+   "use": "coins awarded"
+  },
+  "coin_tick": {
+   "file": "sfx/coin_tick.caf",
+   "seconds": 0.025,
+   "loop": false,
+   "bus": "ui",
+   "use": "coin counter tick (rate-limit 20/s)"
+  },
+  "xp_tick": {
+   "file": "sfx/xp_tick.caf",
+   "seconds": 0.03,
+   "loop": false,
+   "bus": "ui",
+   "use": "XP bar tick"
+  },
+  "score_pop": {
+   "file": "sfx/score_pop.caf",
+   "seconds": 0.23,
+   "loop": false,
+   "bus": "ui",
+   "use": "trick score pops on screen"
+  },
+  "level_up": {
+   "file": "sfx/level_up.caf",
+   "seconds": 2.255,
+   "loop": false,
+   "bus": "ui",
+   "use": "level up overlay"
+  },
+  "streak_up": {
+   "file": "sfx/streak_up.caf",
+   "seconds": 0.35,
+   "loop": false,
+   "bus": "ui",
+   "use": "streak grows"
+  },
+  "streak_break": {
+   "file": "sfx/streak_break.caf",
+   "seconds": 0.49,
+   "loop": false,
+   "bus": "ui",
+   "use": "streak reset by wipeout"
+  },
+  "unlock": {
+   "file": "sfx/unlock.caf",
+   "seconds": 1.91,
+   "loop": false,
+   "bus": "ui",
+   "use": "item/break unlocked"
+  },
+  "purchase": {
+   "file": "sfx/purchase.caf",
+   "seconds": 0.48,
+   "loop": false,
+   "bus": "ui",
+   "use": "shop purchase (coins)"
+  },
+  "medal": {
+   "file": "sfx/medal.caf",
+   "seconds": 2.27,
+   "loop": false,
+   "bus": "ui",
+   "use": "medal/challenge complete"
+  },
+  "trophy_fanfare": {
+   "file": "sfx/trophy_fanfare.caf",
+   "seconds": 2.98,
+   "loop": false,
+   "bus": "ui",
+   "use": "contest podium"
+  },
+  "pack_shake": {
+   "file": "sfx/pack_shake.caf",
+   "seconds": 0.6,
+   "loop": false,
+   "bus": "ui",
+   "use": "pack idle shake before opening"
+  },
+  "pack_tear": {
+   "file": "sfx/pack_tear.caf",
+   "seconds": 0.45,
+   "loop": false,
+   "bus": "ui",
+   "use": "pack tear"
+  },
+  "reveal_common": {
+   "file": "sfx/reveal_common.caf",
+   "seconds": 2.22,
+   "loop": false,
+   "bus": "ui",
+   "use": "pack reveal, common"
+  },
+  "reveal_uncommon": {
+   "file": "sfx/reveal_uncommon.caf",
+   "seconds": 2.28,
+   "loop": false,
+   "bus": "ui",
+   "use": "pack reveal, uncommon"
+  },
+  "reveal_rare": {
+   "file": "sfx/reveal_rare.caf",
+   "seconds": 2.34,
+   "loop": false,
+   "bus": "ui",
+   "use": "pack reveal, rare"
+  },
+  "reveal_epic": {
+   "file": "sfx/reveal_epic.caf",
+   "seconds": 2.4,
+   "loop": false,
+   "bus": "ui",
+   "use": "pack reveal, epic"
+  },
+  "reveal_legendary": {
+   "file": "sfx/reveal_legendary.caf",
+   "seconds": 2.5,
+   "loop": false,
+   "bus": "ui",
+   "use": "pack reveal, legendary"
+  }
+ },
+ "music": {
+  "music_title": {
+   "file": "music/music_title.m4a",
+   "bpm": 96,
+   "bars": 8,
+   "seconds": 20.0,
+   "loop": true
+  },
+  "music_menu": {
+   "file": "music/music_menu.m4a",
+   "bpm": 88,
+   "bars": 8,
+   "seconds": 21.818,
+   "loop": true
+  },
+  "music_session": {
+   "file": "music/music_session.m4a",
+   "bpm": 100,
+   "bars": 16,
+   "seconds": 38.4,
+   "loop": true
+  },
+  "music_contest": {
+   "file": "music/music_contest.m4a",
+   "bpm": 132,
+   "bars": 8,
+   "seconds": 14.545,
+   "loop": true
+  },
+  "stinger_victory": {
+   "file": "music/stinger_victory.m4a",
+   "seconds": 4.0,
+   "loop": false
+  }
+ }
+}

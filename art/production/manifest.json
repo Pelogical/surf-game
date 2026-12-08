@@ -1197,6 +1197,407 @@
    "use": "Contest trophy, place 3"
   },
   {
+   "id": "audio/audio.json",
+   "kind": "data",
+   "path": "audio/audio.json",
+   "use": "Audio index: files, buses, loops, uses"
+  },
+  {
+   "id": "audio/music/music_contest",
+   "kind": "music",
+   "path": "audio/music/music_contest.m4a",
+   "loop": true,
+   "use": "Career heats"
+  },
+  {
+   "id": "audio/music/music_menu",
+   "kind": "music",
+   "path": "audio/music/music_menu.m4a",
+   "loop": true,
+   "use": "main menu / My Surfer / Shop"
+  },
+  {
+   "id": "audio/music/music_session",
+   "kind": "music",
+   "path": "audio/music/music_session.m4a",
+   "loop": true,
+   "use": "Free Surf (optional, default low)"
+  },
+  {
+   "id": "audio/music/music_title",
+   "kind": "music",
+   "path": "audio/music/music_title.m4a",
+   "loop": true,
+   "use": "title screen"
+  },
+  {
+   "id": "audio/music/stinger_victory",
+   "kind": "music",
+   "path": "audio/music/stinger_victory.m4a",
+   "loop": false,
+   "use": "contest win / milestone screen"
+  },
+  {
+   "id": "audio/sfx/air_whoosh",
+   "kind": "sfx",
+   "path": "audio/sfx/air_whoosh.caf",
+   "use": "leaving the lip",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/barrel_exit_spit",
+   "kind": "sfx",
+   "path": "audio/sfx/barrel_exit_spit.caf",
+   "use": "barrel exit (spit)",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/barrel_roar_loop",
+   "kind": "sfx",
+   "path": "audio/sfx/barrel_roar_loop.caf",
+   "use": "inside the barrel; gain by depth",
+   "bus": "ambience",
+   "loop": true
+  },
+  {
+   "id": "audio/sfx/carve_spray_large",
+   "kind": "sfx",
+   "path": "audio/sfx/carve_spray_large.caf",
+   "use": "turn end, tier 3+ / power carve",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/carve_spray_medium",
+   "kind": "sfx",
+   "path": "audio/sfx/carve_spray_medium.caf",
+   "use": "turn end, tier 2",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/carve_spray_small",
+   "kind": "sfx",
+   "path": "audio/sfx/carve_spray_small.caf",
+   "use": "turn end, tier 0-1",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/coin_pickup",
+   "kind": "sfx",
+   "path": "audio/sfx/coin_pickup.caf",
+   "use": "coins awarded",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/coin_tick",
+   "kind": "sfx",
+   "path": "audio/sfx/coin_tick.caf",
+   "use": "coin counter tick (rate-limit 20/s)",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/floater_slide",
+   "kind": "sfx",
+   "path": "audio/sfx/floater_slide.caf",
+   "use": "floater on the lip",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/hand_drag",
+   "kind": "sfx",
+   "path": "audio/sfx/hand_drag.caf",
+   "use": "hand drag start",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/landing",
+   "kind": "sfx",
+   "path": "audio/sfx/landing.caf",
+   "use": "air landed",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/level_up",
+   "kind": "sfx",
+   "path": "audio/sfx/level_up.caf",
+   "use": "level up overlay",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/medal",
+   "kind": "sfx",
+   "path": "audio/sfx/medal.caf",
+   "use": "medal/challenge complete",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/ocean_ambience_loop",
+   "kind": "sfx",
+   "path": "audio/sfx/ocean_ambience_loop.caf",
+   "use": "menus over the ocean, lineup bed",
+   "bus": "ambience",
+   "loop": true
+  },
+  {
+   "id": "audio/sfx/pack_shake",
+   "kind": "sfx",
+   "path": "audio/sfx/pack_shake.caf",
+   "use": "pack idle shake before opening",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/pack_tear",
+   "kind": "sfx",
+   "path": "audio/sfx/pack_tear.caf",
+   "use": "pack tear",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/paddle_stroke_1",
+   "kind": "sfx",
+   "path": "audio/sfx/paddle_stroke_1.caf",
+   "use": "tap to paddle (rotate 1-3)",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/paddle_stroke_2",
+   "kind": "sfx",
+   "path": "audio/sfx/paddle_stroke_2.caf",
+   "use": "tap to paddle",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/paddle_stroke_3",
+   "kind": "sfx",
+   "path": "audio/sfx/paddle_stroke_3.caf",
+   "use": "tap to paddle",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/popup",
+   "kind": "sfx",
+   "path": "audio/sfx/popup.caf",
+   "use": "hold-to-pop-up completes",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/pump",
+   "kind": "sfx",
+   "path": "audio/sfx/pump.caf",
+   "use": "each pump",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/purchase",
+   "kind": "sfx",
+   "path": "audio/sfx/purchase.caf",
+   "use": "shop purchase (coins)",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/rail_hiss_loop",
+   "kind": "sfx",
+   "path": "audio/sfx/rail_hiss_loop.caf",
+   "use": "gain/pitch by speed while on rail",
+   "bus": "ambience",
+   "loop": true
+  },
+  {
+   "id": "audio/sfx/reveal_common",
+   "kind": "sfx",
+   "path": "audio/sfx/reveal_common.caf",
+   "use": "pack reveal, common",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/reveal_epic",
+   "kind": "sfx",
+   "path": "audio/sfx/reveal_epic.caf",
+   "use": "pack reveal, epic",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/reveal_legendary",
+   "kind": "sfx",
+   "path": "audio/sfx/reveal_legendary.caf",
+   "use": "pack reveal, legendary",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/reveal_rare",
+   "kind": "sfx",
+   "path": "audio/sfx/reveal_rare.caf",
+   "use": "pack reveal, rare",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/reveal_uncommon",
+   "kind": "sfx",
+   "path": "audio/sfx/reveal_uncommon.caf",
+   "use": "pack reveal, uncommon",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/score_pop",
+   "kind": "sfx",
+   "path": "audio/sfx/score_pop.caf",
+   "use": "trick score pops on screen",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/snap",
+   "kind": "sfx",
+   "path": "audio/sfx/snap.caf",
+   "use": "snap / top turn hit",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/streak_break",
+   "kind": "sfx",
+   "path": "audio/sfx/streak_break.caf",
+   "use": "streak reset by wipeout",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/streak_up",
+   "kind": "sfx",
+   "path": "audio/sfx/streak_up.caf",
+   "use": "streak grows",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/trophy_fanfare",
+   "kind": "sfx",
+   "path": "audio/sfx/trophy_fanfare.caf",
+   "use": "contest podium",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/ui_back",
+   "kind": "sfx",
+   "path": "audio/sfx/ui_back.caf",
+   "use": "back / close",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/ui_confirm",
+   "kind": "sfx",
+   "path": "audio/sfx/ui_confirm.caf",
+   "use": "confirm / equip",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/ui_error",
+   "kind": "sfx",
+   "path": "audio/sfx/ui_error.caf",
+   "use": "not allowed / not enough coins",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/ui_swipe",
+   "kind": "sfx",
+   "path": "audio/sfx/ui_swipe.caf",
+   "use": "carousel page",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/ui_tap",
+   "kind": "sfx",
+   "path": "audio/sfx/ui_tap.caf",
+   "use": "button tap",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/ui_toggle",
+   "kind": "sfx",
+   "path": "audio/sfx/ui_toggle.caf",
+   "use": "switch",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/unlock",
+   "kind": "sfx",
+   "path": "audio/sfx/unlock.caf",
+   "use": "item/break unlocked",
+   "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/wave_crash_large",
+   "kind": "sfx",
+   "path": "audio/sfx/wave_crash_large.caf",
+   "use": "big set wave / closeout",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/wave_crash_small",
+   "kind": "sfx",
+   "path": "audio/sfx/wave_crash_small.caf",
+   "use": "a wave breaks nearby (lineup, behind the rider)",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/whitewater_loop",
+   "kind": "sfx",
+   "path": "audio/sfx/whitewater_loop.caf",
+   "use": "gain by distance to the foam front",
+   "bus": "ambience",
+   "loop": true
+  },
+  {
+   "id": "audio/sfx/wipeout",
+   "kind": "sfx",
+   "path": "audio/sfx/wipeout.caf",
+   "use": "any wipeout",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/xp_tick",
+   "kind": "sfx",
+   "path": "audio/sfx/xp_tick.caf",
+   "use": "XP bar tick",
+   "bus": "ui",
+   "loop": false
+  },
+  {
    "id": "boards/classes",
    "kind": "data",
    "path": "boards/",
@@ -1528,6 +1929,228 @@
    "frames": 8,
    "use": "Epic/legendary tile sheen sweep overlay (alpha)",
    "fps": 16
+  },
+  {
+   "id": "haptics/air_land_clean",
+   "kind": "ahap",
+   "path": "haptics/air_land_clean.ahap",
+   "use": "Clean landing: heavy and short"
+  },
+  {
+   "id": "haptics/air_land_sketchy",
+   "kind": "ahap",
+   "path": "haptics/air_land_sketchy.ahap",
+   "use": "Sketchy landing: chatter"
+  },
+  {
+   "id": "haptics/air_takeoff",
+   "kind": "ahap",
+   "path": "haptics/air_takeoff.ahap",
+   "use": "Leaving the lip"
+  },
+  {
+   "id": "haptics/barrel_exit_spit",
+   "kind": "ahap",
+   "path": "haptics/barrel_exit_spit.ahap",
+   "use": "Exit with the spit: strongest event in the game"
+  },
+  {
+   "id": "haptics/barrel_lip_hit",
+   "kind": "ahap",
+   "path": "haptics/barrel_lip_hit.ahap",
+   "use": "Lip clips the rider (fit failure warning or fall)"
+  },
+  {
+   "id": "haptics/barrel_pull_in",
+   "kind": "ahap",
+   "path": "haptics/barrel_pull_in.ahap",
+   "use": "Pulling in: the lip lands over the rider (very strong)"
+  },
+  {
+   "id": "haptics/barrel_texture_loop",
+   "kind": "ahap",
+   "path": "haptics/barrel_texture_loop.ahap",
+   "use": "Inside the tube: constant deep rumble with spray ticks. Loop every 2.0 s; scale intensity by depth and toward 1.0 near the band edges"
+  },
+  {
+   "id": "haptics/coin",
+   "kind": "ahap",
+   "path": "haptics/coin.ahap",
+   "use": "Coin tick (rate limit 15/s)"
+  },
+  {
+   "id": "haptics/floater",
+   "kind": "ahap",
+   "path": "haptics/floater.ahap",
+   "use": "Floater: slide over the lip, drop"
+  },
+  {
+   "id": "haptics/haptics.json",
+   "kind": "data",
+   "path": "haptics/haptics.json",
+   "use": "Haptic event map and scaling rules"
+  },
+  {
+   "id": "haptics/level_up",
+   "kind": "ahap",
+   "path": "haptics/level_up.ahap",
+   "use": "Level up"
+  },
+  {
+   "id": "haptics/medal",
+   "kind": "ahap",
+   "path": "haptics/medal.ahap",
+   "use": "Medal / challenge complete"
+  },
+  {
+   "id": "haptics/pack_shake",
+   "kind": "ahap",
+   "path": "haptics/pack_shake.ahap",
+   "use": "Pack shakes before opening"
+  },
+  {
+   "id": "haptics/pack_tear",
+   "kind": "ahap",
+   "path": "haptics/pack_tear.ahap",
+   "use": "Pack tears open"
+  },
+  {
+   "id": "haptics/paddle_stroke",
+   "kind": "ahap",
+   "path": "haptics/paddle_stroke.ahap",
+   "use": "Tap to paddle"
+  },
+  {
+   "id": "haptics/popup",
+   "kind": "ahap",
+   "path": "haptics/popup.ahap",
+   "use": "Pop-up: hands then feet hit the deck"
+  },
+  {
+   "id": "haptics/power_carve",
+   "kind": "ahap",
+   "path": "haptics/power_carve.ahap",
+   "use": "Power carve: rail load building, then release"
+  },
+  {
+   "id": "haptics/pump",
+   "kind": "ahap",
+   "path": "haptics/pump.ahap",
+   "use": "One pump (light, low)"
+  },
+  {
+   "id": "haptics/reveal_common",
+   "kind": "ahap",
+   "path": "haptics/reveal_common.ahap",
+   "use": "Pack reveal, common"
+  },
+  {
+   "id": "haptics/reveal_epic",
+   "kind": "ahap",
+   "path": "haptics/reveal_epic.ahap",
+   "use": "Pack reveal, epic"
+  },
+  {
+   "id": "haptics/reveal_legendary",
+   "kind": "ahap",
+   "path": "haptics/reveal_legendary.ahap",
+   "use": "Pack reveal, legendary"
+  },
+  {
+   "id": "haptics/reveal_rare",
+   "kind": "ahap",
+   "path": "haptics/reveal_rare.ahap",
+   "use": "Pack reveal, rare"
+  },
+  {
+   "id": "haptics/reveal_uncommon",
+   "kind": "ahap",
+   "path": "haptics/reveal_uncommon.ahap",
+   "use": "Pack reveal, uncommon"
+  },
+  {
+   "id": "haptics/snap_hit",
+   "kind": "ahap",
+   "path": "haptics/snap_hit.ahap",
+   "use": "Snap / top turn: sharp crack at the lip"
+  },
+  {
+   "id": "haptics/streak_break",
+   "kind": "ahap",
+   "path": "haptics/streak_break.ahap",
+   "use": "Streak reset"
+  },
+  {
+   "id": "haptics/streak_up",
+   "kind": "ahap",
+   "path": "haptics/streak_up.ahap",
+   "use": "Streak grows"
+  },
+  {
+   "id": "haptics/trophy",
+   "kind": "ahap",
+   "path": "haptics/trophy.ahap",
+   "use": "Contest podium"
+  },
+  {
+   "id": "haptics/turn_end_t0",
+   "kind": "ahap",
+   "path": "haptics/turn_end_t0.ahap",
+   "use": "Turn release, tier 0: the whip lands, then the drive"
+  },
+  {
+   "id": "haptics/turn_end_t1",
+   "kind": "ahap",
+   "path": "haptics/turn_end_t1.ahap",
+   "use": "Turn release, tier 1: the whip lands, then the drive"
+  },
+  {
+   "id": "haptics/turn_end_t2",
+   "kind": "ahap",
+   "path": "haptics/turn_end_t2.ahap",
+   "use": "Turn release, tier 2: the whip lands, then the drive"
+  },
+  {
+   "id": "haptics/turn_end_t3",
+   "kind": "ahap",
+   "path": "haptics/turn_end_t3.ahap",
+   "use": "Turn release, tier 3: the whip lands, then the drive"
+  },
+  {
+   "id": "haptics/ui_confirm",
+   "kind": "ahap",
+   "path": "haptics/ui_confirm.ahap",
+   "use": "Confirm / equip"
+  },
+  {
+   "id": "haptics/ui_error",
+   "kind": "ahap",
+   "path": "haptics/ui_error.ahap",
+   "use": "Not allowed"
+  },
+  {
+   "id": "haptics/ui_tap",
+   "kind": "ahap",
+   "path": "haptics/ui_tap.ahap",
+   "use": "Button tap"
+  },
+  {
+   "id": "haptics/wave_catch",
+   "kind": "ahap",
+   "path": "haptics/wave_catch.ahap",
+   "use": "The wave picks the board up (rising lift)"
+  },
+  {
+   "id": "haptics/wipeout_over_top",
+   "kind": "ahap",
+   "path": "haptics/wipeout_over_top.ahap",
+   "use": "Over the falls: hang, then the impact and tumble"
+  },
+  {
+   "id": "haptics/wipeout_whitewater",
+   "kind": "ahap",
+   "path": "haptics/wipeout_whitewater.ahap",
+   "use": "Whitewater hits and rolls the rider"
   },
   {
    "id": "hero/body/base",
