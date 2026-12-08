@@ -92,13 +92,31 @@ function sprite(p,look,S,opt){opt=opt||{};look=Object.assign({},LOOK,look);const
   if(suit){C(sh,e,.04,.032,'panel',g,'suit',{root:1,zb:-.003});if(full)C(e,V.mix(e,w,.95),.031,.025,'suit',g,'suit',{zb:-.004})}}
  C(J.N,J.H,.03,.03,'skin','head','body',{root:1});
  // head: sphere, face where the surface faces the look direction
- const hc=px(J.H),hr=r(.068),rx=hr*.92,ry=hr*1.06,lv=tv(J.lk),uv=tv(J.up),hs=look.hair,hx=hs==='crop'?1.08:hs==='mop'?1.3:1.16,bk=V.n([-J.lk[0],-J.lk[1],0]);
+ const hc=px(J.H),hr=r(.068),rx=hr*.92,ry=hr*1.06,lv=tv(J.lk),uv=tv(J.up),hs=look.hood?'crop':look.hair,hx=hs==='crop'?1.08:hs==='mop'?1.3:1.16,bk=V.n([-J.lk[0],-J.lk[1],0]);
  if(hs==='mop')C(V.a(J.H,V.m(bk,.03)),V.a(V.a(J.H,V.m(bk,.07)),V.m(J.up,-.075)),.05,.034,'hair','head','hair',{zb:.002});
  if(hs==='long')C(V.a(J.H,V.m(bk,.035)),V.a(V.s(J.N,V.m(J.sd,.13)),V.m(bk,.075)),.062,.04,'hair','head','hair',{zb:.002});
  const headAt=(slot)=>({part:'hair',grp:'head',slot,sep:1,z:dep(J.H)-.01-(slot==='hair'?.001:0),bb:[hc[0]-rx*hx-1,hc[1]-ry*hx-1,hc[0]+rx*hx+1,hc[1]+ry*hx+1],f:q=>{const e=[(q[0]-hc[0])/rx,(q[1]-hc[1])/ry],d2=e[0]*e[0]+e[1]*e[1];
   if(d2<=1){const n3=[e[0],e[1],-Math.sqrt(1-d2)],fc=V.d(n3,lv),tp=V.d(n3,uv);if(fc>.28&&!(tp>.5&&fc<.85))return slot==='hair'?null:{part:'skin',n:e,t:1};return slot==='hair'?{part:'hair',n:e,t:1}:{part:'skin',n:e,t:1}}
   if(slot==='hair'&&d2<=hx*hx){const n3=[e[0]/hx,e[1]/hx,0];if(V.d(n3,lv)>.55||V.d(n3,uv)<-.6&&hs==='crop')return null;return{part:'hair',n:[e[0]/hx,e[1]/hx],t:1}}return null}});
  list.push(headAt('body'));list.push(headAt('hair'));
+ // ride cosmetics (art/sprites/overlays): only drawn when the look asks for them, so the base sheets don't change.
+ // Parts 'acc'/'acc2' are coloured by the item; the overlay builder diffs these renders against the base variant.
+ if(look.top){const big2=look.top==='impact'?.006:0;
+  C(w0,n0,.077+big2,.093+big2,'acc','torso','acc',{zb:-.0025});C(J.sF,J.sB,.048+big2,.048+big2,'acc','torso','acc',{zb:-.0027});
+  if(look.top==='rash')for(const s of['F','B'])C(J['s'+s],V.mix(J['s'+s],J['e'+s],.55),.041,.034,'acc','arm'+s,'acc',{root:1,zb:-.0035});
+  if(look.top==='impact'){const m1=V.mix(w0,n0,.45),m2=V.mix(w0,n0,.62);C(m1,m2,.078+big2,.08+big2,'acc2','torso','acc',{zb:-.003})}}
+ if(look.booties){const up=look.booties==='high'?.45:look.booties==='split'?.7:.78;for(const s of['F','B']){const k=J['k'+s],a=J['a'+s],g='leg'+s,toe=s==='F'?[.035,.07,0]:[0,.08,0];
+  C(V.mix(k,a,up),a,.034,.031,'acc',g,'acc',{zb:-.006});C(V.s(a,[toe[0]*.4,toe[1]*.4,.012]),V.a(a,[toe[0],toe[1],-.012]),.029,.025,'acc',g,'acc',{zb:-.007});
+  if(look.booties==='split')C(V.a(a,[toe[0]*.55,toe[1]*.55,-.012]),V.a(a,[toe[0]*.95,toe[1]*.95,-.012]),.006,.006,'ink',g,'acc',{zb:-.008})}}
+ if(look.wrist){const e=J.eB,w=J.wB;C(V.mix(e,w,.74),V.mix(e,w,.9),.03,.027,look.wrist==='watch'?'acc':'acc','armB','acc',{zb:-.0045});
+  if(look.wrist==='watch')C(V.mix(e,w,.8),V.mix(e,w,.84),.012,.012,'acc2','armB','acc',{zb:-.0046})}
+ if(look.neck){const sw2=p.sw*D,ch2=[-Math.sin(sw2),Math.cos(sw2),0],nb=V.s(J.N,V.m(J.sd,.02));
+  C(V.a(nb,V.m(ch2,.035)),V.s(nb,V.m(ch2,.035)),.012,.012,look.neck==='chain'?'acc':'acc2','torso','acc',{zb:-.005});
+  if(look.neck!=='cord'&&look.neck!=='chain'||look.neck==='pendant')C(V.a(V.s(J.N,V.m(J.sd,.06)),V.m(ch2,.045)),V.a(V.s(J.N,V.m(J.sd,.075)),V.m(ch2,.045)),.014,.012,'acc','torso','acc',{zb:-.006})}
+ if(look.hood){const hx2=1.2;list.push({part:'acc',grp:'head',slot:'acc',sep:1,z:dep(J.H)-.013,bb:[hc[0]-rx*hx2-1,hc[1]-ry*hx2-1,hc[0]+rx*hx2+1,hc[1]+ry*hx2+1],f:q=>{const e=[(q[0]-hc[0])/rx,(q[1]-hc[1])/ry],d2=e[0]*e[0]+e[1]*e[1];
+   if(d2<=1){const n3=[e[0],e[1],-Math.sqrt(1-d2)],fc=V.d(n3,lv),tp=V.d(n3,uv);if(fc>.5&&tp<.55)return null;return{part:'acc',n:e}}
+   if(d2<=hx2*hx2)return{part:'acc',n:[e[0]/hx2,e[1]/hx2]};return null}});
+  C(J.N,V.mix(J.N,J.H,.6),.05,.05,'acc','head','acc',{zb:-.012})}
  list.sort((a,b)=>b.z-a.z);
  // board
  const FB=p.board?frame(p.board):F,c=p.board?px(p.board.at):[ox,oy],hv=V.m(view(FB.X),.52*S).slice(0,2),wv=V.m(view(FB.Y),.135*S).slice(0,2),toCam=[Math.sin(AZ)*CE,-Math.cos(AZ)*CE,SE],deckUp=V.d(FB.Z,toCam)>0,th=V.m(view(FB.Z),-(deckUp?1:-1)*Math.max(1,S*.03)).slice(0,2),fu=opt.goofy?-1:1,bOK=(!only||only==='board')&&(!p.show||p.show.includes('board'));
@@ -113,6 +131,11 @@ function sprite(p,look,S,opt){opt=opt||{};look=Object.assign({},LOOK,look);const
   if(p.fx==='fan')for(let i=0;i<S*1.4;i++){const a=-2.9+R()*1.5,d=(.1+Math.pow(R(),1.3)*.6)*S;dab(V.a(tail,[Math.cos(a)*d,Math.sin(a)*d]),d<S*.3?z2+1:z2,d>S*.4?1:0)}
   for(const q of opt.parts||[])dab([ox+q[0]*S,oy+q[1]*S],q[3]>.5?z2+1:z2,q[2])}
  for(const[x,y,t]of pts){if(x<0||y<0||x>=W||y>=H)continue;const k=y*W+x;if(cv.part[k]&&cv.part[k]!=='shadow')continue;cv.part[k]='fx';cv.tone[k]=t}
+ if(look.leash&&!only){const a0=px(J.aB),n=40,th2=look.leash==='thick'?2:1;for(let i=0;i<=n;i++){const t=i/n,q=V.a(V.mix(a0,tail,t),[0,Math.sin(t*Math.PI)*S*.05]);
+   for(let d=0;d<th2;d++){const x=Math.round(q[0])+d,y=Math.round(q[1]);if(x<0||y<0||x>=W||y>=H)continue;const k=y*W+x;if(cv.part[k]&&cv.part[k]!=='deck'&&cv.part[k]!=='bottom'&&cv.part[k]!=='pad'&&cv.part[k]!=='shadow')continue;
+    cv.part[k]=look.leash==='coil'&&(i>>1)%2?'acc2':'acc';cv.tone[k]=1}}}
+ if(look.padPat&&!only){const tl=tail;for(let i=0;i<W*H;i++){if(cv.part[i]!=='pad')continue;const x=i%W,y=(i/W)|0,d=Math.hypot(x-tl[0],y-tl[1]);
+   if(look.padPat==='arch'&&d<S*.07)cv.part[i]='acc';else if(look.padPat==='grid'&&(x+y)%3===0)cv.part[i]='acc';else if(look.padPat==='lava'&&(x*3+y*5)%4===0)cv.part[i]=(x+y)%2?'acc':'acc2'}}
  // optional: hide everything below a screen line (p.clip, body heights below the pivot). p.show skips groups above.
  if(p.clip!=null)for(let i=oy*W+Math.ceil(p.clip*S)*W;i<W*H;i++)if(i>=0){cv.part[i]=null;cv.tone[i]=0}
  // full dark outline
