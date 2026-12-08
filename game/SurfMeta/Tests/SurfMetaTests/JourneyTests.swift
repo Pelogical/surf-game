@@ -157,3 +157,15 @@ final class JourneyTests: XCTestCase {
         XCTAssertEqual(Set(rules.boardClasses), Set(catalog.classIds), "progression and collection agree on the classes")
     }
 }
+
+extension JourneyTests {
+    func testRidingStylePricesComeFromTheSharedStylesFile() {
+        XCTAssertEqual(store.ridingStyles.default, "fundamentals")
+        XCTAssertEqual(store.ridingStyles.packages.count, 8)
+        XCTAssertEqual(store.stylePackage("drift"), StoreRules.StylePackage(id: "drift", styleRank: 2, coins: 2500))
+    }
+
+    func testTheLegacyCosmeticListIsFilledFromTheCollection() {
+        XCTAssertEqual(packs.cosmetics?.count, catalog.cosmetics.count, "older screens that read packRules.cosmetics still see every wearable")
+    }
+}

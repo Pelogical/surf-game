@@ -53,6 +53,7 @@ public struct PackRules: Decodable, Equatable {
         public let id: String
         public let category: String
         public let rarity: Rarity
+        public init(id: String, category: String, rarity: Rarity) { self.id = id; self.category = category; self.rarity = rarity }
     }
 
     public let rarityPermille: [String: Int]
@@ -62,7 +63,8 @@ public struct PackRules: Decodable, Equatable {
     public let earnedChance: EarnedChance?
     public let fixedBoards: [FixedBoard]?
     public let generated: Generated?
-    public let cosmetics: [Cosmetic]?
+    /// Every wearable (id, category, rarity). Filled from collection.json by `load` when packs.json has none.
+    public var cosmetics: [Cosmetic]?
     /// What packs hold. `load` reads it from collection.json beside packs.json (the app bundle and /data both
     /// keep them side by side).
     public var catalog: CollectionCatalog?
@@ -74,7 +76,11 @@ public struct PackRules: Decodable, Equatable {
     public static func load(_ url: URL) throws -> PackRules {
         var r = try JSONDecoder().decode(PackRules.self, from: Data(contentsOf: url))
         let sibling = url.deletingLastPathComponent().appendingPathComponent("collection.json")
-        if FileManager.default.fileExists(atPath: sibling.path) { r.catalog = try CollectionCatalog.load(sibling) }
+        if FileManager.default.fileExists(atPath: sibling.path) {
+            let c = try CollectionCatalog.load(sibling)
+            r.catalog = c
+            if r.cosmetics == nil { r.cosmetics = c.cosmetics.map { Cosmetic(id: $0.id, category: $0.category, rarity: $0.rarity) } }
+        }
         return r
     }
 
