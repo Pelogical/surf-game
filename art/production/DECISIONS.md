@@ -39,3 +39,17 @@ Reversible calls made without asking, newest last. Each says what to change if y
     reference's own colours (peach skin, blond hair, maroon beanie, dark shoes) through recolours any player can pick;
     `referenceLook.colours` in hero.json carries them. Camo blotch colours are fixed by the pattern; recolour changes
     the base. Gameplay rider (rig.mjs) untouched.
+14. **In-water cosmetics (2026-12-08)**: the gameplay rider keeps the approved rig.mjs look. Wearables reach it as
+    (a) the base variant (hair x lower: 12 sheets, all now bundled), (b) part ramps, and (c) accessory overlay strips
+    drawn by the same rig on the same cells (`art/sprites/overlays/`, 26 strips: hood, top rash/vest/impact per hair,
+    neck, wrist, booties, leash, pad patterns). `art/sprites/ride_cosmetics.json` maps all 130 ride wearables.
+    Patterns are too fine for the 76 px rider: at ride scale an item shows its main + accent colour; Legendary items
+    palette-cycle. Necklaces sit under a full suit and are mostly hidden from the behind camera (honest, not a bug).
+    Base sheets are pixel-identical to before. Shipped sprite budget raised 2 MB -> 3 MB (now ~2.25 MB).
+15. **Garment patterns on the code rig (2026-12-08)**: WS01 draws the in-water rider from the code rig (RideView), not from sprite sheets, so overlays alone can't
+    show patterns there. `tools/art/sprites/patterns.mjs` now gives every `pat` / `suitPat` / `topPat` id in
+    data/collection.json as a pure function of (kind, t, s, phase, x, y): rig2's 30 rules unchanged (tone clamped
+    to the 3-tone ramp) plus 10 new ones for the contest prizes and Prism (pinline, cobble, sandbar, cape, cliff,
+    reef, bay, tow, fog, prism). Fixtures in art/cosmetics/pattern_fixtures.json are the Swift contract
+    (tests/patterns.test.mjs keeps them in step); porting notes in art/cosmetics/PATTERNS.md. Reversible: the
+    Swift side can drop or replace any id without touching base art.

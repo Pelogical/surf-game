@@ -32,10 +32,12 @@ public struct StoreRules: Decodable, Equatable {
         public let id: String
         public let styleRank: Int
         public let coins: Int
+        public init(id: String, styleRank: Int, coins: Int) { self.id = id; self.styleRank = styleRank; self.coins = coins }
     }
     public struct Styles: Decodable, Equatable {
         public let `default`: String
         public let packages: [StylePackage]
+        public init(default d: String, packages: [StylePackage]) { self.default = d; self.packages = packages }
     }
     public struct Pass: Decodable, Equatable {
         public let id: String
@@ -52,11 +54,44 @@ public struct StoreRules: Decodable, Equatable {
     public let weekly: Rotation
     public let daily: Rotation
     public let vault: Vault
-    public let ridingStyles: Styles
+    /// From data/riding_styles.json (`unlock` of each style), which `load` reads from beside store.json.
+    public var ridingStyles: Styles
     public let passes: [Pass]
 
+    enum CodingKeys: String, CodingKey { case version, epochUTC, prices, weekly, daily, vault, passes }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decode(Int.self, forKey: .version)
+        epochUTC = try c.decode(Int.self, forKey: .epochUTC)
+        prices = try c.decode(Prices.self, forKey: .prices)
+        weekly = try c.decode(Rotation.self, forKey: .weekly)
+        daily = try c.decode(Rotation.self, forKey: .daily)
+        vault = try c.decode(Vault.self, forKey: .vault)
+        passes = try c.decode([Pass].self, forKey: .passes)
+        ridingStyles = Styles(default: "fundamentals", packages: [])
+    }
+
+    /// The riding-style file's shape, as far as the economy reads it.
+    struct StyleFile: Decodable {
+        struct Style: Decodable {
+            struct Unlock: Decodable { let styleRank: Int; let coins: Int }
+            let id: String
+            let unlock: Unlock
+        }
+        let defaultStyle: String
+        let styles: [Style]
+    }
+
     public static func load(_ url: URL) throws -> StoreRules {
-        try JSONDecoder().decode(StoreRules.self, from: Data(contentsOf: url))
+        var r = try JSONDecoder().decode(StoreRules.self, from: Data(contentsOf: url))
+        let sibling = url.deletingLastPathComponent().appendingPathComponent("riding_styles.json")
+        if FileManager.default.fileExists(atPath: sibling.path) {
+            let f = try JSONDecoder().decode(StyleFile.self, from: Data(contentsOf: sibling))
+            r.ridingStyles = Styles(default: f.defaultStyle, packages: f.styles.filter { $0.id != f.defaultStyle }
+                .map { StylePackage(id: $0.id, styleRank: $0.unlock.styleRank, coins: $0.unlock.coins) })
+        }
+        return r
     }
 
     public func day(_ now: Date) -> Int { (Int(now.timeIntervalSince1970.rounded(.down)) - epochUTC).floorDiv(86_400) }

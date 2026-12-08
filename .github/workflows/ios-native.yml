@@ -75,6 +75,18 @@ jobs:
             CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             2>&1 | tee "$OUT/logs/build.log" | xcbeautify --renderer github-actions
 
+      - name: Release build for a device (unsigned; what an archive compiles)
+        id: release
+        if: steps.build.outcome == 'success' && github.event_name != 'pull_request'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project game/SurfExe.xcodeproj -scheme SURF.EXE -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$DD-release" \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            2>&1 | tee "$OUT/logs/release-build.log" | xcbeautify --renderer github-actions
+
       - name: Unit tests
         id: unit
         if: steps.build.outcome == 'success'
@@ -125,11 +137,13 @@ jobs:
           if [ -s "$OUT/written-files.txt" ]; then rsync -a --files-from="$OUT/written-files.txt" ./ "$OUT/written/"; fi
           {
             echo "## Results"
-            echo "Compile: **${{ steps.build.outcome }}** · Unit tests: **${{ steps.unit.outcome }}** · UI tests: **${{ steps.ui.outcome }}**"
+            echo "Compile: **${{ steps.build.outcome }}** · Release device build: **${{ steps.release.outcome }}** · Unit tests: **${{ steps.unit.outcome }}** · UI tests: **${{ steps.ui.outcome }}**"
             echo
             game/ci/summarize.sh "$OUT/results/unit.xcresult" "Unit tests (SurfExeTests, simulator)"
             echo
             game/ci/summarize.sh "$OUT/results/ui.xcresult" "UI tests (SurfExeUITests, simulator, recorded)"
+            echo
+            game/ci/perf-report.sh "$DD" "$OUT/results/ui.xcresult" 200
             echo
             echo "Files the tests wrote: $(wc -l < "$OUT/written-files.txt" | tr -d ' ') (artifact \`ios-screens-*\`)."
             echo "These are automated simulator results. Feel, haptics and device performance still need a phone."
@@ -173,3 +187,39 @@ jobs:
           [ "${{ steps.build.outcome }}" = success ] || { echo "Compile failed"; exit 1; }
           [ "${{ steps.unit.outcome }}" = success ] || { echo "Unit tests failed"; exit 1; }
           [ "${{ steps.ui.outcome }}" != failure ] || { echo "UI tests failed"; exit 1; }
+          [ "${{ steps.release.outcome }}" != failure ] || { echo "Release device build failed"; exit 1; }
+
+  # Publishes the screenshots (and a 540p copy of the UI-test recording) to the orphan branch qa/screens/BRANCH so
+  # reviewers can read them with plain git where artifact downloads are blocked. Separate small job so the Mac job
+  # keeps read-only permissions. Pushes to integration/** and production only; never on pull requests.
+  publish:
+    needs: ios
+    if: always() && github.event_name == 'push' && (startsWith(github.ref_name, 'integration/') || github.ref_name == 'production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: game/ci
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: ios-screens-${{ github.run_number }}
+          path: review/screens
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: ios-recording-${{ github.run_number }}
+          path: raw
+      - name: 540p copy of the recording
+        run: |
+          if [ -f raw/ui-tests-recording.mp4 ] && command -v ffmpeg >/dev/null; then
+            ffmpeg -loglevel error -y -i raw/ui-tests-recording.mp4 -vf "scale=-2:540" -c:v libx264 -crf 30 -an review/ui-tests-540p.mp4 || true
+          fi
+          [ -d review ] || mkdir review
+      - name: Publish to qa/screens/BRANCH
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: game/ci/publish-screens.sh review "qa/screens/${GITHUB_REF_NAME//\//-}"

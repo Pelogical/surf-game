@@ -125,7 +125,7 @@ final class PlayerProgress {
     /// The streak label for the HUD (x1 ... x5), or nil outside a session.
     var streakLabel: String? { session.map { $0.label(rules) } }
 
-    static func report(_ r: RideResult, boardClass: String, style: String?) -> RideReport {
+    static func report(_ r: RideResult, waveMilli: Int, boardClass: String, style: String?) -> RideReport {
         var families: [String: Int] = [:]
         for t in r.tricks {
             let n = t.name.lowercased()
@@ -133,7 +133,7 @@ final class PlayerProgress {
                 : n.contains("floater") ? "floater" : "turn"
             families[f, default: 0] += 1
         }
-        return RideReport(outcome: r.outcome, scoreMilli: r.scoreMilli, maneuvers: families,
+        return RideReport(outcome: r.outcome, scoreMilli: waveMilli, maneuvers: families,
                           barrels: families["barrel"] ?? 0, boardClass: boardClass, ridingStyle: style)
     }
 
@@ -159,32 +159,37 @@ final class PlayerProgress {
 
     func nextTurn() { profile.nextTurn(tier: Self.pickTier, defaults: defaultTurns, rules: rules); save() }
 
-    /// Pays out a finished ride once.
+    /// The 0-10 wave score for a ride's raw points (data/progression.json ride.waveScale). Show this, not raw points.
+    func waveMilli(_ rawMilli: Int) -> Int { rules.ride.waveMilli(rawMilli) }
+
+    /// Pays out a finished ride once. `result.scoreMilli` is the gameplay rules' raw points.
     func finish(_ result: RideResult, at breakId: String = "") {
+        // Convert the rules' raw points to the 0-10 wave score once; everything below pays and judges from it.
+        let wave = waveMilli(result.scoreMilli)
         if var h = heat, let k = career {
             // A contest wave: judged into the heat; the heat pays when it ends.
-            lastHeatWave = h.recordPlayerWave(rawMilli: result.scoreMilli, rules: k.contests)
+            lastHeatWave = h.recordPlayerWave(rawMilli: wave, rules: k.contests)
             heat = h
             lastWave = nil
             lastAward = nil
-            lastPerfect = campaign.map { profile.recordScore(result.scoreMilli, at: breakId, campaign: $0) } ?? false
+            lastPerfect = campaign.map { profile.recordScore(wave, at: breakId, campaign: $0) } ?? false
             save()
             return
         }
         if var s = session {
             let style = storeRules.map { profile.activeStyle($0) }
-            let wave = s.finish(Self.report(result, boardClass: profile.rideClass, style: style),
-                                profile: &profile, rules: rules, career: career)
+            let w = s.finish(Self.report(result, waveMilli: wave, boardClass: profile.rideClass, style: style),
+                                profile: &profile, rules: rules, career: career, packs: packRules)
             session = s
-            lastWave = wave
+            lastWave = w
             lastAward = nil
-            lastPerfect = campaign.map { profile.recordScore(result.scoreMilli, at: breakId, campaign: $0) } ?? false
+            lastPerfect = campaign.map { profile.recordScore(wave, at: breakId, campaign: $0) } ?? false
             save()
             return
         }
         lastWave = nil
-        lastAward = profile.award(outcome: result.outcome, scoreMilli: result.scoreMilli, rules: rules)
-        lastPerfect = campaign.map { profile.recordScore(result.scoreMilli, at: breakId, campaign: $0) } ?? false
+        lastAward = profile.award(outcome: result.outcome, scoreMilli: wave, rules: rules)
+        lastPerfect = campaign.map { profile.recordScore(wave, at: breakId, campaign: $0) } ?? false
         save()
     }
 
