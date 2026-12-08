@@ -245,6 +245,8 @@ final class MetaAdapter: GameDataPort {
             case .equipped: return StyleInfo(id: id, name: label, archetype: blurb, owned: true, equipped: true)
             case .owned: return StyleInfo(id: id, name: label, archetype: blurb, owned: true, equipped: false)
             case .trial(let n): return StyleInfo(id: id, name: label, archetype: blurb + " · TRIAL, \(n) SESSION\(n == 1 ? "" : "S") LEFT", owned: true, equipped: true)
+            // Trial sessions earned (level track) and not started: EQUIP starts trying it (equipStyle).
+            case .trialAvailable(let n): return StyleInfo(id: id, name: label, archetype: blurb + " · FREE TRIAL, \(n) SESSION\(n == 1 ? "" : "S")", owned: true, equipped: false)
             case .buyable(let c): return StyleInfo(id: id, name: label, archetype: blurb, owned: false, equipped: false, priceCoins: c)
             case .locked(let r): return StyleInfo(id: id, name: label, archetype: blurb, owned: false, equipped: false, lockedReason: "STYLE RANK \(r)")
             case .unknown: return StyleInfo(id: id, name: label, archetype: blurb, owned: false, equipped: false, lockedReason: "COMING LATER")
