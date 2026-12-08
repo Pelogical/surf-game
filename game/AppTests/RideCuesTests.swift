@@ -10,10 +10,13 @@ final class RideCuesTests: XCTestCase {
     /// Every id the ride can ask for exists in the production audio and haptics manifests.
     func testCueIdsExist() throws {
         let audio = try manifest("art/production/audio/audio.json")
-        let sfx = Set((audio["sfx"] as! [[String: Any]]).compactMap { $0["id"] as? String })
+        // sfx is a map keyed by id (older manifests: a list of {id: ...}).
+        let sfx: Set<String>
+        if let m = audio["sfx"] as? [String: Any] { sfx = Set(m.keys) }
+        else { sfx = Set(((audio["sfx"] as? [[String: Any]]) ?? []).compactMap { $0["id"] as? String }) }
         XCTAssertTrue(RideCues.allSfx.isSubset(of: sfx), "\(RideCues.allSfx.subtracting(sfx))")
         let haptics = try manifest("art/production/haptics/haptics.json")
-        let patterns = Set(haptics["patterns"] as! [String])
+        let patterns: Set<String> = (haptics["patterns"] as? [String]).map(Set.init) ?? Set(((haptics["patterns"] as? [String: Any]) ?? [:]).keys)
         XCTAssertTrue(RideCues.allHaptics.isSubset(of: patterns), "\(RideCues.allHaptics.subtracting(patterns))")
     }
 
