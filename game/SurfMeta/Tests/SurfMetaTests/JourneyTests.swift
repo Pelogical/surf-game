@@ -43,6 +43,22 @@ final class JourneyTests: XCTestCase {
     private let day = 20_430   // a fixed day number, so daily goals do not depend on the clock
     private let monday = Date(timeIntervalSince1970: 1_796_601_600)
 
+    /// Everything the player can see is the same (dates aside: the save keeps whole seconds).
+    private func assertSame(_ a: PlayerProfile, _ b: PlayerProfile, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(a.level, b.level, file: file, line: line)
+        XCTAssertEqual(a.xp, b.xp, file: file, line: line)
+        XCTAssertEqual(a.coins, b.coins, file: file, line: line)
+        XCTAssertEqual(a.unspentTokens, b.unspentTokens, file: file, line: line)
+        XCTAssertEqual(a.ranks, b.ranks, file: file, line: line)
+        XCTAssertEqual(a.quiver, b.quiver, file: file, line: line)
+        XCTAssertEqual(a.rideClass, b.rideClass, file: file, line: line)
+        XCTAssertEqual(a.inventory.map(\.id), b.inventory.map(\.id), file: file, line: line)
+        XCTAssertEqual(a.prog.packCredits, b.prog.packCredits, file: file, line: line)
+        XCTAssertEqual(a.prog.bestStreak, b.prog.bestStreak, file: file, line: line)
+        XCTAssertEqual(a.econ.outfit, b.econ.outfit, file: file, line: line)
+        XCTAssertEqual(a.econ.ownedStyles, b.econ.ownedStyles, file: file, line: line)
+    }
+
     // MARK: the first evening
 
     func testFreshProfileSurfsLevelsUpSpendsOpensEquipsAndSurfsAgainAfterRelaunch() throws {
@@ -75,16 +91,19 @@ final class JourneyTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(p.unspentTokens, 2, "one token per level")
         XCTAssertEqual(p.prog.packCredits["standard"], 1, "level 3 gives a standard pack, held as a credit")
 
-        // 3. Relaunch: everything the session earned is on disk.
+        // 3. Relaunch: everything the session earned is on disk. (Dates are saved to the second, so compare what the
+        //    player sees, then check a second save/load changes nothing.)
         let afterSession = p
         p = launch()
-        XCTAssertEqual(p, afterSession, "the save round-trips exactly")
+        assertSame(p, afterSession)
+        try saveFile.save(p)
+        XCTAssertEqual(launch(), p, "a reloaded save is stable")
 
-        // 4. Spend the tokens (Style, then Stoke); the surfer the next ride starts with changes.
+        // 4. Spend both tokens on Style; every second rank moves the rules' stat (data/progression.json rankToSim).
         let before = p.surferStats(rules)
         XCTAssertTrue(p.spendToken(on: "style", rules: rules))
-        XCTAssertTrue(p.spendToken(on: "stoke", rules: rules))
-        XCTAssertNotEqual(before.style, p.surferStats(rules).style, "a Style rank changes the rules' style stat")
+        XCTAssertTrue(p.spendToken(on: "style", rules: rules))
+        XCTAssertEqual(p.surferStats(rules).style, before.style + 1, "Style rank 2 changes the style the next ride starts with")
 
         // 5. Wear the level-2 reward (the first shorts the player did not own).
         let reward = grants.compactMap { g -> String? in if case .cosmetic(let id, _) = g { return id }; return nil }.first!
@@ -119,7 +138,8 @@ final class JourneyTests: XCTestCase {
         // 7. Relaunch again and go back to surfing with the new kit: the ride uses the equipped board and outfit.
         let kitted = p
         p = launch()
-        XCTAssertEqual(p, kitted)
+        assertSame(p, kitted)
+        XCTAssertEqual(p.econ.outfit, kitted.econ.outfit, "the outfit survives a relaunch")
         XCTAssertNotNil(p.equippedBoard(p.rideClass), "the class the player rides has a board equipped")
         var s3 = FreeSurfSession.start(at: "newport", profile: p, campaign: career.campaign, day: day + 2)
         let levelBefore = p.level, xpBefore = p.xp
