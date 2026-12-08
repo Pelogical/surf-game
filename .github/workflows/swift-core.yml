@@ -2,8 +2,10 @@ name: swift-core
 # Builds the Swift rules core and replays the golden fixtures recorded from the JavaScript rules.
 on:
   push:
-    branches: [production]
-    paths: ['game/SurfCore/**', 'data/**', 'tests/fixtures/free/**', '.github/workflows/swift-core.yml']
+    branches: [production, 'integration/**']
+    paths: ['game/SurfCore/**', 'data/**', 'tests/fixtures/**', '.github/workflows/swift-core.yml']
+  pull_request:
+    paths: ['game/SurfCore/**', 'data/**', 'tests/fixtures/**', '.github/workflows/swift-core.yml']
   workflow_dispatch:
 jobs:
   test:
