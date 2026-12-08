@@ -59,8 +59,9 @@ struct BarrelTarget {
 func lerpE(_ a: BarrelPoses.Entry, _ b: BarrelPoses.Entry, _ t: Double) -> BarrelPoses.Entry {
     func l(_ x: Double, _ y: Double) -> Double { x + (y - x) * t }
     func la(_ x: [Double]?, _ y: [Double]?) -> [Double]? {
-        guard let x = x ?? y, let y = y ?? x else { return nil }
-        return zip(x, y).map { l($0, $1) }
+        guard let a = x ?? y else { return nil }
+        let b = y ?? a
+        return zip(a, b).map { l($0, $1) }
     }
     var e = b
     e.comp = l(a.comp, b.comp); e.hipDrop = l(a.hipDrop, b.hipDrop); e.hipShift = la(a.hipShift, b.hipShift)!
