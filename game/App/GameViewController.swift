@@ -63,6 +63,8 @@ final class GameViewController: UIViewController {
         let fe = FrontEnd(port: MetaAdapter(progress: progress), store: store, settings: Settings.load())
         fe.host = scene
         scene.frontEndDriven = true
+        // Ride sounds and haptics through the shared audio service (settings, buses, haptics switch).
+        scene.cueSink = MenuAudio.shared
         scene.onRideFinished = { [weak fe] summary, payout in fe?.rideFinished(summary, payout: payout) }
         let menus = FrontEndScene(fe: fe, size: skView.bounds.size)
         frontEndView.frame = skView.bounds

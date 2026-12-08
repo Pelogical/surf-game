@@ -183,7 +183,8 @@ final class FrontEndScene: SKScene {
         }
         MenuAudio.shared.playMusic(track)
         // The ocean under every menu; the ride has its own sound.
-        if screen.inWater { MenuAudio.shared.stopLoop("ocean_ambience_loop") } else { MenuAudio.shared.startLoop("ocean_ambience_loop", gain: 0.6) }
+        // In the water the ride drives the beds (GameScene.cueSink -> MenuAudio.setLoops); on land, the menu's ocean.
+        if !screen.inWater { MenuAudio.shared.stopRideLoops(); MenuAudio.shared.startLoop("ocean_ambience_loop", gain: 0.6) }
         // Backdrop: the ocean behind every menu, hidden in the water (the game shows there).
         let water = screen.inWater
         ocean.node.isHidden = water || !(page?.showsBackdrop ?? true)

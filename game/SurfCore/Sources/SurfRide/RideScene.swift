@@ -34,7 +34,7 @@ public struct RiderState {
     public var H = V3(1, 0, 0), Y = V3(0, 0, -1), Z = V3(0, 1, 0), U = V3(0, 1, 0), N = V3(0, 0, 1)
     /// Camera cues from the move: a drop or bottom turn lowers the camera; barrel intent lets the barrel camera start
     /// on the forecast before the surfer is covered.
-    public var lowTurn = false, barrelIntent = false
+    public var lowTurn = false, barrelIntent = false, rulesTube = false
     /// Barrel camera blend 0..1 (written by the camera), head-top height (written by the pose).
     public internal(set) var tube = 0.0, headH = 1.5
     public var exitFlash = 0.0, spit = 0.0
@@ -71,7 +71,8 @@ public final class RideScene {
     public var stance = Stance.regular
     public var waveDir = WaveDirection.right
     public var style = RidingStyle.named("fundamentals")
-    public var look = RigLook.rider
+    /// What the surfer wears (equipped wearables and the free appearance). The tint cache is per look.
+    public var look = RigLook.rider { didSet { if look != oldValue { tintCache = [:] } } }
     public var rs = RiderState()
     public var ts = TubeState()
     /// How much faster than normal the break is peeling (a closeout section), for the barrel forecast.
@@ -80,7 +81,7 @@ public final class RideScene {
     var barrel = BarrelStance()
     public var barrelPhase: BarrelPhase { barrel.phase }
     /// The pose drawn last frame (rig stance space), for tests and the debug overlay.
-    public private(set) var lastPose = RigPose()
+    public internal(set) var lastPose = RigPose()
     public var barrelRatio: Double { barrel.ratio }
     public var barrelTight: Double { barrel.wTight }
     public var barrelWeight: Double { barrel.cur.weight }
@@ -108,6 +109,23 @@ public final class RideScene {
     var rigGoofy: Bool { !isFS }
     func random() -> Double { rng = (rng &* 16807) % 2147483647; return Double(rng) / 2147483647 }
     var style0: RidingStyle { style }
+
+    /// Moves everything that lives in world X (camera, wake, spray) by dx, so a new ride that starts at another X
+    /// continues the shot without a sweep.
+    public func shiftX(_ dx: Double) {
+        camS.p.x += dx; camS.t.x += dx
+        if let c = camS.cand { camS.cand = V3(c.x + dx, c.y, c.z) }
+        camS.exitX = camS.exitX.map { $0 + dx }
+        for i in wparts.indices { wparts[i].x += dx }
+        trail = trail.map { (x: $0.x + dx, y: $0.y, z: $0.z, t: $0.t, v: $0.v) }
+    }
+
+    /// A new ride that continues from the takeoff: the body and barrel state start over, the camera carries on.
+    public func continueRider() {
+        let cam = camS
+        rs = RiderState(); ts = TubeState(); BP = nil; barrel.reset()
+        camS = cam
+    }
 
     public func resetRider() {
         rs = RiderState(); ts = TubeState(); BP = nil; barrel.reset(); camS = CamS(); wparts = []; trail = []; peelMul = 1; tintCache = [:]
@@ -409,7 +427,7 @@ public final class RideScene {
         if rs.wipe > 0 { pos.x = camS.p.x + PEEL * 0.4 * dt; tgt.x = camS.t.x + PEEL * 0.4 * dt }
         let Sc = W.section(camS.p.x), camInside = camS.want && camS.tb > 0.6 && Sc.q >= 0.08 && Sc.tz > camS.p.z - 0.3
         let fore = ts.fore
-        let wantB = rs.wipe == 0 && (camInside || (ts.now.covered && ts.now.cls != .noRoom)
+        let wantB = rs.wipe == 0 && (camInside || rs.rulesTube || (ts.now.covered && ts.now.cls != .noRoom)
             || (!ts.now.covered && fore != nil && fore!.covered && fore!.cls != .noRoom && rs.barrelIntent))
         let want: Double = wantB ? 1 : 0
         if !wantB && camS.want { camS.exitClamp = 1; camS.exitX = camS.p.x }
@@ -594,6 +612,9 @@ public final class RideScene {
 
     /// Pixels per body height the rider was last drawn at, and where (for tests and the app's touch layer).
     public private(set) var riderPx = V2(0, 0), riderScale = 0.0
+    /// Sitting or lying in the water: rider pixels below this screen row (the water line at the board) are hidden,
+    /// so dangling legs read as under the surface. Nil while riding.
+    var waterClipY: Double? = nil
 
     func drawRider(_ B: BoardBasis, _ pose: RigPose) {
         let W = World.W, H = World.H, RR = world.pal.ramp
@@ -603,8 +624,11 @@ public final class RideScene {
         let c = cam.f * -1, toCam = V3(dot(c, B.Y), dot(c, B.H), dot(c, B.Z))
         let Spx = max(8, jround(cam.F / pr.z * RideScene.RIG_K))
         riderScale = Spx
-        let cv = Rig.sprite(pose, look: look, S: Spx, opt: Rig.Options(goofy: rigGoofy, view: view, toCam: toCam))
+        // Animated (Legendary) patterns step at 6 fps over a 2 s loop.
+        let phase = (world.tms / 1000 * 6).rounded(.down).truncatingRemainder(dividingBy: 12) / 12
+        let cv = Rig.sprite(pose, look: look, S: Spx, opt: Rig.Options(goofy: rigGoofy, view: view, toCam: toCam, phase: phase))
         let cx = pr.x, cy = pr.y, depth = pr.z
+        let cycleStep = ((Int((world.tms / 1000 * 6).rounded(.down)) % 4) + 4) % 4
         let OUT = mix3(RR[0], RGB(10, 14, 30), 0.35)
         riderPx = V2(cx, cy)
         let palKey = world.palette == .day ? 0 : 1
@@ -612,12 +636,16 @@ public final class RideScene {
             let part = cv.part[y * cv.w + x]
             if part == .none || part == .shadow { continue }
             let X = Int(jround(cx - Double(cv.ox) + Double(x))), Y = Int(jround(cy - Double(cv.oy) + Double(y)))
+            if let wy = waterClipY, Double(Y) > wy { continue }   // under the surface (outlines included)
             if X < 0 || Y < 0 || X >= W || Y >= H { continue }
             if Double(world.zbuf[Y * W + X]) < depth - 0.8 { continue }
             var col: RGB
             if part == .ink { col = OUT } else {
                 let tone = Int(cv.tone[y * cv.w + x]), key = (palKey * 64 + Int(part.rawValue)) * 4 + tone
-                if let base = tintCache[key] { col = base } else {
+                if let c0 = Rig.cycling(part, tone, cv.look, step: cycleStep) {
+                    let lum = (c0.x * 0.3 + c0.y * 0.59 + c0.z * 0.11) / 255
+                    col = mix3(mix3(c0, RR[3], (1 - lum) * 0.26), RR[6], 0.07)
+                } else if let base = tintCache[key] { col = base } else {
                     let c0 = Rig.color(part, tone, cv.look), lum = (c0.x * 0.3 + c0.y * 0.59 + c0.z * 0.11) / 255
                     let base = mix3(mix3(c0, RR[3], (1 - lum) * 0.26), RR[6], 0.07)
                     tintCache[key] = base; col = base
@@ -626,6 +654,7 @@ public final class RideScene {
                 if low > 0.55 && !rs.air { col = mix3(col, RR[9], (low - 0.55) * 0.42) }
                 if rs.tube > 0.5 { col = mix3(col, RR[2], 0.25 * rs.tube) }
             }
+            if let wy = waterClipY, Double(Y) > wy - 1 { col = mix3(col, RGB(214, 240, 246), 0.55) }   // water line on the body
             world.put(X, Y, RGB(jround(col.x), jround(col.y), jround(col.z)))
         } }
     }
@@ -636,6 +665,7 @@ public final class RideScene {
     /// rail, air, ...) and `world.Xb`, then calls `placeOnFace()` (or sets p/vel when airborne). `dt` is the time
     /// since the last frame (0 = redraw without moving anything).
     public func frame(dt: Double, body c: BodyCommand) {
+        waterClipY = nil
         let W = world
         if dt > 0 {
             W.tms += dt * 1000; W.flowT += dt * 1.5 * (W.H0 / 3).squareRoot(); W.propT += dt * 0.6

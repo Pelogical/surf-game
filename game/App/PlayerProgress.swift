@@ -165,7 +165,7 @@ final class PlayerProgress {
     /// Pays out a finished ride once. `result.scoreMilli` is the gameplay rules' raw points.
     func finish(_ result: RideResult, at breakId: String = "") {
         // Convert the rules' raw points to the 0-10 wave score once; everything below pays and judges from it.
-        let wave = waveMilli(result.scoreMilli)
+        let wave = result.judgedMilli ?? waveMilli(result.scoreMilli)
         if var h = heat, let k = career {
             // A contest wave: judged into the heat; the heat pays when it ends.
             lastHeatWave = h.recordPlayerWave(rawMilli: wave, rules: k.contests)

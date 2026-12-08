@@ -216,7 +216,7 @@ final class MenuScreens: SKNode {
             }
             sub.text = "SCORE"
             big.fontSize = 72
-            big.text = String(format: "%.1f", Double(r.scoreMilli) / 1000)
+            big.text = String(format: "%.1f", Double(r.judgedMilli ?? r.scoreMilli) / 1000)
             detail.text = "\(r.tricks.count) TRICK\(r.tricks.count == 1 ? "" : "S")  \(r.ticks / 60) S"
             if let p = progress, let a = p.lastAward { reward.text = p.awardLine(a) }
             fill(TrickList.lines(r.tricks, limit: Self.rows * Self.columns))

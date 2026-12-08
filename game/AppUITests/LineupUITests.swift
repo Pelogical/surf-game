@@ -24,10 +24,11 @@ final class LineupUITests: XCTestCase {
         add(shot)
     }
 
-    func testTurnPaddleAndPopUpIntoTheRide() {
+    /// The catch lineup (the riding view's lineup, CatchLineup): wait for the cue, tap to commit, stroke, hold to pop.
+    func testCommitPaddleAndPopUpIntoTheRide() {
         let app = XCUIApplication()
         // Quarter speed: each synthesised touch arrives a second or two late (the scene never idles). The numbers in
-        // data/lineup.json are unchanged; only the clock runs slower.
+        // data/wave_catching.json are unchanged; only the clock runs slower.
         app.launchArguments = ["-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "NO", "-lineupTimeScale", "0.25"]
         app.launch()
         let game = app.otherElements["game"]
@@ -36,32 +37,28 @@ final class LineupUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.6)
         game.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
         waitFor(game, "screen", "lineup")
-        waitFor(game, "lineup", "seated")
-        Thread.sleep(forTimeInterval: 1.5)
-        attach("seated")
-        // The turn-around button sits at the bottom middle.
-        game.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)).withOffset(CGVector(dx: 0, dy: -100)).tap()
-        let paddling = NSPredicate { _, _ in ["turning", "paddling", "ready"].contains(self.state(game)["lineup"] ?? "") }
-        wait(for: [expectation(for: paddling, evaluatedWith: nil)], timeout: 5)
-        // Tap to paddle until the wave can be caught, then hold.
-        let middle = game.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        attach("watching")
+        // The next wave in the window: commit.
+        waitFor(game, "lineup", "ready", timeout: 90)
+        attach("ready")
+        game.tap()
+        // Stroke in bursts (synthesised taps arrive slower than a thumb) until the wave has the board, then hold.
         let deadline = Date().addingTimeInterval(60)
-        // Synthesised taps one at a time arrive slower than a thumb (about one a second, slower than the strokes fade),
-        // so they go in bursts of four, which is closer to how fast a player taps.
-        var st: [String: String] = [:], shotPaddling = false
-        while st["lineup"] != "ready" && Date() < deadline {
+        var st: [String: String] = [:], shot = false
+        while st["lineup"] != "caught" && Date() < deadline {
             game.tap(withNumberOfTaps: 4, numberOfTouches: 1)
             st = state(game)
-            if st["lineup"] == "paddling" && (Double(st["lclock"] ?? "0") ?? 0) > 4.8 && !shotPaddling { shotPaddling = true; attach("paddling") }
+            if st["lineup"] == "attempt" && !shot { shot = true; attach("paddling") }
+            if st["lineup"] == "watching" || st["lineup"] == "ready" || st["lineup"] == "passing" { break }
         }
-        // Hold at once (each read of the state costs the harness a moment), then check.
-        XCTAssertEqual(st["lineup"], "ready", "a few taps get onto the wave")
-        middle.press(forDuration: 4)
-        waitFor(game, "screen", "riding", timeout: 10)
+        XCTAssertEqual(st["lineup"], "caught", "strokes after the commit get onto the wave (last: \(st["catch"] ?? ""))")
+        game.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 4)
+        waitFor(game, "screen", "riding", timeout: 15)
         attach("riding from the lineup")
     }
 
-    func testAMissIsAPaddleOutFromAboveThenTheSeatedView() {
+    /// Committing and not paddling: the wave goes through, the game says so, and the surfer is back waiting.
+    func testCommitWithoutPaddlingMissesAndWaitsForTheNextWave() {
         let app = XCUIApplication()
         app.launchArguments = ["-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "NO"]
         app.launch()
@@ -70,12 +67,14 @@ final class LineupUITests: XCTestCase {
         waitFor(game, "screen", "title")
         Thread.sleep(forTimeInterval: 0.6)
         game.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
-        waitFor(game, "lineup", "seated")
-        game.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)).withOffset(CGVector(dx: 0, dy: -100)).tap()
-        // No paddling: the wave goes through.
-        waitFor(game, "lineup", "paddleOut", timeout: 20)
-        Thread.sleep(forTimeInterval: 1)
-        attach("paddle-out from above")
-        waitFor(game, "lineup", "seated", timeout: 6)
+        waitFor(game, "screen", "lineup")
+        waitFor(game, "lineup", "ready", timeout: 40)
+        game.tap()
+        let missed = NSPredicate { _, _ in ["missed", "early"].contains(self.state(game)["catch"] ?? "") }
+        wait(for: [expectation(for: missed, evaluatedWith: nil)], timeout: 20)
+        attach("missed")
+        let back = NSPredicate { _, _ in ["watching", "ready"].contains(self.state(game)["lineup"] ?? "") }
+        wait(for: [expectation(for: back, evaluatedWith: nil)], timeout: 20)
+        XCTAssertEqual(state(game)["screen"], "lineup")
     }
 }

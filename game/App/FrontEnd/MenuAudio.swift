@@ -9,6 +9,8 @@ import Foundation
 typealias SurfAudio = MenuAudio
 
 final class MenuAudio {
+    /// Loops the ride turned on (setLoops), so leaving the water can stop them.
+    fileprivate var rideLoops = Set<String>()
     static let shared = MenuAudio()
 
     enum Cue: String {
@@ -197,3 +199,28 @@ final class MenuAudio {
         } catch {}
     }
 }
+
+// The ride's sounds and haptics (App/Ride/RideCues.swift) play through the same buses and settings as the menus.
+extension MenuAudio: CueSink {
+    func play(_ cue: RideCue) {
+        switch cue {
+        case .sfx(let id, let gain): play(named: id, gain: Float(gain))
+        case .haptic(let name): haptic(name)
+        }
+    }
+
+    /// Called every frame while riding: each loop follows its level, and goes quiet below a whisper.
+    func setLoops(_ levels: [String: Double]) {
+        for (id, level) in levels {
+            if level > 0.02 { startLoop(id, gain: Float(level)); rideLoops.insert(id) }
+            else if rideLoops.contains(id) { stopLoop(id, fade: 0.25); rideLoops.remove(id) }
+        }
+    }
+
+    /// Out of the water: the ride's beds stop (the menu keeps its own ocean).
+    func stopRideLoops() {
+        for id in rideLoops where id != "ocean_ambience_loop" { stopLoop(id, fade: 0.4) }
+        rideLoops = []
+    }
+}
+

@@ -40,13 +40,56 @@ public struct RigPose: Equatable {
     public init() {}
 }
 
-public enum RigPart: UInt8 { case none = 0, skin, hair, shorts, suit, panel, gfx, gfx2, deck, pad, bottom, ink, fx, shadow }
+public enum RigPart: UInt8 { case none = 0, skin, hair, shorts, suit, panel, gfx, gfx2, deck, pad, bottom, ink, fx, shadow, top, hat, acc, acc2 }
 enum RigGroup: UInt8 { case none = 0, legF, legB, torso, armF, armB, head, board }
 
 public struct RigLook: Equatable {
     public var skin = "skinLight", hair = "mop", hairCol = "hairBrown", shorts: String? = "long", shortsCol = "pink"
     public var suit: String? = nil, suitCol = "navy", panelCol = "coral", gfx = "stripe", gfxCol = "coral", gfx2Col = "navy"
+    /// Rashguard / tee / vest over the torso (no wetsuit), and a hood, cap or band.
+    public var top: String? = nil, topCol = "navy", head: String? = nil, hatCol = "navy", accCol = "gold"
+    /// Garment patterns (WS05 patterns.mjs ids) and the second accent colour.
+    public var pat: String? = nil, suitPat: String? = nil, topPat: String? = nil, acc2Col: String? = nil
     public init() {}
+
+    /// A look from wearables' look fields (data/collection.json `look`) and the free appearance. Fields the code rig
+    /// can't draw yet (patterns) are ignored; hair styles map to the nearest of crop, mop and long.
+    public static func wearing(_ looks: [[String: String]], hair: String?, hairCol: String?, skin: String?) -> RigLook {
+        var l = RigLook.rider
+        l.shorts = "long"
+        for f in looks {
+            for (k, v) in f {
+                switch k {
+                case "shorts": l.shorts = v
+                case "shortsCol": l.shortsCol = v
+                case "suit": l.suit = v; l.shorts = nil; l.top = nil
+                case "suitCol": l.suitCol = v
+                case "panelCol": l.panelCol = v
+                case "top": l.top = v
+                case "topCol": l.topCol = v
+                case "head": l.head = v
+                case "hatCol": l.hatCol = v
+                case "accCol": l.accCol = v
+                case "acc2Col": l.acc2Col = v
+                case "pat": l.pat = v
+                case "suitPat": l.suitPat = v
+                case "topPat": l.topPat = v
+                default: break
+                }
+            }
+        }
+        if l.suit != nil { l.shorts = nil; l.top = nil }
+        if let h = hair {
+            switch h {
+            case "buzz", "crop", "shaved": l.hair = "crop"
+            case "long", "bun", "ponytail", "mullet": l.hair = "long"
+            default: l.hair = "mop"
+            }
+        }
+        if let c = hairCol { l.hairCol = c }
+        if let s = skin { l.skin = s }
+        return l
+    }
     /// What the riding view uses (surfer.js drawRider).
     public static var rider: RigLook { var l = RigLook(); l.skin = "skinTan"; l.hair = "mop"; l.hairCol = "hairBrown"; l.shortsCol = "coral"; return l }
 }
@@ -62,7 +105,48 @@ public enum Rig {
         "pink": ["#FF8FA3", "#FF5D7A", "#B8407A"], "violet": ["#B8407A", "#7B2B7F", "#4A1A6B"], "teal": ["#BFF3E0", "#63D6C0", "#2BB3A6"], "gold": ["#FFE9A3", "#FCD265", "#F79A4B"],
         "coral": ["#F2A19A", "#E8615F", "#B8407A"], "orange": ["#FCD265", "#F79A4B", "#E8615F"], "navy": ["#48506F", "#2C324E", "#1A1F3A"],
         "deck": ["#FAF4E6", "#F7EFE2", "#ACA8A9"], "pad": ["#48506F", "#2C324E", "#1A1F3A"], "bottom": ["#F7EFE2", "#D8D2CC", "#ACA8A9"],
+        // Wearable and appearance colours from rig2.mjs (its first three tones), for the cosmetics catalogue.
+        "skinFair": ["#FFF0DC", "#F8D6BC", "#E3AE8E"], "skinOlive": ["#E8C08E", "#C99A66", "#9E7046"], "skinBrown": ["#B98058", "#8E5A3A", "#663A26"],
+        "hairAuburn": ["#D9794A", "#A84E2E", "#76301E"], "hairPlatinum": ["#FFFFFF", "#EDE6D0", "#C9BFA0"], "hairPink": ["#FFC2DA", "#FF7AAE", "#C9457E"],
+        "lime": ["#F0FFB8", "#C6F26A", "#86C23A"], "sky": ["#E6F7FF", "#9BD8F7", "#4FA6DA"], "magenta": ["#FFB3E6", "#F052B6", "#B02A86"],
+        "olive": ["#D9D9A0", "#A6A86A", "#73753E"], "purple": ["#D9B8FF", "#9C6BF0", "#6A3EBA"], "slate": ["#B9C2CF", "#7E8A9C", "#545F72"],
+        "lava": ["#FFF3A0", "#FFB23F", "#F0563A"], "aurora": ["#C8FFE8", "#5CF2B0", "#3E9CF0"], "gold2": ["#FFF6C2", "#FFD95A", "#D9A12E"],
+        "acid": ["#E9FFB0", "#B7F04A", "#5FB82E"], "cyan": ["#D8FFFF", "#5CF2FF", "#1FA8D8"], "sand": ["#FFF2D6", "#EBD3A8", "#C4A57A"],
+        "black": ["#5A6078", "#33384E", "#22263A"], "white": ["#FFFFFF", "#EEF2F6", "#C9D1DB"], "red": ["#FF9C8A", "#F0564A", "#B8303A"],
     ].mapValues { $0.map(hexRGB) }
+
+    /// Legendary colours cycle through a loop at 6 fps (art/sprites/ride_cosmetics.json `cycle`): tone t shows
+    /// loop[(t + step) % 4]. Only Legendary items use these keys.
+    static let CYCLE: [String: [RGB]] = [
+        "lava": ["#FBF0A3", "#FBBA59", "#E06650", "#692935"], "aurora": ["#C8FBE6", "#71F2B9", "#539DE0", "#65459A"],
+        "glow": ["#F1FBD0", "#CBFB6F", "#6BE1AE", "#3690B2"],
+    ].mapValues { $0.map(hexRGB) }
+
+    /// The colour key a part takes from a look.
+    static func key(_ part: RigPart, _ look: RigLook) -> String {
+        switch part {
+        case .skin: return look.skin
+        case .hair: return look.hairCol
+        case .shorts: return look.shortsCol
+        case .suit: return look.suitCol
+        case .panel: return look.panelCol
+        case .gfx: return look.gfxCol
+        case .gfx2: return look.gfx2Col
+        case .top: return look.topCol
+        case .hat: return look.hatCol
+        case .acc: return look.accCol
+        case .acc2: return look.acc2Col ?? look.accCol
+        case .pad: return "pad"
+        case .bottom: return "bottom"
+        default: return "deck"
+        }
+    }
+
+    /// The colour with Legendary cycling at a step (0...3); nil when the part's colour doesn't cycle.
+    public static func cycling(_ part: RigPart, _ tone: Int, _ look: RigLook, step: Int) -> RGB? {
+        guard let loop = CYCLE[key(part, look)] else { return nil }
+        return loop[(tone + step) % loop.count]
+    }
 
     /// The colour of a part and tone for a look (rig1.js color()).
     public static func color(_ part: RigPart, _ tone: Int, _ look: RigLook) -> RGB {
@@ -81,12 +165,16 @@ public enum Rig {
         case .panel: key = look.panelCol
         case .gfx: key = look.gfxCol
         case .gfx2: key = look.gfx2Col
+        case .top: key = look.topCol
+        case .hat: key = look.hatCol
+        case .acc: key = look.accCol
+        case .acc2: key = look.acc2Col ?? look.accCol
         case .deck: key = "deck"
         case .pad: key = "pad"
         case .bottom: key = "bottom"
         default: key = "deck"
         }
-        return RAMP[key]![tone]
+        return (RAMP[key] ?? RAMP["navy"]!)[tone]
     }
 
     // MARK: skeleton
@@ -131,7 +219,9 @@ public enum Rig {
 
     // MARK: canvas and shapes
 
-    struct Hit { var part: RigPart? = nil; var tone: Int? = nil; var n = V2(0, 0); var t: Double? = nil }
+    struct Hit { var part: RigPart? = nil; var tone: Int? = nil; var n = V2(0, 0); var t: Double? = nil; var s: Double? = nil }
+    /// A garment pattern on a capsule: (along, across, rig tone, x, y) -> new part and tone, or nil to keep the pixel.
+    typealias Decor = (Double, Double, Int, Int, Int) -> (RigPart, Int)?
 
     struct Shape {
         var part: RigPart
@@ -141,6 +231,7 @@ public enum Rig {
         var band = false
         var bb: (Double, Double, Double, Double)
         var z = 0.0
+        var decor: Decor? = nil
         var f: (V2) -> Hit?
     }
 
@@ -179,6 +270,7 @@ public enum Rig {
                 let edge = !set.contains(i - 1) || !set.contains(i + 1) || !set.contains(i - cv.w) || !set.contains(i + cv.w)
                 if edge { if S >= 45 { part = .ink } else { t = 2 } }
             }
+            if let dec = sh.decor, part != .ink, let tt = r.t, let ss = r.s, let d = dec(max(0, min(1, tt)), ss, t, i % cv.w, i / cv.w) { part = d.0; t = d.1 }
             cv.part[i] = part; cv.tone[i] = UInt8(t); cv.grp[i] = sh.grp
         }
     }
@@ -192,7 +284,7 @@ public enum Rig {
                 if tr < 0 || tr > 1 + 0.5 / sl { return nil }
                 if abs(v.x * ab.y - v.y * ab.x) / sl > r { return nil }
             } else if len2(v) > r { return nil }
-            return Hit(n: v / r, t: tr)
+            return Hit(n: v / r, t: tr, s: (v.x * ab.y - v.y * ab.x) / (sl * r))
         }
     }
 
@@ -241,7 +333,9 @@ public enum Rig {
         public var view: (V3) -> V3
         /// Direction toward the camera in the rig's world frame (decides which side of the board is seen).
         public var toCam: V3
-        public init(goofy: Bool, view: @escaping (V3) -> V3, toCam: V3) { self.goofy = goofy; self.view = view; self.toCam = toCam }
+        /// Animated patterns' loop position, 0..1 over 2 s.
+        public var phase = 0.0
+        public init(goofy: Bool, view: @escaping (V3) -> V3, toCam: V3, phase: Double = 0) { self.goofy = goofy; self.view = view; self.toCam = toCam; self.phase = phase }
     }
 
     /// One rider + board sprite. S = pixels per body height (rig1.js sprite()).
@@ -255,14 +349,25 @@ public enum Rig {
         let px = { (q: V3) -> V2 in let v = tv(q); return V2(Double(ox) + v.x * S, Double(oy) + v.y * S) }
         let dep = { (q: V3) -> Double in tv(q).z }
         var list: [Shape] = []
-        func C(_ a: V3, _ b: V3, _ ra: Double, _ rb: Double, _ part: RigPart, _ grp: RigGroup, root: Bool = false, sq: Bool = false, zb: Double = 0, band: Bool = false) {
+        func pattern(_ id: String?, _ kind: String, _ base: RigPart) -> Decor? {
+            guard let id, !id.isEmpty else { return nil }
+            let absolute = GarmentPattern.absolute.contains(id), ph = opt.phase
+            return { t, s, tone, x, y in
+                guard let o = GarmentPattern.at(id, kind, t, s, phase: ph, x: x, y: y) else { return nil }
+                let part: RigPart = o.paint == .base ? base : o.paint == .acc ? .acc : .acc2
+                return (part, absolute ? o.tone : min(2, o.tone + (tone > 0 ? 1 : 0)))
+            }
+        }
+        func C(_ a: V3, _ b: V3, _ ra: Double, _ rb: Double, _ part: RigPart, _ grp: RigGroup, root: Bool = false, sq: Bool = false, zb: Double = 0, band: Bool = false, decor: Decor? = nil) {
             var s = cap(px(a), px(b), ra * S, rb * S, part: part, grp: grp, root: root, sq: sq)
             s.z = (dep(a) + dep(b)) / 2 + zb
             s.band = band
+            s.decor = decor
             list.append(s)
         }
         let suit = look.suit, full = suit == "full"
-        let bp: RigPart = suit != nil ? .suit : .skin
+        let top = suit == nil ? look.top : nil
+        let bp: RigPart = suit != nil ? .suit : top != nil ? .top : .skin
         for s in 0..<2 {
             let front = s == 0
             let h = front ? J.hF : J.hB, k = front ? J.kF : J.kB, a = front ? J.aF : J.aB, g: RigGroup = front ? .legF : .legB
@@ -271,15 +376,18 @@ public enum Rig {
             if full { C(k, mix3(k, a, 0.92), 0.041, 0.03, .suit, g, zb: -0.001) }
             C(a - V3(toe.x * 0.4, toe.y * 0.4, 0.012), a + V3(toe.x, toe.y, -0.012), 0.026, 0.022, .skin, g, zb: -0.002)
             C(h, k, 0.058, 0.044, .skin, g, root: true)
-            if suit != nil { C(h, full ? k : mix3(h, k, 0.62), 0.059, full ? 0.045 : 0.05, .suit, g, root: true, sq: !full, zb: -0.001) }
+            if suit != nil { C(h, full ? k : mix3(h, k, 0.62), 0.059, full ? 0.045 : 0.05, .suit, g, root: true, sq: !full, zb: -0.001,
+                               decor: pattern(look.suitPat, front ? "legF" : "legB", .suit)) }
             if suit == nil, let sh = look.shorts {
-                let lg = sh == "long"
-                C(h, mix3(h, k, lg ? 1.1 : 0.9), 0.07, lg ? 0.074 : 0.066, .shorts, g, root: true, sq: true, zb: -0.003)
+                let SH: (Double, Double, Double) = sh == "mid" ? (1, 0.07, 0.071) : sh == "short" ? (0.9, 0.07, 0.066)
+                    : sh == "pro" ? (1.04, 0.066, 0.064) : (1.1, 0.07, 0.074)
+                C(h, mix3(h, k, SH.0), SH.1, SH.2, .shorts, g, root: true, sq: true, zb: -0.003, decor: pattern(look.pat, front ? "legF" : "legB", .shorts))
             }
         }
-        C(J.hF, J.hB, 0.08, 0.08, suit != nil ? .suit : look.shorts != nil ? .shorts : .skin, .torso, zb: -0.002)
+        C(J.hF, J.hB, 0.08, 0.08, suit != nil ? .suit : look.shorts != nil ? .shorts : .skin, .torso, zb: -0.002,
+          decor: suit != nil ? pattern(look.suitPat, "hip", .suit) : look.shorts != nil ? pattern(look.pat, "hip", .shorts) : nil)
         let w0 = J.P + J.sd * 0.07, n0 = J.N - J.sd * 0.05
-        C(w0, n0, 0.074, 0.09, bp, .torso)
+        C(w0, n0, 0.074, 0.09, bp, .torso, decor: suit != nil ? pattern(look.suitPat, "torso", .suit) : top != nil ? pattern(look.topPat, "torso", .top) : nil)
         C(J.sF, J.sB, 0.045, 0.045, bp, .torso, zb: -0.001)
         if suit == nil && look.shorts != nil { C(J.hF + J.sd * 0.05, J.hB + J.sd * 0.05, 0.078, 0.078, .shorts, .torso, zb: -0.004, band: true) }
         if suit == nil && look.shorts == "short" {
@@ -295,6 +403,10 @@ public enum Rig {
             C(sh, e, 0.038, 0.03, .skin, g, root: true)
             C(e, w, 0.03, 0.023, .skin, g, zb: -0.001)
             C(w, hd, 0.027, 0.025, .skin, g, zb: -0.002)
+            if let t = top, t != "vest" {
+                C(sh, t == "rash" ? e : mix3(sh, e, 0.55), 0.04, 0.032, .top, g, root: true, zb: -0.003, decor: pattern(look.topPat, "arm", .top))
+                if t == "rash" { C(e, mix3(e, w, 0.92), 0.031, 0.025, .top, g, zb: -0.004) }
+            }
             if suit != nil {
                 C(sh, e, 0.04, 0.032, .panel, g, root: true, zb: -0.003)
                 if full { C(e, mix3(e, w, 0.95), 0.031, 0.025, .suit, g, zb: -0.004) }
@@ -305,19 +417,25 @@ public enum Rig {
         let hc = px(J.H), hr = 0.068 * S, rx = hr * 0.92, ry = hr * 1.06, lv = tv(J.lk), uv = tv(J.up), hs = look.hair
         let hx = hs == "crop" ? 1.08 : hs == "mop" ? 1.3 : 1.16
         let bk = norm(V3(-J.lk.x, -J.lk.y, 0))
-        if hs == "mop" { C(J.H + bk * 0.03, J.H + bk * 0.07 + J.up * -0.075, 0.05, 0.034, .hair, .head, zb: 0.002) }
-        if hs == "long" { C(J.H + bk * 0.035, J.N - J.sd * 0.13 + bk * 0.075, 0.062, 0.04, .hair, .head, zb: 0.002) }
+        if hs == "mop" { C(J.H + bk * 0.03, J.H + bk * 0.07 + J.up * -0.075, 0.05, 0.034, look.head == "hood" ? .hat : .hair, .head, zb: 0.002) }
+        if hs == "long" && look.head != "hood" { C(J.H + bk * 0.035, J.N - J.sd * 0.13 + bk * 0.075, 0.062, 0.04, .hair, .head, zb: 0.002) }
         func headAt(_ hairSlot: Bool) -> Shape {
             var s = Shape(part: .hair, grp: .head, sep: true,
                           bb: (hc.x - rx * hx - 1, hc.y - ry * hx - 1, hc.x + rx * hx + 1, hc.y + ry * hx + 1)) { q in
                 let e = V2((q.x - hc.x) / rx, (q.y - hc.y) / ry), d2 = e.x * e.x + e.y * e.y
                 if d2 <= 1 {
                     let n3 = V3(e.x, e.y, -(1 - d2).squareRoot()), fc = dot(n3, lv), tp = dot(n3, uv)
-                    if fc > 0.28 && !(tp > 0.5 && fc < 0.85) { return hairSlot ? nil : Hit(part: .skin, n: e, t: 1) }
-                    return hairSlot ? Hit(part: .hair, n: e, t: 1) : Hit(part: .skin, n: e, t: 1)
+                    let hood = look.head == "hood", lid = look.head == "cap" && tp > 0.3, band = look.head == "band" && tp > 0.25 && tp < 0.5
+                    if hood && fc <= 0.55 { return hairSlot ? Hit(part: .hat, n: e, t: 1) : Hit(part: .skin, n: e, t: 1) }
+                    if fc > 0.28 && !(tp > 0.5 && fc < 0.85) && !lid && !band { return hairSlot ? nil : Hit(part: .skin, n: e, t: 1) }
+                    let hp: RigPart = lid || hood ? .hat : band ? .acc : .hair
+                    return hairSlot ? Hit(part: hp, n: e, t: 1) : Hit(part: .skin, n: e, t: 1)
                 }
                 if hairSlot && d2 <= hx * hx {
                     let n3 = V3(e.x / hx, e.y / hx, 0)
+                    if look.head == "hood" || look.head == "cap" && dot(n3, uv) > 0.2 {
+                        return dot(n3, lv) > 0.7 ? nil : Hit(part: .hat, n: V2(e.x / hx, e.y / hx), t: 1)
+                    }
                     if dot(n3, lv) > 0.55 || (dot(n3, uv) < -0.6 && hs == "crop") { return nil }
                     return Hit(part: .hair, n: V2(e.x / hx, e.y / hx), t: 1)
                 }
