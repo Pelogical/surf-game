@@ -62,6 +62,8 @@ extension RideScene {
         let pose = takeoffPose(B, t, popK: popK, dt: dt)
         lastPose = pose
         takeoffCamera(t, popK: popK, cams: cams, dt: dt)
+        // Seated and turning, the legs hang in the water: hide what is below the surface at the board.
+        if t.phase == .seated || t.phase == .turning, let w = world.cam.proj(rs.p.x, rs.p.y + 0.05, rs.p.z) { waterClipY = w.y } else { waterClipY = nil }
         if dt > 0 { emitLip(dt); stepParts(dt) }
         render(B, pose)
     }

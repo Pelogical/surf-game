@@ -34,7 +34,7 @@ public struct RiderState {
     public var H = V3(1, 0, 0), Y = V3(0, 0, -1), Z = V3(0, 1, 0), U = V3(0, 1, 0), N = V3(0, 0, 1)
     /// Camera cues from the move: a drop or bottom turn lowers the camera; barrel intent lets the barrel camera start
     /// on the forecast before the surfer is covered.
-    public var lowTurn = false, barrelIntent = false
+    public var lowTurn = false, barrelIntent = false, rulesTube = false
     /// Barrel camera blend 0..1 (written by the camera), head-top height (written by the pose).
     public internal(set) var tube = 0.0, headH = 1.5
     public var exitFlash = 0.0, spit = 0.0
@@ -427,7 +427,7 @@ public final class RideScene {
         if rs.wipe > 0 { pos.x = camS.p.x + PEEL * 0.4 * dt; tgt.x = camS.t.x + PEEL * 0.4 * dt }
         let Sc = W.section(camS.p.x), camInside = camS.want && camS.tb > 0.6 && Sc.q >= 0.08 && Sc.tz > camS.p.z - 0.3
         let fore = ts.fore
-        let wantB = rs.wipe == 0 && (camInside || (ts.now.covered && ts.now.cls != .noRoom)
+        let wantB = rs.wipe == 0 && (camInside || rs.rulesTube || (ts.now.covered && ts.now.cls != .noRoom)
             || (!ts.now.covered && fore != nil && fore!.covered && fore!.cls != .noRoom && rs.barrelIntent))
         let want: Double = wantB ? 1 : 0
         if !wantB && camS.want { camS.exitClamp = 1; camS.exitX = camS.p.x }
@@ -612,6 +612,9 @@ public final class RideScene {
 
     /// Pixels per body height the rider was last drawn at, and where (for tests and the app's touch layer).
     public private(set) var riderPx = V2(0, 0), riderScale = 0.0
+    /// Sitting or lying in the water: rider pixels below this screen row (the water line at the board) are hidden,
+    /// so dangling legs read as under the surface. Nil while riding.
+    var waterClipY: Double? = nil
 
     func drawRider(_ B: BoardBasis, _ pose: RigPose) {
         let W = World.W, H = World.H, RR = world.pal.ramp
@@ -632,6 +635,7 @@ public final class RideScene {
             let part = cv.part[y * cv.w + x]
             if part == .none || part == .shadow { continue }
             let X = Int(jround(cx - Double(cv.ox) + Double(x))), Y = Int(jround(cy - Double(cv.oy) + Double(y)))
+            if let wy = waterClipY, Double(Y) > wy, cv.grp[y * cv.w + x] == .legF || cv.grp[y * cv.w + x] == .legB { continue }
             if X < 0 || Y < 0 || X >= W || Y >= H { continue }
             if Double(world.zbuf[Y * W + X]) < depth - 0.8 { continue }
             var col: RGB
@@ -656,6 +660,7 @@ public final class RideScene {
     /// rail, air, ...) and `world.Xb`, then calls `placeOnFace()` (or sets p/vel when airborne). `dt` is the time
     /// since the last frame (0 = redraw without moving anything).
     public func frame(dt: Double, body c: BodyCommand) {
+        waterClipY = nil
         let W = world
         if dt > 0 {
             W.tms += dt * 1000; W.flowT += dt * 1.5 * (W.H0 / 3).squareRoot(); W.propT += dt * 0.6
