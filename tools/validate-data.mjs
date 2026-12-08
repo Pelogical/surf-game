@@ -115,14 +115,30 @@ export function validateAll() {
   try { for (const e of validatePacks(readJson('data/packs.json'), readJson('art/boards/index.json'))) err('packs.json', e); }
   catch (e) { err('packs.json', 'cannot parse: ' + e.message); }
   try {
-    const C = readJson('data/campaign.json'), P = readJson('data/progression.json');
+    const C = readJson('data/campaign.json'), P = readJson('data/progression.json'), K = readJson('data/contests.json');
     if (!(C.perfectScoreMilli > 0)) err('campaign.json', 'perfectScoreMilli must be positive');
+    if (!(C.clearPlace >= 1)) err('campaign.json', 'clearPlace must be at least 1');
     if (!C.breaks.length || C.breaks[0].level !== 1) err('campaign.json', 'the first break must open at level 1');
+    const tiers = new Set(C.tiers.map(t => t.tier)), regions = new Set(C.regions.map(r => r.id));
     C.breaks.forEach((b, i) => {
       if (i && b.level < C.breaks[i - 1].level) err('campaign.json', `${b.id}: levels must not fall`);
+      if (i && b.tier < C.breaks[i - 1].tier) err('campaign.json', `${b.id}: tiers must not fall`);
       if (b.level > P.levelCap) err('campaign.json', `${b.id}: level ${b.level} is above the level cap`);
+      if (!tiers.has(b.tier)) err('campaign.json', `${b.id}: unknown tier ${b.tier}`);
+      if (!regions.has(b.region)) err('campaign.json', `${b.id}: unknown region ${b.region}`);
+      for (const cls of b.contestBoards || []) if (!(P.boardClasses || []).includes(cls)) err('campaign.json', `${b.id}: unknown contest board ${cls}`);
+      const n = (K.challenges.breaks[b.id] || []).length;
+      if (n !== K.challenges.perBreakByTier[b.tier - 1]) err('contests.json', `${b.id}: needs ${K.challenges.perBreakByTier[b.tier - 1]} challenges, has ${n}`);
+      if (!K.formats.some(f => f.tier === b.tier)) err('contests.json', `no heat format for tier ${b.tier}`);
+      const field = K.rivals.filter(r => r.tiers[0] <= b.tier && b.tier <= r.tiers[1]).length;
+      const need = (K.formats.find(f => f.tier === b.tier) || {}).rivals || 3;
+      if (field < need) err('contests.json', `tier ${b.tier}: ${field} rivals for a field of ${need}`);
     });
+    for (const t of C.tiers) if (t.opensAfterTier && !(t.clearsNeeded >= 1 && t.clearsNeeded <= C.breaks.filter(b => b.tier === t.opensAfterTier).length)) err('campaign.json', `tier ${t.tier}: clearsNeeded out of range`);
     if (C.breaks.at(-1).level !== 25) err('campaign.json', 'owner: the biggest break unlocks at level 25');
+    if (!(K.judging.panel >= 3) || K.judging.countingWaves !== 2) err('contests.json', 'judging: a panel of 3+ and best-two scoring');
+    const allIds = Object.values(K.challenges.breaks).flat().map(c => c.id);
+    if (new Set(allIds).size !== allIds.length) err('contests.json', 'challenge ids must be unique');
   } catch (e) { err('campaign.json', 'cannot parse: ' + e.message); }
 
   // haptics and camera: presentation only, bundled by the app
@@ -330,14 +346,54 @@ export function validateProgression(P, boards) {
   const R = P.ride || {};
   for (const k of ['xpBase', 'coinsBase']) { if (!R[k] || !isInt(R[k].default)) out.push(`ride.${k}.default is required`); else for (const [o, v] of Object.entries(R[k])) nonNeg(v, `ride.${k}.${o}`); }
   for (const k of ['xpPerScorePoint', 'coinsPerScorePoint', 'scoreCapPoints']) nonNeg(R[k], `ride.${k}`);
-  const parts = { cls: boards.classes, nose: boards.noses, tail: boards.tails, graphic: boards.graphics };
-  const classesSeen = new Set();
-  for (const b of P.starterBoards || []) {
-    for (const [k, list] of Object.entries(parts)) if (!list.some(x => slug(x.label) === b[k])) out.push(`starter board ${b.cls}: unknown ${k} ${b[k]}`);
-    if (!isInt(b.scheme) || b.scheme < 0 || b.scheme >= boards.schemes.length) out.push(`starter board ${b.cls}: scheme out of range`);
-    classesSeen.add(b.cls);
+  // Board classes (owner 2026-12-08): shortboard, fish, longboard are starters; midlength and gun are earned.
+  // A class may lack art yet (the fish): its parts are checked, its class sprite is not.
+  const classes = new Set(P.boardClasses || []);
+  for (const c of boards.classes) if (!classes.has(c.label)) out.push(`boardClasses misses the art class ${c.label}`);
+  const parts = { nose: boards.noses, tail: boards.tails, graphic: boards.graphics };
+  const checkDesign = (b, where) => {
+    if (!classes.has(b.cls)) out.push(`${where}: unknown class ${b.cls}`);
+    for (const [k, list] of Object.entries(parts)) if (!list.some(x => slug(x.label) === b[k])) out.push(`${where}: unknown ${k} ${b[k]}`);
+    if (!isInt(b.scheme) || b.scheme < 0 || b.scheme >= boards.schemes.length) out.push(`${where}: scheme out of range`);
+  };
+  const owned = new Set();
+  for (const b of P.starterBoards || []) { checkDesign(b, `starter board ${b.cls}`); owned.add(b.cls); }
+  for (const e of P.earnedBoards || []) {
+    checkDesign(e.design, `earned board ${e.label}`); owned.add(e.design.cls);
+    if (!e.when || (!isInt(e.when.level) && !isInt(e.when.careerTierComplete))) out.push(`earned board ${e.label}: needs when.level or when.careerTierComplete`);
   }
-  for (const c of boards.classes) if (!classesSeen.has(c.label)) out.push(`every class is free from the start: no starter ${c.label}`);
+  for (const c of classes) if (!owned.has(c)) out.push(`class ${c} is neither a starter nor earned`);
+  // Free Surf streak, caps, tier pay, Legend levels
+  const S = P.streak || {};
+  const steps = (S.labels || []).length;
+  if (steps < 2) out.push('streak.labels needs at least 2 steps');
+  for (const k of ['sessionScorePermille', 'xpBonusPermille', 'coinMultPermille']) {
+    if (!Array.isArray(S[k]) || S[k].length !== steps || !S[k].every(isInt)) out.push(`streak.${k} needs one integer per step`);
+    else if (S[k].some((v, i) => i && v < S[k][i - 1])) out.push(`streak.${k} must not fall`);
+  }
+  for (const o of S.grow || []) if ((S.reset || []).includes(o)) out.push(`streak: ${o} cannot both grow and reset`);
+  const C = P.bonusCaps || {};
+  if (!(C.xpBonusMaxPermille >= 0) || !(C.coinMultMaxPermille >= 1000)) out.push('bonusCaps need xpBonusMaxPermille >= 0 and coinMultMaxPermille >= 1000');
+  const T = P.breakTierPayPermille || {};
+  for (const k of ['xp', 'coins']) if (!Array.isArray(T[k]) || T[k].length !== 4 || !T[k].every(v => isInt(v) && v >= 1000)) out.push(`breakTierPayPermille.${k} needs 4 values >= 1000`);
+  const L = P.legend || {};
+  for (const k of ['xpPerLevel', 'coinsPerLevel', 'packEvery']) if (!isInt(L[k]) || L[k] <= 0) out.push(`legend.${k} must be a positive integer`);
+  if (L.attributeTokens) out.push('owner: Legend levels give no tokens');
+  // Level track: every level below the cap gets something; no stats on it (stats are earned only).
+  const track = (P.levelTrack || {}).levels || {};
+  const kinds = new Set(['cosmetic', 'pack', 'styleTrial', 'board', 'title', 'milestone']);
+  for (const [lv, list] of Object.entries(track)) {
+    if (!(+lv >= 2 && +lv <= P.levelCap)) out.push(`levelTrack: level ${lv} out of range`);
+    for (const r of list) {
+      if (!kinds.has(r.kind)) out.push(`levelTrack ${lv}: unknown kind ${r.kind}`);
+      if (r.kind === 'cosmetic' && !(Array.isArray(r.choose) && r.choose.length)) out.push(`levelTrack ${lv}: a cosmetic needs a choose list`);
+      if (r.kind === 'board') checkDesign(r.design || {}, `levelTrack ${lv} board`);
+    }
+  }
+  for (let lv = 2; lv <= P.levelCap; lv++) if (!track[lv]) out.push(`levelTrack: level ${lv} gives nothing`);
+  for (const k of (P.perks || [])) if (!ids.has(k.stat) || !(k.rank >= 1 && k.rank <= P.maxRank)) out.push(`perk ${k.id}: bad stat or rank`);
+  const D = P.dailyGoals || {};
+  if (!(D.count >= 1) || !Array.isArray(D.pool) || D.pool.length < D.count * 2) out.push('dailyGoals: need a pool at least twice the daily count');
   const turns = new Set(readJson('data/free.json').animations.turn.map(a => a.id));
   for (const u of P.animationUnlocks || []) {
     if (!turns.has(u.animation)) out.push(`animationUnlocks: unknown turn animation ${u.animation}`);

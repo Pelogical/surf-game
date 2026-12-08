@@ -3,9 +3,9 @@ name: surf-meta
 on:
   push:
     branches: [production]
-    paths: ['game/SurfMeta/**', 'data/progression.json', 'data/packs.json', 'data/campaign.json', '.github/workflows/surf-meta.yml']
+    paths: ['game/SurfMeta/**', 'data/progression.json', 'data/packs.json', 'data/campaign.json', 'data/contests.json', '.github/workflows/surf-meta.yml']
   pull_request:
-    paths: ['game/SurfMeta/**', 'data/progression.json', 'data/packs.json', 'data/campaign.json', '.github/workflows/surf-meta.yml']
+    paths: ['game/SurfMeta/**', 'data/progression.json', 'data/packs.json', 'data/campaign.json', 'data/contests.json', '.github/workflows/surf-meta.yml']
   workflow_dispatch:
 jobs:
   test:
@@ -14,3 +14,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swift test --package-path game/SurfMeta
+      # Pacing report (the same numbers the PacingTests gate), for the run log.
+      - run: swift run -c release --package-path game/SurfMeta ProgressionSim 120
