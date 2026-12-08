@@ -98,3 +98,22 @@ final class BarrelStanceTests: XCTestCase {
         XCTAssertTrue(r.contact, "the lip lands on a surfer who cannot fit")
     }
 }
+
+extension BarrelStanceTests {
+    /// The most room under the lip (body heights, at least 0.4 deep) for each break shape and wave size. Printed for
+    /// the record: whether a crouched surfer fits is the wave's geometry, never a scaled rider.
+    func testRoomByWaveShape() {
+        let sc = RideScene()
+        var lines: [String] = []
+        for kind in BreakKind.allCases {
+            sc.world.kind = kind
+            var row = "\(kind.rawValue):"
+            for ft in [4.6, 5.6, 6.0, 8.0, 12.0] {
+                sc.world.setSize(ft)
+                row += String(format: " %.1fft %.2f", ft, findBarrel(sc, want: 9)?.ratio ?? 0)
+            }
+            lines.append(row)
+        }
+        print("room under the lip (body heights; BS pig dog needs 0.58, FS 0.61):\n" + lines.joined(separator: "\n"))
+    }
+}
