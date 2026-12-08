@@ -80,7 +80,7 @@ public final class RideScene {
     var barrel = BarrelStance()
     public var barrelPhase: BarrelPhase { barrel.phase }
     /// The pose drawn last frame (rig stance space), for tests and the debug overlay.
-    public private(set) var lastPose = RigPose()
+    public internal(set) var lastPose = RigPose()
     public var barrelRatio: Double { barrel.ratio }
     public var barrelTight: Double { barrel.wTight }
     public var barrelWeight: Double { barrel.cur.weight }
