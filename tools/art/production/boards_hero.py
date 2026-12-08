@@ -25,6 +25,104 @@ for _c in B.CLASSES.values():
     _c['side']['fins'] = 'none'   # fins are dropped (owner decision): no fin art
 B.CLASSES['fish'] = dict(L=64, W=21.0, wp=0.56, twk=1.0, nose='semi', tail='fish', pad=True,
                          side=dict(rn=4, rt=2, th=5, fins='none'))
+# ---- style pass 2: same shapes, schemes and graphics as boards.py; calmer rendering in the shared palette.
+B.INK = lib.INK
+B.SCHEMES.update({   # same hue families, muted to the production palette
+    'classic': ('#F4EDE0', '#D9685C', '#2F6E7A'),
+    'sunset':  ('#F2CE78', '#DE6A7A', '#4A3560'),
+    'mint':    ('#C4E8D6', '#3C8C88', '#EDC46A'),
+    'ink':     ('#2E3450', '#73C4B2', '#DE6A7A'),
+    'clear':   ('#F2F2EA', '#73C4B2', '#E59A5E'),
+    'coral':   ('#D9685C', '#F4EDE0', '#2E4A66'),
+})
+
+
+def _ramp(c):
+    """light / base / shadow of one colour: light toward warm paper, shadow toward the shared ink."""
+    return B.mix(c, (252, 246, 232), 0.35), c, B.mix(c, lib.INK, 0.30)
+
+
+def draw_board_v2(cls, nose=None, tail=None, graphic='solid', scheme='classic'):
+    """Same outline/graphic geometry as boards.draw_board. Rendering rules: flat fills, one 1px lit rail on the left,
+    one solid 2px shadow rail on the right (no dithering), a single small gloss cluster, selective outline
+    (ink on the shadow side, the deck's own dark on the lit side), quiet pad."""
+    C = B.CLASSES[cls]
+    nose = nose or C['nose']
+    tail = tail or C['tail']
+    H, hw, notch = B.half_widths(cls, nose, tail)
+    Wpx = int(max(hw) * 2) + 6
+    cx = Wpx // 2
+    cols = [_ramp(B.rgb(c)) for c in B.SCHEMES[scheme]]
+    oy = 2
+    inside = [[False] * Wpx for _ in range(H + 4)]
+    for y in range(H):
+        for x in range(Wpx):
+            dx = x - cx + 0.5
+            if abs(dx) <= hw[y] and not (y in notch and abs(dx) < notch[y]):
+                inside[y + oy][x] = True
+    img = Image.new('RGBA', (Wpx, H + 4), (0, 0, 0, 0))
+    px = img.load()
+
+    def ins(xx, yy):
+        return 0 <= yy < H + 4 and 0 <= xx < Wpx and inside[yy][xx]
+
+    base_dark = _ramp(B.rgb(B.SCHEMES[scheme][0]))[2]
+    for yy in range(H + 4):
+        for x in range(Wpx):
+            if not inside[yy][x]:
+                continue
+            y = yy - oy
+            dx = x - cx + 0.5
+            edge = not (ins(x - 1, yy) and ins(x + 1, yy) and ins(x, yy - 1) and ins(x, yy + 1))
+            if edge:
+                shadow_side = not ins(x + 1, yy) or not ins(x, yy + 1)
+                px[x, yy] = (lib.INK if shadow_side else B.mix(base_dark, lib.INK, 0.35)) + (255,)
+                continue
+            light, mid, dark = cols[B.slot(graphic, dx, y, hw[y], H, cx)]
+            c = mid
+            if not ins(x - 2, yy):
+                c = light
+            if not ins(x + 2, yy) or not ins(x + 3, yy) or not ins(x, yy + 2):
+                c = dark
+            if abs(dx) < 0.6 and 3 < y < H - 4:
+                c = B.mix(c, lib.INK, 0.22)          # stringer, quiet
+            px[x, yy] = c + (255,)
+    # one gloss cluster on the upper left (3 px), not a streak
+    gy = int(H * 0.16) + oy
+    for k in range(3):
+        xx = int(cx - hw[gy - oy] * 0.5) + (k > 1)
+        if ins(xx, gy + k) and ins(xx + 1, gy + k):
+            px[xx, gy + k] = B.mix(px[xx, gy + k][:3], (255, 252, 240), 0.55) + (255,)
+    if C['pad']:
+        pad_top, pad_bot = int(H * 0.80), int(H * 0.945)
+        pc = lib.RAMP['navy']
+        for y in range(pad_top, pad_bot):
+            padw = min(hw[y] - 3.5, hw[pad_top] * 0.74)
+            for x in range(Wpx):
+                dx = x - cx + 0.5
+                if abs(dx) <= padw and inside[y + oy][x] and px[x, y + oy][:3] != lib.INK and not (y in notch and abs(dx) < notch[y] + 2):
+                    c = pc[1]
+                    if (y - pad_top) % 4 == 3:
+                        c = pc[2]
+                    if y >= pad_bot - 2:
+                        c = pc[0]
+                    if y == pad_top or abs(abs(dx) - padw) < 0.9 or abs(dx) < 0.6:
+                        c = pc[3]
+                    px[x, y + oy] = c + (255,)
+    py = int(H * 0.962)
+    if py + oy < H + 3 and inside[py + oy][cx] and py not in notch:
+        px[cx, py + oy] = lib.RAMP['white'][0] + (255,)
+    # maker's mark: a small solid diamond (reads at 1x)
+    my = int(H * 0.36)
+    mark = B.mix(B.rgb(B.SCHEMES[scheme][2]), lib.INK, 0.1)
+    for ddx, ddy in ((0, -1), (-1, 0), (0, 0), (1, 0), (0, 1)):
+        xx, yy = cx + 5 + ddx, my + ddy + oy
+        if ins(xx, yy) and px[xx, yy][:3] != lib.INK:
+            px[xx, yy] = mark + (255,)
+    return img
+
+
+B.draw_board = draw_board_v2
 CLASS_ORDER = ['shortboard', 'fish', 'midlength', 'longboard', 'gun']
 SIGNATURE = {'shortboard': ('classic', 'rails'), 'fish': ('sunset', 'nose_dip'), 'midlength': ('mint', 'panel'),
              'longboard': ('clear', 'stripes'), 'gun': ('ink', 'slash')}
@@ -32,8 +130,8 @@ SCHEME_ORDER = list(B.SCHEMES)
 GRAPHIC_ORDER = list(B.GRAPHICS)
 # Rarity treatments layered on a board (palette-safe overlays the app can also apply at runtime).
 RARITY_SCHEMES = {
-    'epic': ('#2B1055', '#9C6BF0', '#5CF2FF'),
-    'legendary': ('#FFF6C2', '#FFD95A', '#8A5E1A'),
+    'epic': ('#3C2E5E', '#8E72C8', '#7CC8D8'),
+    'legendary': ('#F6E7B4', '#E8BE5A', '#8A5E2E'),
 }
 
 

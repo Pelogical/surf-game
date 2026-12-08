@@ -33,3 +33,9 @@ Reversible calls made without asking, newest last. Each says what to change if y
     check matches the drawn pose. Riding styles change expression only, never the tight fit. Tight fit: BS 0.56,
     FS 0.59 body heights. Not yet seen on device: the Swift rider (gameplay thread) consumes it.
 12. **Leash and traction pad** art is drawn as overlays on each class outline (menu/quiver); not yet on the ride sprite.
+13. **Style pass 2 (owner feedback, 2026-12-08)**: one rendering language for every asset, anchored on the owner's
+    standing-character reference and the title scene. Rules are in `STYLE.md`. Asset ids, sizes, paths, hero.json
+    layout and the board anchor are unchanged, so integration needs no code change. The reference look now uses the
+    reference's own colours (peach skin, blond hair, maroon beanie, dark shoes) through recolours any player can pick;
+    `referenceLook.colours` in hero.json carries them. Camo blotch colours are fixed by the pattern; recolour changes
+    the base. Gameplay rider (rig.mjs) untouched.

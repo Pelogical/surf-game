@@ -32,12 +32,12 @@ ORDER = ['shadow', 'hair_back', 'body', 'feet', 'suit', 'bottoms', 'top', 'wrist
 
 def base_joints():
     return {
-        'head': (32.0, 14.5), 'neck': (32.0, 27.0),
-        'shL': (21.5, 31.0), 'elL': (18.6, 45.0), 'haL': (18.0, 58.0),
-        'shR': (42.5, 31.0), 'elR': (45.4, 45.0), 'haR': (46.0, 58.0),
-        'hipL': (27.6, 61.0), 'knL': (26.4, 81.0), 'anL': (25.6, 99.5),
-        'hipR': (36.4, 61.0), 'knR': (37.6, 81.0), 'anR': (38.4, 99.5),
-        'waist': 55.0, 'mouth': 'flat', 'eyes': 'open', 'lift': 0, 'handL': 'rest', 'handR': 'rest',
+        'head': (32.0, 17.0), 'neck': (32.0, 29.5),
+        'shL': (20.6, 33.5), 'elL': (17.8, 46.5), 'haL': (17.4, 58.5),
+        'shR': (43.4, 33.5), 'elR': (46.2, 46.5), 'haR': (46.6, 58.5),
+        'hipL': (27.2, 62.0), 'knL': (26.2, 81.5), 'anL': (25.4, 99.5),
+        'hipR': (36.8, 62.0), 'knR': (37.8, 81.5), 'anR': (38.6, 99.5),
+        'waist': 54.0, 'mouth': 'flat', 'eyes': 'open', 'lift': 0, 'handL': 'rest', 'handR': 'rest',
     }
 
 
@@ -107,7 +107,7 @@ def pose_frames():
         J = base_joints()
         J['mouth'] = 'smile'
         rock = (-0.8, 0.0, 0.8, 0.0)[k]
-        J['elR'] = (50.5, 37.0); J['haR'] = (48.5 + rock, 24.0); J['handR'] = 'shaka'
+        J['elR'] = (51.0, 39.0); J['haR'] = (49.0 + rock, 27.0); J['handR'] = 'shaka'
         J['shaka_rock'] = rock
         shaka.append(J)
     out['shaka'] = shaka
@@ -139,8 +139,9 @@ def limb(J, a, b, c, r=(3.0, 2.6, 2.4), t_end=2.0, grow=0.0):
     return m
 
 
-ARM_R = (3.1, 2.6, 2.3)
-LEG_R = (4.9, 3.9, 3.0)
+ARM_R = (3.4, 2.9, 2.6)
+LEG_R = (5.2, 4.2, 3.3)
+HEAD_S = 1.13   # head drawn 13% larger than the body grid (stylised, collectible proportions)
 
 
 def torso(J, grow=0.0, top=None, bottom=None):
@@ -172,7 +173,7 @@ def head_mask(J):
 def hand_mask(J, side):
     p = J['ha' + side]
     kind = J['hand' + side]
-    m = ellipse(W, H, p, 2.5, 2.7)
+    m = ellipse(W, H, p, 3.0, 3.1)
     if kind == 'shaka':
         rock = J.get('shaka_rock', 0)
         m |= capsule(W, H, p, (p[0] - 3.2, p[1] - 2.2 + rock), 1.0)    # thumb
@@ -186,7 +187,7 @@ def foot_mask(J, side):
     ax, ay = J['an' + side]
     d = -1 if side == 'L' else 1
     lift = J['lift']
-    return ellipse(W, H, (ax + d * 0.8, ay + 2.4), 4.0, 2.1) | capsule(W, H, (ax, ay - 1), (ax + d * .3, ay + 1.5), 2.6)
+    return ellipse(W, H, (ax + d * 1.2, ay + 2.6), 4.9, 2.5) | capsule(W, H, (ax, ay - 1), (ax + d * .3, ay + 1.5), 2.9)
 
 
 def inseam(J, width=1.0):
@@ -199,13 +200,40 @@ def inseam(J, width=1.0):
     return (Y > cy) & (np.abs(X - (32 + (mid - 32) * k)) < np.maximum(0.5, half))
 
 
+import contextlib
+
+_GRID = lib.grid
+
+
+@contextlib.contextmanager
+def head_space(J, s=HEAD_S):
+    """Evaluate every shape inside as if the head were s times larger, pivoting on the neck joint. Shapes are still
+    rasterised at native pixels (no resampling), so the bigger head keeps crisp clusters."""
+    px, py = J['neck']
+
+    def g(w, h):
+        X, Y = _GRID(w, h)
+        return px + (X - px) / s, py + (Y - py) / s
+    lib.grid = g
+    try:
+        yield
+    finally:
+        lib.grid = _GRID
+
+
+def to_px(J, x, y, s=HEAD_S):
+    px, py = J['neck']
+    return int(round(px + (x - px) * s - 0.5)), int(round(py + (y - py) * s - 0.5))
+
+
 class IdxLayer:
     def __init__(self):
         self.i = np.zeros((H, W), np.uint8)
 
-    def part(self, m, slot, light=(-1, -1), sep=None, tone_bias=0, deep=True):
-        """Shade mask m with slot's ramp; sep = index used for the 1px rim where m meets this layer's pixels."""
-        t = shade(m, None, light=light, deep=deep)
+    def part(self, m, slot, light=(-1, -1), sep=None, tone_bias=0, deep=False, hi=0, lo=2):
+        """Shade mask m with slot's ramp; sep = index used for the 1px rim where m meets this layer's pixels.
+        Style rule: flat base + one shadow band on the far side; highlights only where a part asks for them."""
+        t = shade(m, None, light=light, hi=hi, lo=lo, deep=deep)
         t = np.where(t >= 0, np.minimum(3, t + tone_bias), t)
         if sep is not None:
             ring = edge_ring(m) & (self.i > 0)
@@ -220,7 +248,15 @@ class IdxLayer:
         self.i[m] = v
 
     def outline(self):
-        self.i[edge_ring(self.i > 0)] = 1
+        """Selective outline: ink on the shadow side (below/right of a shape), the part's own darkest tone on the lit
+        side (above/left). One rule for every layer, so every outfit reads as the same hand-drawn character."""
+        i = self.i
+        ring = edge_ring(i > 0)
+        shadow_side = ring & ((shift(i, 0, 1) > 0) | (shift(i, 1, 0) > 0))
+        nb = np.maximum(shift(i, 0, -1), shift(i, -1, 0))            # value of the pixel below / to the right
+        slot_dark = np.where((nb >= 2) & (nb <= 25), 2 + ((nb.astype(int) - 2) // 4) * 4 + 3, 1).astype(np.uint8)
+        i[ring] = slot_dark[ring]
+        i[shadow_side] = 1
         return self
 
 
@@ -300,7 +336,8 @@ def pattern(name, m, J):
         b = blobs(16, .9, 1.6, 11)
         out[b] = 2; out[edge_ring(b) & m] = 1
     elif name == 'camo':
-        out[blobs(10, 2.0, 3.6, 21)] = 1; out[blobs(9, 1.6, 3.0, 22)] = 2; out[blobs(6, 1.2, 2.2, 23)] = 3
+        out[blobs(9, 2.6, 4.4, 21)] = 1; out[blobs(8, 2.2, 3.6, 22)] = 2; out[blobs(6, 1.6, 2.8, 23)] = 3
+        out = out[np.clip((yi // 2) * 2, 0, H - 1), np.clip((xi // 2) * 2, 0, W - 1)]   # chunky 2px clusters
     elif name in ('sunset', 'lava', 'aurora', 'holo'):
         k = np.clip((v * 4).astype(int), 0, 3) if name != 'holo' else ((xi + yi) // 3) % 4
         if name == 'aurora':
@@ -399,47 +436,50 @@ def draw_body(J):
         L.part(foot_mask(J, s), 'skin', sep=sep)
     t = torso(J)
     L.part(t, 'skin', sep=sep)
-    # pecs and navel hint on a bare torso
+    # one soft chest shadow line on a bare torso (no anatomy noise)
     sx, sy = J['shL']
-    for dx in (-4.5, 4.5):
-        L.tone(capsule(W, H, (32 + dx - 3, sy + 9.5), (32 + dx + 2.5, sy + 9.5), .45), 'skin', 2)
-    L.tone(capsule(W, H, (32, sy + 18), (32, sy + 18.4), .5), 'skin', 2)
-    L.part(capsule(W, H, J['neck'], (J['head'][0], J['head'][1] + 7), 3.1), 'skin', tone_bias=1)
+    L.tone(capsule(W, H, (32 + 1, sy + 10), (32 + 6, sy + 10), .45), 'skin', 2)
+    L.part(capsule(W, H, J['neck'], (J['head'][0], J['head'][1] + 7), 3.3), 'skin', tone_bias=1)
     for s in 'LR':
         L.part(limb(J, 'sh' + s, 'el' + s, 'ha' + s, ARM_R, t_end=1.85), 'skin', sep=sep)
         L.part(hand_mask(J, s), 'skin', sep=sep)
-    hm = head_mask(J)
     hx, hy = J['head']
-    for d in (-1, 1):
-        L.part(ellipse(W, H, (hx + d * 7.9, hy + 1.5), 1.5, 2.3), 'skin', tone_bias=1)
-    L.part(hm, 'skin')
+    with head_space(J):
+        hm = head_mask(J)
+        for d in (-1, 1):
+            L.part(ellipse(W, H, (hx + d * 7.9, hy + 1.5), 1.5, 2.3), 'skin', tone_bias=1)
+        L.part(hm, 'skin', lo=1)
+        X, Y = lib.grid(W, H)
+        # cast shadow under the chin onto the neck
+    chin = to_px(J, hx, hy + 9.6)[1]
+    neck_sh = (L.i > 0) & ~hm & (np.arange(H)[:, None] >= chin) & (np.arange(H)[:, None] < chin + 2) & (np.abs(np.arange(W)[None, :] + .5 - hx) < 4)
+    L.i[neck_sh] = BASE['skin'] + 2
     return L.outline()
 
 
 def draw_face(J):
-    """Eyes, brows, nose, mouth: its own layer so blinks and expressions swap without redrawing the body."""
+    """Eyes, brows, nose, mouth: its own layer so blinks and expressions swap without redrawing the body.
+    Style: dark 1x2 eyes (no whites), short brows, one nose pixel on the shadow side, a 2px mouth in deep skin."""
     L = IdxLayer()
     hx, hy = J['head']
-    ex = (round(hx - 3.5), round(hx + 2.5))
-    ey = round(hy + 1)
-    for x in ex:
+    for d in (-1, 1):
+        x, y = to_px(J, hx + d * 3.0, hy + 1.2)
         if J['eyes'] == 'open':
-            L.i[ey:ey + 2, x] = 1
-            L.i[ey, x + 1] = EYE
-            L.i[ey + 1, x + 1] = 1
+            L.i[y:y + 2, x] = 1
         else:
-            L.i[ey + 1, x:x + 2] = 1
-        L.i[ey - 2, x - (1 if x < hx else 0):x + 2 - (0 if x < hx else -0)] = BASE['hair'] + 2
-    L.i[ey + 3, int(hx) - 1:int(hx) + 1] = BASE['skin'] + 2
-    my = ey + 5
+            L.i[y + 1, x - (1 if d < 0 else 0):x + (1 if d < 0 else 2)] = 1
+        bx = x - 1 if d < 0 else x
+        L.i[y - 2, bx:bx + 2] = BASE['hair'] + 3
+    nx, ny = to_px(J, hx + 0.6, hy + 4.2)
+    L.i[ny, nx] = BASE['skin'] + 2
+    mx, my = to_px(J, hx, hy + 6.6)
     if J['mouth'] == 'flat':
-        L.i[my, int(hx) - 1:int(hx) + 2] = MOUTH
+        L.i[my, mx - 1:mx + 1] = BASE['skin'] + 3
     elif J['mouth'] == 'smile':
-        L.i[my, int(hx) - 1:int(hx) + 2] = MOUTH
-        L.i[my - 1, int(hx) - 2] = MOUTH; L.i[my - 1, int(hx) + 2] = MOUTH
+        L.i[my, mx - 1:mx + 1] = BASE['skin'] + 3
+        L.i[my - 1, mx - 2] = BASE['skin'] + 3; L.i[my - 1, mx + 1] = BASE['skin'] + 3
     else:
-        L.i[my - 1:my + 1, int(hx) - 1:int(hx) + 2] = MOUTH
-        L.i[my - 1, int(hx) - 1:int(hx) + 2] = EYE
+        L.i[my - 1:my + 1, mx - 1:mx + 1] = MOUTH
     return L
 
 
@@ -470,18 +510,19 @@ def draw_hair(J, style, back=False):
     if style == 'buzz':
         m = ellipse(W, H, (hx, hy - 1.2), 7.9, 7.9) & (Y < hy - 2.5)
         L.part(m, 'hair', tone_bias=1)
-        L.i[m & ((np.floor(X) + np.floor(Y)) % 3 == 0)] = BASE['hair'] + 3
+        L.i[m & ((np.floor(X) * 2 + np.floor(Y) * 3) % 7 == 0)] = BASE['hair'] + 2
     elif style == 'crop':
         m = cap.copy()
         m |= polygon(W, H, [(hx - 8, hy - 3), (hx + 4, hy - 4), (hx + 1, hy - 1.5), (hx - 5, hy - 1)])
         L.part(m, 'hair')
     elif style == 'mop':
-        m = ellipse(W, H, (hx, hy - 2.5), 9.4, 8.4) & (Y < hy + 0.5)
-        fringe = (Y > hy - 3.5) & (np.abs(X - hx) < 7.5)
-        tips = ((np.floor(X) % 3) == 0) & (Y > hy - 1)
-        m &= ~(fringe & ((Y > hy - 1.5 + np.abs(X - hx) * 0.15) | tips))
-        m |= ellipse(W, H, (hx - 8.2, hy + 0.5), 1.8, 3.4) | ellipse(W, H, (hx + 8.2, hy + 0.5), 1.8, 3.4)
-        L.part(m, 'hair')
+        m = ellipse(W, H, (hx, hy - 2.5), 9.4, 8.4) & (Y < hy - 0.5)
+        fringe = (Y > hy - 3.5) & (np.abs(X - hx) < 7.0)
+        m &= ~(fringe & (Y > hy - 2.2 + np.abs(X - hx) * 0.12))
+        for d in (-1, 1):   # side tufts: two chunky locks over the ears
+            m |= ellipse(W, H, (hx + d * 8.4, hy + 0.2), 2.0, 3.6)
+            m |= ellipse(W, H, (hx + d * 9.4, hy + 3.2), 1.2, 1.6)
+        L.part(m, 'hair', hi=1)
     elif style == 'long':
         m = ellipse(W, H, (hx, hy - 2), 9.0, 8.2) & (Y < hy - 0.5)
         m |= capsule(W, H, (hx - 8.3, hy - 1), (hx - 8.8, hy + 13), 1.8) | capsule(W, H, (hx + 8.3, hy - 1), (hx + 8.8, hy + 13), 1.8)
@@ -542,13 +583,13 @@ def draw_head(J, kind, pat=None):
     hx, hy = J['head']
     X, Y = lib.grid(W, H)
     if kind == 'beanie':
-        m = ellipse(W, H, (hx, hy - 2.5), 9.0, 8.8) & (Y < hy - 1.0)
-        L.part(m, 'main')
-        cuff = m & (Y > hy - 4.5)
-        L.part(cuff, 'main', tone_bias=0)
-        L.i[cuff & ((np.floor(X) % 2) == 0)] = BASE['main'] + 2
-        L.i[edge_ring(cuff) & m & (Y < hy - 4)] = BASE['main'] + 3
-        L.part(ellipse(W, H, (hx + 1, hy - 11.5), 2.2, 1.8), 'acc')
+        # fitted cuffed beanie sitting low on the brow, slight slouch to the back (no pom: cleaner silhouette)
+        m = (ellipse(W, H, (hx + 0.4, hy - 3.2), 8.9, 8.2) | ellipse(W, H, (hx + 2.2, hy - 6.2), 7.2, 6.2)) & (Y < hy - 1.6)
+        L.part(m, 'main', hi=1)
+        cuff = m & (Y > hy - 5.4)
+        L.tone(cuff, 'main', 1)
+        L.i[edge_ring(cuff) & m & (Y < hy - 5)] = BASE['main'] + 2
+        L.i[m & ~cuff & ((np.floor(X) - np.floor(hx)) % 4 == 1) & (Y > hy - 9)] = BASE['main'] + 2   # 3 knit ribs only
         if pat:
             apply_pattern(L, m & ~cuff, pat)
     elif kind == 'cap':
@@ -613,11 +654,10 @@ def draw_neck(J, kind):
     curve = np.abs(Y - (sy + 1.0 + 0.09 * (X - nx) ** 2)) < 0.55
     curve &= np.abs(X - nx) < 6.2
     if kind == 'shell':
-        L.set(curve & ((np.floor(X) % 2) == 0), BASE['acc2'] + 2)
-        L.set(curve & ((np.floor(X) % 2) == 1), BASE['acc2'] + 3)
-        pend = ellipse(W, H, (nx, sy + 2.6), 1.6, 1.9)
-        L.part(pend, 'acc', deep=False)
-        L.i[edge_ring(pend) & ~curve & (L.i == 0)] = 1
+        L.set(curve, BASE['acc2'] + 3)
+        L.set(curve & ((np.floor(X) % 3) == 0), BASE['acc'] + 1)
+        L.set((np.abs(X - nx) < 1.0) & (Y > sy + 1.6) & (Y < sy + 3.6), BASE['acc'] + 0)
+        L.set((np.abs(X - nx - .5) < .5) & (Y > sy + 2.6) & (Y < sy + 3.6), BASE['acc'] + 2)
     elif kind == 'chain':
         L.set(curve, BASE['acc'] + 1)
         L.set(curve & ((np.floor(X) % 3) == 0), BASE['acc'] + 0)
@@ -786,12 +826,17 @@ def draw_bottoms(J, kind, pat=None):
     X, Y = lib.grid(W, H)
     waist = J['hipL'][1] - 6.0
     kind = {'cargos': 'cargo', 'pants': 'jeans'}.get(kind, kind)
-    reach = {'long': 1.18, 'mid': 0.95, 'short': 0.6, 'pro': 1.05, 'cargo': 1.82, 'jeans': 1.86, 'walkshorts': 0.92, 'sweats': 1.84}[kind]
-    grow = {'long': 1.5, 'mid': 1.5, 'short': 1.4, 'pro': 1.1, 'cargo': 1.7, 'jeans': 0.9, 'walkshorts': 1.3, 'sweats': 1.6}[kind]
+    reach = {'long': 1.18, 'mid': 0.95, 'short': 0.6, 'pro': 1.05, 'cargo': 1.97, 'jeans': 1.88, 'walkshorts': 0.92, 'sweats': 1.86}[kind]
+    grow = {'long': 1.5, 'mid': 1.5, 'short': 1.4, 'pro': 1.1, 'cargo': 2.3, 'jeans': 1.2, 'walkshorts': 1.3, 'sweats': 1.9}[kind]
     hips = torso(J, grow=0.9, top=waist, bottom=J['hipL'][1] + 4)
     legs = []
     for s in 'LR':
         lm = limb(J, 'hip' + s, 'kn' + s, 'an' + s, LEG_R, t_end=reach, grow=grow)
+        if kind in ('cargo', 'sweats'):    # baggy: the leg widens and pools over the shoe
+            ax, ay = J['an' + s]
+            d = -1 if s == 'L' else 1
+            lm |= polygon(W, H, [(ax - 5.0, ay - 14), (ax + 5.0, ay - 14), (ax + 5.6 + d * .6, ay + 3.2), (ax - 5.6 + d * .6, ay + 3.2)])
+            lm |= limb(J, 'hip' + s, 'kn' + s, 'an' + s, LEG_R, t_end=1.2, grow=grow + .3)
         legs.append(lm & ~inseam(J, 1.0))
     L.part(hips, 'main')
     for lm in legs:
@@ -818,13 +863,14 @@ def draw_bottoms(J, kind, pat=None):
         for s in 'LR':
             kx, ky = J['kn' + s]
             d = -1 if s == 'L' else 1
-            pocket = polygon(W, H, [(kx + d * 1.0, ky - 9), (kx + d * 6.5, ky - 9), (kx + d * 6.5, ky - 2), (kx + d * 1.0, ky - 2)])
+            pocket = polygon(W, H, [(kx + d * 1.5, ky - 8), (kx + d * 6.5, ky - 8), (kx + d * 6.5, ky - 1), (kx + d * 1.5, ky - 1)])
             pocket &= allm
             L.i[edge_ring(pocket) & allm] = BASE['main'] + 3
             L.i[pocket & (Y < ky - 7.5)] = BASE['main'] + 2
-        for s in 'LR':
-            cuffy = J['an' + s][1] + 0.5
-            L.i[allm & (Y > cuffy - 3.5) & (np.abs(X - J['an' + s][0]) < 6)] = BASE['main'] + 2
+        for s in 'LR':   # two stacked folds where the hem pools (no solid cuff band)
+            ax, ay = J['an' + s]
+            for fy, fx, ln in ((ay - 4, ax - 2, 3), (ay - 1, ax + 1, 3)):
+                L.i[allm & (np.abs(Y - fy) < .5) & (X > fx - ln / 2) & (X < fx + ln / 2)] = BASE['main'] + 3
         # belt
         L.i[band] = BASE['acc'] + 2
         L.set(band & (np.abs(X - hx) < 1.6), BASE['acc2'] + 0)
@@ -973,9 +1019,11 @@ def composite(layer_maps, colours_per_layer):
 
 DEFAULTS = {'acc': 'gold', 'acc2': 'white', 'panel': 'navy'}
 REFERENCE_LOOK = {   # the owner's reference: tank top, camo cargos, beanie, necklace (collection ids)
-    'skin': 'skinTan', 'hair': 'mop', 'hairCol': 'hairBrown',
+    'skin': 'skinLight', 'hair': 'mop', 'hairCol': 'hairBlond',
     'top': 'land-tank', 'bottoms': 'land-cargos-camo', 'head': 'land-beanie',
     'neck': 'acc-shell-necklace', 'feet': 'feet-sneakers',
+    # recolours the player can choose too (Common/Uncommon items are recolourable): matches the owner's reference
+    'colours': {'head': {'main': 'maroon'}, 'feet': {'main': 'black'}},
 }
 
 
@@ -1006,9 +1054,10 @@ def look_to_layers(lk):
         out.append(('top', lk['landTop'], lk.get('landTopPat'), dict(main=lk['landTopCol'], panel='navy', **acc)))
     if lk.get('landBottom'):
         camo = lk.get('landBottomPat') == 'camo'
+        # camo is a designed pattern: its blotch colours are fixed (woodland browns/greens); recolouring changes the base
         out.append(('bottoms', lk['landBottom'], lk.get('landBottomPat'),
-                    dict(main=lk['landBottomCol'], panel='khaki', acc=lk.get('accCol', 'camoB' if camo else 'hairBrown'),
-                         acc2=lk.get('acc2Col', 'black' if camo else 'gold'))))
+                    dict(main=lk['landBottomCol'], panel='khaki', acc='camoC' if camo else lk.get('accCol', 'hairBrown'),
+                         acc2='camoB' if camo else lk.get('acc2Col', 'gold'))))
     if lk.get('landHead'):
         out.append(('head', lk['landHead'], lk.get('landHeadPat'), dict(main=lk.get('hatCol', 'navy'), panel='navy',
                                                                         acc=lk.get('accCol', 'red'), acc2=lk.get('acc2Col', 'white'))))
@@ -1025,6 +1074,18 @@ def look_to_layers(lk):
         out.append(('wrist', lk['wrist'], None, dict(main=lk.get('wristCol', 'black'), acc='white', acc2='white', panel='navy')))
     return out
 
+
+def _in_head(f):
+    def g(J, *a, **k):
+        with head_space(J):
+            return f(J, *a, **k)
+    g.__name__ = f.__name__
+    return g
+
+
+draw_hair = _in_head(draw_hair)
+draw_head = _in_head(draw_head)
+draw_eyewear = _in_head(draw_eyewear)
 
 DRAW = {'top': draw_top, 'bottoms': draw_bottoms, 'suit': draw_suit, 'head': draw_head, 'neck': draw_neck, 'feet': draw_feet,
         'eyewear': draw_eyewear, 'wrist': draw_wrist}
@@ -1151,7 +1212,7 @@ def render_look(hero, frames, look, frame_ids):
             elif look.get(layer):
                 for ly in hero['items'][look[layer]]['layers']:
                     if ly['layer'] == layer:
-                        entries.append((ly['sheet'], ly['colours']))
+                        entries.append((ly['sheet'], {**ly['colours'], **look.get('colours', {}).get(layer, {})}))
             elif layer in ('top', 'bottoms') and look.get('suit'):
                 pass
             for sheet_name, cols in entries:

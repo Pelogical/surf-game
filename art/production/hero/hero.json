@@ -189,14 +189,22 @@
   ]
  },
  "referenceLook": {
-  "skin": "skinTan",
+  "skin": "skinLight",
   "hair": "mop",
-  "hairCol": "hairBrown",
+  "hairCol": "hairBlond",
   "top": "land-tank",
   "bottoms": "land-cargos-camo",
   "head": "land-beanie",
   "neck": "acc-shell-necklace",
-  "feet": "feet-sneakers"
+  "feet": "feet-sneakers",
+  "colours": {
+   "head": {
+    "main": "maroon"
+   },
+   "feet": {
+    "main": "black"
+   }
+  }
  },
  "sheets": {
   "shadow/ground": {
@@ -3088,8 +3096,8 @@
      "colours": {
       "main": "olive",
       "panel": "khaki",
-      "acc": "khaki",
-      "acc2": "black"
+      "acc": "camoC",
+      "acc2": "camoB"
      }
     }
    ]
@@ -3139,8 +3147,8 @@
      "colours": {
       "main": "navy",
       "panel": "khaki",
-      "acc": "black",
-      "acc2": "black"
+      "acc": "camoC",
+      "acc2": "camoB"
      }
     }
    ]
@@ -4032,346 +4040,352 @@
  "itemsSource": "art/cosmetics/collection_snapshot.json",
  "ramps": {
   "skinFair": [
-   "#FFF0DC",
-   "#F8D6BC",
-   "#E3AE8E",
-   "#B57A62"
+   "#FBEDDB",
+   "#F8D8C0",
+   "#D4A68B",
+   "#976959"
   ],
   "skinOlive": [
-   "#E8C08E",
-   "#C99A66",
-   "#9E7046",
-   "#6A4A2E"
+   "#E8C293",
+   "#C99D6C",
+   "#95704F",
+   "#5C4433"
   ],
   "skinBrown": [
-   "#B98058",
-   "#8E5A3A",
-   "#663A26",
-   "#40221A"
+   "#B9835E",
+   "#8E6146",
+   "#613E2E",
+   "#3B2521"
   ],
   "hairAuburn": [
-   "#D9794A",
-   "#A84E2E",
-   "#76301E",
-   "#4A1C14"
+   "#D9865E",
+   "#A85B3F",
+   "#70382A",
+   "#43221F"
   ],
   "hairPlatinum": [
-   "#FFFFFF",
-   "#EDE6D0",
-   "#C9BFA0",
-   "#918868"
+   "#FBF7EF",
+   "#EDE6D2",
+   "#BCB399",
+   "#7B725C"
   ],
   "hairPink": [
-   "#FFC2DA",
-   "#FF7AAE",
-   "#C9457E",
-   "#7E2350"
+   "#FBC3D9",
+   "#FB80B0",
+   "#BC5381",
+   "#6C2C4C"
   ],
   "lime": [
-   "#F0FFB8",
-   "#C6F26A",
-   "#86C23A",
-   "#4A7A24"
+   "#EDFBB9",
+   "#CCF27D",
+   "#86B54A",
+   "#48662E"
   ],
   "sky": [
-   "#E6F7FF",
-   "#9BD8F7",
-   "#4FA6DA",
-   "#2A6A9E"
+   "#E4F4FB",
+   "#A1DAF7",
+   "#5EA2CC",
+   "#376084"
   ],
   "magenta": [
-   "#FFB3E6",
-   "#F052B6",
-   "#B02A86",
-   "#6A1656"
+   "#FBB5E4",
+   "#F068BE",
+   "#A53B84",
+   "#5C224E"
   ],
   "olive": [
-   "#D9D9A0",
-   "#A6A86A",
-   "#73753E",
-   "#474824"
+   "#8E8C5C",
+   "#686A44",
+   "#4A4D33",
+   "#2F3124"
   ],
   "purple": [
-   "#D9B8FF",
-   "#9C6BF0",
-   "#6A3EBA",
-   "#3E2178"
+   "#D8B9FB",
+   "#A87EF0",
+   "#6F4CAE",
+   "#402B67"
   ],
   "slate": [
-   "#B9C2CF",
-   "#7E8A9C",
-   "#545F72",
-   "#323A4A"
+   "#BAC3CF",
+   "#808B9C",
+   "#525B6C",
+   "#323543"
   ],
   "lava": [
-   "#FFF3A0",
-   "#FFB23F",
-   "#F0563A",
-   "#7A1E2E"
+   "#FBF0A3",
+   "#FBBA59",
+   "#E06650",
+   "#692935"
   ],
   "aurora": [
-   "#C8FFE8",
-   "#5CF2B0",
-   "#3E9CF0",
-   "#6A3EBA"
+   "#C8FBE6",
+   "#71F2B9",
+   "#539DE0",
+   "#65459A"
   ],
   "gold2": [
-   "#FFF6C2",
-   "#FFD95A",
-   "#D9A12E",
-   "#8A5E1A"
+   "#FBF3C3",
+   "#FBDB6F",
+   "#CB9E44",
+   "#75552A"
   ],
   "skinLight": [
-   "#FFE2B8",
-   "#F2C08E",
-   "#D99A6C",
-   "#A8664A"
+   "#FCDDBA",
+   "#F2BF94",
+   "#DC9A72",
+   "#AD6A52"
   ],
   "skinTan": [
-   "#F6C99A",
-   "#DDA06E",
-   "#B4744C",
-   "#7E4A32"
+   "#F0C496",
+   "#D69C6E",
+   "#B0764E",
+   "#7C4C36"
   ],
   "skinDeep": [
-   "#C08A60",
-   "#93603F",
-   "#6B4030",
-   "#45261E"
+   "#C08D66",
+   "#93674B",
+   "#664337",
+   "#3F2825"
   ],
   "acid": [
-   "#E9FFB0",
-   "#B7F04A",
-   "#5FB82E",
-   "#2E6B2A"
+   "#E7FBB2",
+   "#BFF061",
+   "#66AC3F",
+   "#345B31"
   ],
   "cyan": [
-   "#D8FFFF",
-   "#5CF2FF",
-   "#1FA8D8",
-   "#1A4F8A"
+   "#D7FBFB",
+   "#71F0FB",
+   "#38A3CA",
+   "#2A4B75"
   ],
   "sand": [
-   "#FFF2D6",
-   "#EBD3A8",
-   "#C4A57A",
-   "#8A6E4E"
+   "#FBEFD5",
+   "#EBD4AC",
+   "#B89C78",
+   "#755E49"
   ],
   "black": [
-   "#5A6078",
-   "#33384E",
-   "#22263A",
-   "#141726"
+   "#5C6178",
+   "#35394E",
+   "#242739",
+   "#1A1A27"
   ],
   "white": [
-   "#FFFFFF",
-   "#EEF2F6",
-   "#C9D1DB",
-   "#8E99A8"
+   "#FBF6EA",
+   "#EEE6D6",
+   "#CFC3B0",
+   "#968A7C"
   ],
   "red": [
-   "#FF9C8A",
-   "#F0564A",
-   "#B8303A",
-   "#7A1E2E"
+   "#FBA08F",
+   "#F06C61",
+   "#AD4049",
+   "#692935"
   ],
   "hairBrown": [
-   "#9A6A3A",
-   "#6A4424",
-   "#40281A",
-   "#24160F"
+   "#9A7147",
+   "#6A492E",
+   "#3E2B20",
+   "#261A17"
   ],
   "hairBlond": [
-   "#FFF0B8",
-   "#F4CF6A",
-   "#C9953A",
-   "#8A5E28"
+   "#F4E2B0",
+   "#E0C584",
+   "#B89558",
+   "#7E6238"
   ],
   "hairBlack": [
-   "#545C7A",
-   "#353B57",
-   "#22273F",
-   "#151829"
+   "#565E7A",
+   "#373D57",
+   "#24283D",
+   "#1B1B29"
   ],
   "pink": [
-   "#FF8FA3",
-   "#FF5D7A",
-   "#B8407A",
-   "#72274B"
+   "#FB93A6",
+   "#FB728B",
+   "#AD4D7C",
+   "#622E48"
   ],
   "violet": [
-   "#B8407A",
-   "#7B2B7F",
-   "#4A1A6B",
-   "#2D1042"
+   "#B85183",
+   "#7C377F",
+   "#4C2566",
+   "#2F193C"
   ],
   "teal": [
-   "#BFF3E0",
-   "#63D6C0",
-   "#2BB3A6",
-   "#1A6E66"
+   "#C2F3E1",
+   "#6AD6C1",
+   "#3DA79E",
+   "#275D59"
   ],
   "gold": [
-   "#FFE9A3",
-   "#FCD265",
-   "#F79A4B",
-   "#995F2E"
+   "#FBE7A6",
+   "#FBD77A",
+   "#E79C5E",
+   "#815839"
   ],
   "coral": [
-   "#F2A19A",
-   "#E8615F",
-   "#B8407A",
-   "#72274B"
+   "#F2A69F",
+   "#E87472",
+   "#AD4D7C",
+   "#622E48"
   ],
   "orange": [
-   "#FCD265",
-   "#F79A4B",
-   "#E8615F",
-   "#8F3C3A"
+   "#FBD77A",
+   "#F7A763",
+   "#D96D6C",
+   "#793F40"
   ],
   "navy": [
-   "#48506F",
-   "#2C324E",
-   "#1A1F3A",
-   "#101323"
+   "#5A6484",
+   "#3C4566",
+   "#2A3049",
+   "#1C2034"
   ],
   "deck": [
-   "#FAF4E6",
-   "#F7EFE2",
-   "#ACA8A9",
-   "#ACA8A9"
+   "#FAF4E7",
+   "#F7EFE3",
+   "#A29D9F",
+   "#908A8D"
   ],
   "pad": [
-   "#48506F",
-   "#2C324E",
-   "#1A1F3A",
-   "#1A1F3A"
+   "#4A526F",
+   "#2E344E",
+   "#1F2339",
+   "#212236"
   ],
   "bottom": [
-   "#F7EFE2",
-   "#D8D2CC",
-   "#ACA8A9",
-   "#ACA8A9"
+   "#F7EFE3",
+   "#D8D2CD",
+   "#A29D9F",
+   "#908A8D"
   ],
   "camoA": [
-   "#C9C79A",
-   "#9C9A6A",
-   "#6F6E46",
-   "#45452A"
+   "#A6A274",
+   "#7E7C52",
+   "#5B5B3C",
+   "#3A3B28"
   ],
   "camoB": [
-   "#8A8A5A",
-   "#5F6440",
-   "#40452C",
-   "#272B1C"
+   "#5E6244",
+   "#40462F",
+   "#2D3224",
+   "#1F231B"
   ],
   "camoC": [
-   "#B59A72",
-   "#8A714E",
-   "#5E4A33",
-   "#3A2D20"
+   "#9A7E5C",
+   "#735A40",
+   "#52402E",
+   "#36291F"
   ],
   "denim": [
-   "#9BB8E0",
-   "#5E82B8",
-   "#3E5A8A",
-   "#263A5E"
+   "#9FBAE0",
+   "#6385B8",
+   "#465C82",
+   "#2D3852"
   ],
   "khaki": [
-   "#F2E2B8",
-   "#D6BF8A",
-   "#A88F5E",
-   "#6E5C3A"
+   "#F2E3BB",
+   "#D6C08F",
+   "#9E885E",
+   "#5F5039"
   ],
   "silver": [
-   "#FFFFFF",
-   "#D6DEE8",
-   "#9EA8B8",
-   "#5E687A"
+   "#FBF7EF",
+   "#D7DFE8",
+   "#969EAD",
+   "#545968"
   ],
   "bronze": [
-   "#FFD2A0",
-   "#E09A5A",
-   "#A8632E",
-   "#5E3418"
+   "#FBD2A3",
+   "#E0A46D",
+   "#9E673D",
+   "#533423"
   ],
   "platinum": [
-   "#FFFFFF",
-   "#DFF7F4",
-   "#9FD9D6",
-   "#4E8C9A"
+   "#FBF7EF",
+   "#E0F7F4",
+   "#99CAC8",
+   "#4A7581"
   ],
   "shell": [
-   "#FFFFFF",
-   "#FFF2D6",
-   "#EBD3A8",
-   "#A88F5E"
+   "#FBF7EF",
+   "#FBEFD5",
+   "#DCC6A2",
+   "#8C7856"
   ],
   "grey": [
-   "#E6E8EC",
-   "#B4B9C2",
-   "#80868F",
-   "#4E535C"
+   "#ECE8E0",
+   "#B5BAC2",
+   "#7A7E87",
+   "#474851"
   ],
   "cream": [
-   "#FFFDF2",
-   "#F6EDD2",
-   "#D9CBA4",
-   "#A3966E"
+   "#FBF6EA",
+   "#F1E6CC",
+   "#D6C6A2",
+   "#9E8F70"
   ],
   "mint": [
-   "#E6FFF4",
-   "#A8F0D2",
-   "#63D6C0",
-   "#2B8C7E"
+   "#E4FBF1",
+   "#ACF0D4",
+   "#65C8B5",
+   "#36746D"
   ],
   "rust": [
-   "#F2A070",
-   "#C9663A",
-   "#934226",
-   "#5C2618"
+   "#F2A578",
+   "#C9744E",
+   "#8B4A34",
+   "#512B23"
   ],
   "straw": [
-   "#FFF6C8",
-   "#EED98A",
-   "#C9AE5A",
-   "#8A7436"
+   "#FBF3C8",
+   "#EEDA90",
+   "#BCA664",
+   "#75643C"
   ],
   "tan": [
-   "#E8C69A",
-   "#C29464",
-   "#8E6640",
-   "#5A3E26"
+   "#E8C89F",
+   "#C2976A",
+   "#866342",
+   "#503B2C"
   ],
   "yellow": [
-   "#FFFBB0",
-   "#FFE84A",
-   "#E0B020",
-   "#9A7212"
+   "#FBF7B2",
+   "#FBE862",
+   "#D2AB39",
+   "#826526"
   ],
   "mirror": [
-   "#E6F7FF",
-   "#7FC8F0",
-   "#3A6EB0",
-   "#1A2A5A"
+   "#E4F4FB",
+   "#86CAF0",
+   "#4870A5",
+   "#252D4F"
   ],
   "neon": [
-   "#F0FFB0",
-   "#B7F04A",
-   "#F052B6",
-   "#6A1656"
+   "#EDFBB2",
+   "#BFF061",
+   "#E062B2",
+   "#5C224E"
   ],
   "holo": [
-   "#E8FFFF",
-   "#9CF0FF",
-   "#C69CFF",
-   "#F06AC8"
+   "#E6FBFB",
+   "#A0EDFB",
+   "#BA95EA",
+   "#C569A9"
   ],
   "glow": [
-   "#F4FFD0",
-   "#C6FF5A",
-   "#5CF2B0",
-   "#1FA8D8"
+   "#F1FBD0",
+   "#CBFB6F",
+   "#6BE1AE",
+   "#3690B2"
+  ],
+  "maroon": [
+   "#C46A66",
+   "#93424A",
+   "#6A2D3A",
+   "#45202C"
   ]
  },
  "ridePending": {

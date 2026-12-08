@@ -21,7 +21,8 @@ from PIL import Image
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 OUT = os.path.join(ROOT, 'art', 'production')
 XC = os.path.join(OUT, 'SurfExeArt.xcassets')
-INK = (26, 31, 58)          # '#1A1F3A', the rig's outline colour
+INK = (43, 33, 41)          # '#2B2129', warm near-black: the one outline/shadow colour of the production art
+RIG_INK = (26, 31, 58)      # '#1A1F3A', the gameplay rig's outline colour (rig.mjs, untouched)
 CLEAR = (0, 0, 0, 0)
 
 
@@ -101,12 +102,71 @@ for k in ('pink', 'violet', 'teal', 'gold', 'coral', 'orange', 'navy'):
     if r[2] == r[3]:
         RAMP[k] = r[:3] + [tuple(max(0, int(v * 0.62)) for v in r[2])]
 
+# Style pass 2 (owner feedback 2026-12-08): one controlled, slightly muted palette for every production asset.
+RAMP.update({
+    'maroon': [hexrgb(c) for c in ('#C46A66', '#93424A', '#6A2D3A', '#45202C')],
+    'white': [hexrgb(c) for c in ('#FBF6EA', '#EEE6D6', '#CFC3B0', '#968A7C')],
+    'cream': [hexrgb(c) for c in ('#FBF6EA', '#F1E6CC', '#D6C6A2', '#9E8F70')],
+    'olive': [hexrgb(c) for c in ('#8E8C5C', '#686A44', '#4A4D33', '#2F3124')],
+    'camoA': [hexrgb(c) for c in ('#A6A274', '#7E7C52', '#5B5B3C', '#3A3B28')],
+    'camoB': [hexrgb(c) for c in ('#5E6244', '#40462F', '#2D3224', '#1F231B')],
+    'camoC': [hexrgb(c) for c in ('#9A7E5C', '#735A40', '#52402E', '#36291F')],
+    'skinLight': [hexrgb(c) for c in ('#FCDDBA', '#F2BF94', '#DC9A72', '#AD6A52')],
+    'skinTan': [hexrgb(c) for c in ('#F0C496', '#D69C6E', '#B0764E', '#7C4C36')],
+    'hairBlond': [hexrgb(c) for c in ('#F4E2B0', '#E0C584', '#B89558', '#7E6238')],
+    'navy': [hexrgb(c) for c in ('#5A6484', '#3C4566', '#2A3049', '#1C2034')],
+})
+
+
+def _soften(name, r):
+    """Mute a ramp a little and pull its shadows toward the shared ink, so every asset shares one shadow hue."""
+    import colorsys
+    out = []
+    for t, c in enumerate(r):
+        h, s_, v = colorsys.rgb_to_hsv(*[x / 255 for x in c])
+        s_ *= 0.86 if s_ > 0.55 else 0.94
+        v = min(v, 0.985)
+        if s_ < 0.07 and v > 0.85:            # pure whites read as cold UI: warm them to paper
+            h, s_ = 0.11, max(s_, 0.05)
+        rr = [x * 255 for x in colorsys.hsv_to_rgb(h, s_, v)]
+        k = (0.0, 0.0, 0.08, 0.22)[t]          # shadow tones lean toward the ink
+        rr = [round(a * (1 - k) + b * k) for a, b in zip(rr, INK)]
+        out.append(tuple(int(x) for x in rr))
+    return out
+
+
+HAND_TUNED = ('maroon', 'white', 'cream', 'olive', 'camoA', 'camoB', 'camoC', 'skinLight', 'skinTan', 'hairBlond', 'navy')
+for _k in list(RAMP):
+    if _k not in HAND_TUNED:
+        RAMP[_k] = _soften(_k, RAMP[_k])
+
+def master_palette():
+    """The shared SURF.EXE palette: every ramp colour + the ink. UI, icons, packs and effects snap to it."""
+    cols = {INK}
+    for r in RAMP.values():
+        cols.update(tuple(c) for c in r)
+    return np.array(sorted(cols), np.int32)
+
+
+def snap(a):
+    """Snap the RGB of an (H,W,4) uint8 array to the nearest master-palette colour (alpha untouched)."""
+    pal = master_palette()
+    out = a.copy()
+    m = a[..., 3] > 0
+    px = a[m][:, :3].astype(np.int32)
+    if len(px):
+        w = np.array([3, 4, 2])
+        d = (((px[:, None, :] - pal[None, :, :]) ** 2) * w).sum(-1)
+        out[m, :3] = pal[d.argmin(1)].astype(np.uint8)
+    return out
+
+
 # Scene / UI colours (from the approved wave and the menus doc).
 SKY = [hexrgb(c) for c in ('#2B1055', '#4A1A6B', '#7B2B7F', '#B8407A', '#E8615F', '#F79A4B', '#FCD265')]
 OCEAN_DAY = [hexrgb(c) for c in ('#0A2550', '#0E3366', '#13437C', '#185590', '#1C68A0', '#217BAE', '#2A8FB9',
                                   '#38A3C2', '#4FB7CB', '#70CAD4', '#98DCE0')]
-FOAM = hexrgb('#F4FFF9')
-FOAM2 = hexrgb('#BFE6DC')
+FOAM = hexrgb('#F6F4EA')
+FOAM2 = hexrgb('#BEDDD2')
 UI = {
     'ink': INK, 'night': hexrgb('#0B2448'), 'deep': hexrgb('#123A58'), 'paper': hexrgb('#F7EFE2'),
     'gold': hexrgb('#FCD265'), 'coral': hexrgb('#E8615F'), 'mint': hexrgb('#63D6C0'), 'pink': hexrgb('#FF5D7A'),

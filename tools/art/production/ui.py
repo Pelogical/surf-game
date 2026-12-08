@@ -21,7 +21,9 @@ class Art:
         self.w, self.h = w, h
         self.a = np.zeros((h, w, 4), np.uint8)
 
-    def part(self, m, rmp, light=(-1, -1), bias=0, deep=True, hi=1, lo=1):
+    def part(self, m, rmp, light=(-1, -1), bias=0, deep=False, hi=0, lo=1):
+        """Style rule (shared with the avatar and boards): flat base, one shadow band on the far side; a highlight
+        only where a call asks for it."""
         r = RAMP[rmp] if isinstance(rmp, str) else rmp
         t = shade(m, None, light=light, hi=hi, lo=lo, deep=deep)
         for i in range(4):
@@ -40,11 +42,24 @@ class Art:
         return self.flat(edge_ring(m) & ~(self.a[:, :, 3] > 0), c)
 
     def outline(self, c=INK):
+        """Selective outline: ink on the shadow side (below/right), the touching colour's dark on the lit side."""
         m = self.a[:, :, 3] > 0
-        return self.flat(edge_ring(m), c)
+        ring = edge_ring(m)
+        shadow_side = ring & (shift(m, 0, 1) | shift(m, 1, 0))
+        nb = np.zeros_like(self.a)
+        for dx, dy in ((0, -1), (-1, 0)):              # colour of the pixel below / to the right
+            src = np.roll(np.roll(self.a, dy, 0), dx, 1)
+            take = (src[..., 3] > 0) & (nb[..., 3] == 0)
+            nb[take] = src[take]
+        lit = ring & ~shadow_side & (nb[..., 3] > 0)
+        dark = (nb[..., :3].astype(float) * 0.45 + np.array(c, float) * 0.55).astype(np.uint8)
+        self.a[lit, :3] = dark[lit]
+        self.a[lit, 3] = 255
+        self.flat(shadow_side | (ring & ~lit), c)
+        return self
 
     def img(self):
-        return Image.fromarray(self.a, 'RGBA')
+        return Image.fromarray(lib.snap(self.a), 'RGBA')
 
 
 def E(w, h, c, rx, ry=None):
@@ -273,9 +288,8 @@ def pack(kind, W=40, H=56, tear=0.0, glow=0.0):
     X, Y = lib.grid(W, H)
     body = P(W, H, [(4, 5), (36, 5), (37, 51), (3, 51)])
     a.part(body, base, hi=2, lo=2)
-    # foil glints
-    a.flat(body & (np.abs((X - Y * 0.5) - 6) < .7) & (Y > 10) & (Y < 40), RAMP[base][0])
-    a.flat(body & (np.abs((X - Y * 0.5) - 9) < .5) & (Y > 14) & (Y < 34), RAMP[base][0])
+    # one foil glint cluster (top-left), not streaks
+    a.flat(body & (np.abs((X - Y * 0.6) - 3.5) < .6) & (Y > 8) & (Y < 13), RAMP[base][0])
     # crimps
     for y0 in (3, 50):
         cr = P(W, H, [(3, y0), (37, y0), (37, y0 + 3), (3, y0 + 3)])
@@ -284,9 +298,11 @@ def pack(kind, W=40, H=56, tear=0.0, glow=0.0):
     # emblem: wave in a circle
     em = E(W, H, (20, 25), 10)
     a.part(em, 'navy', bias=-1, light=(1, 1))
-    wave = (Y > 26 + 2.6 * np.sin((X - 12) / 2.6)) & em
-    curl = E(W, H, (17, 23), 4.2) & ~E(W, H, (18.4, 24.2), 2.2) & (Y < 26)
-    a.part((wave | curl) & em, accent if accent != 'white' else 'sky')
+    a.flat(E(W, H, (25.5, 19.5), 2.6) & em, RAMP['gold'][1])                      # low sun
+    water = (Y > 26.5 + 1.2 * np.sin((X - 12) / 2.2)) & em
+    a.part(water, accent if accent != 'white' else 'sky', lo=1)
+    lip = E(W, H, (16.5, 24.5), 5.2) & ~E(W, H, (18.2, 26.0), 3.0) & (Y < 27.5) & (X < 21.5) & em   # one clean curl
+    a.part(lip, 'white', lo=1)
     # rarity band
     band = body & (Y > 39) & (Y < 45)
     a.part(band, accent, bias=0, deep=False)
