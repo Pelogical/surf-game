@@ -42,6 +42,7 @@ known once you've played it.
 | Native CI on GitHub's hosted Macs (free for this public repo), simulator only, unsigned | Build and test while you're away | `.github/workflows/ios-native.yml` |
 | `integration/rc` as the one branch to pull; `production` untouched until you approve | Keep `production` as your known-good | `INTEGRATION.md` |
 | Your 2026-12-08 decisions recorded as section 0 of the decisions brief | One source of truth for every workstream | `briefs/decisions-brief.md` |
+| Vercel previews switched off for `integration/rc` and branches cut from it (`vercel.json`); `main` still deploys the prototype | Dozens of PR branches hit the free plan's 100 deployments a day, and previews of the old browser prototype aren't useful now | `vercel.json` |
 | Saves keep a last-good backup; a broken or newer-version save is set aside, never deleted | Never lose progress | PR 13 |
 
 ## 4. Known issues and what to look at first
