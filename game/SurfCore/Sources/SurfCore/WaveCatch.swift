@@ -58,8 +58,11 @@ public struct WaveCatchConfig: Codable, Equatable {
     }
     public struct Cameras: Codable, Equatable { public let A, B, C: CameraKey }
 
+    public struct BreakCatch: Codable, Equatable { public let kind: WaveKind; public let swellFtPermille: Int }
     public let version: Int
     public let tickHz: Int
+    /// Catch generator and swell per playable break, by break id.
+    public let breaks: [String: BreakCatch]?
     public let arrival: Arrival
     public let generator: Generators
     public let paddle: Paddle
@@ -270,6 +273,14 @@ public struct LiveCatch {
 
 // MARK: - Incoming swell
 
+/// One incoming wave: when it reaches the seated surfer, its catch record, and the seed of the ride record it becomes.
+public struct IncomingWave: Equatable {
+    public let arriveMs: Int
+    public let wave: CatchWave
+    /// Seed for WaveGen: the same wave always rides the same sections.
+    public let rideSeed: Int
+}
+
 /// The endless stream of waves approaching the seated surfer in Free Surf: one record per wave, generated in order
 /// from a seed, with sets every few waves arriving after a longer gap. The renderer draws the swell from the same
 /// record that the catch and the ride use.
@@ -279,7 +290,8 @@ public struct SwellStream {
     public let swellFt: Double
     private var rng: CatchRng
     private var untilSet: Int
-    public private(set) var waves: [(arriveMs: Int, wave: CatchWave)] = []
+    private var forceSet = false
+    public private(set) var waves: [IncomingWave] = []
 
     public init(cfg: WaveCatchConfig, kind: WaveKind, swellFt: Double, seed: Int, firstArrivalMs: Int = 2500) {
         self.cfg = cfg; self.kind = kind; self.swellFt = swellFt
@@ -291,13 +303,15 @@ public struct SwellStream {
 
     private mutating func append(at ms: Int) {
         untilSet -= 1
-        let isSet = untilSet <= 0
+        let isSet = untilSet <= 0 || forceSet
+        forceSet = false
         if isSet { let se = cfg.generator.kind(kind).setEvery; untilSet = se[0] + Int(rng.next() * Double(se[1] - se[0] + 1)) }
         let w = generateCatchWave(cfg, kind: kind, swellFt: swellFt, rng: &rng, set: isSet)
-        waves.append((ms, w))
+        waves.append(IncomingWave(arriveMs: ms, wave: w, rideSeed: Int(rng.next() * 2_000_000_000)))
     }
 
-    /// Makes sure every wave arriving before `ms` exists, and returns the index of the next one to arrive at or after it.
+    /// Makes sure every wave arriving before `ms` + the visible time exists, and returns the index of the next one to
+    /// arrive at or after `ms`.
     public mutating func next(after ms: Int) -> Int {
         while waves.last!.arriveMs < ms + cfg.arrival.visibleMs {
             let gap = cfg.arrival.gapMs[kind.rawValue] ?? [2000, 2000]
@@ -307,5 +321,13 @@ public struct SwellStream {
             append(at: w.arriveMs + Int(g.rounded()))
         }
         return waves.firstIndex { $0.arriveMs >= ms } ?? waves.count - 1
+    }
+
+    /// Back from a ride: the waves that would have arrived meanwhile are gone, and a fresh one shows `leadMs` from now.
+    /// `set` makes it a set wave (the Free Surf streak reward).
+    public mutating func resume(at ms: Int, leadMs: Int, set: Bool = false) {
+        waves.removeAll { $0.arriveMs >= ms || $0.arriveMs < ms - 10_000 }
+        forceSet = set
+        append(at: ms + leadMs)
     }
 }

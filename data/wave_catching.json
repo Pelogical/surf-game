@@ -2,6 +2,9 @@
   "_comment": "Wave selection, paddling and takeoff. Native-ready config for the Swift build; tuned with tools/wave-catching/sim.mjs (tests/wave-catching.test.mjs). Units: ms, permille (1000 = 1.0), feet. Every number is provisional until played on a phone. One generated wave goes through every stage: incoming swell, selection, catch, takeoff and the ride use the same wave record.",
   "version": 1,
   "tickHz": 60,
+  "breaks": {
+    "newport": { "kind": "beach", "swellFtPermille": 4000, "_comment": "Catch generator and average swell (face height, feet, permille) per playable break. Newport is a beach break: 4.0 ft averages give 3 to 4.5 ft waves and 5 to 5.7 ft sets, inside the ride generator's 0.9 to 1.7 m range." }
+  },
   "arrival": {
     "visibleMs": 4200,
     "readyWindowMs": [700, 2600],
