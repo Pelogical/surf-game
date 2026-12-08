@@ -1,0 +1,310 @@
+{
+  "_comment": "Riding styles: original archetypes. Real surfers were research references only and are never named in the game. A style changes how the body expresses a move (pose percentages, 100 = neutral baseline), never the physics: speed, turn rate, grip, pump gain, air height, barrel fit and scoring are identical for every style, and body heights in the tube are the same, so a style never fits a smaller barrel. Price and level only gate access. Prototype: tools/art/pixel-look/v5/styles.js.",
+  "version": 1,
+  "defaultStyle": "fundamentals",
+  "performanceIdentical": true,
+  "styles": [
+    {
+      "id": "fundamentals",
+      "name": "Fundamentals",
+      "archetype": "Balanced baseline",
+      "inspiredBy": "Textbook contest fundamentals: centred stance, knees over feet, arms balanced",
+      "unlock": {
+        "level": 1,
+        "coins": 0,
+        "skill": null
+      },
+      "posePct": {
+        "width": 100,
+        "comp": 0,
+        "turnComp": 100,
+        "tuck": 80,
+        "hipFore": 10,
+        "torso": 15,
+        "armLow": 0,
+        "armWide": 100,
+        "armAct": 100,
+        "lead": 32,
+        "flow": 100,
+        "pumpT": 100,
+        "pumpBody": 100,
+        "extend": 100,
+        "airTuck": 50,
+        "airArms": 50
+      },
+      "tubePosture": "compact"
+    },
+    {
+      "id": "groundswell",
+      "name": "Groundswell",
+      "archetype": "Classic and effortless",
+      "inspiredBy": "1960s-90s classic stylists: upright, long arms, effortless timing",
+      "unlock": {
+        "level": 4,
+        "coins": 1500,
+        "skill": {
+          "metric": "linked_moves_no_stall",
+          "count": 4,
+          "label": "Link 4 moves in one ride without stalling"
+        }
+      },
+      "posePct": {
+        "width": 92,
+        "comp": -6,
+        "turnComp": 85,
+        "tuck": 90,
+        "hipFore": 12,
+        "torso": 5,
+        "armLow": 8,
+        "armWide": 80,
+        "armAct": 55,
+        "lead": 42,
+        "flow": 160,
+        "pumpT": 125,
+        "pumpBody": 60,
+        "extend": 70,
+        "airTuck": 30,
+        "airArms": 30
+      },
+      "tubePosture": "tall"
+    },
+    {
+      "id": "low_pro",
+      "name": "Low Pro",
+      "archetype": "Low and compressed",
+      "inspiredBy": "Compact modern competitors who surf very low through every turn",
+      "unlock": {
+        "level": 5,
+        "coins": 2000,
+        "skill": {
+          "metric": "bottom_turns_7plus",
+          "count": 5,
+          "label": "Score 7+ on 5 bottom turns"
+        }
+      },
+      "posePct": {
+        "width": 112,
+        "comp": 18,
+        "turnComp": 125,
+        "tuck": 110,
+        "hipFore": 5,
+        "torso": 22,
+        "armLow": 6,
+        "armWide": 110,
+        "armAct": 90,
+        "lead": 30,
+        "flow": 90,
+        "pumpT": 90,
+        "pumpBody": 120,
+        "extend": 90,
+        "airTuck": 80,
+        "airArms": 40
+      },
+      "tubePosture": "compact"
+    },
+    {
+      "id": "heavy_rail",
+      "name": "Heavy Rail",
+      "archetype": "Aggressive power surfing",
+      "inspiredBy": "Big-rail power surfers: deep compression, hard extension, throwing arms",
+      "unlock": {
+        "level": 8,
+        "coins": 3500,
+        "skill": {
+          "metric": "power_carves_8plus",
+          "count": 5,
+          "label": "Score 8+ on 5 power carves"
+        }
+      },
+      "posePct": {
+        "width": 108,
+        "comp": 8,
+        "turnComp": 150,
+        "tuck": 135,
+        "hipFore": 0,
+        "torso": 18,
+        "armLow": -4,
+        "armWide": 125,
+        "armAct": 150,
+        "lead": 28,
+        "flow": 70,
+        "pumpT": 105,
+        "pumpBody": 130,
+        "extend": 150,
+        "airTuck": 60,
+        "airArms": 70
+      },
+      "tubePosture": "drag"
+    },
+    {
+      "id": "long_line",
+      "name": "Long Line",
+      "archetype": "Smooth rail surfing",
+      "inspiredBy": "Smooth point-break rail surfers: drawn-out lines, quiet arms",
+      "unlock": {
+        "level": 7,
+        "coins": 3000,
+        "skill": {
+          "metric": "carves_120deg",
+          "count": 10,
+          "label": "Complete 10 carves of 120 degrees or more"
+        }
+      },
+      "posePct": {
+        "width": 100,
+        "comp": 5,
+        "turnComp": 115,
+        "tuck": 100,
+        "hipFore": 8,
+        "torso": 10,
+        "armLow": 10,
+        "armWide": 75,
+        "armAct": 60,
+        "lead": 45,
+        "flow": 190,
+        "pumpT": 130,
+        "pumpBody": 70,
+        "extend": 80,
+        "airTuck": 40,
+        "airArms": 30
+      },
+      "tubePosture": "tall"
+    },
+    {
+      "id": "fly_line",
+      "name": "Fly Line",
+      "archetype": "Explosive progressive surfing",
+      "inspiredBy": "Progressive air surfers: narrow stance, explosive pop, arms up in the air",
+      "unlock": {
+        "level": 10,
+        "coins": 4500,
+        "skill": {
+          "metric": "clean_air_landings",
+          "count": 10,
+          "label": "Land 10 airs at 80% landing quality or better"
+        }
+      },
+      "posePct": {
+        "width": 88,
+        "comp": 2,
+        "turnComp": 110,
+        "tuck": 100,
+        "hipFore": 0,
+        "torso": 12,
+        "armLow": -10,
+        "armWide": 135,
+        "armAct": 135,
+        "lead": 24,
+        "flow": 55,
+        "pumpT": 80,
+        "pumpBody": 115,
+        "extend": 160,
+        "airTuck": 100,
+        "airArms": 100
+      },
+      "tubePosture": "compact"
+    },
+    {
+      "id": "drift",
+      "name": "Drift",
+      "archetype": "Relaxed free surfing",
+      "inspiredBy": "Relaxed free surfers: loose waist, wide arms, unhurried rhythm",
+      "unlock": {
+        "level": 6,
+        "coins": 2500,
+        "skill": {
+          "metric": "cutbacks",
+          "count": 15,
+          "label": "Complete 15 roundhouse cutbacks"
+        }
+      },
+      "posePct": {
+        "width": 95,
+        "comp": -2,
+        "turnComp": 90,
+        "tuck": 70,
+        "hipFore": -5,
+        "torso": 28,
+        "armLow": 12,
+        "armWide": 150,
+        "armAct": 70,
+        "lead": 50,
+        "flow": 140,
+        "pumpT": 135,
+        "pumpBody": 50,
+        "extend": 60,
+        "airTuck": 40,
+        "airArms": 90
+      },
+      "tubePosture": "drag"
+    },
+    {
+      "id": "heat_mode",
+      "name": "Heat Mode",
+      "archetype": "Technical competitive surfing",
+      "inspiredBy": "Technical heat surfers: precise, economical, quick transitions",
+      "unlock": {
+        "level": 12,
+        "coins": 5000,
+        "skill": {
+          "metric": "rides_8plus",
+          "count": 3,
+          "label": "Score 8+ total on 3 rides"
+        }
+      },
+      "posePct": {
+        "width": 102,
+        "comp": 6,
+        "turnComp": 110,
+        "tuck": 105,
+        "hipFore": 10,
+        "torso": 14,
+        "armLow": 0,
+        "armWide": 90,
+        "armAct": 85,
+        "lead": 30,
+        "flow": 80,
+        "pumpT": 85,
+        "pumpBody": 100,
+        "extend": 110,
+        "airTuck": 70,
+        "airArms": 50
+      },
+      "tubePosture": "compact"
+    },
+    {
+      "id": "pit_rat",
+      "name": "Pit Rat",
+      "archetype": "Compact barrel specialist",
+      "inspiredBy": "Reef barrel specialists: compact, low hands, drag-hand stalls",
+      "unlock": {
+        "level": 9,
+        "coins": 4000,
+        "skill": {
+          "metric": "clean_barrels",
+          "count": 10,
+          "label": "Make 10 barrels with a clean exit, 3 of them tight or deeper"
+        }
+      },
+      "posePct": {
+        "width": 105,
+        "comp": 12,
+        "turnComp": 120,
+        "tuck": 125,
+        "hipFore": -2,
+        "torso": 20,
+        "armLow": 5,
+        "armWide": 85,
+        "armAct": 80,
+        "lead": 36,
+        "flow": 110,
+        "pumpT": 100,
+        "pumpBody": 90,
+        "extend": 90,
+        "airTuck": 60,
+        "airArms": 40
+      },
+      "tubePosture": "drag"
+    }
+  ]
+}

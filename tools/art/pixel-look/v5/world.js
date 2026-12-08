@@ -1,0 +1,225 @@
+
+// ---------------------------------------------------------------------------------------------
+// SURF.EXE wave renderer, polish pass. World axes: X = down the line, Y = up, Z = shoreward.
+// The wave is a chain of cross-sections; each one runs the lifecycle (swell, shoulder, steepening
+// face, pocket, pitching lip, impact) at an offset along X so the break peels. Geometry, water
+// circulating through it, and the camera all move separately.
+// Colour is one continuous ocean value per pixel (light, height/translucency, depth, ripples,
+// distance haze) mapped onto a single 11-tone ramp through a 4x4 ordered dither, so the face,
+// trough, flats and offshore water are one body of water with no regional seams.
+// ---------------------------------------------------------------------------------------------
+// wave size drives everything: height, how long a section takes to pitch, and how fast the break peels.
+// Peel speed grows with the square root of size (shallow-water wave speed ~ sqrt(depth)), so small waves are calm
+// and big waves run. 6 ft is the reference.
+let waveFt = 6, H0 = 3.0, LP = 4.2, PEEL = 6.0, SZ = 1;
+function setSize(ft) { waveFt = ft; H0 = ft * 0.5; LP = 1.4 * H0; PEEL = 6.0 * Math.sqrt(H0 / 3); SZ = 0.45 + 0.55 * Math.pow(H0 / 3, 1.1); if (typeof FWC !== 'undefined') FWC.clear(); }
+let Xb = 0;
+// break types: how far and how thick the lip throws (bathymetry: a reef jacks up and throws, a beach crumbles more and
+// can close out a whole section at once)
+const KINDS = { point: { reach: 1.0, thick: 1.0, name: 'Point' }, reef: { reach: 1.32, thick: 1.3, name: 'Reef' }, beach: { reach: 0.86, thick: 0.9, name: 'Beach', closeouts: true } };
+let waveKind = 'point';
+const sstep = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+const lerp = (a, b, t) => a + (b - a) * t;
+const vn = (x, s) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return lerp(hsh(i, s), hsh(i + 1, s), u); }; // smooth 1D noise
+const RAMP = {
+  day: ['#0A2550', '#0E3366', '#13437C', '#185590', '#1C68A0', '#217BAE', '#2A8FB9', '#38A3C2', '#4FB7CB', '#70CAD4', '#98DCE0'].map(hex),
+  gold: ['#0F1C30', '#13253C', '#183048', '#1E3D54', '#264B60', '#30596A', '#3E6874', '#52797C', '#6A8C84', '#86A08C', '#A8B896'].map(hex),
+};
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
+const SHOW_PH = 1.35;
+const FWC = new Map(); const FWX = X => { const k = Math.round(X * 4); let v = FWC.get(k); if (v === undefined) { v = section(k / 4).fw; FWC.set(k, v); if (FWC.size > 4000) FWC.clear(); } return v; };                                    // sections further behind than this are drawn as they were here
+
+// raw lifecycle phase: <0 ahead (swell, shoulder, steepening), 0 pocket, 0..1 lip pitching, 1 impact
+const rawPhase = X => (Xb - X) / LP;
+function section(X) {
+  const ph = Math.min(SHOW_PH, rawPhase(X));
+  // upcoming sections: the shoulder rises and falls a little so new rideable walls build ahead
+  const ahead = ph < 0 ? 1 + 0.16 * Math.sin(X * 0.13) * sstep(-ph / 2) : 1;
+  let h, fw, q = 0;
+  if (ph < 0) { h = H0 * (0.3 + 0.7 * Math.exp(ph * 0.22)) * ahead; fw = h * (0.85 + 1.9 * (1 - Math.exp(ph * 0.3))); }
+  else { h = H0; fw = h * 0.85; q = Math.min(1, ph); }
+  // the lip: forms, throws shoreward, falls. Its reach and thickness vary along the wave so it is not a ruler line.
+  const org = vn(X * 0.55, 11), reach = (0.62 + 0.22 * org) * H0 * KINDS[waveKind].reach;
+  const tz = reach * sstep(Math.min(1, q * 1.45)), ty = h * (1 - q * q);
+  const thick = (0.1 + 0.08 * vn(X * 0.8, 23)) * h * sstep(q * 3) * KINDS[waveKind].thick;
+  const crest = [0, h], FT = [0.12 * h, 0.78 * h];
+  const P = [], add = (z, y, r) => P.push([z, y, r]);
+  add(-40 * H0, 0, 1); add(-12 * H0, 0, 1); add(-2.4 * h, 0, 1); add(-1.3 * h, 0.35 * h, 1); add(-0.55 * h, 0.82 * h, 1);
+  add(crest[0], crest[1], 3);
+  for (let i = 1; i <= 6; i++) { const t = i / 6, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+    add(a * crest[0] + b * tz * 0.85 + c * tz, a * crest[1] + b * (h * 1.08) + c * ty, 3); }
+  add(tz + thick * 0.3, ty - thick, 3);                                   // rounded, heavy lip edge
+  for (let i = 1; i <= 5; i++) { const t = i / 5, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t, sz = tz - thick * .2, sy = ty - thick;
+    add(a * sz + b * (sz * 0.55 + FT[0] * 0.45) + c * FT[0], a * sy + b * (sy * 0.2 + FT[1] * 0.75) + c * FT[1], q > 0.02 ? 4 : 2); }
+  // open face, then the trough rolling smoothly out into the flats (slightly below sea level, then back to it)
+  for (let i = 1; i <= 9; i++) { const s = i / 9; add(FT[0] + (fw - FT[0]) * s, FT[1] * (1 - s) * (1 - s), 2); }
+  add(fw + 0.5 * h, -0.035 * h, 2); add(fw + 1.2 * h, -0.05 * h, 2); add(fw + 2.4 * h, -0.025 * h, 0); add(fw + 4.5 * h, 0, 0);
+  add(fw + 9 * H0, 0, 0); add(fw + 20 * H0, 0, 0); add(fw + 45 * H0, 0, 0);
+  // per-vertex data: arc distance from the lip tip (water flows toward it), and a 2D normal for smooth lighting
+  const tipI = 5 + 1 + 6;                                                // index of the tip point
+  const w = new Array(P.length).fill(0);
+  for (let i = tipI + 1; i < P.length; i++) w[i] = w[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+  for (let i = tipI - 1; i >= 0; i--) w[i] = w[i + 1] + Math.hypot(P[i][0] - P[i + 1][0], P[i][1] - P[i + 1][1]);
+  const out = [];
+  for (let i = 0; i < P.length; i++) {
+    const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
+    let dz = b[0] - a[0], dy = b[1] - a[1]; const l = Math.hypot(dz, dy) || 1; dz /= l; dy /= l;
+    // normal = tangent rotated toward the open side; on the underside it faces down into the barrel
+    let ny = dz, nz = -dy; if (P[i][2] === 4) { ny = -Math.abs(ny); }
+    out.push([P[i][0], P[i][1], P[i][2], w[i], ny, nz]);
+  }
+  return { pts: out, ph, raw: rawPhase(X), h, fw, q, tz, ty, FT };
+}
+
+// ---------- camera ----------
+const cam = { x: 0, y: 5.6, z: 2, yaw: 0.38, pitch: 0.31, F: 160, cx: W / 2, cy: H * 0.40 };
+let CB;
+function camBasis() {
+  const t = cam.pitch, p2 = cam.yaw, ct = Math.cos(t), st = Math.sin(t), cp = Math.cos(p2), sp = Math.sin(p2);
+  CB = { f: [ct * cp, -st, -ct * sp], r: [-sp, 0, -cp], u: [st * cp, ct, -st * sp] };
+}
+function proj(x, y, z) {
+  const dx = x - cam.x, dy = y - cam.y, dz = z - cam.z, { f, r, u } = CB;
+  const zc = dx * f[0] + dy * f[1] + dz * f[2];
+  if (zc < 0.2) return null;
+  return [cam.cx + cam.F * (dx * r[0] + dy * r[1] + dz * r[2]) / zc, cam.cy - cam.F * (dx * u[0] + dy * u[1] + dz * u[2]) / zc, zc];
+}
+
+// ---------- shading ----------
+const zbuf = new Float32Array(W * H), rbuf = new Uint8Array(W * H);
+let flowT = 0, propT = 0;
+const LIGHT = (() => { const v = [-0.25, 0.75, 0.6], l = Math.hypot(...v); return v.map(q => q / l); })();
+const FOAM = 5;
+function water(px, py, reg, X, w, z, y, ny, nz, ph, raw, dist) {
+  const p = P[pal], R = RAMP[pal], bay = BAYER[(py & 3) * 4 + (px & 3)];
+  const fog = Math.min(1, dist / 70);
+  // slow undulation of the whole surface: tilts the normal a little, never scrolls sideways
+  const und = Math.sin(X * 0.45 + z * 0.3 - propT * 1.3) * .5 + Math.sin(X * 0.21 - z * 0.52 + propT * .8) * .5;
+  const lam = Math.max(0, ny * LIGHT[1] + nz * LIGHT[2]) + und * 0.06 * (reg === 0 ? 1 : .3);
+  // flats mirror the sky (lighter); the face is deeper water, turning turquoise where it thins toward the crest
+  // the flats darken as they draw into the trough, the face rises from that deep tone to turquoise near the crest,
+  // so trough, face and flats are one continuous gradient instead of separate pieces
+  const fwh = FWX(X);
+  let v = reg === 0 ? 5.5 + lam * 0.6 - 2.0 * Math.exp(-Math.max(0, z - fwh) / 2.6) : 2.3 + lam * 1.2;
+  if (reg === 2 || reg === 3) v += Math.max(0, y) / H0 * (reg === 3 && ph > 0 ? 3.0 : 4.4);
+  if (reg === 2 && z > fwh) v = 5.5 + lam * 0.6 - 2.0 * Math.exp(-(z - fwh) / 2.6) + Math.min(0, y) * 4;
+  if (reg === 1) v = 3.2 + lam * 1.4 - (z < -2 ? 0.5 : 0);           // offshore back of the wave
+  if (reg === 4) v = 0.4 + Math.max(0, y) / H0 * 1.2;                // barrel ceiling
+  // trough is a touch deeper than the flats around it
+    // --- water drawing up the face: streaks travel toward the lip tip along the curve, faster lanes vary ---
+  if (reg === 2 || reg === 3 || reg === 4) {
+    const laneF = X * 7, lane = Math.floor(laneF), thin = laneF - lane < 0.36;
+    const spd = 0.8 + 0.5 * hsh(lane, 5), segL = 0.45 + Math.max(0, y) * 0.14;
+    const k = (w + flowT * spd) / segL, sk = Math.floor(k), fr = k - sk, sv = hsh(lane, sk);
+    const near = sstep(1 + ph * 1.2) * (0.35 + 0.65 * Math.min(1, Math.max(0, y) / (0.9 * H0)));  // stronger toward the pitch and the crest
+    if (thin && fr < .7 && sv > 0.82 - 0.3 * near) v += 1.5 + near;
+    if (thin && sv < 0.04) v -= 1.2;
+  }
+  // --- ripples on the open water: small highlight crests that shrink with distance ---
+  if (reg === 0 || reg === 1 || (reg === 2 && y < 0.25)) {
+    const rz = z * 2.2 - propT * 2 + Math.sin(X * 0.7) * 0.6, rp = rz - Math.floor(rz);
+    const dens = 1 - fog * 0.9, cell = hsh(Math.floor(X * (1.6 - fog)), Math.floor(rz));
+    const xs2 = X * (1.6 - fog) - Math.floor(X * (1.6 - fog));
+    if (rp < 0.18 && xs2 < 0.45 && cell < 0.45 * dens) v += 1.4 * dens;
+    if (rp > 0.55 && rp < 0.65 && cell > 0.85) v -= 0.8 * dens;
+  }
+  v = lerp(v, 5.3, fog * 0.75);                                      // distance haze toward the horizon tone
+  let c = R[Math.max(0, Math.min(R.length - 1, Math.floor(v + (bay - .5) * 0.35)))];
+  // --- whitewater and lip edge ---
+  if (reg === 3) {
+    // spilling: ahead of the pitch the crest only crumbles a little at the very top; pitching: a thick white edge
+    const edge = ph < 0 ? sstep(1 + ph / 0.5) * 0.18 : 0.22 + 0.55 * Math.min(1, ph) + 0.25 * vn(X * 1.4, 31);
+    if (w < edge) { const n = hsh(Math.floor(X * 6), Math.floor((w + flowT * .6) * 9)); if (ph >= 0 || n > 0.55) return n > 0.5 ? p.foam[0] : p.foam[1]; }
+    if (ph > 0.05 && w < edge + 0.35) { const n = hsh(Math.floor(X * 8), Math.floor((w + flowT) * 7)); if (n > 0.7) return p.foam[2]; }
+  }
+  // impact foam: where the lip has landed, foam spreads shoreward over the flats, fragments and fades
+  if (raw > 1 && (reg === 0 || reg === 2) && y < 0.4) {
+    const age = Math.min(raw, SHOW_PH) - 1, z0 = H0 * 0.95, spread = z0 + age * 1.6 * H0 + 0.4;
+    if (z > z0 - 0.5 && z < spread) {
+      const fz = (z - (z0 - 0.5)) / (spread - z0 + 0.5);
+      const n = vn(X * 2.2, 41 + Math.floor(z * 2.5)) * .6 + hsh(Math.floor(X * 5), Math.floor(z * 5 - propT * 3)) * .45;
+      const keep = 0.35 + age * 0.9 + fz * 0.35;                    // older and further out = more broken up
+      if (n > keep) return n > keep + .3 ? p.foam[0] : n > keep + .12 ? p.foam[1] : p.foam[2];
+    }
+  }
+  return c;
+}
+function tri(a, b, c) {
+  // vertex: [sx, sy, zc, X, w, z, y, reg, ny, nz, ph, raw]
+  const minX = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]))), maxX = Math.min(W - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
+  const minY = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]))), maxY = Math.min(H - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
+  const den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+  if (Math.abs(den) < 1e-6) return;
+  const reg = a[7];
+  for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
+    const px = x + .5, py = y + .5;
+    const l1 = ((b[1] - c[1]) * (px - c[0]) + (c[0] - b[0]) * (py - c[1])) / den;
+    const l2 = ((c[1] - a[1]) * (px - c[0]) + (a[0] - c[0]) * (py - c[1])) / den;
+    const l3 = 1 - l1 - l2;
+    if (l1 < -1e-4 || l2 < -1e-4 || l3 < -1e-4) continue;
+    const i1 = l1 / a[2], i2 = l2 / b[2], i3 = l3 / c[2], zc = 1 / (i1 + i2 + i3), k = y * W + x;
+    if (zc >= zbuf[k]) continue;
+    zbuf[k] = zc;
+    const m = j => (a[j] * i1 + b[j] * i2 + c[j] * i3) * zc;
+    const col = water(x, y, reg, m(3), m(4), m(5), m(6), m(8), m(9), m(10), m(11), zc);
+    rbuf[k] = (col === P[pal].foam[0] || col === P[pal].foam[1] || col === P[pal].foam[2]) ? FOAM : reg;
+    put(x, y, col);
+  }
+}
+function drawWave() {
+  zbuf.fill(1e9); rbuf.fill(255);
+  const xs = []; for (let i = 0; i < 84; i++) xs.push(cam.x + 0.6 + 0.05 * Math.pow(i, 1.74));
+  let prev = null;
+  for (const X of xs) {
+    const S2 = section(X);
+    const row = S2.pts.map(v => { const pr = proj(X, v[1], v[0]); return pr ? [pr[0], pr[1], pr[2], X, v[3], v[0], v[1], v[2], v[4], v[5], S2.ph, S2.raw] : null; });
+    if (prev) for (let i = 0; i < row.length - 1; i++) {
+      const A = prev[i], B = prev[i + 1], C = row[i], D = row[i + 1];
+      if (!A || !B || !C || !D) continue;
+      const reg = B[7], s = v => { const u = v.slice(); u[7] = reg; return u; };
+      tri(s(A), s(B), s(C)); tri(s(B), s(D), s(C));
+    }
+    prev = row;
+  }
+  const p = P[pal], RR = RAMP[pal];
+  // silhouette lines: the same rule the rider sprite follows. A pixel on the near side of a depth break gets a
+  // dark line, so the crest, lip and shoulder read as authored shapes rather than soft painting.
+  const sil = new Uint8Array(W * H);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const k = y * W + x, z0 = zbuf[k]; if (z0 > 1e8) continue;
+    for (const n of [k - 1, k + 1, k - W, k + W]) { const z1 = zbuf[n]; if (z1 > 1e8) continue; if (z1 > z0 * 1.22 + 0.8) { sil[k] = 1; break; } }
+  }
+  for (let k = 0; k < W * H; k++) if (sil[k] && rbuf[k] !== FOAM) { const i = k * 4; buf[i] = RR[1][0]; buf[i + 1] = RR[1][1]; buf[i + 2] = RR[1][2]; }
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const k = y * W + x; if (rbuf[k] === FOAM || rbuf[k] === 255) continue;
+    if ((rbuf[k - 1] === FOAM || rbuf[k + 1] === FOAM || rbuf[k - W] === FOAM || rbuf[k + W] === FOAM) && rbuf[k] !== 3) put(x, y, RAMP[pal][1]);
+  }
+}
+let horizonY = 60;
+function drawSky() {
+  const p = P[pal], R = RAMP[pal];
+  const hz = proj(cam.x + 5000 * Math.cos(cam.yaw), 0, cam.z - 5000 * Math.sin(cam.yaw));
+  const hy = hz ? Math.round(hz[1]) : 60; horizonY = hy;
+  const par = cam.x * 0.15;                                         // distant parallax
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const bay = BAYER[(y & 3) * 4 + (x & 3)];
+    if (y < hy) {
+      const t = y / Math.max(1, hy), b = Math.min(3, Math.floor(t * 3.2 + bay * .8));
+      let c = p.sky[b];
+      const cl = vn((x + par * .3 + tms / 900) / 9, (y >> 2) + 50) + vn((x + par * .3) / 17, (y >> 3) + 70) * .6;
+      if (y > 6 && y < hy - 10 && cl > 1.05 + bay * .12) c = p.cloud[cl > 1.2 ? 0 : 1];
+      put(x, y, c);
+    } else {
+      const r = (y - hy) / Math.max(1, H - hy);
+      let v = 5.6 - r * 2.2 + (hsh(Math.floor((x + par) / (2 + r * 4)), y) > .93 ? 1.2 : 0);
+      put(x, y, R[Math.max(0, Math.min(10, Math.floor(v + bay - .5)))]);
+    }
+  }
+  // distant headland on the shore side, hazed, with its own slower parallax
+  for (let x = 0; x < W; x++) {
+    const lx = x + cam.x * 0.05, hgt = Math.max(0, 7 * vn(lx / 14, 3) + 4 * vn(lx / 5, 4) - 3 - x * 0.09);
+    for (let k = 0; k < hgt; k++) { const yy = hy - 1 - k; if (yy >= 0) put(x, yy, k < 1 ? R[4] : pal === 'gold' ? [92, 84, 110] : [96, 140, 170]); }
+  }
+  if (pal === 'gold') for (let y = hy - 9; y < hy; y++) for (let x = 40; x < 62; x++) if (Math.hypot(x - 51, (y - hy + 1) * 1.3) < 9) put(x, y, p.sun);
+}
+
