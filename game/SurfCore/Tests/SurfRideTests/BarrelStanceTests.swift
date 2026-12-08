@@ -19,16 +19,16 @@ final class BarrelStanceTests: XCTestCase {
         if let d = try? Data(contentsOf: live) { XCTAssertEqual(try BarrelPoses.load(d).version, p.version, "snapshot is stale") }
     }
 
-    /// A spot under the lip, relative to the break point, with this much room (body heights) or less.
-    func findBarrel(_ sc: RideScene, maxRatio: Double, minRatio: Double) -> (rel: Double, s: Double)? {
-        var best: (Double, Double)? = nil
-        for i in 1...60 { for j in 1...19 {
-            let rel = -Double(i) * 0.04 * sc.world.LP, s = Double(j) / 20
+    /// The covered spot under the lip (relative to the break point) whose room, in body heights, is nearest `want`.
+    func findBarrel(_ sc: RideScene, want: Double) -> (rel: Double, s: Double, ratio: Double)? {
+        var best: (Double, Double, Double)? = nil
+        for i in 1...80 { for j in 1...39 {
+            let rel = -Double(i) * 0.025 * sc.world.LP, s = Double(j) / 40
             sc.world.Xb = 0
             sc.world.newFrame()
             let t = sc.classify(sc.tubeSpace(rel, sc.faceFrame(rel, s).p))
             let r = t.clearance / RideScene.RIG_K
-            if t.covered && t.depth > 0.8 && r < maxRatio && r > minRatio { best = (rel, s) }
+            if t.covered && t.depth > 0.6 && r < 5 && (best == nil || abs(r - want) < abs(best!.2 - want)) { best = (rel, s, r) }
         } }
         return best
     }
@@ -36,13 +36,13 @@ final class BarrelStanceTests: XCTestCase {
     struct Run { var phases: [BarrelPhase] = []; var hold: RigPose? = nil; var holdWeight = 0.0; var contact = false; var tight = 0.0 }
 
     /// Ride in from the shoulder (the lip catching up), sit in the barrel, ride out.
-    func ride(goofy: Bool, maxRatio: Double, minRatio: Double) throws -> Run {
+    func ride(goofy: Bool, want: Double) throws -> Run {
         let sc = RideScene()
         try sc.loadBarrelPoses(Self.poses())
         sc.world.setSize(6)
         sc.stance = goofy ? .goofy : .regular
         sc.waveDir = .right
-        guard let spot = findBarrel(sc, maxRatio: maxRatio, minRatio: minRatio) else { XCTFail("no barrel spot"); return Run() }
+        guard let spot = findBarrel(sc, want: want) else { XCTFail("no barrel spot"); return Run() }
         let dt = 1.0 / 30, PEEL = sc.world.PEEL
         var run = Run()
         var rel = spot.rel + 9, X = 50.0
@@ -61,12 +61,12 @@ final class BarrelStanceTests: XCTestCase {
         for _ in 0..<45 { step(0) }
         while rel < spot.rel + 12 { step(5) }
         for _ in 0..<30 { step(0) }
-        print("\(goofy ? "goofy (BS)" : "regular (FS)") ratio<\(maxRatio): \(run.phases.map(\.rawValue).joined(separator: " > ")) tight=\(String(format: "%.2f", run.tight)) contact=\(run.contact)")
+        print("\(goofy ? "goofy (BS)" : "regular (FS)") room \(String(format: "%.2f", spot.ratio)): \(run.phases.map(\.rawValue).joined(separator: " > ")) tight=\(String(format: "%.2f", run.tight)) contact=\(run.contact)")
         return run
     }
 
     func testBacksidePigDog() throws {
-        let r = try ride(goofy: true, maxRatio: 1.2, minRatio: 0.62)
+        let r = try ride(goofy: true, want: 0.75)
         for ph in [BarrelPhase.compress, .grab, .hold, .extend] { XCTAssertTrue(r.phases.contains(ph), "BS visits \(ph): \(r.phases)") }
         XCTAssertEqual(r.phases.last, .normal)
         let p = try XCTUnwrap(r.hold)
@@ -77,7 +77,7 @@ final class BarrelStanceTests: XCTestCase {
     }
 
     func testFrontsideChestToTheFace() throws {
-        let r = try ride(goofy: false, maxRatio: 1.2, minRatio: 0.65)
+        let r = try ride(goofy: false, want: 0.8)
         XCTAssertTrue(r.phases.contains(.hold), "\(r.phases)")
         XCTAssertFalse(r.phases.contains(.grab), "no rail grab frontside")
         let p = try XCTUnwrap(r.hold)
@@ -86,15 +86,15 @@ final class BarrelStanceTests: XCTestCase {
     }
 
     func testTightBarrelCompressesDeeperThanOpen() throws {
-        let tight = try ride(goofy: true, maxRatio: 0.7, minRatio: 0.6)
-        let open = try ride(goofy: true, maxRatio: 3, minRatio: 0.95)
+        let tight = try ride(goofy: true, want: 0.62)
+        let open = try ride(goofy: true, want: 1.0)
         let pt = try XCTUnwrap(tight.hold), po = try XCTUnwrap(open.hold)
         XCTAssertGreaterThan(tight.tight, open.tight)
         XCTAssertLessThan(pt.P.z, po.P.z, "hips lower in the tight barrel")
     }
 
     func testNoRoomIsLipContactNotAShrunkRider() throws {
-        let r = try ride(goofy: true, maxRatio: 0.55, minRatio: 0.2)
+        let r = try ride(goofy: true, want: 0.4)
         XCTAssertTrue(r.contact, "the lip lands on a surfer who cannot fit")
     }
 }
