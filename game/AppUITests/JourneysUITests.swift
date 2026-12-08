@@ -87,11 +87,15 @@ final class JourneysUITests: XCTestCase {
     /// skill point, go back to surfing, relaunch again: nothing earned is lost.
     func testFreshPlayerSurfsEarnsOpensSpendsAndSurfsAgainAcrossRelaunches() {
         var (app, fe, game) = launch("j4", ["-qaReset", "YES"])
-        toMenu(app, fe)
-        attach("j4-01-menu-fresh")
+        // First-time flow: a brand-new player's first tap on the title goes straight into Free Surf (thumb tutorial).
+        waitFor("title") { self.state(fe)["screen"] == "title" }
+        attach("j4-01-title-fresh")
         XCTAssertEqual(int(fe, "coins"), 0, "a fresh player has no coins")
-
-        tap(app, fe, "freeSurf")
+        Thread.sleep(forTimeInterval: 0.8)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        // (If this simulator already ran a first-time flow, the tap opens the menu instead: then Free Surf from there.)
+        waitFor("first tap surfs or opens the menu") { ["surfing.freeSurf", "menu"].contains(self.state(fe)["screen"] ?? "") }
+        if state(fe)["screen"] == "menu" { tap(app, fe, "freeSurf") }
         waitFor("surfing") { self.state(fe)["screen"] == "surfing.freeSurf" }
         waitFor("riding") { self.state(game)["screen"] == "riding" && (Int(self.state(game)["tick"] ?? "0") ?? 0) > 30 }
         attach("j4-02-first-wave")
@@ -112,7 +116,7 @@ final class JourneysUITests: XCTestCase {
 
         // Relaunch, with 30 more waves surfed through the real payout on this save.
         app.terminate()
-        (app, fe, game) = launch("j4", ["-qaRides", "30"])
+        (app, fe, game) = launch("j4", ["-qaRides", "30", "-returningPlayer", "YES"])
         toMenu(app, fe)
         attach("j4-06-menu-after-30-waves")
         XCTAssertGreaterThan(int(fe, "coins") ?? 0, coinsAfterFirst, "the earlier coins were kept and more were earned")
@@ -157,7 +161,7 @@ final class JourneysUITests: XCTestCase {
 
         // Killed mid-ride: everything earned before the ride is still there.
         app.terminate()
-        (app, fe, game) = launch("j4")
+        (app, fe, game) = launch("j4", ["-returningPlayer", "YES"])
         toMenu(app, fe)
         attach("j4-12-relaunched")
         XCTAssertEqual(int(fe, "coins"), coins)
@@ -169,7 +173,7 @@ final class JourneysUITests: XCTestCase {
 
     /// A player with coins buys the first affordable shop item with hold-to-buy, and it is equipped.
     func testShopHoldToBuySpendsCoinsAndEquips() {
-        let (app, fe, game) = launch("j5", ["-qaReset", "YES", "-qaRides", "80", "-qaScore", "9000"])
+        let (app, fe, game) = launch("j5", ["-qaReset", "YES", "-qaRides", "80", "-qaScore", "9000", "-returningPlayer", "YES"])
         toMenu(app, fe)
         let coins = int(fe, "coins") ?? 0
         XCTAssertGreaterThan(coins, 300)
@@ -199,7 +203,7 @@ final class JourneysUITests: XCTestCase {
     // MARK: J6 career
 
     func testCareerOpensAndStartsAContestHeat() {
-        let (app, fe, game) = launch("j6", ["-qaReset", "YES", "-qaRides", "10"])
+        let (app, fe, game) = launch("j6", ["-qaReset", "YES", "-qaRides", "10", "-returningPlayer", "YES"])
         toMenu(app, fe)
         tap(app, fe, "career")
         waitFor("career") { self.state(fe)["screen"] == "career" }
