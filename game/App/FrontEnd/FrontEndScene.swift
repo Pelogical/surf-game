@@ -172,7 +172,7 @@ final class FrontEndScene: SKScene {
                 if fe.prefs.reduceMotion { o.removeFromParent() } else { o.run(.sequence([.fadeOut(withDuration: 0.12), .removeFromParent()])) }
             }
         }
-        view?.accessibilityValue = fe.stateString
+        view?.accessibilityValue = fe.stateString + hitList()
         // Settings and the music for where the player is.
         MenuAudio.shared.apply(sounds: fe.prefs.sounds, music: fe.prefs.music, haptics: fe.prefs.haptics)
         let track: MenuAudio.Track
@@ -283,6 +283,26 @@ final class FrontEndScene: SKScene {
     }
 
     // MARK: touches
+
+    /// DEBUG, for UI tests: `;hits=name@x,y|...` for every named, visible control on the current page, sheet and HUD,
+    /// in view points (origin top-left), so tests tap controls by name rather than by coordinates.
+    private func hitList() -> String {
+        #if DEBUG
+        var out: [String] = []
+        func visit(_ n: SKNode) {
+            guard !n.isHidden, n.alpha > 0.05 else { return }
+            if n is Touchable, let name = n.name, !name.isEmpty, let parent = n.parent {
+                let c = parent.convert(n.position, to: self)
+                out.append("\(name)@\(Int(c.x)),\(Int(size.height - c.y))")
+            }
+            n.children.forEach(visit)
+        }
+        for layer in [sheetLayer, hudLayer, pageLayer] where !layer.isHidden { visit(layer) }
+        return ";hits=" + out.joined(separator: "|")
+        #else
+        return ""
+        #endif
+    }
 
     /// Whether the front end takes a touch at this view point; otherwise it falls through to the game.
     func wantsTouch(atView p: CGPoint) -> Bool {
