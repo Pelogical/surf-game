@@ -16,7 +16,7 @@ public enum SurferTab: String, CaseIterable, Codable {
     }
 }
 
-public enum PlayMode: Equatable {
+public enum PlayChoice: Equatable {
     case freeSurf
     case career(breakId: String)
 }
@@ -30,9 +30,9 @@ public enum Screen: Equatable {
     case profile
     case settings
     /// In the water. The front end only draws the HUD layer: pause, score cards, toasts.
-    case surfing(PlayMode)
+    case surfing(PlayChoice)
     /// The one summary screen Free Surf has, after End Session.
-    case sessionEnd(PlayMode)
+    case sessionEnd(PlayChoice)
 
     public var inWater: Bool { if case .surfing = self { return true }; return false }
 
@@ -58,7 +58,7 @@ public enum Sheet: Equatable {
 /// What the app must do to the game when the front end moves.
 public enum WaterCommand: Equatable {
     case none
-    case start(PlayMode)
+    case start(PlayChoice)
     case pause
     case resume
     case end
@@ -68,7 +68,7 @@ public struct Navigator: Equatable {
     public private(set) var screen: Screen = .title
     public private(set) var sheet: Sheet?
     /// A session left with the pause menu (My Surfer from Pause): the SURF button resumes it.
-    public private(set) var pausedSession: PlayMode?
+    public private(set) var pausedSession: PlayChoice?
     private var history: [Screen] = []
 
     public init(screen: Screen = .title) { self.screen = screen }
@@ -124,7 +124,7 @@ public struct Navigator: Equatable {
     }
 
     /// Start surfing in `mode` (Free Surf door, Continue Career, Surf Again).
-    public mutating func surf(_ mode: PlayMode) -> WaterCommand {
+    public mutating func surf(_ mode: PlayChoice) -> WaterCommand {
         pausedSession = nil
         history = []
         sheet = nil
@@ -171,7 +171,7 @@ public struct Navigator: Equatable {
 
     /// Pause > End Session: Free Surf shows its summary; Career goes back to the menu.
     public mutating func endSession() -> WaterCommand {
-        let mode: PlayMode
+        let mode: PlayChoice
         if case .surfing(let m) = screen { mode = m } else if let m = pausedSession { mode = m } else { return .none }
         pausedSession = nil
         sheet = nil

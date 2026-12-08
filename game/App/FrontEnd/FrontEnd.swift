@@ -70,7 +70,7 @@ final class FrontEnd {
     /// The SURF button.
     func returnToWater() { apply(nav.returnToWater()); onChange?() }
 
-    func surf(_ mode: PlayMode) {
+    func surf(_ mode: PlayChoice) {
         ledger = SessionLedger()
         apply(nav.surf(mode))
         onChange?()
@@ -108,7 +108,7 @@ final class FrontEnd {
     }
 
     /// The saved picks, as a session config.
-    func config(for mode: PlayMode) -> SessionConfig {
+    func config(for mode: PlayChoice) -> SessionConfig {
         let cls = port.rideClass
         let design = port.boards(ofClass: cls).first { $0.equipped }?.id
         let sessionMode: SessionMode
