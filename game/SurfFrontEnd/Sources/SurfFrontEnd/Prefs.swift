@@ -63,7 +63,7 @@ public struct FrontEndPrefs: Codable, Equatable {
     /// Water gear or menu-only land fits, in My Surfer > Character.
     public var landFit = false
     /// Hair, hair colour and skin: free for everyone, never sold, never locked (decided).
-    public var appearance = Appearance()
+    public var appearance = SurferLook()
 
     // Settings
     public var music: Int = 8          // 0...10
@@ -100,7 +100,7 @@ public struct FrontEndPrefs: Codable, Equatable {
         surferTab = (try? c.decode(SurferTab.self, forKey: .surferTab)) ?? d.surferTab
         shopSection = (try? c.decode(ShopSection.self, forKey: .shopSection)) ?? d.shopSection
         landFit = (try? c.decode(Bool.self, forKey: .landFit)) ?? d.landFit
-        appearance = (try? c.decode(Appearance.self, forKey: .appearance)) ?? d.appearance
+        appearance = (try? c.decode(SurferLook.self, forKey: .appearance)) ?? d.appearance
         music = (try? c.decode(Int.self, forKey: .music)) ?? d.music
         sounds = (try? c.decode(Int.self, forKey: .sounds)) ?? d.sounds
         haptics = (try? c.decode(Bool.self, forKey: .haptics)) ?? d.haptics
@@ -126,7 +126,7 @@ public struct FrontEndPrefs: Codable, Equatable {
 }
 
 /// Free appearance. Ids match art/cosmetics/catalog.json `freeAppearance`.
-public struct Appearance: Codable, Equatable {
+public struct SurferLook: Codable, Equatable {
     public static let hairStyles = ["mop", "buzz", "crop", "long", "curly", "bun", "mullet", "dreads"]
     public static let hairColours = ["hairBrown", "hairBlond", "hairBlack", "hairAuburn", "hairPlatinum", "hairPink"]
     public static let skins = ["skinFair", "skinLight", "skinTan", "skinOlive", "skinBrown", "skinDeep"]

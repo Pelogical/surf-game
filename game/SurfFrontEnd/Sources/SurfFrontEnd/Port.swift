@@ -72,7 +72,7 @@ public struct BoardInfo: Equatable {
     }
 }
 
-/// The avatar's wardrobe slots, in strip order. Hair and skin are free appearance, not items (see `Appearance`).
+/// The avatar's wardrobe slots, in strip order. Hair and skin are free appearance, not items (see `SurferLook`).
 public enum CosmeticSlot: String, CaseIterable, Codable {
     case head, top, trunks, wetsuit, accessory
     public var label: String {
@@ -194,7 +194,7 @@ public enum PurchaseResult: Equatable {
 }
 
 /// One thing out of an opened pack, for the reveal.
-public struct PackReveal: Equatable {
+public struct PackCard: Equatable {
     public enum Kind: Equatable { case board, cosmetic, duplicate, coins }
     public let kind: Kind
     public let name: String
@@ -301,7 +301,7 @@ public protocol GameDataPort: AnyObject {
     func packLabel(_ id: String) -> String
     func packOdds(_ id: String) -> [String]
     /// Opens a pack from the stack, or buys and opens one from the shop. Nil if it cannot.
-    func openPack(_ id: String, fromStack: Bool) -> [PackReveal]?
+    func openPack(_ id: String, fromStack: Bool) -> [PackCard]?
 
     // Breaks and career
     var breaks: [BreakInfo] { get }

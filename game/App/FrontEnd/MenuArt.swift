@@ -90,7 +90,7 @@ enum HeroAvatar {
 
     private static var cache: [String: SKTexture] = [:]
 
-    static func texture(outfit: [CosmeticSlot: String], look: Appearance, blink: Bool = false) -> SKTexture {
+    static func texture(outfit: [CosmeticSlot: String], look: SurferLook, blink: Bool = false) -> SKTexture {
         let key = "\(outfit.sorted { $0.key.rawValue < $1.key.rawValue }.map { "\($0.key.rawValue)=\($0.value)" })|\(look.hair)|\(look.hairColour)|\(look.skin)|\(blink)"
         if let t = cache[key] { return t }
         var m = Pixmap(w, h)

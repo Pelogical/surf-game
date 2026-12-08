@@ -278,20 +278,20 @@ final class MetaAdapter: GameDataPort {
         return r.oddsLines(id) + ["EPIC OR BETTER WITHIN \(r.pity.epicOrBetterWithin) PACKS", "DUPLICATES TURN INTO COINS"]
     }
 
-    func openPack(_ id: String, fromStack: Bool) -> [PackReveal]? {
+    func openPack(_ id: String, fromStack: Bool) -> [PackCard]? {
         guard !fromStack, let drops = progress.openPackDrops(id) else { return nil }
-        return drops.map { d -> PackReveal in
+        return drops.map { d -> PackCard in
             switch d {
             case .item(let i):
                 let r = ItemRarity(rawValue: i.rarity.rawValue) ?? .common
-                if let b = i.board { return PackReveal(kind: .board, name: Format.label(b.cls) + " " + Format.label(b.graphic), rarity: r) }
+                if let b = i.board { return PackCard(kind: .board, name: Format.label(b.cls) + " " + Format.label(b.graphic), rarity: r) }
                 let c = catalogue.first { $0.id == i.cosmeticId }
                 let name = c.flatMap { slot(of: $0) }.map { Self.itemName(i.cosmeticId ?? "", slot: $0) } ?? Format.label(i.cosmeticId ?? "")
-                return PackReveal(kind: .cosmetic, name: name, rarity: r)
+                return PackCard(kind: .cosmetic, name: name, rarity: r)
             case .duplicate(let r, let coins):
-                return PackReveal(kind: .duplicate, name: "DUPLICATE", rarity: ItemRarity(rawValue: r.rawValue) ?? .common, coins: coins)
+                return PackCard(kind: .duplicate, name: "DUPLICATE", rarity: ItemRarity(rawValue: r.rawValue) ?? .common, coins: coins)
             case .coins(let r, let coins):
-                return PackReveal(kind: .coins, name: "COINS", rarity: ItemRarity(rawValue: r.rawValue) ?? .common, coins: coins)
+                return PackCard(kind: .coins, name: "COINS", rarity: ItemRarity(rawValue: r.rawValue) ?? .common, coins: coins)
             }
         }
     }

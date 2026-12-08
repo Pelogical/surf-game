@@ -15,7 +15,7 @@ final class SurferPage: Page {
 
     /// Character slots in strip order: free appearance first, then the wardrobe.
     private enum Slot: Equatable {
-        case look(Appearance.Part), item(CosmeticSlot)
+        case look(SurferLook.Part), item(CosmeticSlot)
         var label: String {
             switch self {
             case .look(.hair): return "HAIR"
@@ -136,9 +136,9 @@ final class SurferPage: Page {
         case .look(let part):
             let opts: [String], current: String
             switch part {
-            case .hair: opts = Appearance.hairStyles; current = fe.prefs.appearance.hair
-            case .hairColour: opts = Appearance.hairColours; current = fe.prefs.appearance.hairColour
-            case .skin: opts = Appearance.skins; current = fe.prefs.appearance.skin
+            case .hair: opts = SurferLook.hairStyles; current = fe.prefs.appearance.hair
+            case .hairColour: opts = SurferLook.hairColours; current = fe.prefs.appearance.hairColour
+            case .skin: opts = SurferLook.skins; current = fe.prefs.appearance.skin
             }
             for o in opts {
                 let label = o.replacingOccurrences(of: "hair", with: "").replacingOccurrences(of: "skin", with: "")
@@ -175,8 +175,8 @@ final class SurferPage: Page {
             if case .look(let part) = slot, part != .hair {
                 // Colour swatches for hair colour and skin.
                 let hex: Int
-                if part == .skin { hex = ArtColors.skins[Appearance.skins[i]]?.1 ?? 0x888888 }
-                else { hex = ArtColors.hair[Appearance.hairColours[i]]?.0 ?? 0x888888 }
+                if part == .skin { hex = ArtColors.skins[SurferLook.skins[i]]?.1 ?? 0x888888 }
+                else { hex = ArtColors.hair[SurferLook.hairColours[i]]?.0 ?? 0x888888 }
                 let sw = SKSpriteNode(color: SKColor(hex: hex), size: CGSize(width: 36, height: 30))
                 sw.position = CGPoint(x: 0, y: 8)
                 n.addChild(sw)

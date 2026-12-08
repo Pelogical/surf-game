@@ -13,7 +13,7 @@ final class SheetNode: Page {
     var backdropTap: Touchable? { dismissTap }
 
     // Pack opening state: decided once when the sheet opens, so a redraw never opens another pack.
-    private var reveals: [PackReveal]?
+    private var reveals: [PackCard]?
     private var revealed = 0
     private var packFailed = false
 

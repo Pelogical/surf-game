@@ -153,7 +153,7 @@ public final class SamplePort: GameDataPort {
     public func packLabel(_ id: String) -> String { Format.label(id) + " PACK" }
     public func packOdds(_ id: String) -> [String] { ["COMMON 60%", "UNCOMMON 25%", "RARE 11%", "EPIC 3.5%", "LEGENDARY 0.5%", "EPIC OR BETTER WITHIN 6 PACKS"] }
 
-    public func openPack(_ id: String, fromStack: Bool) -> [PackReveal]? {
+    public func openPack(_ id: String, fromStack: Bool) -> [PackCard]? {
         if fromStack {
             guard let i = packStack.firstIndex(of: id) else { return nil }
             packStack.remove(at: i)
@@ -161,9 +161,9 @@ public final class SamplePort: GameDataPort {
             guard player.coins >= 300 else { return nil }
             player.coins -= 300
         }
-        return [PackReveal(kind: .cosmetic, name: "SHELL NECKLACE", rarity: .common),
-                PackReveal(kind: .duplicate, name: "WHITE TANK", rarity: .common, coins: 20),
-                PackReveal(kind: .board, name: "SUNBURST SWALLOW", rarity: .epic)]
+        return [PackCard(kind: .cosmetic, name: "SHELL NECKLACE", rarity: .common),
+                PackCard(kind: .duplicate, name: "WHITE TANK", rarity: .common, coins: 20),
+                PackCard(kind: .board, name: "SUNBURST SWALLOW", rarity: .epic)]
     }
 
     public var breaks: [BreakInfo] {

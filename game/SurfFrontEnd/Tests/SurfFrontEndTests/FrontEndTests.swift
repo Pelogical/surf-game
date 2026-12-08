@@ -104,9 +104,9 @@ final class PrefsTests: XCTestCase {
     }
 
     func testAppearanceIsFreeAndCycles() {
-        var a = Appearance()
+        var a = SurferLook()
         XCTAssertEqual(a.hair, "mop")
-        for _ in Appearance.hairStyles { a.next(.hair) }
+        for _ in SurferLook.hairStyles { a.next(.hair) }
         XCTAssertEqual(a.hair, "mop")
         a.set(.skin, "skinDeep")
         XCTAssertEqual(a.skin, "skinDeep")
