@@ -40,6 +40,21 @@ public struct ProgressionRules: Decodable, Equatable {
         public let coinsPerWaveCap: Int?
         /// Practice pays this share (permille).
         public let practicePayPermille: Int?
+        /// Maps the gameplay rules' raw ride points onto the 0-10 wave score every meta system and the HUD use
+        /// (piecewise linear `[raw, wave]` milli pairs). Absent: raw points are already the wave score.
+        public let waveScale: [[Int]]?
+
+        /// The 0-10 wave score (milli) for a ride's raw points (milli). Monotonic; capped at the last key.
+        public func waveMilli(_ rawMilli: Int) -> Int {
+            guard let keys = waveScale, let first = keys.first, keys.allSatisfy({ $0.count == 2 }) else { return max(0, rawMilli) }
+            let raw = max(0, rawMilli)
+            if raw <= first[0] { return first[1] }
+            for i in 1..<keys.count where raw <= keys[i][0] {
+                let (x0, y0, x1, y1) = (keys[i - 1][0], keys[i - 1][1], keys[i][0], keys[i][1])
+                return x1 == x0 ? y1 : y0 + (raw - x0) * (y1 - y0) / (x1 - x0)
+            }
+            return keys[keys.count - 1][1]
+        }
     }
 
     public let levelCap: Int

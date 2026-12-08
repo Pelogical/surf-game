@@ -10,7 +10,8 @@ let rules = try ProgressionRules.load(data.appendingPathComponent("progression.j
 let career = try CareerRules.load(campaign: data.appendingPathComponent("campaign.json"),
                                   contests: data.appendingPathComponent("contests.json"))
 let days = CommandLine.arguments.dropFirst().first.flatMap(Int.init) ?? 365
-let sim = PacingSim(rules: rules, career: career)
+var sim = PacingSim(rules: rules, career: career)
+sim.packs = try PackRules.load(data.appendingPathComponent("packs.json"))
 let players: [PacingSim.Player] = [.casual, .regular, .core]
 let reports = players.map { sim.run($0, days: days) }
 print(PacingSim.table(reports, rules: rules))
@@ -27,7 +28,8 @@ for (p, r) in zip(players, reports) {
     let capMin = r.minutesToCap ?? fm + Double(days - 1) * pd
     for (name, lo, hi) in [("first 30 min", 0.0, 30.0), ("days 1-3", 0.0, fm + 2 * pd), ("week 1", 0.0, fm + 6 * pd),
                            ("week 2 to level 25", fm + 6 * pd, capMin)] where hi > lo {
-        print(String(format: "   %@: %d rewards, longest gap %.0f min", name, r.majors(from: lo, to: hi), r.longestGap(from: lo, to: hi)))
+        print(String(format: "   %@: %d rewards, longest gap %.0f min (%.0f counting free packs)", name, r.majors(from: lo, to: hi),
+                     r.longestGap(from: lo, to: hi), r.longestGap(from: lo, to: hi, packs: true)))
     }
     print("   best streak step seen: \(r.bestStreakSeen)")
 }

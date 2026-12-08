@@ -192,4 +192,28 @@ final class CampaignTests: XCTestCase {
         XCTAssertEqual(l.id, "malibu", "Malibu is next; it is not playable yet, so Career shows it as the next stop")
         XCTAssertEqual(lvl, 2)
     }
+
+    // MARK: the wave score scale (raw ride points from the gameplay rules -> 0-10)
+
+    func testRawPointsMapOntoTheTenPointScale() {
+        let r = rules.ride
+        XCTAssertEqual(r.waveMilli(0), 0)
+        XCTAssertEqual(r.waveMilli(-50), 0)
+        XCTAssertEqual(r.waveMilli(3_123), 3_123, "turn-only rides read as they are (novice replay)")
+        XCTAssertEqual(r.waveMilli(6_895), 6_290, "expert turns on newport_rep")
+        XCTAssertEqual(r.waveMilli(15_000), 8_000, "one clean Newport barrel")
+        XCTAssertEqual(r.waveMilli(40_000), 10_000)
+        XCTAssertEqual(r.waveMilli(90_000), 10_000)
+        var last = 0
+        for raw in stride(from: 0, through: 50_000, by: 250) { let w = r.waveMilli(raw); XCTAssertGreaterThanOrEqual(w, last); last = w }
+    }
+
+    func testOneCleanBarrelIsNotAPerfectTen() {
+        // Measured on the reference sim: a lone clean 2 s Newport barrel scores 10.5-19 raw points, two score 30-34.
+        var p = newPlayer()
+        for raw in [10_551, 19_097, 33_995] {
+            XCTAssertFalse(p.recordScore(rules.ride.waveMilli(raw), at: "newport", campaign: campaign), "raw \(raw)")
+        }
+        XCTAssertTrue(p.recordScore(rules.ride.waveMilli(40_000), at: "newport", campaign: campaign))
+    }
 }
