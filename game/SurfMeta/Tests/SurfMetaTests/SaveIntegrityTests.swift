@@ -37,7 +37,7 @@ final class SaveIntegrityTests: XCTestCase {
         try store.save(p)
         let (back, source) = store.loadWithSource(rules: rules)
         XCTAssertEqual(source, .saved)
-        XCTAssertEqual(back, p)
+        XCTAssertEqual(try JSONEncoder.iso.encode(back), try JSONEncoder.iso.encode(p), "dates are kept to the second")
     }
 
     func testEverySaveKeepsThePreviousGoodSaveAsABackup() throws {
@@ -114,7 +114,8 @@ final class SaveIntegrityTests: XCTestCase {
             _ = p.award(outcome: i % 7 == 0 ? "wipeout" : "completed", scoreMilli: 3_000 + i * 50, rules: rules)
             try store.save(p)
         }
-        XCTAssertEqual(try store.load(), p)
+        // Dates are saved to the second (ISO 8601), so compare what is on disk, not the in-memory sub-second dates.
+        XCTAssertEqual(try JSONEncoder.iso.encode(XCTUnwrap(store.load())), try JSONEncoder.iso.encode(p))
         XCTAssertNotNil(try JSONDecoder.iso.decode(PlayerProfile.self, from: Data(contentsOf: store.backupURL)))
     }
 }
