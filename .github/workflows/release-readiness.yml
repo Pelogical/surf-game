@@ -1,0 +1,19 @@
+name: release-readiness
+# Cheap Linux checks that a build could go to TestFlight: the privacy manifest matches the code's required-reason
+# APIs, and nothing adds networking, ads or tracking. Uploading is never automated (owner approval only).
+on:
+  pull_request:
+    paths: ['game/**', 'tools/release/**', '.github/workflows/release-readiness.yml']
+  push:
+    branches: [production, 'integration/**']
+    paths: ['game/**', 'tools/release/**', '.github/workflows/release-readiness.yml']
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/release/check-privacy.mjs
