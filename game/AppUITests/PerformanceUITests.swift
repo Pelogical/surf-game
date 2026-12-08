@@ -28,9 +28,14 @@ final class PerformanceUITests: XCTestCase {
     }
 
     /// CPU, memory and wall time while riding and steering for about eight seconds, three times.
-    func testRidingCPUAndMemory() {
+    func testRidingCPUAndMemory() { ridingCPUAndMemory(extra: []) }
+
+    /// The same ride on the old SpriteKit riding view (-oldRidingView), to compare against the pixel-buffer RideView.
+    func testRidingCPUAndMemoryOldView() { ridingCPUAndMemory(extra: ["-oldRidingView", "YES"]) }
+
+    private func ridingCPUAndMemory(extra: [String]) {
         let app = XCUIApplication()
-        app.launchArguments = args
+        app.launchArguments = args + extra
         app.launch()
         let game = app.otherElements["game"]
         XCTAssertTrue(game.waitForExistence(timeout: 20))
