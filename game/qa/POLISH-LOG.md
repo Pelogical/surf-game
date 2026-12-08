@@ -37,6 +37,12 @@ screenshot/recording, owner on device.
 | D010 | 12 build | capture/preview build of takeoff 69cbc4f | `RideCues.allSfx` calls `.union` on an array literal: does not compile in Xcode (Linux CI doesn't build App/) | WS01 | fixing (told) | |
 | D011 | 7 economy | merging PR 10 with integration/rc 703fece | PlayerProgress.finish conflict: PR 15's 0-10 wave scale vs PR 10's session/heat payout on raw points | WS02 with WS03 | fixing (told) | |
 | D012 | 12 CI | ios-capture 48143869075 | publish job fails when the Mac job fails before producing a review artifact (download-artifact errors) | polish thread | open | |
+| D013 | 5 Menus | capture/preview stills (FE 9a053c4) | Menu: TOUR badge overlaps CONTINUE CAREER; career subtitle wraps and "FALLING" is clipped | WS02 | open | |
+| D014 | 5 Menus | capture/preview stills (FE 9a053c4) | Menu: SHORTBOARD label under the board is clipped by the MY SURFER/SHOP row | WS02 | open | |
+| D015 | 5 Menus | capture/preview stills (FE 9a053c4) | Shop weekly drop: purple drop tag draws over the 2nd line of SUNBURST SHORTBOARD | WS02 | open | |
+| D016 | 8 Styles | capture/preview stills (FE 9a053c4) | Style tab: trial note "FREE TRIAL, 1 SESSION" runs off the row edge under EQUIP | WS02 | open | |
+| D017 | 5 Menus | capture/preview stills (FE 9a053c4) | Quiver: class chips and board names too small to read on a phone | WS02 | open | |
+| D018 | 11 CI | capture/preview stills (FE 9a053c4) | capture tapes did not finish on FE v2 (front end intercepted capture launch); WS02 f99db98 skips the front end for replays, recheck | polish thread | open | |
 
 ## Needs the iPhone (cannot be judged in the simulator)
 
