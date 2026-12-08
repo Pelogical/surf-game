@@ -1,0 +1,128 @@
+{
+  "_comment": "Wave selection, paddling and takeoff. Native-ready config for the Swift build; tuned with tools/wave-catching/sim.mjs (tests/wave-catching.test.mjs). Units: ms, permille (1000 = 1.0), feet. Every number is provisional until played on a phone. One generated wave goes through every stage: incoming swell, selection, catch, takeoff and the ride use the same wave record.",
+  "version": 1,
+  "tickHz": 60,
+  "arrival": {
+    "visibleMs": 4200,
+    "readyWindowMs": [700, 2600],
+    "gapMs": {
+      "point": [1600, 2800],
+      "reef": [1800, 3000],
+      "beach": [1400, 2400]
+    },
+    "setGapPermille": 1400,
+    "passMs": 900
+  },
+  "generator": {
+    "point": {
+      "sizePermille": [750, 1100],
+      "setSizePermille": 1350,
+      "steepPermille": [950, 1120],
+      "reachPermille": [800, 1050],
+      "taperPermille": [550, 900],
+      "peelPermille": [950, 1100],
+      "rideMs": [16000, 24000],
+      "closeoutPermille": 40,
+      "setEvery": [4, 6]
+    },
+    "reef": {
+      "sizePermille": [750, 1100],
+      "setSizePermille": 1400,
+      "steepPermille": [1020, 1300],
+      "reachPermille": [900, 1250],
+      "taperPermille": [800, 1300],
+      "peelPermille": [1000, 1200],
+      "rideMs": [10000, 16000],
+      "closeoutPermille": 80,
+      "setEvery": [4, 6]
+    },
+    "beach": {
+      "sizePermille": [700, 1100],
+      "setSizePermille": 1300,
+      "steepPermille": [920, 1200],
+      "reachPermille": [800, 1050],
+      "taperPermille": [250, 1000],
+      "peelPermille": [1000, 1400],
+      "rideMs": [7000, 12000],
+      "closeoutPermille": 300,
+      "setEvery": [3, 5]
+    },
+    "setBoostPermille": {
+      "steep": 1050,
+      "reach": 1080,
+      "ride": 1200
+    },
+    "streakSetEvery": 5
+  },
+  "paddle": {
+    "strokeGainPermille": 280,
+    "dragPermillePerSec": 1000,
+    "vmaxPermille": 1000,
+    "turnToShoreMs": 450,
+    "strokeAnimMs": 500
+  },
+  "catch": {
+    "faceMs": 950,
+    "assistPermille": 2200,
+    "catchAtPermille": 950,
+    "pickupPermille": 480,
+    "pickupPowerExpPermille": 2500,
+    "earlyHoldGraceMs": 300,
+    "holdToPopMs": 120,
+    "lateMs": 1050,
+    "hollowFallsAtPermille": 1150,
+    "popAnimMs": 420
+  },
+  "stoke": {
+    "_comment": "Rank 0..10 (progression.json stat stoke). Linear per rank. Sim (provisional): rank 0 at 4 taps/s catches ~98% of ordinary waves in ~3.6 s with ~10 taps and ~75% of weak ones; rank 10 catches all of them in ~2.8 s with ~7 taps.",
+    "strokePermillePerRank": 50,
+    "vmaxPermillePerRank": 30,
+    "assistPermillePerRank": 25,
+    "latePermillePerRank": 70,
+    "recoverPermillePerRank": -40
+  },
+  "session": {
+    "free": {
+      "afterRideMs": 1000,
+      "afterWipeMs": 1500,
+      "streakMultPermille": [1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000],
+      "wipeResetsStreak": true
+    },
+    "heat": {
+      "lengthMs": 180000,
+      "countBest": 2,
+      "afterRideMs": 1000,
+      "afterWipeMs": 1500
+    }
+  },
+  "camera": {
+    "_comment": "Offsets in millimetres relative to the surfer (x down the line, y up, z toward shore). A: seated over the shoulder looking at the horizon. B: in front, slightly from the down-the-line side, looking back at the surfer and the wave. C: arc into the riding camera (shoreward bulge) after the pop-up.",
+    "A": {
+      "fovDeg": 52,
+      "posMm": [-450, 750, 1400],
+      "lookMm": [700, 850, -17000]
+    },
+    "B": {
+      "fovDeg": 58,
+      "blendMs": 600,
+      "posMm": [1450, 650, 2200],
+      "lookMm": [-100, 450, -1500],
+      "arcUpMm": 350,
+      "arcShoreMm": 750
+    },
+    "C": {
+      "blendMs": 850,
+      "arcUpMm": 750,
+      "arcShoreMm": 1350
+    }
+  },
+  "cues": {
+    "_comment": "No meters. What the player reads from the wave and the surfer.",
+    "ready": "surfer leans forward, hands to the rails, light haptic tick, when committing now would catch it",
+    "feather": "offshore spray blown back off the crest; amount grows with steepness, lip reach and set waves",
+    "peak": "A-frame peak (taper high) reads as a good wave; a straight wall (taper low) reads as a closeout",
+    "size": "sets are visibly bigger and arrive after a longer gap",
+    "catch": "tail lifts, nose drops, board accelerates, haptic 20 ms, wake and spray",
+    "late": "the lip starts to pitch over the surfer while prone"
+  }
+}
