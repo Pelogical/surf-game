@@ -218,7 +218,8 @@ final class PixelButton: SKNode, Touchable {
     private func layoutText() {
         let hasSub = !sub.text.isEmpty
         label.maxWidth = size.width - 16
-        sub.maxWidth = size.width - 16
+        // A subtitle stays on one line: it shrinks rather than wrap past the button's edge.
+        sub.fitOneLine(size.width - 16)
         label.position = CGPoint(x: 0, y: hasSub ? 6 + sub.size.height / 2 : 0)
         sub.position = CGPoint(x: 0, y: -label.size.height / 2 - 2)
     }

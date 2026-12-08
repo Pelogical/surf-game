@@ -230,7 +230,8 @@ final class SurferPage: Page {
                 if c.unlocked { fe.setRideClass(c.id) } else { self?.rebuild() }
             }
             chip.selected = c.id == selected
-            chip.label.scale = 1
+            chip.label.scale = 2
+            chip.label.fitOneLine(chipW - 8, minScale: 1)
             chip.position = CGPoint(x: 16 + chipW / 2 + CGFloat(i) * (chipW + 4), y: stageTop - 16)
             chip.name = "class-\(c.id)"
             addChild(chip)
@@ -270,11 +271,11 @@ final class SurferPage: Page {
             let art = BoardArt.node(b, scale: scale)
             art.position = CGPoint(x: 0, y: 14)
             n.addChild(art)
-            let l = PixelLabel(b.name, scale: 1, color: .white)
-            l.maxWidth = tileW - 8
-            l.position = CGPoint(x: 0, y: -tileH / 2 + 26)
+            let l = PixelLabel(b.name, scale: 1.5, color: .white)
+            l.fitOneLine(tileW - 8, minScale: 1)
+            l.position = CGPoint(x: 0, y: -tileH / 2 + 32)
             n.addChild(l)
-            let r = PixelLabel(b.equipped ? "RIDING" : b.rarity.label, scale: 1, color: b.equipped ? UI.gold : UI.rarity(b.rarity))
+            let r = PixelLabel(b.equipped ? "RIDING" : b.rarity.label, scale: 1.5, color: b.equipped ? UI.gold : UI.rarity(b.rarity))
             r.position = CGPoint(x: 0, y: -tileH / 2 + 12)
             n.addChild(r)
             let tap = TapArea(size: CGSize(width: tileW, height: tileH)) { [weak self] in
@@ -305,17 +306,20 @@ final class SurferPage: Page {
         note.position = CGPoint(x: midX, y: stageTop - 14)
         addChild(note)
         let s = makeList(top: stageTop - 40)
-        let w = size.width - 32, h: CGFloat = 74
+        let w = size.width - 32, h: CGFloat = 84
         for (i, st) in fe.port.styles.enumerated() {
             let n = SKNode()
             let back = UI.panelNode(CGSize(width: w, height: h), fill: st.equipped ? SKColor(hex: 0x263463) : UI.night,
                                     border: st.equipped ? UI.gold : (st.owned ? UI.teal : UI.grey))
             n.addChild(back)
             let a = PixelLabel(st.name, scale: 2.5, color: .white, align: .left)
-            a.position = CGPoint(x: -w / 2 + 16, y: 12)
+            a.fitOneLine(w * 0.55, minScale: 1.5)
+            a.position = CGPoint(x: -w / 2 + 16, y: 24)
             n.addChild(a)
+            // The archetype (and any trial note) gets the full width under the name and the tag; it wraps, never runs off.
             let b = PixelLabel(st.archetype, scale: 1.5, color: UI.foam, align: .left)
-            b.position = CGPoint(x: -w / 2 + 16, y: -14)
+            b.maxWidth = w - 32
+            b.position = CGPoint(x: -w / 2 + 16, y: -2)
             n.addChild(b)
             let tag: String, col: SKColor
             if st.equipped { tag = "EQUIPPED"; col = UI.gold }
@@ -324,7 +328,8 @@ final class SurferPage: Page {
             else if let p = st.priceCoins { tag = "© " + Format.grouped(p); col = UI.gold }
             else { tag = "LOCKED"; col = UI.grey }
             let t = PixelLabel(tag, scale: 1.5, color: col, align: .right)
-            t.position = CGPoint(x: w / 2 - 14, y: 0)
+            t.fitOneLine(w * 0.4)
+            t.position = CGPoint(x: w / 2 - 14, y: 24)
             n.addChild(t)
             let tap = TapArea(size: CGSize(width: w, height: h)) { [weak self] in
                 if st.owned { fe.port.equipStyle(st.id); self?.rebuild() }

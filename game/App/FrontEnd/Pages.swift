@@ -97,18 +97,19 @@ final class MenuPage: Page {
         addChild(chev)
         y += freeH + 12
 
-        let careerH: CGFloat = 70
-        let career = PixelButton(m.careerHeadline, sub: m.careerDetail, size: CGSize(width: w, height: careerH), style: .gold, scale: 3) {
+        let careerH: CGFloat = 70, tourW: CGFloat = 64
+        let careerW = w - tourW - 8
+        let career = PixelButton(m.careerHeadline, sub: m.careerDetail, size: CGSize(width: careerW, height: careerH), style: .gold, scale: 3) {
             switch fe.port.career.next {
             case .challenge(let b, _, _), .contest(let b, _): fe.surf(.career(breakId: b))
             case .waiting: fe.go(.career)
             }
         }
-        career.position = CGPoint(x: midX, y: y + careerH / 2)
+        career.position = CGPoint(x: 16 + careerW / 2, y: y + careerH / 2)
         career.name = "career"
         addChild(career)
-        let tour = PixelButton("TOUR", size: CGSize(width: 64, height: 30), style: .dark) { fe.go(.career) }
-        tour.position = CGPoint(x: midX + w / 2 - 40, y: y + careerH - 4)
+        let tour = PixelButton("TOUR", size: CGSize(width: tourW, height: careerH), style: .dark) { fe.go(.career) }
+        tour.position = CGPoint(x: size.width - 16 - tourW / 2, y: y + careerH / 2)
         tour.name = "tour"
         addChild(tour)
         y += careerH + 12
@@ -129,7 +130,7 @@ final class MenuPage: Page {
         shop.position = CGPoint(x: size.width - 16 - halfW / 2, y: y + rowH / 2)
         shop.name = "shop"
         addChild(shop)
-        y += rowH + 8
+        y += rowH + 8 + 22      // room for the board class label under the stage
 
         // The stage: your surfer and the board you ride next, standing on the sand.
         let stageTop = barY - 34, stageBottom = y + 6
@@ -162,7 +163,7 @@ final class MenuPage: Page {
         bTap.name = "board"
         addChild(bTap)
         let clsLabel = PixelLabel(Format.label(cls), scale: 1.5, shadow: UI.ink)
-        clsLabel.position = CGPoint(x: board.position.x, y: stageBottom - 8)
+        clsLabel.position = CGPoint(x: board.position.x, y: stageBottom - 12)
         addChild(clsLabel)
 
         // Packs earned in play wait here until opened.

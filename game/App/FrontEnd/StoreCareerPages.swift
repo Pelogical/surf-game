@@ -129,17 +129,20 @@ final class StorePage: Page {
         let textX: CGFloat = big ? -cs.width / 2 + 120 : 0
         let align: PixelLabel.Align = big ? .left : .center
         let name = PixelLabel(item.name, scale: big ? 2.5 : 1.5, color: .white, align: align)
-        name.maxWidth = big ? cs.width - 136 : cs.width - 10
-        name.position = CGPoint(x: textX, y: big ? 40 : -cs.height / 2 + 50)
+        if big { name.fitOneLine(cs.width - 136, minScale: 1.5) } else { name.maxWidth = cs.width - 10 }
+        name.position = CGPoint(x: textX, y: big ? 44 : -cs.height / 2 + 50)
         n.addChild(name)
         if big {
+            // Stacked under the name, so a long name never runs into the tag line.
+            var ty = name.position.y - name.size.height - 6
             let d = PixelLabel((item.rarity?.label ?? "") + (item.detail.isEmpty ? "" : "  " + item.detail), scale: 1.5, color: rim, align: .left)
             d.maxWidth = cs.width - 136
-            d.position = CGPoint(x: textX, y: 10)
+            d.position = CGPoint(x: textX, y: ty)
             n.addChild(d)
+            ty -= d.size.height + 6
             if let e = item.endsAt {
                 let t = PixelLabel("ENDS IN " + Format.timeLeft(until: e, now: fe.now()), scale: 1.5, color: UI.foam, align: .left)
-                t.position = CGPoint(x: textX, y: -14)
+                t.position = CGPoint(x: textX, y: ty)
                 n.addChild(t)
             }
         }

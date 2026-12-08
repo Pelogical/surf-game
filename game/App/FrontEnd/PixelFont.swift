@@ -143,6 +143,15 @@ final class PixelLabel: SKNode {
 
     required init?(coder aDecoder: NSCoder) { fatalError("not used") }
 
+    /// Keeps the text on one line inside `width`: shrinks the scale (not below `minScale`) before it would wrap.
+    func fitOneLine(_ width: CGFloat, minScale: CGFloat = 1) {
+        maxWidth = 0
+        let w = CGFloat(PixelFont.width(text.uppercased()))
+        guard w > 0, w * scale > width else { return }
+        scale = max(minScale, (width / w * 2).rounded(.down) / 2)
+        if w * scale > width { maxWidth = width }      // still too long at the smallest size: wrap after all
+    }
+
     /// Splits on spaces so no line passes `maxWidth`.
     private func lines() -> [String] {
         let up = text.uppercased()
