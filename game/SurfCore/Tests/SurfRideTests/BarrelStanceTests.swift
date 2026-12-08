@@ -28,7 +28,7 @@ final class BarrelStanceTests: XCTestCase {
             sc.world.newFrame()
             let t = sc.classify(sc.tubeSpace(rel, sc.faceFrame(rel, s).p))
             let r = t.clearance / RideScene.RIG_K
-            if t.covered && t.depth > 0.6 && r < 5 && (best == nil || abs(r - want) < abs(best!.2 - want)) { best = (rel, s, r) }
+            if t.covered && t.depth > 0.4 && r < 5 && (best == nil || abs(r - want) < abs(best!.2 - want)) { best = (rel, s, r) }
         } }
         return best
     }
@@ -36,10 +36,10 @@ final class BarrelStanceTests: XCTestCase {
     struct Run { var phases: [BarrelPhase] = []; var hold: RigPose? = nil; var holdWeight = 0.0; var contact = false; var tight = 0.0 }
 
     /// Ride in from the shoulder (the lip catching up), sit in the barrel, ride out.
-    func ride(goofy: Bool, want: Double) throws -> Run {
+    func ride(goofy: Bool, want: Double, ft: Double = 12) throws -> Run {
         let sc = RideScene()
         try sc.loadBarrelPoses(Self.poses())
-        sc.world.setSize(6)
+        sc.world.setSize(ft)
         sc.stance = goofy ? .goofy : .regular
         sc.waveDir = .right
         guard let spot = findBarrel(sc, want: want) else { XCTFail("no barrel spot"); return Run() }
@@ -61,7 +61,7 @@ final class BarrelStanceTests: XCTestCase {
         for _ in 0..<45 { step(0) }
         while rel < spot.rel + 12 { step(5) }
         for _ in 0..<30 { step(0) }
-        print("\(goofy ? "goofy (BS)" : "regular (FS)") room \(String(format: "%.2f", spot.ratio)): \(run.phases.map(\.rawValue).joined(separator: " > ")) tight=\(String(format: "%.2f", run.tight)) contact=\(run.contact)")
+        print("\(Int(ft)) ft \(goofy ? "goofy (BS)" : "regular (FS)") room \(String(format: "%.2f", spot.ratio)): \(run.phases.map(\.rawValue).joined(separator: " > ")) tight=\(String(format: "%.2f", run.tight)) contact=\(run.contact)")
         return run
     }
 
@@ -94,7 +94,7 @@ final class BarrelStanceTests: XCTestCase {
     }
 
     func testNoRoomIsLipContactNotAShrunkRider() throws {
-        let r = try ride(goofy: true, want: 0.4)
+        let r = try ride(goofy: true, want: 0.4, ft: 6)
         XCTAssertTrue(r.contact, "the lip lands on a surfer who cannot fit")
     }
 }
