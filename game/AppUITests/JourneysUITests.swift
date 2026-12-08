@@ -180,9 +180,21 @@ final class JourneysUITests: XCTestCase {
         tap(app, fe, "shop")
         waitFor("shop") { (self.state(fe)["screen"] ?? "").hasPrefix("shop") }
         attach("j5-01-shop")
-        guard let item = first(fe, prefix: "item-offer:") else { return XCTFail("no item-offer:<key> cards in the shop") }
-        tap(app, fe, item)
-        waitFor("preview") { self.state(fe)["sheet"] == "preview" }
+        // Try the shop's cards top to bottom until one is affordable (the weekly drop usually costs more than 80 waves pay).
+        let h = app.windows.firstMatch.frame.height
+        let cards = hits(fe).filter { $0.key.hasPrefix("item-offer:") && $0.value.y > 0 && $0.value.y < h }
+            .sorted { $0.value.y < $1.value.y }.map(\.key)
+        XCTAssertFalse(cards.isEmpty, "no item-offer:<key> cards on screen in the shop")
+        var bought: String?
+        for item in cards {
+            tap(app, fe, item)
+            waitFor("preview of \(item)") { self.state(fe)["sheet"] == "preview" }
+            waitFor("buy button for \(item)") { let n = self.hits(fe); return n["holdToBuy"] != nil || n["cantAfford"] != nil || n["owned"] != nil }
+            if hits(fe)["holdToBuy"] != nil { bought = item; break }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()   // the sheet's backdrop closes it
+            waitFor("preview closed") { self.state(fe)["sheet"] != "preview" }
+        }
+        guard bought != nil else { return XCTFail("no affordable item among \(cards)") }
         attach("j5-02-preview")
         tap(app, fe, "holdToBuy")    // positions the finger; the purchase needs a hold
         at(app, hits(fe)["holdToBuy"]!).press(forDuration: 1.6)
@@ -205,7 +217,8 @@ final class JourneysUITests: XCTestCase {
     func testCareerOpensAndStartsAContestHeat() {
         let (app, fe, game) = launch("j6", ["-qaReset", "YES", "-qaRides", "10", "-returningPlayer", "YES"])
         toMenu(app, fe)
-        tap(app, fe, "career")
+        // The big Career button surfs straight into the next stop; TOUR opens the tour page.
+        tap(app, fe, "tour")
         waitFor("career") { self.state(fe)["screen"] == "career" }
         attach("j6-01-career")
         tap(app, fe, "careerSurf")
