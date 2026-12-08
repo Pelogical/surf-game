@@ -29,7 +29,8 @@ final class PlayerProgress {
     static func bundled(_ bundle: Bundle = .main, defaults: UserDefaults = .standard) -> PlayerProgress? {
         guard let url = bundle.url(forResource: "progression", withExtension: "json"),
               let rules = try? ProgressionRules.load(url) else { return nil }
-        let store = defaults.bool(forKey: "freshProfile") ? nil : try? ProfileStore.standard()
+        // QA journeys may point the save elsewhere (game/App/Capture/QALaunch.swift, DEBUG only).
+        let store = QALaunch.store(defaults, bundle: bundle) ?? (defaults.bool(forKey: "freshProfile") ? nil : try? ProfileStore.standard())
         let packs = bundle.url(forResource: "packs", withExtension: "json").flatMap { try? PackRules.load($0) }
         let campaign = bundle.url(forResource: "campaign", withExtension: "json").flatMap { try? CampaignRules.load($0) }
         let p = PlayerProgress(rules: rules, packRules: packs, campaign: campaign, store: store)
