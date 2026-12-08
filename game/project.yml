@@ -86,7 +86,8 @@ targets:
         type: folder
         buildPhase: resources
         optional: true
-      - path: ../art/production/manifest.json
+      # Named apart from art/sprites/manifest.json: resources land flat in the app bundle.
+      - path: ../art/production/production_manifest.json
         buildPhase: resources
         optional: true
       - path: ../art/production/hero
