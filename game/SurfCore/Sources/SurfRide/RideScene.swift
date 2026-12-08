@@ -621,7 +621,9 @@ public final class RideScene {
         let c = cam.f * -1, toCam = V3(dot(c, B.Y), dot(c, B.H), dot(c, B.Z))
         let Spx = max(8, jround(cam.F / pr.z * RideScene.RIG_K))
         riderScale = Spx
-        let cv = Rig.sprite(pose, look: look, S: Spx, opt: Rig.Options(goofy: rigGoofy, view: view, toCam: toCam))
+        // Animated (Legendary) patterns step at 6 fps over a 2 s loop.
+        let phase = (world.tms / 1000 * 6).rounded(.down).truncatingRemainder(dividingBy: 12) / 12
+        let cv = Rig.sprite(pose, look: look, S: Spx, opt: Rig.Options(goofy: rigGoofy, view: view, toCam: toCam, phase: phase))
         let cx = pr.x, cy = pr.y, depth = pr.z
         let OUT = mix3(RR[0], RGB(10, 14, 30), 0.35)
         riderPx = V2(cx, cy)

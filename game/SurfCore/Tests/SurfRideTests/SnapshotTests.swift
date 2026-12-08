@@ -120,6 +120,25 @@ final class SnapshotTests: XCTestCase {
         }
     }
 
+    func testOutfits() throws {
+        guard dir != nil else { throw XCTSkip("RIDE_SNAPSHOTS not set") }
+        let fits: [(String, [[String: String]])] = [
+            ("base", []),
+            ("hibiscus_rash_cap", [["shorts": "mid", "shortsCol": "navy", "pat": "hibiscus", "accCol": "coral", "acc2Col": "gold"], ["top": "rash", "topCol": "sky", "topPat": "waves", "accCol": "white"], ["head": "cap", "hatCol": "red"]]),
+            ("fullsuit_flames_hood", [["suit": "full", "suitCol": "black", "panelCol": "red", "suitPat": "flames", "accCol": "orange", "acc2Col": "gold"], ["head": "hood", "hatCol": "black"]]),
+            ("spring_prism", [["suit": "spring", "suitCol": "violet", "panelCol": "cyan", "suitPat": "prism", "accCol": "cyan", "acc2Col": "magenta"]]),
+        ]
+        for (name, looks) in fits {
+            let sc = RideScene()
+            sc.world.setSize(4.6); sc.world.Xb = 0
+            sc.rs.X = 3; sc.rs.s = 0.45; sc.rs.psi = 4; sc.rs.phi = 4; sc.rs.v = sc.world.PEEL
+            sc.look = RigLook.wearing(looks, hair: "long", hairCol: "hairBlond", skin: "skinOlive")
+            sc.placeOnFace()
+            for _ in 0..<30 { sc.frame(dt: 1.0 / 60, body: BodyCommand()) }
+            snap(sc, "outfit_\(name)")
+        }
+    }
+
     func testRecordedRideFrames() throws {
         guard dir != nil else { throw XCTSkip("RIDE_SNAPSHOTS not set") }
         let content = try SurfContent(dataDir: Self.repo.appendingPathComponent("data"))

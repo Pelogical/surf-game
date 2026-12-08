@@ -40,7 +40,7 @@ public struct RigPose: Equatable {
     public init() {}
 }
 
-public enum RigPart: UInt8 { case none = 0, skin, hair, shorts, suit, panel, gfx, gfx2, deck, pad, bottom, ink, fx, shadow, top, hat, acc }
+public enum RigPart: UInt8 { case none = 0, skin, hair, shorts, suit, panel, gfx, gfx2, deck, pad, bottom, ink, fx, shadow, top, hat, acc, acc2 }
 enum RigGroup: UInt8 { case none = 0, legF, legB, torso, armF, armB, head, board }
 
 public struct RigLook: Equatable {
@@ -48,6 +48,8 @@ public struct RigLook: Equatable {
     public var suit: String? = nil, suitCol = "navy", panelCol = "coral", gfx = "stripe", gfxCol = "coral", gfx2Col = "navy"
     /// Rashguard / tee / vest over the torso (no wetsuit), and a hood, cap or band.
     public var top: String? = nil, topCol = "navy", head: String? = nil, hatCol = "navy", accCol = "gold"
+    /// Garment patterns (WS05 patterns.mjs ids) and the second accent colour.
+    public var pat: String? = nil, suitPat: String? = nil, topPat: String? = nil, acc2Col: String? = nil
     public init() {}
 
     /// A look from wearables' look fields (data/collection.json `look`) and the free appearance. Fields the code rig
@@ -68,6 +70,10 @@ public struct RigLook: Equatable {
                 case "head": l.head = v
                 case "hatCol": l.hatCol = v
                 case "accCol": l.accCol = v
+                case "acc2Col": l.acc2Col = v
+                case "pat": l.pat = v
+                case "suitPat": l.suitPat = v
+                case "topPat": l.topPat = v
                 default: break
                 }
             }
@@ -129,6 +135,7 @@ public enum Rig {
         case .top: key = look.topCol
         case .hat: key = look.hatCol
         case .acc: key = look.accCol
+        case .acc2: key = look.acc2Col ?? look.accCol
         case .deck: key = "deck"
         case .pad: key = "pad"
         case .bottom: key = "bottom"
@@ -179,7 +186,9 @@ public enum Rig {
 
     // MARK: canvas and shapes
 
-    struct Hit { var part: RigPart? = nil; var tone: Int? = nil; var n = V2(0, 0); var t: Double? = nil }
+    struct Hit { var part: RigPart? = nil; var tone: Int? = nil; var n = V2(0, 0); var t: Double? = nil; var s: Double? = nil }
+    /// A garment pattern on a capsule: (along, across, rig tone, x, y) -> new part and tone, or nil to keep the pixel.
+    typealias Decor = (Double, Double, Int, Int, Int) -> (RigPart, Int)?
 
     struct Shape {
         var part: RigPart
@@ -189,6 +198,7 @@ public enum Rig {
         var band = false
         var bb: (Double, Double, Double, Double)
         var z = 0.0
+        var decor: Decor? = nil
         var f: (V2) -> Hit?
     }
 
@@ -227,6 +237,7 @@ public enum Rig {
                 let edge = !set.contains(i - 1) || !set.contains(i + 1) || !set.contains(i - cv.w) || !set.contains(i + cv.w)
                 if edge { if S >= 45 { part = .ink } else { t = 2 } }
             }
+            if let dec = sh.decor, part != .ink, let tt = r.t, let ss = r.s, let d = dec(max(0, min(1, tt)), ss, t, i % cv.w, i / cv.w) { part = d.0; t = d.1 }
             cv.part[i] = part; cv.tone[i] = UInt8(t); cv.grp[i] = sh.grp
         }
     }
@@ -240,7 +251,7 @@ public enum Rig {
                 if tr < 0 || tr > 1 + 0.5 / sl { return nil }
                 if abs(v.x * ab.y - v.y * ab.x) / sl > r { return nil }
             } else if len2(v) > r { return nil }
-            return Hit(n: v / r, t: tr)
+            return Hit(n: v / r, t: tr, s: (v.x * ab.y - v.y * ab.x) / (sl * r))
         }
     }
 
@@ -289,7 +300,9 @@ public enum Rig {
         public var view: (V3) -> V3
         /// Direction toward the camera in the rig's world frame (decides which side of the board is seen).
         public var toCam: V3
-        public init(goofy: Bool, view: @escaping (V3) -> V3, toCam: V3) { self.goofy = goofy; self.view = view; self.toCam = toCam }
+        /// Animated patterns' loop position, 0..1 over 2 s.
+        public var phase = 0.0
+        public init(goofy: Bool, view: @escaping (V3) -> V3, toCam: V3, phase: Double = 0) { self.goofy = goofy; self.view = view; self.toCam = toCam; self.phase = phase }
     }
 
     /// One rider + board sprite. S = pixels per body height (rig1.js sprite()).
@@ -303,10 +316,20 @@ public enum Rig {
         let px = { (q: V3) -> V2 in let v = tv(q); return V2(Double(ox) + v.x * S, Double(oy) + v.y * S) }
         let dep = { (q: V3) -> Double in tv(q).z }
         var list: [Shape] = []
-        func C(_ a: V3, _ b: V3, _ ra: Double, _ rb: Double, _ part: RigPart, _ grp: RigGroup, root: Bool = false, sq: Bool = false, zb: Double = 0, band: Bool = false) {
+        func pattern(_ id: String?, _ kind: String, _ base: RigPart) -> Decor? {
+            guard let id, !id.isEmpty else { return nil }
+            let absolute = GarmentPattern.absolute.contains(id), ph = opt.phase
+            return { t, s, tone, x, y in
+                guard let o = GarmentPattern.at(id, kind, t, s, phase: ph, x: x, y: y) else { return nil }
+                let part: RigPart = o.paint == .base ? base : o.paint == .acc ? .acc : .acc2
+                return (part, absolute ? o.tone : min(2, o.tone + (tone > 0 ? 1 : 0)))
+            }
+        }
+        func C(_ a: V3, _ b: V3, _ ra: Double, _ rb: Double, _ part: RigPart, _ grp: RigGroup, root: Bool = false, sq: Bool = false, zb: Double = 0, band: Bool = false, decor: Decor? = nil) {
             var s = cap(px(a), px(b), ra * S, rb * S, part: part, grp: grp, root: root, sq: sq)
             s.z = (dep(a) + dep(b)) / 2 + zb
             s.band = band
+            s.decor = decor
             list.append(s)
         }
         let suit = look.suit, full = suit == "full"
@@ -320,16 +343,18 @@ public enum Rig {
             if full { C(k, mix3(k, a, 0.92), 0.041, 0.03, .suit, g, zb: -0.001) }
             C(a - V3(toe.x * 0.4, toe.y * 0.4, 0.012), a + V3(toe.x, toe.y, -0.012), 0.026, 0.022, .skin, g, zb: -0.002)
             C(h, k, 0.058, 0.044, .skin, g, root: true)
-            if suit != nil { C(h, full ? k : mix3(h, k, 0.62), 0.059, full ? 0.045 : 0.05, .suit, g, root: true, sq: !full, zb: -0.001) }
+            if suit != nil { C(h, full ? k : mix3(h, k, 0.62), 0.059, full ? 0.045 : 0.05, .suit, g, root: true, sq: !full, zb: -0.001,
+                               decor: pattern(look.suitPat, front ? "legF" : "legB", .suit)) }
             if suit == nil, let sh = look.shorts {
                 let SH: (Double, Double, Double) = sh == "mid" ? (1, 0.07, 0.071) : sh == "short" ? (0.9, 0.07, 0.066)
                     : sh == "pro" ? (1.04, 0.066, 0.064) : (1.1, 0.07, 0.074)
-                C(h, mix3(h, k, SH.0), SH.1, SH.2, .shorts, g, root: true, sq: true, zb: -0.003)
+                C(h, mix3(h, k, SH.0), SH.1, SH.2, .shorts, g, root: true, sq: true, zb: -0.003, decor: pattern(look.pat, front ? "legF" : "legB", .shorts))
             }
         }
-        C(J.hF, J.hB, 0.08, 0.08, suit != nil ? .suit : look.shorts != nil ? .shorts : .skin, .torso, zb: -0.002)
+        C(J.hF, J.hB, 0.08, 0.08, suit != nil ? .suit : look.shorts != nil ? .shorts : .skin, .torso, zb: -0.002,
+          decor: suit != nil ? pattern(look.suitPat, "hip", .suit) : look.shorts != nil ? pattern(look.pat, "hip", .shorts) : nil)
         let w0 = J.P + J.sd * 0.07, n0 = J.N - J.sd * 0.05
-        C(w0, n0, 0.074, 0.09, bp, .torso)
+        C(w0, n0, 0.074, 0.09, bp, .torso, decor: suit != nil ? pattern(look.suitPat, "torso", .suit) : top != nil ? pattern(look.topPat, "torso", .top) : nil)
         C(J.sF, J.sB, 0.045, 0.045, bp, .torso, zb: -0.001)
         if suit == nil && look.shorts != nil { C(J.hF + J.sd * 0.05, J.hB + J.sd * 0.05, 0.078, 0.078, .shorts, .torso, zb: -0.004, band: true) }
         if suit == nil && look.shorts == "short" {
@@ -346,7 +371,7 @@ public enum Rig {
             C(e, w, 0.03, 0.023, .skin, g, zb: -0.001)
             C(w, hd, 0.027, 0.025, .skin, g, zb: -0.002)
             if let t = top, t != "vest" {
-                C(sh, t == "rash" ? e : mix3(sh, e, 0.55), 0.04, 0.032, .top, g, root: true, zb: -0.003)
+                C(sh, t == "rash" ? e : mix3(sh, e, 0.55), 0.04, 0.032, .top, g, root: true, zb: -0.003, decor: pattern(look.topPat, "arm", .top))
                 if t == "rash" { C(e, mix3(e, w, 0.92), 0.031, 0.025, .top, g, zb: -0.004) }
             }
             if suit != nil {
