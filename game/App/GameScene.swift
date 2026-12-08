@@ -546,6 +546,10 @@ final class GameScene: SKScene {
         if !renderer.isHidden && !RideView.enabled { renderer.draw(session: session, dt: dt, time: currentTime, spray: spray, wipeout: wipeout, rider: look) }
         barrelView.isHidden = !barrelUp
         if barrelUp && !RideView.enabled { drawBarrel(session, column: look.column, dt: dt, time: currentTime) }
+        #if DEBUG
+        // The barrel screenshot test reads the depth whichever view draws the barrel (RideView never calls drawBarrel).
+        lastDepth = barrelUp ? barrelDepth(session) : 0
+        #endif
         rideView.isHidden = !RideView.enabled
         if RideView.enabled {
             renderer.isHidden = true; barrelView.isHidden = true
@@ -780,7 +784,7 @@ final class GameScene: SKScene {
         f.hQ10 = pose.h * 1024
         f.sweetHQ10 = Double(sim.tubeSweet)
         f.bandHalfHQ10 = Double(sim.tubeBandHalf(st.tubeT))
-        f.depth = min(1, max(0, (barrel - gap) / (barrel - foamBall)))
+        f.depth = barrelDepth(session)
         f.foamGapM = gap - foamBall
         f.swing = moment.view
         f.exit = moment.exit
@@ -792,9 +796,14 @@ final class GameScene: SKScene {
         f.time = time
         f.dt = dt * slow.scale
         barrelView.draw(f)
-        #if DEBUG
-        lastDepth = f.depth
-        #endif
+    }
+
+    /// How deep in the tube the rider is, 0 at the mouth to 1 at the foam ball (the rules' barrel and foam gap).
+    private func barrelDepth(_ session: GameSession) -> Double {
+        let sim = session.sim, pose = session.pose
+        let foamBall = Double(content.surf.free.tube.foamBallMm) / 1000
+        let gap = pose.s - pose.foam, barrel = max(foamBall + 0.5, Double(sim.barrelLength) / Double(UNIT))
+        return min(1, max(0, (barrel - gap) / (barrel - foamBall)))
     }
 
     /// The riding view wears what the player equipped (water fit, hair, skin).

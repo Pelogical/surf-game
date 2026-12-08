@@ -33,7 +33,19 @@ known once you've played it.
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| _filled in as workstream PRs merge_ | | |
+| Board classes: shortboard, fish, midlength, longboard, gun ride differently (SurfCore) | Tested | PR 5; Linux rules tests + Mac compile/unit/UI on ci/batch-1 |
+| Career: top-2 contest clear, 0-10 wave scale, earned free packs, journeys | Tested | PRs 9, 15 |
+| Collection, packs, shop, riding styles; earned packs, style trials; money code present but dormant | Tested | PRs 7, 17; no real-money purchases anywhere |
+| Production art, audio, haptics; in-water cosmetics on the rider | Compiled | PRs 8, 19; looks need your eyes on device |
+| Save integrity (backup, corrupt and newer saves set aside) | Tested | PR 13 |
+| Performance: launch, riding CPU/memory tests; app size in CI summary | Tested | PR 14 |
+| Seeded capture mode, cross-system journeys, QA log | Tested | PR 18; `game/qa/POLISH-LOG.md` |
+| Privacy manifest check | Tested | PR 16 (`release-readiness` workflow) |
+| Release device build (unsigned, what an archive compiles) | Compiled | green on integration/rc 93bc760 after packages declared iOS 16 (ec35109) |
+| Ride view, takeoff/wave catching, front end v2 | In review | PRs 11, 12, 10 |
+
+Latest simulator screenshots: branch `qa/screens/integration-rc` (refreshed by every integration push).
+| Owner-approved | none yet | everything above waits on you playing it |
 
 ## 3. Decisions made without you (all reversible)
 

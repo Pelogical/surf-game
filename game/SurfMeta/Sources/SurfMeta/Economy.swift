@@ -16,6 +16,7 @@ public struct EconomyState: Codable, Equatable {
     /// Collection log by design or wearable id.
     public var designs: [String: DesignRecord] = [:]
     public var claimedSets: [String] = []
+    /// Legacy: set-reward titles now go to `prog.titles` with the Career titles.
     public var titles: [String] = []
     /// Riding styles owned (bought or granted). The default style is always owned and not listed.
     public var ownedStyles: [String] = []

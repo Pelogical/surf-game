@@ -63,6 +63,8 @@ targets:
         buildPhase: resources
       - path: ../data/monetization.json
         buildPhase: resources
+      - path: ../data/riding_styles.json
+        buildPhase: resources
       - path: ../data/campaign.json
         buildPhase: resources
       # Career contests: heat formats, rivals, judging, prizes, stop challenges (read by SurfMeta CareerRules).
