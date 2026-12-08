@@ -597,6 +597,7 @@ public final class RideScene {
             rs.exitFlash = max(0, rs.exitFlash - dt * 1.6)
         }
         W.newFrame()
+        if dt > 0 { settleCompression(c, dt: dt) }
         updateTube(dt: dt)
         let B = boardFrame(), pose = buildPose(B, c, dt > 0 ? dt : 0.016)
         camera(dt > 0 ? dt : 0.016)

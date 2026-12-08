@@ -11,7 +11,9 @@ let package = Package(
     ],
     targets: [
         .target(name: "SurfCore"),
-        .target(name: "SurfRide", dependencies: ["SurfCore"]),
+        // The renderer runs every frame on the CPU: build it optimised even in Debug, or a Debug build from Xcode on the
+        // phone would be several times too slow.
+        .target(name: "SurfRide", dependencies: ["SurfCore"], swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]),
         .testTarget(name: "SurfCoreTests", dependencies: ["SurfCore"]),
         .testTarget(name: "SurfRideTests", dependencies: ["SurfRide"]),
     ]
