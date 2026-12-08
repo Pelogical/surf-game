@@ -59,8 +59,10 @@ public struct PlayerProfile: Codable, Equatable {
     /// Career, Free Surf records, Legend levels, daily goals, mastery and earned credits (ProgressState). Optional so
     /// older saves load; read and write it through `prog`.
     public var progress: ProgressState?
+    /// Collection log, store, riding styles, outfit and pack reveal (read through `econ`). Optional so older saves load.
+    public var economy: EconomyState? = nil
 
-    /// A new player: level 1, nothing spent, and one board for every class (all four are free from the start).
+    /// A new player: level 1, nothing spent, and one board in each starter class (shortboard, fish, longboard).
     public static func new(rules: ProgressionRules, now: Date = Date(), seed: UInt64 = UInt64.random(in: 0...UInt64.max),
                            makeID: () -> String = { UUID().uuidString }) -> PlayerProfile {
         var p = PlayerProfile(version: currentVersion, level: 1, xp: 0, unspentTokens: 0, ranks: [:], coins: 0,

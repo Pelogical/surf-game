@@ -48,6 +48,13 @@ targets:
         buildPhase: resources
       - path: ../data/packs.json
         buildPhase: resources
+      # What packs and the shop hold, shop rotation, and the dormant money config (WS04, read by SurfMeta).
+      - path: ../data/collection.json
+        buildPhase: resources
+      - path: ../data/store.json
+        buildPhase: resources
+      - path: ../data/monetization.json
+        buildPhase: resources
       - path: ../data/campaign.json
         buildPhase: resources
       # Career contests: heat formats, rivals, judging, prizes, stop challenges (read by SurfMeta CareerRules).
