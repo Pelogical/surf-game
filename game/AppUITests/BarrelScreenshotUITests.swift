@@ -26,7 +26,7 @@ final class BarrelScreenshotUITests: XCTestCase {
         let only = ProcessInfo.processInfo.environment["BARREL_SHOTS"].map { Set($0.split(separator: ",").map(String.init)) }
         for (file, bot, state, stance) in shots where only?.contains(file) ?? true {
             let app = XCUIApplication()
-            app.launchArguments = ["-practice", "YES", "-spot", "tube_lab", "-stance", stance, "-wave", "left", "-barrelBot", bot, "-barrelShot", state]
+            app.launchArguments = ["-skipIntro", "YES", "-practice", "YES", "-spot", "tube_lab", "-stance", stance, "-wave", "left", "-barrelBot", bot, "-barrelShot", state]
             app.launch()
             let game = app.otherElements["game"]
             XCTAssertTrue(game.waitForExistence(timeout: 20))

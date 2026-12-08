@@ -16,7 +16,7 @@ final class CameraScreenshotUITests: XCTestCase {
         try FileManager.default.createDirectory(at: Self.out, withIntermediateDirectories: true)
         for (stance, wave) in [("regular", "left"), ("goofy", "left"), ("regular", "right"), ("goofy", "right")] {
             let app = XCUIApplication()
-            app.launchArguments = ["-practice", "YES", "-stance", stance, "-wave", wave]
+            app.launchArguments = ["-skipIntro", "YES", "-practice", "YES", "-stance", stance, "-wave", wave]
             app.launch()
             let game = app.otherElements["game"]
             XCTAssertTrue(game.waitForExistence(timeout: 20))

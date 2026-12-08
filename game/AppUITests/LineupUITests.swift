@@ -28,7 +28,7 @@ final class LineupUITests: XCTestCase {
         let app = XCUIApplication()
         // Quarter speed: each synthesised touch arrives a second or two late (the scene never idles). The numbers in
         // data/lineup.json are unchanged; only the clock runs slower.
-        app.launchArguments = ["-practice", "NO", "-lineupTimeScale", "0.25"]
+        app.launchArguments = ["-skipIntro", "YES", "-practice", "NO", "-lineupTimeScale", "0.25"]
         app.launch()
         let game = app.otherElements["game"]
         XCTAssertTrue(game.waitForExistence(timeout: 20))
@@ -63,7 +63,7 @@ final class LineupUITests: XCTestCase {
 
     func testAMissIsAPaddleOutFromAboveThenTheSeatedView() {
         let app = XCUIApplication()
-        app.launchArguments = ["-practice", "NO"]
+        app.launchArguments = ["-skipIntro", "YES", "-practice", "NO"]
         app.launch()
         let game = app.otherElements["game"]
         XCTAssertTrue(game.waitForExistence(timeout: 20))

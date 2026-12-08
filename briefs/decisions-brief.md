@@ -319,6 +319,12 @@ The split into easy, medium and hard above is Claude's.
 **Decided.** Title screen where one tap starts a wave. Globe for spot select. Paint-window customisation screen.
 The speed meter must make sense to the player.
 
+**Decided (2026-12-05).** The game opens with the Created Good Technologies studio intro: an old portrait TV with
+rabbit ears flips through three dead channels (static, colour bars, a scrambled picture), goes black, and half a
+second later the owner's hand-drawn "Created Good" flickers on, reading "Creator Go d" for the first flickers, then
+"Created Go d", and ends as "Created Good" when the missing O catches on a bright flare, with a choir swell and no
+chime. The owner approved the rendered film as final (`art/intro/created-good-ident.mp4`, source in `tools/art/intro`).
+
 **Proposed.** Minimal HUD in play, following the art reference.
 
 ## 13. Real people, brands and places

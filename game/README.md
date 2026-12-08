@@ -8,6 +8,7 @@ Owner decision 2026-12-04: the shipped game is a native iOS app (Swift + SpriteK
 | `SurfCore/` | Swift package: the free-carve rules, integer-only, no graphics. Port of `prototype/sim/free.js`. | Written; verified only by the `swift-core` GitHub workflow and `swift test` |
 | `project.yml`, `App/` | The iPhone app: title, ride and results screens, one-thumb input, 60 Hz driver, one Newport wave | First slice. Rider and wave in pixel art |
 | `AppTests/`, `AppUITests/` | Input, driver and screen-flow tests, the recorded-touch parity check; simulator drag and screen tests | |
+| `App/StudioIntro.swift` | The Created Good Technologies intro film, played once at launch over the title; a tap skips it | Final film approved by the owner 2026-12-05 |
 | (not yet built) | Spot select (beyond the practice spot), quiver, customisation, sound, Game Center | Not started |
 
 Contract: `tests/fixtures/free/*.json` (recorded by `node tools/make-free-fixtures.mjs`). The Swift core must reproduce
@@ -153,3 +154,11 @@ Owner decisions: `briefs/owner-direction-2026-12-05-barrel.md`. All numbers are 
 
       xcodebuild -project game/SurfExe.xcodeproj -scheme SURF.EXE -destination 'platform=iOS Simulator,name=iPhone 16e' \
         -only-testing:SurfExeUITests/BarrelScreenshotUITests TEST_RUNNER_WRITE_SCREENSHOTS=1 test
+
+## Studio intro
+
+At launch `App/StudioIntro.swift` plays `art/intro/created-good-ident.mp4` (5.3 s, portrait, with sound) over the title
+screen, with the scene paused underneath; a tap skips it, and it plays once per launch. Its sound uses the ambient
+audio category, so it follows the silent switch. The launch argument `-skipIntro YES` turns it off; the UI tests set
+it. The film's source and how to remake it are in `tools/art/intro/`.
+
