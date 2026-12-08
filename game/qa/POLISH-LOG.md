@@ -37,12 +37,17 @@ screenshot/recording, owner on device.
 | D010 | 12 build | capture/preview build of takeoff 69cbc4f | `RideCues.allSfx` calls `.union` on an array literal: does not compile in Xcode (Linux CI doesn't build App/) | WS01 | fixing (told) | |
 | D011 | 7 economy | merging PR 10 with integration/rc 703fece | PlayerProgress.finish conflict: PR 15's 0-10 wave scale vs PR 10's session/heat payout on raw points | WS02 with WS03 | fixing (told) | |
 | D012 | 12 CI | ios-capture 48143869075 | publish job fails when the Mac job fails before producing a review artifact (download-artifact errors) | polish thread | open | |
-| D013 | 5 Menus | capture/preview stills (FE 9a053c4) | Menu: TOUR badge overlaps CONTINUE CAREER; career subtitle wraps and "FALLING" is clipped | WS02 | open | |
-| D014 | 5 Menus | capture/preview stills (FE 9a053c4) | Menu: SHORTBOARD label under the board is clipped by the MY SURFER/SHOP row | WS02 | open | |
-| D015 | 5 Menus | capture/preview stills (FE 9a053c4) | Shop weekly drop: purple drop tag draws over the 2nd line of SUNBURST SHORTBOARD | WS02 | open | |
-| D016 | 8 Styles | capture/preview stills (FE 9a053c4) | Style tab: trial note "FREE TRIAL, 1 SESSION" runs off the row edge under EQUIP | WS02 | open | |
-| D017 | 5 Menus | capture/preview stills (FE 9a053c4) | Quiver: class chips and board names too small to read on a phone | WS02 | open | |
-| D018 | 11 CI | capture/preview stills (FE 9a053c4) | capture tapes did not finish on FE v2 (front end intercepted capture launch); WS02 f99db98 skips the front end for replays, recheck | polish thread | open | |
+| D013 | 5 Menus | capture/preview stills (FE 9a053c4) | Menu: TOUR badge overlaps CONTINUE CAREER; career subtitle wraps and "FALLING" is clipped | WS02 | fixed | WS02 c034eed; verified in capture/preview stills (ios-capture 48174759889) |
+| D014 | 5 Menus | capture/preview stills (FE 9a053c4) | Menu: SHORTBOARD label under the board is clipped by the MY SURFER/SHOP row | WS02 | fixed | WS02 c034eed; verified in capture/preview stills (ios-capture 48174759889) |
+| D015 | 5 Menus | capture/preview stills (FE 9a053c4) | Shop weekly drop: purple drop tag draws over the 2nd line of SUNBURST SHORTBOARD | WS02 | fixed | WS02 c034eed; verified in capture/preview stills (ios-capture 48174759889) |
+| D016 | 8 Styles | capture/preview stills (FE 9a053c4) | Style tab: trial note "FREE TRIAL, 1 SESSION" runs off the row edge under EQUIP | WS02 | fixed | WS02 c034eed; verified in capture/preview stills (ios-capture 48174759889) |
+| D017 | 5 Menus | capture/preview stills (FE 9a053c4) | Quiver: class chips and board names too small to read on a phone | WS02 | fixed | WS02 c034eed; verified in capture/preview stills (ios-capture 48174759889) |
+| D018 | 11 CI | capture/preview stills (FE 9a053c4) | capture tapes did not finish on FE v2 (front end intercepted capture launch); WS02 f99db98 skips the front end for replays, recheck | polish thread | fixed | WS02 f99db98; 3 of 3 tapes filmed in ios-capture 48174759889 |
+| D019 | 4 Camera/HUD | ios-capture 48174759889 ride stills | Ride HUD score at top-left is clipped by the top edge / status bar (not inside the safe area) | WS01 | open | |
+| D020 | 4 Visual | ios-capture 48174759889 ride stills | Ride HUD and score card use a plain monospace font, not the menus pixel font; looks like two games | WS01 | open | |
+| D021 | 1 Scoring | ios-capture 48174759889 ride stills | Repeated trick shows a popup "GRAB AIR +0.0"; a zero-value repeat should read REPEAT or be hidden | WS01 | open | |
+| D022 | 6 Scoring | ios-capture 48174759889 ride stills | Ride-complete card lists zero lines (KICK OUT 0.0, CLAIM 0.0); hide them or explain them | WS01 | open | |
+| D023 | 4 Visual | ios-capture 48174759889 ride stills | Barrel ride: "+13.0" yellow popup in the tube while the ride scores 6.7 (raw points vs 0-10 scale, see D009) | WS01 | open | |
 
 ## Needs the iPhone (cannot be judged in the simulator)
 
