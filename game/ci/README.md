@@ -13,7 +13,7 @@ Builds and tests the iPhone app on a GitHub-hosted Mac, so native work continues
 7. Writes a summary on the run page: compile / unit / UI outcomes, counts, failing tests.
 
 ## When it runs
-- Pull requests touching `game/`, `data/` or `art/`; pushes to `production`, `integration/**` and `ci/**`.
+- Pull requests touching `game/`, `data/` or `art/` (compile + unit tests; add the `ui-tests` label for the simulator UI tests); pushes to `production`, `integration/**` and `ci/**`.
 - By hand: Actions -> ios-native -> Run workflow (choose whether to run UI tests). Manual runs need the workflow on the
   default branch; until then push a `ci/...` branch to test any commit.
 
