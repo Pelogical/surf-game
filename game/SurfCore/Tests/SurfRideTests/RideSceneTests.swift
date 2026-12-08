@@ -84,4 +84,15 @@ final class RideSceneTests: XCTestCase {
         print("SurfRide frame cost (debug build): \(String(format: "%.2f", per * 1000)) ms")
         XCTAssertLessThan(per, 0.25)
     }
+
+    /// Where the frame time goes, stage by stage (printed for tuning; not a pass/fail budget).
+    func testDrawCostBreakdown() {
+        let sc = makeScene()
+        run(sc, frames: 10)
+        let B = sc.boardFrame(), pose = sc.lastPose
+        func ms(_ n: Int = 40, _ f: () -> Void) -> Double { let t0 = Date(); for _ in 0..<n { f() }; return Date().timeIntervalSince(t0) / Double(n) * 1000 }
+        let sky = ms { sc.world.drawSky() }, wave = ms { sc.world.drawWave() }
+        let rider = ms { sc.drawRider(B, pose) }, parts = ms { sc.drawParts() }, full = ms { sc.render(B, pose) }
+        print(String(format: "SurfRide stages ms: sky %.2f wave %.2f rider %.2f parts %.2f render %.2f", sky, wave, rider, parts, full))
+    }
 }
