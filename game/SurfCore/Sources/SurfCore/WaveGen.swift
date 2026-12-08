@@ -53,16 +53,14 @@ public struct BreakInfo: Codable, Equatable {
 struct BreaksFile: Codable { let breaks: [BreakInfo] }
 
 public extension WaveSection {
-    init(type: String, startMm: Int, lengthMm: Int, peelMmps: Int, pace: [[Int]], barrelMm: Int?, sweetMm: Int? = nil) {
-        self.type = type; self.startMm = startMm; self.lengthMm = lengthMm; self.peelMmps = peelMmps; self.pace = pace
-        self.barrelMm = barrelMm; self.sweetMm = sweetMm
+    static func make(type: String, startMm: Int, lengthMm: Int, peelMmps: Int, pace: [[Int]], barrelMm: Int?, sweetMm: Int? = nil) -> WaveSection {
+        WaveSection(type: type, startMm: startMm, lengthMm: lengthMm, peelMmps: peelMmps, pace: pace, barrelMm: barrelMm, sweetMm: sweetMm)
     }
 }
 
 public extension Wave {
-    init(breakId: String, heightMm: Int, lengthMm: Int, startSurferMm: Int, startFoamMm: Int, sections: [WaveSection], seed: Int? = nil) {
-        self.breakId = breakId; self.heightMm = heightMm; self.lengthMm = lengthMm; self.startSurferMm = startSurferMm
-        self.startFoamMm = startFoamMm; self.sections = sections; self.seed = seed
+    static func make(breakId: String, heightMm: Int, lengthMm: Int, startSurferMm: Int, startFoamMm: Int, sections: [WaveSection], seed: Int? = nil) -> Wave {
+        Wave(breakId: breakId, heightMm: heightMm, lengthMm: lengthMm, startSurferMm: startSurferMm, startFoamMm: startFoamMm, sections: sections, seed: seed)
     }
 }
 
