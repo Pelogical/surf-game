@@ -146,6 +146,37 @@
     "scoreCapPoints": 400,
     "coinsPerWaveCap": 30,
     "practicePayPermille": 500,
+    "waveScale": [
+      [
+        0,
+        0
+      ],
+      [
+        6000,
+        6000
+      ],
+      [
+        10000,
+        7300
+      ],
+      [
+        15000,
+        8000
+      ],
+      [
+        20000,
+        8600
+      ],
+      [
+        30000,
+        9400
+      ],
+      [
+        40000,
+        10000
+      ]
+    ],
+    "waveScaleNote": "Raw ride points -> 0-10 wave score (WS03, 2026-12-08). Measured on the reference sim: one clean 2 s Newport barrel alone scores 10.5-19 raw points (holder bot, 26 of 300 generated waves) and two score 30-34, so raw points would make any clean barrel a Perfect 10. Turn-only rides stay as they are below 6.0 (owner traces 0-6.4, novice replay 3.1, expert 6.9); a clean barrel reads about 7.3-8.6, two barrels 9.4+, and a 10 needs 40 raw points. Convert once, where the ride result is made; XP and coins use the wave score.",
     "note": "XP = (base + 10 per point) x (1 + streak + Style bonus, max +80%) x tier pay; coins = (base + 1 per point) x (streak + Style mult, max 2.0) x tier pay, at most 30 a wave. Practice pays half (assumption, 2026-12-08: it jumps straight to a section)."
   },
   "breakTierPayPermille": {
