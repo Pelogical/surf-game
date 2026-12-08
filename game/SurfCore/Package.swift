@@ -3,9 +3,16 @@ import PackageDescription
 
 let package = Package(
     name: "SurfCore",
-    products: [.library(name: "SurfCore", targets: ["SurfCore"])],
+    products: [
+        .library(name: "SurfCore", targets: ["SurfCore"]),
+        // The riding view of the approved look (pixel look v5): wave, rider rig, body, barrel and camera, drawn on the
+        // CPU into a small pixel buffer. No SpriteKit, so it builds and is tested on Linux too.
+        .library(name: "SurfRide", targets: ["SurfRide"]),
+    ],
     targets: [
         .target(name: "SurfCore"),
+        .target(name: "SurfRide", dependencies: ["SurfCore"]),
         .testTarget(name: "SurfCoreTests", dependencies: ["SurfCore"]),
+        .testTarget(name: "SurfRideTests", dependencies: ["SurfRide"]),
     ]
 )

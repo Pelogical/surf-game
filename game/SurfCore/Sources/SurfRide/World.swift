@@ -1,0 +1,348 @@
+// The approved wave (Jack approved wave4 on 2026-12-07) and its sky, drawn into a 130 x 282 pixel buffer.
+// Line-by-line port of tools/art/pixel-look/v5/world.js + parts_head.js. World axes: X down the line, Y up,
+// Z shoreward; 1 world unit = 2 ft. The wave is a chain of cross-sections, each running the lifecycle (swell,
+// shoulder, steepening face, pocket, pitching lip, impact) at an offset along X so the break peels.
+import Foundation
+
+/// hsh() in parts_head.js, reproducing JavaScript's double arithmetic and int32 wrapping bit for bit.
+@inline(__always) func toInt32(_ d: Double) -> Int32 { Int32(truncatingIfNeeded: Int64(d)) }
+func hsh(_ a: Double, _ b: Double) -> Double {
+    var h = toInt32(a * 374761393 + b * 668265263)
+    let x = h ^ Int32(bitPattern: UInt32(bitPattern: h) >> 13)
+    h = toInt32(Double(x) * 1274126177)
+    let r = UInt32(bitPattern: h ^ Int32(bitPattern: UInt32(bitPattern: h) >> 16))
+    return Double(r) / 4294967296
+}
+@inline(__always) func hsh(_ a: Int, _ b: Int) -> Double { hsh(Double(a), Double(b)) }
+@inline(__always) func sstep(_ t: Double) -> Double { t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t) }
+@inline(__always) func lerp(_ a: Double, _ b: Double, _ t: Double) -> Double { a + (b - a) * t }
+@inline(__always) func clamp(_ v: Double, _ a: Double, _ b: Double) -> Double { max(a, min(b, v)) }
+/// Smooth 1D value noise.
+func vn(_ x: Double, _ s: Double) -> Double {
+    let i = x.rounded(.down), f = x - i, u = f * f * (3 - 2 * f)
+    return lerp(hsh(i, s), hsh(i + 1, s), u)
+}
+/// Uint8ClampedArray store: clamp, round half to even.
+@inline(__always) func byte(_ v: Double) -> UInt8 {
+    if !(v > 0) { return 0 }
+    if v >= 255 { return 255 }
+    return UInt8(v.rounded(.toNearestOrEven))
+}
+
+public enum Palette: String, CaseIterable { case day, gold }
+
+public struct PaletteColors {
+    public let sky: [RGB], cloud: [RGB], sea: [RGB], face: [RGB], dash: [RGB], flat: [RGB], foam: [RGB]
+    public let ink: RGB, sun: RGB, glint: RGB
+    public let ramp: [RGB]
+    static let day = PaletteColors(
+        sky: ["#7EC8F0", "#9ED6F4", "#C2E6F8", "#E4F5FC"].map(hexRGB), cloud: ["#FFFFFF", "#D8EEF8"].map(hexRGB),
+        sea: ["#2160A8", "#2C74BC", "#3B8ACB"].map(hexRGB),
+        face: ["#0F2E5C", "#143E78", "#1A5194", "#2366AE", "#2F7EC4", "#4096D4", "#58AEE0"].map(hexRGB),
+        dash: ["#6CC0EA", "#9AD8F2", "#2A6AB0"].map(hexRGB), flat: ["#3C9AD6", "#58B2E2", "#7CC8EC"].map(hexRGB),
+        foam: ["#FFFFFF", "#E6FBFF", "#A8E8F8", "#5FB6E6"].map(hexRGB), ink: hexRGB("#0B2448"), sun: hexRGB("#FFF6D0"), glint: hexRGB("#E6FBFF"),
+        ramp: ["#0A2550", "#0E3366", "#13437C", "#185590", "#1C68A0", "#217BAE", "#2A8FB9", "#38A3C2", "#4FB7CB", "#70CAD4", "#98DCE0"].map(hexRGB))
+    static let gold = PaletteColors(
+        sky: ["#56688A", "#A8707A", "#E08A5C", "#F4B46A"].map(hexRGB), cloud: ["#F6C27A", "#D9806A"].map(hexRGB),
+        sea: ["#2A3F66", "#34587A", "#3F6E86"].map(hexRGB),
+        face: ["#132A44", "#183652", "#1F4762", "#285A72", "#346E80", "#46848C", "#5E9A98"].map(hexRGB),
+        dash: ["#F4C47A", "#FFE6A8", "#2C4C66"].map(hexRGB), flat: ["#4A7E8C", "#5E9294", "#7AA8A0"].map(hexRGB),
+        foam: ["#FFF4DC", "#F2E2C8", "#B8C8C8", "#7A98A4"].map(hexRGB), ink: hexRGB("#101E34"), sun: hexRGB("#FFF2B0"), glint: hexRGB("#FFE6A8"),
+        ramp: ["#0F1C30", "#13253C", "#183048", "#1E3D54", "#264B60", "#30596A", "#3E6874", "#52797C", "#6A8C84", "#86A08C", "#A8B896"].map(hexRGB))
+    public static func of(_ p: Palette) -> PaletteColors { p == .day ? day : gold }
+}
+
+/// Break types: how far and how thick the lip throws.
+public enum BreakKind: String, CaseIterable {
+    case point, reef, beach
+    var reach: Double { switch self { case .point: return 1.0; case .reef: return 1.32; case .beach: return 0.86 } }
+    var thick: Double { switch self { case .point: return 1.0; case .reef: return 1.3; case .beach: return 0.9 } }
+}
+
+/// One cross-section of the wave at X. pts: (z, y, region, arc distance from the lip tip, normal y, normal z).
+/// Regions: 0 flats, 1 back of the wave, 2 face, 3 crest and lip top, 4 lip underside (barrel ceiling).
+public struct Section {
+    public struct Pt { public let z, y: Double; public let reg: Int; public let w, ny, nz: Double }
+    public let pts: [Pt]
+    public let ph, raw, h, fw, q, tz, ty: Double
+    public let FT: V2
+}
+
+public struct Camera {
+    public var x = 0.0, y = 5.6, z = 2.0, yaw = 0.38, pitch = 0.31, F = 160.0
+    public var cx = 65.0, cy = 282 * 0.40
+    var f = V3(1, 0, 0), r = V3(0, 0, -1), u = V3(0, 1, 0)
+    public mutating func basis() {
+        let t = pitch, p2 = yaw, ct = cos(t), st = sin(t), cp = cos(p2), sp = sin(p2)
+        f = V3(ct * cp, -st, -ct * sp); r = V3(-sp, 0, -cp); u = V3(st * cp, ct, -st * sp)
+    }
+    /// Screen x, y (down) and depth, or nil behind the near plane.
+    @inline(__always) public func proj(_ x0: Double, _ y0: Double, _ z0: Double) -> V3? {
+        let dx = x0 - x, dy = y0 - y, dz = z0 - z
+        let zc = dx * f.x + dy * f.y + dz * f.z
+        if zc < 0.2 { return nil }
+        return V3(cx + F * (dx * r.x + dy * r.y + dz * r.z) / zc, cy - F * (dx * u.x + dy * u.y + dz * u.z) / zc, zc)
+    }
+}
+
+public final class World {
+    public static let W = 130, H = 282
+    public let W = World.W, H = World.H
+    // wave size drives everything: height, how long a section takes to pitch, how fast the break peels
+    public private(set) var waveFt = 6.0, H0 = 3.0, LP = 4.2, PEEL = 6.0, SZ = 1.0
+    /// The break point: sections with X < Xb are pitching or broken.
+    public var Xb = 0.0
+    public var kind = BreakKind.point { didSet { fwCache.removeAll() } }
+    public var palette = Palette.day
+    var pal: PaletteColors { PaletteColors.of(palette) }
+    /// Water circulation, slow surface motion and the clock in ms (flowT, propT, tms in the reference).
+    public var flowT = 0.0, propT = 0.0, tms = 0.0
+    public var cam = Camera()
+    public var buf: [UInt8]
+    public var zbuf: [Float]
+    var rbuf: [UInt8]
+    public private(set) var horizonY = 60
+    var fwCache: [Int: Double] = [:]
+    static let BAYER: [Double] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map { ($0 + 0.5) / 16 }
+    static let SHOW_PH = 1.35
+    static let FOAM: UInt8 = 5
+    static let LIGHT: V3 = { let v = V3(-0.25, 0.75, 0.6); return v / len(v) }()
+
+    public init() {
+        buf = Array(repeating: 0, count: World.W * World.H * 4)
+        zbuf = Array(repeating: 0, count: World.W * World.H)
+        rbuf = Array(repeating: 0, count: World.W * World.H)
+        cam.basis()
+    }
+
+    public func setSize(_ ft: Double) {
+        waveFt = ft; H0 = ft * 0.5; LP = 1.4 * H0; PEEL = 6.0 * (H0 / 3).squareRoot(); SZ = 0.45 + 0.55 * pow(H0 / 3, 1.1)
+        fwCache.removeAll()
+    }
+    /// Per-frame memo of the face widths (the reference clears it every frame).
+    public func newFrame() { fwCache.removeAll() }
+
+    @inline(__always) func put(_ x: Int, _ y: Int, _ c: RGB) {
+        if x < 0 || y < 0 || x >= W || y >= H { return }
+        let i = (y * W + x) * 4
+        buf[i] = byte(c.x); buf[i + 1] = byte(c.y); buf[i + 2] = byte(c.z); buf[i + 3] = 255
+    }
+
+    // MARK: geometry
+
+    /// Lifecycle phase: < 0 ahead (swell, shoulder, steepening), 0 pocket, 0..1 lip pitching, 1 impact.
+    @inline(__always) func rawPhase(_ X: Double) -> Double { (Xb - X) / LP }
+
+    public func section(_ X: Double) -> Section {
+        let ph = min(World.SHOW_PH, rawPhase(X))
+        let ahead = ph < 0 ? 1 + 0.16 * sin(X * 0.13) * sstep(-ph / 2) : 1
+        var h: Double, fw: Double, q = 0.0
+        if ph < 0 { h = H0 * (0.3 + 0.7 * exp(ph * 0.22)) * ahead; fw = h * (0.85 + 1.9 * (1 - exp(ph * 0.3))) }
+        else { h = H0; fw = h * 0.85; q = min(1, ph) }
+        let org = vn(X * 0.55, 11), reach = (0.62 + 0.22 * org) * H0 * kind.reach
+        let tz = reach * sstep(min(1, q * 1.45)), ty = h * (1 - q * q)
+        let thick = (0.1 + 0.08 * vn(X * 0.8, 23)) * h * sstep(q * 3) * kind.thick
+        let crest = V2(0, h), FT = V2(0.12 * h, 0.78 * h)
+        var P: [(Double, Double, Int)] = []
+        P.reserveCapacity(34)
+        P.append((-40 * H0, 0, 1)); P.append((-12 * H0, 0, 1)); P.append((-2.4 * h, 0, 1)); P.append((-1.3 * h, 0.35 * h, 1)); P.append((-0.55 * h, 0.82 * h, 1))
+        P.append((crest.x, crest.y, 3))
+        for i in 1...6 {
+            let t = Double(i) / 6, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t
+            P.append((a * crest.x + b * tz * 0.85 + c * tz, a * crest.y + b * (h * 1.08) + c * ty, 3))
+        }
+        P.append((tz + thick * 0.3, ty - thick, 3))
+        for i in 1...5 {
+            let t = Double(i) / 5, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t, sz = tz - thick * 0.2, sy = ty - thick
+            P.append((a * sz + b * (sz * 0.55 + FT.x * 0.45) + c * FT.x, a * sy + b * (sy * 0.2 + FT.y * 0.75) + c * FT.y, q > 0.02 ? 4 : 2))
+        }
+        for i in 1...9 { let s = Double(i) / 9; P.append((FT.x + (fw - FT.x) * s, FT.y * (1 - s) * (1 - s), 2)) }
+        P.append((fw + 0.5 * h, -0.035 * h, 2)); P.append((fw + 1.2 * h, -0.05 * h, 2)); P.append((fw + 2.4 * h, -0.025 * h, 0)); P.append((fw + 4.5 * h, 0, 0))
+        P.append((fw + 9 * H0, 0, 0)); P.append((fw + 20 * H0, 0, 0)); P.append((fw + 45 * H0, 0, 0))
+        let tipI = 12
+        var w = Array(repeating: 0.0, count: P.count)
+        for i in (tipI + 1)..<P.count { w[i] = w[i - 1] + hypot(P[i].0 - P[i - 1].0, P[i].1 - P[i - 1].1) }
+        for i in stride(from: tipI - 1, through: 0, by: -1) { w[i] = w[i + 1] + hypot(P[i].0 - P[i + 1].0, P[i].1 - P[i + 1].1) }
+        var out: [Section.Pt] = []
+        out.reserveCapacity(P.count)
+        for i in 0..<P.count {
+            let a = P[max(0, i - 1)], b = P[min(P.count - 1, i + 1)]
+            var dz = b.0 - a.0, dy = b.1 - a.1
+            let lraw = hypot(dz, dy), l = lraw == 0 ? 1 : lraw
+            dz /= l; dy /= l
+            var ny = dz
+            let nz = -dy
+            if P[i].2 == 4 { ny = -abs(ny) }
+            out.append(Section.Pt(z: P[i].0, y: P[i].1, reg: P[i].2, w: w[i], ny: ny, nz: nz))
+        }
+        return Section(pts: out, ph: ph, raw: rawPhase(X), h: h, fw: fw, q: q, tz: tz, ty: ty, FT: FT)
+    }
+
+    func FWX(_ X: Double) -> Double {
+        let k = Int(jround(X * 4))
+        if let v = fwCache[k] { return v }
+        let v = section(Double(k) / 4).fw
+        if fwCache.count > 4000 { fwCache.removeAll() }
+        fwCache[k] = v
+        return v
+    }
+
+    // MARK: shading
+
+    /// One continuous ocean value per pixel mapped through the 11-tone ramp with a 4x4 ordered dither; foam returns early.
+    func water(_ px: Int, _ py: Int, _ reg: Int, _ X: Double, _ w: Double, _ z: Double, _ y: Double, _ ny: Double, _ nz: Double,
+               _ ph: Double, _ raw: Double, _ dist: Double) -> (RGB, Bool) {
+        let p = pal, R = p.ramp, bay = World.BAYER[(py & 3) * 4 + (px & 3)]
+        let fog = min(1, dist / 70)
+        let und = sin(X * 0.45 + z * 0.3 - propT * 1.3) * 0.5 + sin(X * 0.21 - z * 0.52 + propT * 0.8) * 0.5
+        let lam = max(0, ny * World.LIGHT.y + nz * World.LIGHT.z) + und * 0.06 * (reg == 0 ? 1 : 0.3)
+        let fwh = FWX(X)
+        var v = reg == 0 ? 5.5 + lam * 0.6 - 2.0 * exp(-max(0, z - fwh) / 2.6) : 2.3 + lam * 1.2
+        if reg == 2 || reg == 3 { v += max(0, y) / H0 * (reg == 3 && ph > 0 ? 3.0 : 4.4) }
+        if reg == 2 && z > fwh { v = 5.5 + lam * 0.6 - 2.0 * exp(-(z - fwh) / 2.6) + min(0, y) * 4 }
+        if reg == 1 { v = 3.2 + lam * 1.4 - (z < -2 ? 0.5 : 0) }
+        if reg == 4 { v = 0.4 + max(0, y) / H0 * 1.2 }
+        if reg == 2 || reg == 3 || reg == 4 {
+            let laneF = X * 7, lane = laneF.rounded(.down), thin = laneF - lane < 0.36
+            let spd = 0.8 + 0.5 * hsh(lane, 5), segL = 0.45 + max(0, y) * 0.14
+            let k = (w + flowT * spd) / segL, sk = k.rounded(.down), fr = k - sk, sv = hsh(lane, sk)
+            let near = sstep(1 + ph * 1.2) * (0.35 + 0.65 * min(1, max(0, y) / (0.9 * H0)))
+            if thin && fr < 0.7 && sv > 0.82 - 0.3 * near { v += 1.5 + near }
+            if thin && sv < 0.04 { v -= 1.2 }
+        }
+        if reg == 0 || reg == 1 || (reg == 2 && y < 0.25) {
+            let rz = z * 2.2 - propT * 2 + sin(X * 0.7) * 0.6, rp = rz - rz.rounded(.down)
+            let dens = 1 - fog * 0.9, cell = hsh((X * (1.6 - fog)).rounded(.down), rz.rounded(.down))
+            let xs2 = X * (1.6 - fog) - (X * (1.6 - fog)).rounded(.down)
+            if rp < 0.18 && xs2 < 0.45 && cell < 0.45 * dens { v += 1.4 * dens }
+            if rp > 0.55 && rp < 0.65 && cell > 0.85 { v -= 0.8 * dens }
+        }
+        v = lerp(v, 5.3, fog * 0.75)
+        let c = R[max(0, min(R.count - 1, Int((v + (bay - 0.5) * 0.35).rounded(.down))))]
+        if reg == 3 {
+            let edge = ph < 0 ? sstep(1 + ph / 0.5) * 0.18 : 0.22 + 0.55 * min(1, ph) + 0.25 * vn(X * 1.4, 31)
+            if w < edge {
+                let n = hsh((X * 6).rounded(.down), ((w + flowT * 0.6) * 9).rounded(.down))
+                if ph >= 0 || n > 0.55 { return (n > 0.5 ? p.foam[0] : p.foam[1], true) }
+            }
+            if ph > 0.05 && w < edge + 0.35 {
+                let n = hsh((X * 8).rounded(.down), ((w + flowT) * 7).rounded(.down))
+                if n > 0.7 { return (p.foam[2], true) }
+            }
+        }
+        if raw > 1 && (reg == 0 || reg == 2) && y < 0.4 {
+            let age = min(raw, World.SHOW_PH) - 1, z0 = H0 * 0.95, spread = z0 + age * 1.6 * H0 + 0.4
+            if z > z0 - 0.5 && z < spread {
+                let fz = (z - (z0 - 0.5)) / (spread - z0 + 0.5)
+                let n = vn(X * 2.2, 41 + (z * 2.5).rounded(.down)) * 0.6 + hsh((X * 5).rounded(.down), (z * 5 - propT * 3).rounded(.down)) * 0.45
+                let keep = 0.35 + age * 0.9 + fz * 0.35
+                if n > keep { return (n > keep + 0.3 ? p.foam[0] : n > keep + 0.12 ? p.foam[1] : p.foam[2], true) }
+            }
+        }
+        return (c, false)
+    }
+
+    /// A projected vertex: screen x, y, depth, then the attributes interpolated across the triangle.
+    struct Vtx { var sx, sy, zc, X, w, z, y: Double; var reg: Int; var ny, nz, ph, raw: Double }
+
+    func tri(_ a: Vtx, _ b: Vtx, _ c: Vtx) {
+        let minX = max(0, Int(min(a.sx, b.sx, c.sx).rounded(.down))), maxX = min(W - 1, Int(max(a.sx, b.sx, c.sx).rounded(.up)))
+        let minY = max(0, Int(min(a.sy, b.sy, c.sy).rounded(.down))), maxY = min(H - 1, Int(max(a.sy, b.sy, c.sy).rounded(.up)))
+        let den = (b.sy - c.sy) * (a.sx - c.sx) + (c.sx - b.sx) * (a.sy - c.sy)
+        if abs(den) < 1e-6 || minX > maxX || minY > maxY { return }
+        let reg = a.reg
+        for y in minY...maxY { for x in minX...maxX {
+            let px = Double(x) + 0.5, py = Double(y) + 0.5
+            let l1 = ((b.sy - c.sy) * (px - c.sx) + (c.sx - b.sx) * (py - c.sy)) / den
+            let l2 = ((c.sy - a.sy) * (px - c.sx) + (a.sx - c.sx) * (py - c.sy)) / den
+            let l3 = 1 - l1 - l2
+            if l1 < -1e-4 || l2 < -1e-4 || l3 < -1e-4 { continue }
+            let i1 = l1 / a.zc, i2 = l2 / b.zc, i3 = l3 / c.zc, zc = 1 / (i1 + i2 + i3), k = y * W + x
+            if zc >= Double(zbuf[k]) { continue }
+            zbuf[k] = Float(zc)
+            let (col, foam) = water(x, y, reg, (a.X * i1 + b.X * i2 + c.X * i3) * zc, (a.w * i1 + b.w * i2 + c.w * i3) * zc,
+                                    (a.z * i1 + b.z * i2 + c.z * i3) * zc, (a.y * i1 + b.y * i2 + c.y * i3) * zc,
+                                    (a.ny * i1 + b.ny * i2 + c.ny * i3) * zc, (a.nz * i1 + b.nz * i2 + c.nz * i3) * zc,
+                                    (a.ph * i1 + b.ph * i2 + c.ph * i3) * zc, (a.raw * i1 + b.raw * i2 + c.raw * i3) * zc, zc)
+            rbuf[k] = foam ? World.FOAM : UInt8(reg)
+            put(x, y, col)
+        } }
+    }
+
+    public func drawWave() {
+        for i in 0..<zbuf.count { zbuf[i] = 1e9 }
+        for i in 0..<rbuf.count { rbuf[i] = 255 }
+        var prev: [Vtx?]? = nil
+        for i in 0..<84 {
+            let X = cam.x + 0.6 + 0.05 * pow(Double(i), 1.74)
+            let S2 = section(X)
+            let row: [Vtx?] = S2.pts.map { v in
+                guard let pr = cam.proj(X, v.y, v.z) else { return nil }
+                return Vtx(sx: pr.x, sy: pr.y, zc: pr.z, X: X, w: v.w, z: v.z, y: v.y, reg: v.reg, ny: v.ny, nz: v.nz, ph: S2.ph, raw: S2.raw)
+            }
+            if let prev = prev {
+                for j in 0..<(row.count - 1) {
+                    guard var A = prev[j], var B = prev[j + 1], var C = row[j], var D = row[j + 1] else { continue }
+                    let reg = B.reg
+                    A.reg = reg; B.reg = reg; C.reg = reg; D.reg = reg
+                    tri(A, B, C); tri(B, D, C)
+                }
+            }
+            prev = row
+        }
+        let RR = pal.ramp
+        // silhouette lines: a pixel on the near side of a depth break gets a dark line
+        var sil = Array(repeating: false, count: W * H)
+        for y in 1..<(H - 1) { for x in 1..<(W - 1) {
+            let k = y * W + x, z0 = Double(zbuf[k])
+            if z0 > 1e8 { continue }
+            for n in [k - 1, k + 1, k - W, k + W] {
+                let z1 = Double(zbuf[n]); if z1 > 1e8 { continue }
+                if z1 > z0 * 1.22 + 0.8 { sil[k] = true; break }
+            }
+        } }
+        for k in 0..<(W * H) where sil[k] && rbuf[k] != World.FOAM {
+            let i = k * 4; buf[i] = byte(RR[1].x); buf[i + 1] = byte(RR[1].y); buf[i + 2] = byte(RR[1].z)
+        }
+        for y in 1..<(H - 1) { for x in 1..<(W - 1) {
+            let k = y * W + x
+            if rbuf[k] == World.FOAM || rbuf[k] == 255 { continue }
+            if (rbuf[k - 1] == World.FOAM || rbuf[k + 1] == World.FOAM || rbuf[k - W] == World.FOAM || rbuf[k + W] == World.FOAM) && rbuf[k] != 3 { put(x, y, RR[1]) }
+        } }
+    }
+
+    public func drawSky() {
+        let p = pal, R = p.ramp
+        let hz = cam.proj(cam.x + 5000 * cos(cam.yaw), 0, cam.z - 5000 * sin(cam.yaw))
+        let hy = hz.map { Int(jround($0.y)) } ?? 60
+        horizonY = hy
+        let par = cam.x * 0.15
+        for y in 0..<H { for x in 0..<W {
+            let bay = World.BAYER[(y & 3) * 4 + (x & 3)]
+            if y < hy {
+                let t = Double(y) / Double(max(1, hy)), b = min(3, Int((t * 3.2 + bay * 0.8).rounded(.down)))
+                var c = p.sky[b]
+                let cl = vn((Double(x) + par * 0.3 + tms / 900) / 9, Double((y >> 2) + 50)) + vn((Double(x) + par * 0.3) / 17, Double((y >> 3) + 70)) * 0.6
+                if y > 6 && y < hy - 10 && cl > 1.05 + bay * 0.12 { c = p.cloud[cl > 1.2 ? 0 : 1] }
+                put(x, y, c)
+            } else {
+                let r = Double(y - hy) / Double(max(1, H - hy))
+                let v = 5.6 - r * 2.2 + (hsh(((Double(x) + par) / (2 + r * 4)).rounded(.down), Double(y)) > 0.93 ? 1.2 : 0)
+                put(x, y, R[max(0, min(10, Int((v + bay - 0.5).rounded(.down))))])
+            }
+        } }
+        // distant headland on the shore side, hazed, with its own slower parallax
+        for x in 0..<W {
+            let lx = Double(x) + cam.x * 0.05, hgt = max(0, 7 * vn(lx / 14, 3) + 4 * vn(lx / 5, 4) - 3 - Double(x) * 0.09)
+            var k = 0.0
+            while k < hgt {
+                let yy = hy - 1 - Int(k)
+                if yy >= 0 { put(x, yy, k < 1 ? R[4] : palette == .gold ? RGB(92, 84, 110) : RGB(96, 140, 170)) }
+                k += 1
+            }
+        }
+        if palette == .gold {
+            for y in (hy - 9)..<hy { for x in 40..<62 where hypot(Double(x - 51), Double(y - hy + 1) * 1.3) < 9 { put(x, y, p.sun) } }
+        }
+    }
+}
