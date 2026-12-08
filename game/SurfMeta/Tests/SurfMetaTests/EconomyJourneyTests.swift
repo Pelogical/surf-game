@@ -4,7 +4,7 @@ import XCTest
 import Foundation
 @testable import SurfMeta
 
-final class JourneyTests: XCTestCase {
+final class EconomyJourneyTests: XCTestCase {
     var rules: ProgressionRules!
     var packs: PackRules!
     var catalog: CollectionCatalog!
@@ -158,7 +158,7 @@ final class JourneyTests: XCTestCase {
     }
 }
 
-extension JourneyTests {
+extension EconomyJourneyTests {
     func testRidingStylePricesComeFromTheSharedStylesFile() {
         XCTAssertEqual(store.ridingStyles.default, "fundamentals")
         XCTAssertEqual(store.ridingStyles.packages.count, 8)
