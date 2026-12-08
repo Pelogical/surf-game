@@ -91,10 +91,10 @@ final class OceanArt {
         let W = w, H = h
         let hy = Int(CGFloat(H) * layout.horizon), sy = Int(CGFloat(H) * layout.shore)
         let sunX = Int(Double(W) * 0.32), sunY = hy - max(4, H / 28), sunR = max(5, W / 13)
-        px.withUnsafeMutableBufferPointer { buf in
-            guard let base = buf.baseAddress else { return }
+        do {
             // y runs down the screen here; the texture is flipped when uploaded.
-            func set(_ x: Int, _ y: Int, _ v: UInt32) { if x >= 0 && y >= 0 && x < W && y < H { base[y * W + x] = v } }
+            // (Not a closure: one big multi-statement closure was too slow for the type checker.)
+            func set(_ x: Int, _ y: Int, _ v: UInt32) { if x >= 0 && y >= 0 && x < W && y < H { px[y * W + x] = v } }
 
             // Sky, with the sun sitting low.
             for y in 0..<hy {
@@ -109,12 +109,15 @@ final class OceanArt {
             // Two thin clouds drifting.
             for k in 0..<2 {
                 let cy = hy / 3 + k * hy / 4, len = W / 3 + k * 9
-                let cx = Int((t * (3 + Double(k) * 2)).truncatingRemainder(dividingBy: Double(W + len))) - len
+                let speed: Double = 3 + Double(k) * 2
+                let cx = Int((t * speed).truncatingRemainder(dividingBy: Double(W + len))) - len
                 for x in cx..<(cx + len) { set(x, cy, sunGlow); if (x - cx) % 3 != 0 { set(x + 2, cy + 1, sky[min(sky.count - 1, 3)]) } }
             }
             // The headland on the left, cut out against the sky.
             for x in 0..<(W * 2 / 5) {
-                let top = hy - Int(Double(hy) * 0.16 * (1 - pow(Double(x) / Double(W * 2 / 5), 1.6))) - 1
+                let along: Double = Double(x) / Double(W * 2 / 5)
+                let rise: Double = Double(hy) * 0.16 * (1 - pow(along, 1.6))
+                let top = hy - Int(rise) - 1
                 for y in max(0, top)..<hy { set(x, y, y == max(0, top) ? landTop : land) }
             }
 
