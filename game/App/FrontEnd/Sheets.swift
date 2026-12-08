@@ -400,7 +400,7 @@ final class SheetNode: Page {
         guard let b = all.first(where: { $0.id == id }) else { panel(140, title: "BOARD"); return }
         let h = min(size.height - 60, 520)
         var y = panel(h, title: b.name)
-        let art = BoardArt.node(b, scale: max(2, floor((h * 0.5) / CGFloat(BoardArt.dims(b.cls).len + 2))))
+        let art = BoardArt.node(b, scale: max(2, floor((h * 0.42) / CGFloat(BoardArt.dims(b.cls).len + 2))))
         art.position = CGPoint(x: midX, y: y - art.size.height / 2)
         addChild(art)
         y -= art.size.height + 16
@@ -417,6 +417,17 @@ final class SheetNode: Page {
             addChild(t)
             y -= 26
         }
+        let eq = PixelButton(b.equipped ? "RIDING THIS ONE" : "EQUIP", size: CGSize(width: min(panelW, 260), height: 52),
+                             style: b.equipped ? .dark : .primary, scale: 2.5) { [weak self] in
+            fe.port.equipBoard(b.id)
+            fe.setRideClass(b.cls)
+            fe.dismissSheet()
+            (self?.scene as? FrontEndScene)?.toast(b.name, detail: "EQUIPPED")
+        }
+        eq.isEnabled = !b.equipped
+        eq.position = CGPoint(x: midX, y: y - 34)
+        eq.name = "equip"
+        addChild(eq)
     }
 
     // MARK: class comparison

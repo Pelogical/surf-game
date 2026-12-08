@@ -261,7 +261,8 @@ final class FrontEnd {
         case .boardCard?: sheet = "boardCard"
         case .compareClasses?: sheet = "compareClasses"
         }
-        return "screen=\(name(nav.screen));sheet=\(sheet);waves=\(ledger.count);coins=\(port.player.coins);streak=\(port.streakLabel ?? "none")"
+        let p = port.player
+        return "screen=\(name(nav.screen));sheet=\(sheet);waves=\(ledger.count);coins=\(p.coins);level=\(p.level);tokens=\(p.tokens);xp=\(p.xp);streak=\(port.streakLabel ?? "none")"
     }
 
     /// Shows a hint the first time only. Returns its text, or nil.

@@ -132,6 +132,7 @@ final class SurferPage: Page {
         let perRow = max(1, Int((size.width - 24 + gap) / (tileW + gap)))
         let startX = -CGFloat(perRow - 1) * (tileW + gap) / 2
         var tiles: [(String, ItemRarity?, Bool, Bool, String?, () -> Void)] = []   // label, rarity, selected, owned, note, action
+        var tileIds: [String] = []   // node names for UI tests, parallel to tiles
         switch slot {
         case .look(let part):
             let opts: [String], current: String
@@ -142,6 +143,7 @@ final class SurferPage: Page {
             }
             for o in opts {
                 let label = o.replacingOccurrences(of: "hair", with: "").replacingOccurrences(of: "skin", with: "")
+                tileIds.append("look-\(o)")
                 tiles.append((label, nil, o == current, true, nil, { [weak self] in
                     fe.prefs.appearance.set(part, o)
                     fe.port.setLook(fe.prefs.appearance)
@@ -152,12 +154,14 @@ final class SurferPage: Page {
             let items = fe.port.cosmetics(in: cs)
             if cs != .trunks {
                 let none = fe.port.outfit[cs] == nil
+                tileIds.append("cosmetic-none")
                 tiles.append(("NONE", nil, none, true, nil, { [weak self] in
                     fe.port.equipCosmetic(nil, in: cs)
                     self?.rebuild()
                 }))
             }
             for it in items {
+                tileIds.append("cosmetic-\(it.id)")
                 tiles.append((it.name, it.rarity, it.equipped, it.owned, it.owned ? nil : (it.source ?? "SHOP"), { [weak self] in
                     if it.owned {
                         fe.port.equipCosmetic(it.id, in: cs)
@@ -203,7 +207,7 @@ final class SurferPage: Page {
             }
             let tap = TapArea(size: CGSize(width: tileW, height: tileH), action: t.5)
             tap.pressTarget = n
-            tap.name = "tile-\(i)"
+            tap.name = i < tileIds.count ? tileIds[i] : "tile-\(i)"
             n.addChild(tap)
             let row = i / perRow, col = i % perRow
             n.position = CGPoint(x: startX + CGFloat(col) * (tileW + gap), y: -tileH / 2 - 4 - CGFloat(row) * (tileH + gap))
@@ -279,10 +283,11 @@ final class SurferPage: Page {
                 self?.rebuild()
             }
             tap.pressTarget = n
-            tap.name = "board-\(i)"
+            tap.name = "boardCell-\(b.id)"
             n.addChild(tap)
             let inf = PixelButton("i", size: CGSize(width: 26, height: 26), style: .dark, scale: 1.5) { fe.present(.boardCard(boardId: b.id)) }
             inf.position = CGPoint(x: tileW / 2 - 16, y: tileH / 2 - 16)
+            inf.name = "boardInfo-\(b.id)"
             n.addChild(inf)
             let row = i / perRow, col = i % perRow
             n.position = CGPoint(x: startX + CGFloat(col) * (tileW + gap), y: -tileH / 2 - 4 - CGFloat(row) * (tileH + gap))
@@ -381,7 +386,7 @@ final class SurferPage: Page {
             }
             plus.isEnabled = tokens > 0 && a.rank < a.maxRank
             plus.position = CGPoint(x: w / 2 - 40, y: h / 2 - 52)
-            plus.name = "spend-\(a.id)"
+            plus.name = "stat-\(a.id)"
             n.addChild(plus)
             n.position = CGPoint(x: 0, y: -h / 2 - 4 - CGFloat(i) * (h + 10))
             s.content.addChild(n)
