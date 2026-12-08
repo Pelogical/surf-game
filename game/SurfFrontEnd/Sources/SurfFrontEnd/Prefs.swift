@@ -167,6 +167,7 @@ public enum Hint: String, CaseIterable {
     case token = "hint.token"            // first skill token
     case career = "hint.career"          // first Career objective
     case packStack = "hint.packStack"    // first earned pack
+    case welcome = "hint.welcome"        // first time on the main menu (after the first session)
 
     public var text: String {
         switch self {
@@ -178,6 +179,7 @@ public enum Hint: String, CaseIterable {
         case .token: return "SPEND SKILL POINTS IN MY SURFER"
         case .career: return "FINISH TOP 2 IN THE CONTEST TO CLEAR A STOP"
         case .packStack: return "PACKS WAIT ON THE BEACH UNTIL YOU OPEN THEM"
+        case .welcome: return "CAREER CLEARS STOPS AND WINS GEAR. FREE SURF IS ONE TAP, ANY TIME"
         }
     }
 }

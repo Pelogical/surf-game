@@ -65,22 +65,30 @@ final class StorePage: Page {
                 s.content.addChild(sub)
             }
             y -= 32
-            if sec.section == .weekly {
-                for item in sec.items {
-                    let card = itemCard(item, size: CGSize(width: w, height: 190), big: true)
-                    card.position = CGPoint(x: 0, y: y - 95)
-                    s.content.addChild(card)
-                    y -= 200
-                }
-            } else {
+            // The weekly drop is the one big card; everything else sits two to a row.
+            let bigCount = sec.section == .weekly ? min(1, sec.items.count) : 0
+            for item in sec.items.prefix(bigCount) {
+                let card = itemCard(item, size: CGSize(width: w, height: 190), big: true)
+                card.position = CGPoint(x: 0, y: y - 95)
+                s.content.addChild(card)
+                y -= 200
+            }
+            let rest = Array(sec.items.dropFirst(bigCount))
+            if sec.items.isEmpty {
+                let none = PixelLabel("NOTHING HERE RIGHT NOW. CHECK BACK SOON", scale: 1.5, color: UI.grey)
+                none.position = CGPoint(x: 0, y: y - 16)
+                s.content.addChild(none)
+                y -= 36
+            }
+            do {
                 let cols = 2, gap: CGFloat = 10
                 let cw = (w - gap) / CGFloat(cols), ch: CGFloat = 150
-                for (i, item) in sec.items.enumerated() {
+                for (i, item) in rest.enumerated() {
                     let card = itemCard(item, size: CGSize(width: cw, height: ch), big: false)
                     card.position = CGPoint(x: -w / 2 + cw / 2 + CGFloat(i % cols) * (cw + gap), y: y - ch / 2 - CGFloat(i / cols) * (ch + gap))
                     s.content.addChild(card)
                 }
-                y -= CGFloat((sec.items.count + cols - 1) / cols) * (ch + gap)
+                y -= CGFloat((rest.count + cols - 1) / cols) * (ch + gap)
             }
             y -= 14
         }

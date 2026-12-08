@@ -175,6 +175,8 @@ final class MenuPage: Page {
             addChild(pack)
             if let h = fe.hint(.packStack) { (scene as? FrontEndScene)?.coach(h) }
         }
+        // The first visit after the first session: one line on what the doors are for.
+        if fe.port.player.rides > 0, let h = fe.hint(.welcome) { (scene as? FrontEndScene)?.coach(h) }
     }
 
     override func tick(_ dt: Double) {
