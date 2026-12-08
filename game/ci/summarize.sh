@@ -9,13 +9,16 @@ summary=$(xcrun xcresulttool get test-results summary --path "$bundle" 2>/dev/nu
 echo "$summary" | /usr/bin/python3 -c '
 import json, sys
 s = json.load(sys.stdin)
+row = [s.get(k) for k in ("result", "passedTests", "failedTests", "skippedTests", "totalTestCount")]
 print("| Result | Passed | Failed | Skipped | Total |")
 print("| --- | --- | --- | --- | --- |")
-print(f"| {s.get(\"result\")} | {s.get(\"passedTests\")} | {s.get(\"failedTests\")} | {s.get(\"skippedTests\")} | {s.get(\"totalTestCount\")} |")
+print("| " + " | ".join(str(v) for v in row) + " |")
 fails = s.get("testFailures") or []
 if fails:
     print()
     print("Failing tests:")
     for f in fails[:40]:
-        print(f"- `{f.get(\"testIdentifierString\", f.get(\"testName\"))}`: {(f.get(\"failureText\") or \"\").splitlines()[0][:200] if f.get(\"failureText\") else \"\"}")
+        name = f.get("testIdentifierString") or f.get("testName") or "?"
+        text = (f.get("failureText") or "").splitlines()
+        print("- `" + name + "`: " + (text[0][:200] if text else ""))
 '

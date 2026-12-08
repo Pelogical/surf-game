@@ -93,6 +93,30 @@ targets:
       - path: ../art/production/manifest.json
         buildPhase: resources
         optional: true
+      - path: ../art/production/hero
+        type: folder
+        buildPhase: resources
+        optional: true
+      - path: ../art/production/boards
+        type: folder
+        buildPhase: resources
+        optional: true
+      - path: ../art/production/fx
+        type: folder
+        buildPhase: resources
+        optional: true
+      - path: ../art/production/packs
+        type: folder
+        buildPhase: resources
+        optional: true
+      - path: ../art/production/env
+        type: folder
+        buildPhase: resources
+        optional: true
+      - path: ../art/production/font
+        type: folder
+        buildPhase: resources
+        optional: true
     dependencies:
       - package: SurfCore
       - package: SurfMeta

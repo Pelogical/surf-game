@@ -22,7 +22,11 @@ date. Report any disagreement; do not silently resolve it.
 
 - The game is a native iOS app in Swift + SpriteKit (`/game`), played in portrait. Not a web wrapper.
   `ios-wrapper/` is only a stopgap for putting a build on the owner's phone.
-- The browser prototype in `/prototype` is the tuning bench. The free-carve rules (`prototype/sim/free.js`,
+- **Native only (owner, 2026-12-08).** Swift is the gameplay source of truth; browser code (`/prototype`, `lab/`,
+  `tools/art/pixel-look/*`) is reference only and new gameplay is not added to it. See `briefs/native-production-plan.md`
+  and, for branches and file ownership, `INTEGRATION.md`. Every Swift change is compiled and tested by the
+  `ios-native` workflow (`game/ci/README.md`).
+- The browser prototype in `/prototype` was the tuning bench. The free-carve rules (`prototype/sim/free.js`,
   `data/free.json`) are ported to `game/SurfCore`; `tests/fixtures/free/` is the cross-language contract.
 - A change to free-carve results must regenerate `tests/fixtures/free/` (`node tools/make-free-fixtures.mjs`)
   and update `game/SurfCore` in the same commit.
@@ -35,7 +39,8 @@ date. Report any disagreement; do not silently resolve it.
 - One-thumb free carving: the touch point is neutral, dragging steers, flicks are tricks
   (decisions brief, section 4). A second finger is the hand drag today.
 - It should not feel automatic, and the surfer can fall. A soft assist keeps them connected to the wave.
-- Four board classes: shortboard, midlength, gun, longboard. Only the class changes how a board rides.
+- Five board classes (owner, 2026-12-08): shortboard, fish, midlength, longboard, gun. Only the class changes how a
+  board rides. Starters: shortboard, fish, longboard; midlength and gun are earned. See decisions brief section 0.
 - Newport is the starting destination.
 - Removed from production: Doheny, manual balance, abstract Flow currency. They stay in the historical
   lab prototype. Ideas listed as replaced in the decisions brief (section 15) are not revived without asking.
