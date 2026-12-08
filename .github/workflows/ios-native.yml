@@ -5,6 +5,7 @@ name: ios-native
 # How to read and run it: game/ci/README.md
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths: ['game/**', 'data/**', 'art/**', '.github/workflows/ios-native.yml']
   push:
     branches: [production, 'ci/**', 'integration/**']
@@ -33,7 +34,9 @@ jobs:
     env:
       DD: ${{ github.workspace }}/build/DerivedData
       OUT: ${{ github.workspace }}/ci-out
-      RUN_UI: ${{ github.event_name != 'workflow_dispatch' || inputs.ui_tests }}
+      # Throughput: the Mac queue is shared by six workstreams. PR runs compile + unit-test; the simulator UI tests
+      # (about 10 of the 20 minutes) run on pushes to integration/rc and production, by hand, or on a PR labelled ui-tests.
+      RUN_UI: ${{ (github.event_name == 'push') || (github.event_name == 'workflow_dispatch' && inputs.ui_tests) || contains(github.event.pull_request.labels.*.name, 'ui-tests') }}
     steps:
       - uses: actions/checkout@v4
 
