@@ -44,7 +44,8 @@ final class GameViewController: UIViewController {
                 let scene = GameScene(content: try GameContent(bundle: .main), size: skView.bounds.size)
                 game = scene
                 skView.presentScene(scene)
-                if !classicMenus { installFrontEnd(over: scene) }
+                // A replayed capture tape (marketing footage, visual QA) plays the bare ride with no menus over it.
+                if !classicMenus && scene.capture.mode != .replay { installFrontEnd(over: scene) }
                 showStudioIntro()
             } catch {
                 showFailure(error)

@@ -324,10 +324,14 @@ final class FrontEndScene: SKScene {
 
     private func frontmost(_ p: CGPoint) -> (Touchable?, Scroller?) {
         for layer in [coachLayer, sheetLayer, hudLayer, pageLayer] where !layer.isHidden {
-            if layer === coachLayer, let c = layer.children.first {
-                c.removeAllActions()
-                c.run(.sequence([.fadeOut(withDuration: 0.15), .removeFromParent()]))
-                return (nil, nil)
+            if layer === coachLayer {
+                // A coach line fades on any touch, and the touch still reaches what is under it: a hint must
+                // never cost the player a tap.
+                for c in layer.children where c.action(forKey: "dismiss") == nil {
+                    c.removeAllActions()
+                    c.run(.sequence([.fadeOut(withDuration: 0.15), .removeFromParent()]), withKey: "dismiss")
+                }
+                continue
             }
             if layer === sheetLayer, let s = sheetNode {
                 let hit = find(in: s, p)
