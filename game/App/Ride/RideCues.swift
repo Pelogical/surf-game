@@ -68,9 +68,9 @@ enum RideCues {
 
     /// Every sound and pattern id the cues can name, checked against the production manifests by a test.
     static var allSfx: Set<String> {
-        ["landing", "carve_spray_small", "carve_spray_medium", "carve_spray_large", "snap", "floater_slide", "air_whoosh", "pump",
+        Set<String>(["landing", "carve_spray_small", "carve_spray_medium", "carve_spray_large", "snap", "floater_slide", "air_whoosh", "pump",
          "barrel_exit_spit", "wave_crash_large", "wave_crash_small", "wipeout", "popup", "ocean_ambience_loop", "whitewater_loop",
-         "barrel_roar_loop", "rail_hiss_loop"].union(strokes)
+         "barrel_roar_loop", "rail_hiss_loop"]).union(strokes)
     }
     static var allHaptics: Set<String> {
         ["air_land_clean", "power_carve", "snap_hit", "turn_end_t0", "turn_end_t1", "turn_end_t2", "turn_end_t3", "floater", "air_takeoff",
