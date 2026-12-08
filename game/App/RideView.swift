@@ -82,6 +82,36 @@ final class RideView: SKNode {
         return true
     }
 
+    /// The lineup on the catch rules (SurfCore CatchLineup): the wave being read or paddled for is drawn from its own
+    /// record (size, and a hollower lip for a hollow wave). Returns false without the camera data.
+    func drawCatch(_ l: CatchLineup, strokes: Int, sinceStroke: Double?, goofy: Bool, right: Bool, dt: Double, size: CGSize) -> Bool {
+        guard let cams = cams else { return false }
+        layout(size: size)
+        if !fromTakeoff { ride.resetRider(); ride.rs.X = 40; lastPower = 0; takeoff = TakeoffInput() }
+        fromTakeoff = true
+        ride.stance = goofy ? .goofy : .regular
+        ride.waveDir = right ? .right : .left
+        let w = l.target ?? l.candidate ?? l.stream.waves.last
+        ride.world.setSize(w?.wave.ft ?? 4)
+        // A hollow wave throws its lip from the takeoff (the same record the ride uses).
+        if let h = w?.wave.hollow, h > 1.05 { let k = min(1, (h - 1.05) / 0.35); ride.world.hollowAt = { _ in k } } else { ride.world.hollowAt = nil }
+        ride.world.Xb = ride.rs.X - 0.6 * ride.world.LP
+        let phase: TakeoffPhase
+        switch l.phase {
+        case .watching, .passing, .wiped, .away: phase = .seated
+        case .attempt: phase = l.sinceCommitMs < l.cfg.paddle.turnToShoreMs ? .turning : .paddling
+        case .standing: phase = .popping
+        }
+        if phase != takeoff.phase { takeoff.phase = phase; takeoff.phaseT = 0 } else { takeoff.phaseT += dt }
+        takeoff.arriveIn = Double((w?.arriveMs ?? l.ms + 4000) - l.ms) / 1000
+        takeoff.strokes = strokes
+        takeoff.sinceStroke = sinceStroke
+        takeoff.speed = min(1, l.live?.v ?? 0)
+        ride.takeoffFrame(dt: dt, takeoff, cams: cams)
+        show()
+        return true
+    }
+
     private func show() {
         let tex = SKTexture(data: Data(ride.world.buf), size: CGSize(width: World.W, height: World.H), flipped: true)
         tex.filteringMode = .nearest

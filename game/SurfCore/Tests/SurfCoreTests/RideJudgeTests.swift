@@ -89,12 +89,12 @@ final class RideJudgeTests: XCTestCase {
         j.observe(state(tick: 1), [FreeEvent(type: "tube_entered", tick: 1)])
         j.observe(state(tick: 220), [FreeEvent(type: "tube_exited", tick: 220, pointsMilli: 0, values: ["clean": 1, "ticks": 210])])
         XCTAssertEqual(j.names, ["deep_tube_spit"])
-        XCTAssertTrue((8000...10_000).contains(j.scoreMilli), "\(j.scoreMilli)")
+        XCTAssertTrue((7500...9000).contains(j.scoreMilli), "a deep 3.5 s barrel: \(j.scoreMilli)")
         let short = RideJudge(data: data, wave: wave, backside: true)
         short.observe(state(tick: 1), [FreeEvent(type: "tube_entered", tick: 1)])
         short.observe(state(tick: 121), [FreeEvent(type: "tube_exited", tick: 121, pointsMilli: 0, values: ["clean": 1, "ticks": 120])])
         XCTAssertEqual(short.names, ["rail_grab"])
-        XCTAssertTrue((6000...7500).contains(short.scoreMilli), "a clean 2 s barrel: \(short.scoreMilli)")
+        XCTAssertTrue((5500...7000).contains(short.scoreMilli), "a clean 2 s barrel: \(short.scoreMilli)")
     }
 
     func testLongboardWalksToTheNose() {

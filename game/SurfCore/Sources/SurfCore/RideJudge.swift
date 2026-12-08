@@ -205,7 +205,7 @@ public final class RideJudge {
             if trimPaid == 3 && trimTicks >= R.hangTenTicks { trimPaid = 4; add("hang_ten", tick: st.tick, st: st) }
         }
         // Style: a soul arch trimming out of a move; a hand drag on the face (second finger).
-        if !longboard && trimming && trimTicks == R.soulArchTicks && st.tick - lastMoveTick <= R.soulArchAfterMoveTicks + R.soulArchTicks {
+        if !longboard && trimming && trimTicks == R.soulArchTicks && lastFamily != "style" && st.tick - lastMoveTick <= R.soulArchAfterMoveTicks + R.soulArchTicks {
             add("soul_arch", tick: st.tick, st: st)
         }
         if st.dragging != 0 { dragTicks += 1 } else { dragTicks = 0; dragPaid = false }
@@ -213,4 +213,8 @@ public final class RideJudge {
     }
 
     private func tierIndex(_ v: Int) -> Int { var t = 0; for (i, s) in tierSpeeds.enumerated() where v >= s { t = i }; return t }
+}
+
+public extension JudgedMove {
+    func family(in data: JudgeData) -> String { data.moves[id]?.family ?? "" }
 }
