@@ -12,6 +12,36 @@ what has been settled. Detail and history live in the files listed at the end.
 
 ---
 
+## 0. Owner decisions of 2026-12-08 (these supersede the sections named)
+
+**Decided** by Jack on 2026-12-08. Where an older section below disagrees, this section wins.
+
+- **Native iOS only.** The browser prototypes are reference implementations. Swift is the gameplay source of truth;
+  `/data` JSON is the shared configuration. No new gameplay is built only in the browser. (Supersedes the
+  "tuning bench" role of `/prototype` in AGENTS.md.)
+- **Five board classes**: shortboard, fish, midlength, longboard, gun, each riding differently, none best everywhere.
+  Starters are shortboard, fish and longboard; **midlength is earned** (clear Career Tier 1) and **gun is earned**
+  (level 13). Supersedes s8 "fish is a tail, not a class" and "all four classes from the start", and the s15 entry
+  "board classes as something to unlock". The tail id `fish` stays distinct from the class id `fish`.
+- **Free Surf** is continuous: no paddle-out, no results screen between waves, an overlay, the next wave comes
+  automatically, session totals. **TAP to paddle, HOLD to pop up**; hold-to-pop auto-paddle is the default. Wave choice
+  by what you see; Stoke helps catching. Supersedes s4a's turn-around button and the 3-second paddle-back on a miss.
+- **Streaks** are a defining Free Surf feature: a clean ride under 5.0 or a kick-out keeps the streak without growing
+  it; a wipeout resets it to x1. Score, XP and coin multipliers are balanced independently.
+- **Career**: a stop is cleared by a **top-2 contest finish**. A perfect 10 is a prestige challenge, never a gate.
+  Contests are about wave choice. Mavericks at level 25. Supersedes the 2026-12-07 level + perfect-10 rule (s11).
+- **Levels**: cap 25 plus Legend levels; tuned curve 330,850 XP (`progression_proposal_v2.json`, menus thread).
+  Respec free below level 10, then 1,000 coins. **Air and Nerve are not being built**: Technique, Stoke, Style only.
+- **Riding styles** are whole cosmetic packages (body expression only, no physics, score or tube-fit edge), unlocked by
+  Style rank and bought with coins.
+- **Front end (v2)**: no tab bar; tap-anywhere title; main menu with avatar and equipped board and four doors (Career and
+  Free Surf large, My Surfer, Shop); a returning player surfs in two taps; rewards as overlays.
+- **Backside barrel default stays the rail grab** (s6); pig-dog is only a style variant.
+- **Production sprint rules**: Newport is the only playable break (architecture for more); no paid services, assets or
+  credits; no App Store upload or real-money transactions; no merge to `production` without Jack's approval.
+
+---
+
 ## 1. The game
 
 **Decided.** SURF.EXE is a one-thumb arcade surfing game for iPhone, played in **portrait**, in high-quality pixel
