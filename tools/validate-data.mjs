@@ -114,6 +114,12 @@ export function validateAll() {
   catch (e) { err('progression.json', 'cannot parse: ' + e.message); }
   try { for (const e of validatePacks(readJson('data/packs.json'), readJson('art/boards/index.json'))) err('packs.json', e); }
   catch (e) { err('packs.json', 'cannot parse: ' + e.message); }
+  try { for (const e of validateCollection(readJson('data/collection.json'), readJson('art/boards/index.json'))) err('collection.json', e); }
+  catch (e) { err('collection.json', 'cannot parse: ' + e.message); }
+  try { for (const e of validateStore(readJson('data/store.json'))) err('store.json', e); }
+  catch (e) { err('store.json', 'cannot parse: ' + e.message); }
+  try { for (const e of validateMonetization(readJson('data/monetization.json'))) err('monetization.json', e); }
+  catch (e) { err('monetization.json', 'cannot parse: ' + e.message); }
   try {
     const C = readJson('data/campaign.json'), P = readJson('data/progression.json');
     if (!(C.perfectScoreMilli > 0)) err('campaign.json', 'perfectScoreMilli must be positive');
@@ -357,20 +363,91 @@ export function validatePacks(P, boards) {
   for (const r of rarities) if (!Number.isInteger(P.duplicateRefundCoins[r]) || P.duplicateRefundCoins[r] < 0) out.push(`duplicateRefundCoins.${r} missing`);
   for (const k of ['epicOrBetterWithin', 'legendaryWithin', 'boardWithin']) if (!(P.pity[k] >= 1)) out.push(`pity.${k} must be at least 1`);
   for (const p of P.packs) {
-    if (!(p.priceCoins > 0) || !(p.items >= 1)) out.push(`pack ${p.id}: price and items must be positive`);
+    if (!(p.priceCoins > 0 || p.purchasable === false) || !(p.items >= 1)) out.push(`pack ${p.id}: price and items must be positive`);
     if (!(p.boardPermille >= 0 && p.boardPermille <= 1000)) out.push(`pack ${p.id}: boardPermille must be 0..1000`);
   }
-  const has = (list, v) => list.some(x => slug(x.label) === v);
-  for (const f of P.fixedBoards) {
-    if (!rarities.includes(f.rarity)) out.push(`fixed board rarity ${f.rarity}`);
-    const b = f.board;
-    if (!has(boards.classes, b.cls) || !has(boards.noses, b.nose) || !has(boards.tails, b.tail) || !has(boards.graphics, b.graphic)) out.push(`fixed board ${JSON.stringify(b)} uses an unknown part`);
+  for (const p of P.packs) {
+    if (p.rarityPermille) {
+      const t = rarities.reduce((a, r) => a + (p.rarityPermille[r] | 0), 0);
+      if (t !== 1000) out.push(`pack ${p.id}: rarityPermille must add up to 1000 (is ${t})`);
+    }
   }
-  const G = P.generated;
-  for (const [r, gs] of Object.entries(G.graphics)) for (const g of gs) if (!has(boards.graphics, g)) out.push(`generated.${r}: unknown graphic ${g}`);
-  for (const n of G.noses) if (!has(boards.noses, n)) out.push(`generated: unknown nose ${n}`);
-  for (const t of G.tails) if (!has(boards.tails, t)) out.push(`generated: unknown tail ${t}`);
+  const E = P.earnedChance;
+  if (E) {
+    if (!P.packs.some(p => p.id === E.packId)) out.push(`earnedChance.packId ${E.packId} is not a pack`);
+    if (!(E.startPermille >= 0 && E.startPermille <= E.maxPermille && E.maxPermille <= 1000 && E.perRidePermille > 0)) out.push('earnedChance: need 0 <= start <= max <= 1000 and perRide > 0');
+  }
+  return out;
+}
+
+// Shape of data/collection.json (boards and wearables). Board parts must exist in art/boards/index.json, except the
+// class outline of a class whose art is still pending (fish).
+export function validateCollection(C, boards) {
+  const out = [];
+  const slug = label => label.replace(/ /g, '_');
+  const has = (list, v) => list.some(x => slug(x.label) === v);
+  const rarities = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+  const classes = C.boards.classes.map(c => c.id);
+  const ids = new Set();
+  const once = (id) => { if (ids.has(id)) out.push(`duplicate id ${id}`); ids.add(id); };
+  for (const c of C.boards.classes) {
+    for (const n of c.noses) if (!has(boards.noses, n)) out.push(`class ${c.id}: unknown nose ${n}`);
+    for (const t of c.tails) if (!has(boards.tails, t)) out.push(`class ${c.id}: unknown tail ${t}`);
+  }
+  for (const f of C.boards.fixed) {
+    once(f.id);
+    if (!['common', 'uncommon', 'rare'].includes(f.rarity)) out.push(`fixed board ${f.id}: fixed designs are Common to Rare`);
+    const b = f.board;
+    if (!classes.includes(b.cls)) out.push(`fixed board ${f.id}: unknown class ${b.cls}`);
+    if (f.art !== 'pending' && !has(boards.classes, b.cls)) out.push(`fixed board ${f.id}: class ${b.cls} has no art`);
+    if (!has(boards.noses, b.nose) || !has(boards.tails, b.tail) || !has(boards.graphics, b.graphic)) out.push(`fixed board ${f.id} uses an unknown part`);
+    if (!(b.scheme >= 0 && b.scheme < boards.schemes.length)) out.push(`fixed board ${f.id}: scheme out of range`);
+  }
+  const G = C.boards.generated;
+  for (const [r, gs] of Object.entries(G.graphics)) {
+    if (!['epic', 'legendary'].includes(r)) out.push(`generated.${r}: only Epic and Legendary are generated`);
+    for (const g of gs) if (!has(boards.graphics, g)) out.push(`generated.${r}: unknown graphic ${g}`);
+  }
   if (G.schemes !== boards.schemes.length) out.push('generated.schemes must match the board schemes');
-  for (const c of P.cosmetics) if (!rarities.includes(c.rarity)) out.push(`cosmetic ${c.id}: unknown rarity`);
+  for (const c of C.cosmetics) {
+    once(c.id);
+    if (!rarities.includes(c.rarity)) out.push(`cosmetic ${c.id}: unknown rarity`);
+    if (!C.slots[c.slot]) out.push(`cosmetic ${c.id}: unknown slot ${c.slot}`);
+    if (c.recolourable !== ['common', 'uncommon', 'rare'].includes(c.rarity)) out.push(`cosmetic ${c.id}: colour rule (C-R recolourable, Epic/Legendary fixed)`);
+    if (!Array.isArray(c.sources) || !c.sources.length) out.push(`cosmetic ${c.id}: needs sources`);
+  }
+  for (const s of C.sets) for (const i of s.items) if (!C.cosmetics.some(c => c.id === i)) out.push(`set ${s.id}: unknown item ${i}`);
+  return out;
+}
+
+// Shape of data/store.json against the packs' rarities.
+export function validateStore(S) {
+  const out = [];
+  const rarities = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+  for (const r of rarities) if (!(S.prices.cosmetic[r] > 0)) out.push(`prices.cosmetic.${r} must be positive`);
+  if ('legendary' in S.prices.board) out.push('Legendary boards are never sold');
+  for (const k of ['weekly', 'daily']) {
+    const t = rarities.reduce((a, r) => a + (S[k].rarityPermille[r] | 0), 0);
+    if (t !== 1000) out.push(`${k}.rarityPermille must add up to 1000 (is ${t})`);
+    if (!(S[k].boardSlots <= S[k].slots)) out.push(`${k}: boardSlots must not exceed slots`);
+  }
+  if (!Number.isInteger(S.epochUTC) || S.epochUTC % 86400 !== 0) out.push('epochUTC must be a UTC midnight');
+  const seen = new Set();
+  for (const p of S.ridingStyles.packages) {
+    if (seen.has(p.id)) out.push(`style ${p.id} twice`);
+    seen.add(p.id);
+    if (!(p.coins > 0 && p.styleRank >= 0)) out.push(`style ${p.id}: coins and rank`);
+  }
+  for (const p of S.passes) if (p.scope === 'career') out.push(`pass ${p.id}: passes never open Career`);
+  return out;
+}
+
+// data/monetization.json must stay dormant until the owner approves launch monetization.
+export function validateMonetization(M) {
+  const out = [];
+  if (M.purchasesEnabled !== false) out.push('purchasesEnabled must be false (beta is earned-only)');
+  if (M.adsEnabled !== false) out.push('adsEnabled must be false');
+  if (M.earnedOnly !== true) out.push('earnedOnly must be true');
+  for (const a of M.adPlacements) if (a.format !== 'rewarded') out.push(`ad ${a.id}: rewarded ads only`);
   return out;
 }
