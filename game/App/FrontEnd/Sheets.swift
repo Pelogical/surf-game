@@ -245,6 +245,7 @@ final class SheetNode: Page {
             let b = PixelButton("OWNED", size: CGSize(width: w, height: 60), style: .dark, scale: 3)
             b.isEnabled = false
             b.position = CGPoint(x: midX, y: bottomY)
+            b.name = "owned"
             addChild(b)
         } else if case .realMoney(let label) = item.price {
             let b = PixelButton(label, sub: "NOT AVAILABLE IN THE BETA", size: CGSize(width: w, height: 60), style: .dark, scale: 3)
@@ -271,6 +272,7 @@ final class SheetNode: Page {
                                 size: CGSize(width: w, height: 60), style: .dark, scale: 2.5)
             b.isEnabled = false
             b.position = CGPoint(x: midX, y: bottomY)
+            b.name = "cantAfford"
             addChild(b)
         }
     }
