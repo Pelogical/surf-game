@@ -106,7 +106,8 @@ const du = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((t, e) =>
   t + (e.isDirectory() ? du(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
 const review = du(path.join(OUT, 'review'));
 const bytes = du(OUT) - review;
-check(bytes < 2 * 1024 * 1024, `art/sprites sheets and manifest are ${bytes} bytes (limit 2 MB)`);
+// 3 MB since in-water cosmetics (2026-12-08): 12 variant sheets (~1.7 MB) + 26 overlay strips (~0.6 MB) + ride_cosmetics.json.
+check(bytes < 3 * 1024 * 1024, `art/sprites sheets and manifest are ${bytes} bytes (limit 3 MB)`);
 
 console.log(`sprites-check: build ${ms} ms, art/sprites ${(bytes / 1024).toFixed(0)} KB shipped + ${(review / 1024).toFixed(0)} KB review, ${passes} checks passed, ${fails.length} failed`);
 if (fails.length) {

@@ -240,7 +240,7 @@ extension PlayerProfile {
             out = out.merged(addXP(xp, rules: rules))
             if !wasCleared {
                 let prize = "contest-" + heat.breakId
-                if !ownsCosmetic(prize) { add(cosmetic: prize, rarity: .rare, source: "contest") }
+                if !ownsCosmetic(prize) { add(cosmetic: prize, rarity: .epic, source: "contest") }
                 out.grants.append(.contestPrize(prize))
             }
         }

@@ -95,7 +95,11 @@ final class PlayerProgressTests: XCTestCase {
         // Owner 2026-12-08: a top-2 contest finish clears a stop; a perfect 10 is an optional prestige challenge.
         let p = try progress()
         XCTAssertEqual(p.campaignLine, "NEXT: MALIBU  LVL 2")
-        p.finish(RideResult(outcome: "completed", scoreMilli: 10_200, tricks: [], ticks: 1_800), at: "newport")
+        // One clean barrel is about 15 raw points: a good wave, not a 10 (data/progression.json ride.waveScale).
+        p.finish(RideResult(outcome: "completed", scoreMilli: 15_000, tricks: [], ticks: 1_800), at: "newport")
+        XCTAssertFalse(p.lastPerfect)
+        XCTAssertEqual(p.waveMilli(15_000), 8_000)
+        p.finish(RideResult(outcome: "completed", scoreMilli: 40_000, tricks: [], ticks: 1_800), at: "newport")
         XCTAssertTrue(p.awardLine(try XCTUnwrap(p.lastAward)).hasSuffix("PERFECT 10!"))
         XCTAssertFalse(p.campaignLine.contains("A 10 AT"))
     }

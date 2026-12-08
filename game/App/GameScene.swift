@@ -40,6 +40,8 @@ final class GameScene: SKScene {
     private var flow = GameFlow()
     private var menuTouches: [ObjectIdentifier: CGPoint] = [:]     // fingers that went down on a menu, and where
     private(set) var settings = Settings.load()
+    /// Capture mode (tapes for marketing footage and visual QA): game/App/Capture, launch args -captureTape / -recordTape.
+    let capture = CaptureDirector.fromLaunch()
     /// Level, stat tokens, coins and boards, saved on the phone. Nil only if the bundled progression data is missing.
     let progress = PlayerProgress.bundled()
     /// The ride whose rewards have been paid, so each ride pays once.
@@ -376,6 +378,22 @@ final class GameScene: SKScene {
         #endif
     }
 
+    /// Capture mode: start the waiting tape's ride from whatever screen is up (title or results), with the tape's
+    /// wave, surfer, stance and direction. Settings changed here are not saved.
+    private func startCaptureRide() {
+        switch flow.screen {
+        case .results: _ = flow.tap(practice: true)
+        case .title:
+            guard flow.tap(practice: true) == .startRide,
+                  let t = capture.rideStarting(rulesVersion: content.surf.free.rulesVersion) else { return }
+            settings.stance = Settings.Stance(rawValue: t.stance) ?? .regular
+            settings.wave = Settings.Direction(rawValue: t.direction) ?? .left
+            startRide(content: content.riding(tape: t))
+            try? session?.restart(options: t.options)
+        default: break
+        }
+    }
+
     /// Sitting out the back, waves on their way in.
     private func openLineup() {
         if RideView.enabled, let cfg = catchConfig, let place = lineupPlace {
@@ -429,6 +447,7 @@ final class GameScene: SKScene {
         spray = Spray(tuning: content.presentation.spray)
         wipeLabel.text = ""
         haptics?.prepare()
+        if !capture.replaying, let s = session { capture.playerRideStarted(content: s.content, settings: settings, options: s.options) }
         animator?.startRide(popUp: true, from: fromLineup ? 0 : 2)
     }
 
@@ -446,6 +465,8 @@ final class GameScene: SKScene {
         #if DEBUG
         if frozen { dt = 0 }
         #endif
+        dt = capture.frameStep(dt)
+        if capture.wantsRide { startCaptureRide() }
 
         updateLineup(dt, time: currentTime)
         // The rules only run while a ride is on screen; behind the menus the wave stands still. Coming in from the
@@ -455,6 +476,7 @@ final class GameScene: SKScene {
         // Slow motion runs fewer rules ticks per real second; each tick still reads the thumb once.
         session.timeScale = slow.scale
         let events = !ruling ? [] : session.advance(dt, input: {
+            if let taped = capture.nextInput() { return taped }
             #if DEBUG
             if let bot = barrelBot { return bot(session.sim) }
             #endif
@@ -464,6 +486,7 @@ final class GameScene: SKScene {
             return sample
         }, observe: { sample, stepped in
             judge?.observe(session.sim.st, stepped)
+            capture.observe(sample)
             #if DEBUG
             lastSample = sample
             debug.record(sample, input, session.sim, stepped)
@@ -496,7 +519,10 @@ final class GameScene: SKScene {
         spray.advance(dt)
         flow.advance(dt, ended: session.finished && !barrelFalling ? RideResult(outcome: session.sim.outcome, scoreMilli: st.score, tricks: landed, ticks: st.tick, judgedMilli: judge?.scoreMilli) : nil,
                      delay: wipeout?.duration ?? Double(content.presentation.finish.durationMs) / 1000)
-        if case .results(let r) = flow.screen, paidRide != r {
+        capture.frame(dt, rideFinished: session.finished, sim: session.sim)
+        if session.finished { capture.playerRideEnded(sim: session.sim) }
+        // A replayed tape never pays: it is not the player's ride.
+        if case .results(let r) = flow.screen, paidRide != r, capture.mode != .replay {
             paidRide = r
             lastRideWiped = !["completed", "closeout"].contains(r.outcome)
             progress?.finish(r, at: session.content.wave.breakId)
@@ -550,7 +576,7 @@ final class GameScene: SKScene {
         #endif
 
         #if DEBUG
-        view?.accessibilityValue = "screen=\(screenName);lineup=\(lineupName);power=\(String(format: "%.2f", lineup?.power ?? 0));needed=\(lineup?.needed ?? 0);lclock=\(String(format: "%.1f", lineup?.clock ?? 0));move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","));barrel=\(moment.phase);view=\(String(format: "%.2f", moment.view));slow=\(String(format: "%.2f", slow.scale));inTube=\(st.inTube);tell=\(tell.isHidden ? 0 : 1);frozen=\(frozen ? 1 : 0)"
+        view?.accessibilityValue = "screen=\(screenName);lineup=\(lineupName);power=\(String(format: "%.2f", lineup?.power ?? 0));needed=\(lineup?.needed ?? 0);lclock=\(String(format: "%.1f", lineup?.clock ?? 0));move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","));barrel=\(moment.phase);view=\(String(format: "%.2f", moment.view));slow=\(String(format: "%.2f", slow.scale));inTube=\(st.inTube);tell=\(tell.isHidden ? 0 : 1);frozen=\(frozen ? 1 : 0);\(capture.state)"
         #endif
     }
 

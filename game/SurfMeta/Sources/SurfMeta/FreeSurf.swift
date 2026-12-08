@@ -77,8 +77,10 @@ public struct FreeSurfSession: Codable, Equatable {
 
     /// Ends a ride: pays it, moves the streak, counts goals, challenges, mastery and records.
     @discardableResult
+    /// With `packs`, a Free Surf wave also rolls the earned free-pack chance (data/packs.json earnedChance); a hit is a
+    /// `.packCredit` grant the pack flow opens.
     public mutating func finish(_ ride: RideReport, profile: inout PlayerProfile, rules: ProgressionRules,
-                                career: CareerRules? = nil) -> WaveResult {
+                                career: CareerRules? = nil, packs: PackRules? = nil) -> WaveResult {
         let S = rules.streak
         let before = step
         var r = ride
@@ -111,6 +113,10 @@ public struct FreeSurfSession: Codable, Equatable {
         if !practice {
             payout = payout.merged(profile.countGoals(r, mode: .free, streakStep: step, breakTier: payTier, day: day, rules: rules))
             if let c = career { payout = payout.merged(profile.countChallenges(r, at: breakId, streakStep: step, career: c, rules: rules)) }
+            if let pr = packs, change != .reset, let id = profile.rollEarnedPack(scoreMilli: ride.scoreMilli, rules: pr) {
+                var p = profile.prog; p.packCredits[id, default: 0] += 1; profile.progress = p
+                payout = payout.merged(Payout(newLevel: profile.level, grants: [.packCredit(id, count: 1)]))
+            }
             var p = profile.prog
             p.bestStreak[breakId] = max(p.bestStreak[breakId] ?? 0, step)
             profile.progress = p
