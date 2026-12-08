@@ -112,6 +112,7 @@ jobs:
 
       - name: Collect screenshots, review frames and summary
         if: always()
+        continue-on-error: true
         run: |
           for b in unit ui; do
             [ -d "$OUT/results/$b.xcresult" ] && game/ci/export-attachments.sh "$OUT/results/$b.xcresult" "$OUT/attachments/$b"
@@ -151,9 +152,17 @@ jobs:
           path: |
             ci-out/attachments
             ci-out/written
-            ci-out/ui-tests-recording.mp4
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Upload UI test recording
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-recording-${{ github.run_number }}
+          path: ci-out/ui-tests-recording.mp4
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Fail if any tests failed
         if: always()
