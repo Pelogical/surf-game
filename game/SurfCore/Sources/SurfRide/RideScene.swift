@@ -628,6 +628,7 @@ public final class RideScene {
         let phase = (world.tms / 1000 * 6).rounded(.down).truncatingRemainder(dividingBy: 12) / 12
         let cv = Rig.sprite(pose, look: look, S: Spx, opt: Rig.Options(goofy: rigGoofy, view: view, toCam: toCam, phase: phase))
         let cx = pr.x, cy = pr.y, depth = pr.z
+        let cycleStep = ((Int((world.tms / 1000 * 6).rounded(.down)) % 4) + 4) % 4
         let OUT = mix3(RR[0], RGB(10, 14, 30), 0.35)
         riderPx = V2(cx, cy)
         let palKey = world.palette == .day ? 0 : 1
@@ -635,13 +636,16 @@ public final class RideScene {
             let part = cv.part[y * cv.w + x]
             if part == .none || part == .shadow { continue }
             let X = Int(jround(cx - Double(cv.ox) + Double(x))), Y = Int(jround(cy - Double(cv.oy) + Double(y)))
-            if let wy = waterClipY, Double(Y) > wy, cv.grp[y * cv.w + x] == .legF || cv.grp[y * cv.w + x] == .legB { continue }
+            if let wy = waterClipY, Double(Y) > wy { continue }   // under the surface (outlines included)
             if X < 0 || Y < 0 || X >= W || Y >= H { continue }
             if Double(world.zbuf[Y * W + X]) < depth - 0.8 { continue }
             var col: RGB
             if part == .ink { col = OUT } else {
                 let tone = Int(cv.tone[y * cv.w + x]), key = (palKey * 64 + Int(part.rawValue)) * 4 + tone
-                if let base = tintCache[key] { col = base } else {
+                if let c0 = Rig.cycling(part, tone, cv.look, step: cycleStep) {
+                    let lum = (c0.x * 0.3 + c0.y * 0.59 + c0.z * 0.11) / 255
+                    col = mix3(mix3(c0, RR[3], (1 - lum) * 0.26), RR[6], 0.07)
+                } else if let base = tintCache[key] { col = base } else {
                     let c0 = Rig.color(part, tone, cv.look), lum = (c0.x * 0.3 + c0.y * 0.59 + c0.z * 0.11) / 255
                     let base = mix3(mix3(c0, RR[3], (1 - lum) * 0.26), RR[6], 0.07)
                     tintCache[key] = base; col = base

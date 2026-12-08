@@ -40,4 +40,12 @@ final class RiderLookTests: XCTestCase {
         XCTAssertEqual(l.hair, "mop"); XCTAssertEqual(l.hairCol, "hairPink"); XCTAssertEqual(l.skin, "skinDeep")
         XCTAssertEqual(Rig.color(.hair, 1, RigLook.wearing([], hair: nil, hairCol: "nope", skin: nil)), Rig.color(.suit, 1, RigLook()))
     }
+
+    func testLegendaryColoursCycle() {
+        let band = RigLook.wearing([["head": "band", "hatCol": "lava"]], hair: nil, hairCol: nil, skin: nil)
+        let a = Rig.cycling(.hat, 0, band, step: 0), b = Rig.cycling(.hat, 0, band, step: 1)
+        XCTAssertNotNil(a); XCTAssertNotEqual(a, b)
+        XCTAssertEqual(Rig.cycling(.hat, 1, band, step: 3), Rig.cycling(.hat, 0, band, step: 0))
+        XCTAssertNil(Rig.cycling(.shorts, 0, band, step: 2))
+    }
 }

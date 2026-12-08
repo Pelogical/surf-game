@@ -115,6 +115,39 @@ public enum Rig {
         "black": ["#5A6078", "#33384E", "#22263A"], "white": ["#FFFFFF", "#EEF2F6", "#C9D1DB"], "red": ["#FF9C8A", "#F0564A", "#B8303A"],
     ].mapValues { $0.map(hexRGB) }
 
+    /// Legendary colours cycle through a loop at 6 fps (art/sprites/ride_cosmetics.json `cycle`): tone t shows
+    /// loop[(t + step) % 4]. Only Legendary items use these keys.
+    static let CYCLE: [String: [RGB]] = [
+        "lava": ["#FBF0A3", "#FBBA59", "#E06650", "#692935"], "aurora": ["#C8FBE6", "#71F2B9", "#539DE0", "#65459A"],
+        "glow": ["#F1FBD0", "#CBFB6F", "#6BE1AE", "#3690B2"],
+    ].mapValues { $0.map(hexRGB) }
+
+    /// The colour key a part takes from a look.
+    static func key(_ part: RigPart, _ look: RigLook) -> String {
+        switch part {
+        case .skin: return look.skin
+        case .hair: return look.hairCol
+        case .shorts: return look.shortsCol
+        case .suit: return look.suitCol
+        case .panel: return look.panelCol
+        case .gfx: return look.gfxCol
+        case .gfx2: return look.gfx2Col
+        case .top: return look.topCol
+        case .hat: return look.hatCol
+        case .acc: return look.accCol
+        case .acc2: return look.acc2Col ?? look.accCol
+        case .pad: return "pad"
+        case .bottom: return "bottom"
+        default: return "deck"
+        }
+    }
+
+    /// The colour with Legendary cycling at a step (0...3); nil when the part's colour doesn't cycle.
+    public static func cycling(_ part: RigPart, _ tone: Int, _ look: RigLook, step: Int) -> RGB? {
+        guard let loop = CYCLE[key(part, look)] else { return nil }
+        return loop[(tone + step) % loop.count]
+    }
+
     /// The colour of a part and tone for a look (rig1.js color()).
     public static func color(_ part: RigPart, _ tone: Int, _ look: RigLook) -> RGB {
         switch part {
