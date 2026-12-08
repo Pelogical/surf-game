@@ -1,0 +1,51 @@
+{
+ "Version": 1.0,
+ "Metadata": {
+  "Project": "SURF.EXE",
+  "Created": "2026-12-08",
+  "Description": "Clean landing: heavy and short"
+ },
+ "Pattern": [
+  {
+   "Event": {
+    "Time": 0,
+    "EventType": "HapticTransient",
+    "EventParameters": [
+     {
+      "ParameterID": "HapticIntensity",
+      "ParameterValue": 1.0
+     },
+     {
+      "ParameterID": "HapticSharpness",
+      "ParameterValue": 0.3
+     }
+    ]
+   }
+  },
+  {
+   "Event": {
+    "Time": 0.01,
+    "EventType": "HapticContinuous",
+    "EventDuration": 0.18,
+    "EventParameters": [
+     {
+      "ParameterID": "HapticIntensity",
+      "ParameterValue": 0.6
+     },
+     {
+      "ParameterID": "HapticSharpness",
+      "ParameterValue": 0.2
+     },
+     {
+      "ParameterID": "ReleaseTime",
+      "ParameterValue": 0.15
+     },
+     {
+      "ParameterID": "Sustained",
+      "ParameterValue": 0.0
+     }
+    ]
+   }
+  }
+ ]
+}

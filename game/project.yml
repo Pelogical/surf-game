@@ -79,6 +79,38 @@ targets:
       # The Created Good Technologies studio intro (made by tools/art/intro).
       - path: ../art/intro/created-good-ident.mp4
         buildPhase: resources
+      # Production art, audio and haptics (art workstream, art/production/).
+      - path: ../art/production/SurfExeArt.xcassets
+      - path: ../art/production/audio
+        type: folder
+        buildPhase: resources
+      - path: ../art/production/haptics
+        type: folder
+        buildPhase: resources
+      # Named apart from art/sprites/manifest.json: resources land flat in the app bundle.
+      - path: ../art/production/production_manifest.json
+        buildPhase: resources
+      - path: ../art/production/hero
+        type: folder
+        buildPhase: resources
+      - path: ../art/production/boards
+        type: folder
+        buildPhase: resources
+      - path: ../art/production/fx
+        type: folder
+        buildPhase: resources
+      - path: ../art/production/packs
+        type: folder
+        buildPhase: resources
+      - path: ../art/production/env
+        type: folder
+        buildPhase: resources
+      - path: ../art/production/font
+        type: folder
+        buildPhase: resources
+      - path: ../art/production/anim
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: SurfCore
       - package: SurfMeta
