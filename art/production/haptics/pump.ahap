@@ -1,0 +1,26 @@
+{
+ "Version": 1.0,
+ "Metadata": {
+  "Project": "SURF.EXE",
+  "Created": "2026-12-08",
+  "Description": "One pump (light, low)"
+ },
+ "Pattern": [
+  {
+   "Event": {
+    "Time": 0,
+    "EventType": "HapticTransient",
+    "EventParameters": [
+     {
+      "ParameterID": "HapticIntensity",
+      "ParameterValue": 0.28
+     },
+     {
+      "ParameterID": "HapticSharpness",
+      "ParameterValue": 0.2
+     }
+    ]
+   }
+  }
+ ]
+}

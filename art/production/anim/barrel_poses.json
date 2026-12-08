@@ -1,0 +1,1500 @@
+{
+ "version": 1,
+ "note": "Barrel stance targets for the Swift rider (RigPose). Barrel stance pose data (owner brief 2026-12-08, \"Authentic Barrel Riding Biomechanics\").",
+ "space": {
+  "axes": "x nose, y toes (side the rider faces), z up off the deck",
+  "units": "body heights",
+  "stance": "regular foot; goofy = mirror (WS01)",
+  "boardAttitude": "not authored (physics)"
+ },
+ "fields": {
+  "comp": "target compression 0..1 (v5: hipD = 0.44 - 0.27 * comp)",
+  "hipDrop": "extra hip height offset (z)",
+  "hipShift": "hip offset [x, y]; y<0 = heel side",
+  "spine": "target spine direction (normalised); blend with spineWeight",
+  "kb": "rear-knee target (rig space) with kbWeight; pig dog = rear knee in toward the front foot and down to the deck",
+  "kf": "front-knee hint",
+  "hb": "trailing-hand target; hbFrame deck = absolute deck point (rail grab), hip = relative to P",
+  "hf": "free/leading-hand target relative to P",
+  "look": "gaze direction (toward the exit)",
+  "swDeg": "shoulder yaw",
+  "hyDeg": "hip yaw",
+  "rail": "which rail is engaged (heel/toe), a hint for the animator; physics sets roll",
+  "handDrag": "trailing hand dragging on the face",
+  "railGrab": "trailing hand holding the outside rail",
+  "headTop": "top of the head above the deck in body heights for this entry (same formula as the clearance check)"
+ },
+ "blend": {
+  "clearanceRatio": "r = room under the lip / body height; w_tight = clamp((open.headTop + 0.05 - r) / (open.headTop - tight.headTop), 0, 1)",
+  "fit": "if r < tight.headTop + 0.02 the rider cannot fit: lip contact (barrel_lip_hit) and wipeout risk; never scale the rider or widen the tube",
+  "phases": "ease between consecutive phase targets over ~0.12-0.2 s of real time as geometry advances"
+ },
+ "phases": [
+  "approach",
+  "compress",
+  "engage",
+  "grab",
+  "lean",
+  "hold",
+  "release",
+  "extend",
+  "exit"
+ ],
+ "triggers": {
+  "approach": "a pitching section ahead will cover the rider within ~1.2 s (lip x ahead, lip tip height known)",
+  "compress": "time to cover < 0.5 s or the predicted room under the lip < open headTop",
+  "engage": "compression reached; load the face-side rail (BS heel rail, FS toe rail) to hold the high line",
+  "grab": "BS: trailing hand reaches the outside (toe) rail; FS: trailing hand readies for a drag (no grab)",
+  "lean": "covered: lean across the board into the face so the silhouette follows the hollow",
+  "hold": "covered and stable: adjust continuously by clearance ratio, speed and depth (drag = stall, pump = go)",
+  "release": "exit within ~0.4 s or the lip ahead lifts (room grows): let go of the rail",
+  "extend": "clear of the lip tip: rise out of the crouch",
+  "exit": "uncovered: back to the normal riding pose (blend weight -> 0)"
+ },
+ "sides": {
+  "BS": {
+   "approach": {
+    "open": {
+     "comp": 0.45,
+     "hipDrop": -0.0,
+     "hipShift": [
+      0,
+      -0.01
+     ],
+     "spine": [
+      0.099,
+      -0.06,
+      0.993
+     ],
+     "spineWeight": 0.3,
+     "look": [
+      0.979,
+      -0.196,
+      0.049
+     ],
+     "swDeg": -30,
+     "hyDeg": -12,
+     "rail": "heel",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.826
+    },
+    "tight": {
+     "comp": 0.55,
+     "hipDrop": -0.01,
+     "hipShift": [
+      0,
+      -0.02
+     ],
+     "spine": [
+      0.138,
+      -0.099,
+      0.986
+     ],
+     "spineWeight": 0.4,
+     "look": [
+      0.979,
+      -0.196,
+      0.049
+     ],
+     "swDeg": -32,
+     "hyDeg": -12,
+     "rail": "heel",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.787
+    }
+   },
+   "compress": {
+    "open": {
+     "comp": 0.62,
+     "hipDrop": -0.02,
+     "hipShift": [
+      0,
+      -0.03
+     ],
+     "spine": [
+      0.184,
+      -0.143,
+      0.972
+     ],
+     "spineWeight": 0.5,
+     "kb": [
+      0.15,
+      0.75,
+      -0.3
+     ],
+     "kbWeight": 0.4,
+     "look": [
+      0.979,
+      -0.196,
+      0.049
+     ],
+     "swDeg": -28,
+     "hyDeg": 0,
+     "rail": "heel",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.754
+    },
+    "tight": {
+     "comp": 0.82,
+     "hipDrop": -0.03,
+     "hipShift": [
+      0,
+      -0.04
+     ],
+     "spine": [
+      0.264,
+      -0.242,
+      0.934
+     ],
+     "spineWeight": 0.6,
+     "kb": [
+      0.25,
+      0.65,
+      -0.6
+     ],
+     "kbWeight": 0.6,
+     "look": [
+      0.979,
+      -0.196,
+      0.049
+     ],
+     "swDeg": -26,
+     "hyDeg": 0,
+     "rail": "heel",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.679
+    }
+   },
+   "engage": {
+    "open": {
+     "comp": 0.66,
+     "hipDrop": -0.025,
+     "hipShift": [
+      0,
+      -0.04
+     ],
+     "spine": [
+      0.189,
+      -0.189,
+      0.964
+     ],
+     "spineWeight": 0.6,
+     "kb": [
+      0.25,
+      0.65,
+      -0.55
+     ],
+     "kbWeight": 0.6,
+     "look": [
+      0.979,
+      -0.196,
+      0.049
+     ],
+     "swDeg": -24,
+     "hyDeg": 0,
+     "rail": "heel",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.736
+    },
+    "tight": {
+     "comp": 0.9,
+     "hipDrop": -0.035,
+     "hipShift": [
+      0,
+      -0.05
+     ],
+     "spine": [
+      0.299,
+      -0.322,
+      0.898
+     ],
+     "spineWeight": 0.7,
+     "kb": [
+      0.32,
+      0.58,
+      -0.8
+     ],
+     "kbWeight": 0.75,
+     "look": [
+      0.979,
+      -0.196,
+      0.049
+     ],
+     "swDeg": -22,
+     "hyDeg": 0,
+     "rail": "heel",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.641
+    }
+   },
+   "grab": {
+    "open": {
+     "comp": 0.7,
+     "hipDrop": -0.03,
+     "hipShift": [
+      0,
+      -0.05
+     ],
+     "spine": [
+      0.212,
+      -0.212,
+      0.954
+     ],
+     "spineWeight": 0.7,
+     "kb": [
+      0.35,
+      0.55,
+      -0.9
+     ],
+     "kbWeight": 0.8,
+     "hb": [
+      0.02,
+      0.17,
+      0.06
+     ],
+     "hbFrame": "deck",
+     "hbWeight": 0.9,
+     "hf": [
+      0.34,
+      -0.12,
+      0.1
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.5,
+     "look": [
+      0.979,
+      -0.196,
+      0.049
+     ],
+     "swDeg": -18,
+     "hyDeg": -6,
+     "rail": "heel",
+     "handDrag": false,
+     "railGrab": true,
+     "headTop": 0.717
+    },
+    "tight": {
+     "comp": 0.95,
+     "hipDrop": -0.04,
+     "hipShift": [
+      0,
+      -0.06
+     ],
+     "spine": [
+      0.356,
+      -0.38,
+      0.854
+     ],
+     "spineWeight": 0.8,
+     "kb": [
+      0.35,
+      0.55,
+      -0.9
+     ],
+     "kbWeight": 0.85,
+     "hb": [
+      0.02,
+      0.17,
+      0.06
+     ],
+     "hbFrame": "deck",
+     "hbWeight": 1.0,
+     "hf": [
+      0.32,
+      -0.16,
+      0.04
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.6,
+     "look": [
+      0.979,
+      -0.196,
+      0.049
+     ],
+     "swDeg": -16,
+     "hyDeg": -6,
+     "rail": "heel",
+     "handDrag": false,
+     "railGrab": true,
+     "headTop": 0.61
+    }
+   },
+   "lean": {
+    "open": {
+     "comp": 0.62,
+     "hipDrop": -0.03,
+     "hipShift": [
+      0,
+      -0.07
+     ],
+     "spine": [
+      0.155,
+      -0.331,
+      0.931
+     ],
+     "spineWeight": 0.85,
+     "kb": [
+      0.35,
+      0.55,
+      -0.9
+     ],
+     "kbWeight": 0.85,
+     "hb": [
+      0.02,
+      0.17,
+      0.06
+     ],
+     "hbFrame": "deck",
+     "hbWeight": 1.0,
+     "hf": [
+      0.36,
+      -0.22,
+      0.12
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.6,
+     "look": [
+      0.979,
+      -0.196,
+      0.049
+     ],
+     "swDeg": -14,
+     "hyDeg": -4,
+     "rail": "heel",
+     "handDrag": false,
+     "railGrab": true,
+     "headTop": 0.732,
+     "note": "relaxed pig dog: room to sit taller, lean still into the face"
+    },
+    "tight": {
+     "comp": 1.0,
+     "hipDrop": -0.04,
+     "hipShift": [
+      0,
+      -0.09
+     ],
+     "spine": [
+      0.364,
+      -0.582,
+      0.727
+     ],
+     "spineWeight": 0.95,
+     "kb": [
+      0.35,
+      0.55,
+      -0.9
+     ],
+     "kbWeight": 0.9,
+     "hb": [
+      0.02,
+      0.17,
+      0.06
+     ],
+     "hbFrame": "deck",
+     "hbWeight": 1.0,
+     "hf": [
+      0.3,
+      -0.2,
+      0.0
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.7,
+     "look": [
+      0.979,
+      -0.196,
+      0.049
+     ],
+     "swDeg": -12,
+     "hyDeg": -4,
+     "rail": "heel",
+     "handDrag": false,
+     "railGrab": true,
+     "headTop": 0.558,
+     "note": "full pig dog: hips on the heels near the deck, back and shoulders laid into the curve"
+    }
+   },
+   "hold": {
+    "open": {
+     "comp": 0.62,
+     "hipDrop": -0.03,
+     "hipShift": [
+      0,
+      -0.07
+     ],
+     "spine": [
+      0.155,
+      -0.331,
+      0.931
+     ],
+     "spineWeight": 0.85,
+     "kb": [
+      0.35,
+      0.55,
+      -0.9
+     ],
+     "kbWeight": 0.85,
+     "hb": [
+      0.02,
+      0.17,
+      0.06
+     ],
+     "hbFrame": "deck",
+     "hbWeight": 1.0,
+     "hf": [
+      0.36,
+      -0.22,
+      0.12
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.6,
+     "look": [
+      0.979,
+      -0.196,
+      0.049
+     ],
+     "swDeg": -14,
+     "hyDeg": -4,
+     "rail": "heel",
+     "handDrag": false,
+     "railGrab": true,
+     "headTop": 0.732,
+     "note": "relaxed pig dog: room to sit taller, lean still into the face",
+     "adjust": {
+      "byClearance": "blend open<->tight by ratio",
+      "bySpeed": "too deep -> pump with the free arm; too fast -> drag free hand on the face (hf -> P+[-0.05,-0.30,-0.18])",
+      "byLip": "lip lower ahead -> add lean (spine y -0.08) before more compression"
+     }
+    },
+    "tight": {
+     "comp": 1.0,
+     "hipDrop": -0.04,
+     "hipShift": [
+      0,
+      -0.09
+     ],
+     "spine": [
+      0.364,
+      -0.582,
+      0.727
+     ],
+     "spineWeight": 0.95,
+     "kb": [
+      0.35,
+      0.55,
+      -0.9
+     ],
+     "kbWeight": 0.9,
+     "hb": [
+      0.02,
+      0.17,
+      0.06
+     ],
+     "hbFrame": "deck",
+     "hbWeight": 1.0,
+     "hf": [
+      0.3,
+      -0.2,
+      0.0
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.7,
+     "look": [
+      0.979,
+      -0.196,
+      0.049
+     ],
+     "swDeg": -12,
+     "hyDeg": -4,
+     "rail": "heel",
+     "handDrag": false,
+     "railGrab": true,
+     "headTop": 0.558,
+     "note": "full pig dog: hips on the heels near the deck, back and shoulders laid into the curve",
+     "adjust": {
+      "byClearance": "blend open<->tight by ratio",
+      "bySpeed": "too deep -> pump with the free arm; too fast -> drag free hand on the face (hf -> P+[-0.05,-0.30,-0.18])",
+      "byLip": "lip lower ahead -> add lean (spine y -0.08) before more compression"
+     }
+    }
+   },
+   "release": {
+    "open": {
+     "comp": 0.6,
+     "hipDrop": -0.02,
+     "hipShift": [
+      0,
+      -0.04
+     ],
+     "spine": [
+      0.163,
+      -0.184,
+      0.969
+     ],
+     "spineWeight": 0.6,
+     "kb": [
+      0.2,
+      0.7,
+      -0.4
+     ],
+     "kbWeight": 0.5,
+     "hb": [
+      -0.24,
+      0.14,
+      0.02
+     ],
+     "hbFrame": "hip",
+     "hbWeight": 0.5,
+     "hf": [
+      0.38,
+      -0.1,
+      0.12
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.5,
+     "look": [
+      0.979,
+      -0.196,
+      0.049
+     ],
+     "swDeg": -22,
+     "hyDeg": 0,
+     "rail": "heel",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.759
+    },
+    "tight": {
+     "comp": 0.85,
+     "hipDrop": -0.03,
+     "hipShift": [
+      0,
+      -0.06
+     ],
+     "spine": [
+      0.27,
+      -0.338,
+      0.901
+     ],
+     "spineWeight": 0.75,
+     "kb": [
+      0.28,
+      0.62,
+      -0.6
+     ],
+     "kbWeight": 0.6,
+     "hb": [
+      -0.2,
+      0.14,
+      0.0
+     ],
+     "hbFrame": "hip",
+     "hbWeight": 0.5,
+     "hf": [
+      0.36,
+      -0.14,
+      0.06
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.5,
+     "look": [
+      0.979,
+      -0.196,
+      0.049
+     ],
+     "swDeg": -20,
+     "hyDeg": 0,
+     "rail": "heel",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.661
+    }
+   },
+   "extend": {
+    "open": {
+     "comp": 0.4,
+     "hipDrop": 0.0,
+     "hipShift": [
+      0,
+      -0.01
+     ],
+     "spine": [
+      0.08,
+      -0.06,
+      0.995
+     ],
+     "spineWeight": 0.4,
+     "kb": [
+      -0.1,
+      0.9,
+      0.1
+     ],
+     "kbWeight": 0.3,
+     "look": [
+      0.979,
+      -0.196,
+      0.049
+     ],
+     "swDeg": -28,
+     "hyDeg": 0,
+     "rail": "heel",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.841
+    },
+    "tight": {
+     "comp": 0.5,
+     "hipDrop": 0.0,
+     "hipShift": [
+      0,
+      -0.02
+     ],
+     "spine": [
+      0.099,
+      -0.099,
+      0.99
+     ],
+     "spineWeight": 0.4,
+     "kb": [
+      0.0,
+      0.85,
+      0.0
+     ],
+     "kbWeight": 0.3,
+     "look": [
+      0.979,
+      -0.196,
+      0.049
+     ],
+     "swDeg": -28,
+     "hyDeg": 0,
+     "rail": "heel",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.812
+    }
+   },
+   "exit": {
+    "open": {
+     "comp": 0.35,
+     "hipDrop": 0.0,
+     "hipShift": [
+      0,
+      0
+     ],
+     "spine": [
+      0.06,
+      0.0,
+      0.998
+     ],
+     "spineWeight": 0.0,
+     "look": [
+      0.994,
+      -0.099,
+      0.05
+     ],
+     "swDeg": -34,
+     "hyDeg": -14,
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.855
+    },
+    "tight": {
+     "comp": 0.35,
+     "hipDrop": 0.0,
+     "hipShift": [
+      0,
+      0
+     ],
+     "spine": [
+      0.06,
+      0.0,
+      0.998
+     ],
+     "spineWeight": 0.0,
+     "look": [
+      0.994,
+      -0.099,
+      0.05
+     ],
+     "swDeg": -34,
+     "hyDeg": -14,
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.855
+    }
+   }
+  },
+  "FS": {
+   "approach": {
+    "open": {
+     "comp": 0.45,
+     "hipDrop": 0.0,
+     "hipShift": [
+      0,
+      0.01
+     ],
+     "spine": [
+      0.119,
+      0.099,
+      0.988
+     ],
+     "spineWeight": 0.3,
+     "hf": [
+      0.36,
+      0.1,
+      0.06
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.3,
+     "look": [
+      0.994,
+      0.099,
+      0.05
+     ],
+     "swDeg": -18,
+     "hyDeg": -6,
+     "rail": "toe",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.825
+    },
+    "tight": {
+     "comp": 0.55,
+     "hipDrop": 0.0,
+     "hipShift": [
+      0,
+      0.02
+     ],
+     "spine": [
+      0.157,
+      0.137,
+      0.978
+     ],
+     "spineWeight": 0.4,
+     "hf": [
+      0.36,
+      0.1,
+      0.06
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.4,
+     "look": [
+      0.994,
+      0.099,
+      0.05
+     ],
+     "swDeg": -18,
+     "hyDeg": -6,
+     "rail": "toe",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.795
+    }
+   },
+   "compress": {
+    "open": {
+     "comp": 0.6,
+     "hipDrop": 0.0,
+     "hipShift": [
+      0,
+      0.02
+     ],
+     "spine": [
+      0.203,
+      0.182,
+      0.962
+     ],
+     "spineWeight": 0.5,
+     "kb": [
+      0.2,
+      0.9,
+      -0.1
+     ],
+     "kbWeight": 0.3,
+     "hf": [
+      0.36,
+      0.1,
+      0.06
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.5,
+     "look": [
+      0.994,
+      0.099,
+      0.05
+     ],
+     "swDeg": -16,
+     "hyDeg": 0,
+     "rail": "toe",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.777
+    },
+    "tight": {
+     "comp": 0.8,
+     "hipDrop": -0.01,
+     "hipShift": [
+      0,
+      0.03
+     ],
+     "spine": [
+      0.299,
+      0.299,
+      0.906
+     ],
+     "spineWeight": 0.6,
+     "kb": [
+      0.3,
+      0.85,
+      -0.2
+     ],
+     "kbWeight": 0.4,
+     "hf": [
+      0.32,
+      0.08,
+      0.02
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.6,
+     "look": [
+      0.994,
+      0.099,
+      0.05
+     ],
+     "swDeg": -14,
+     "hyDeg": 0,
+     "rail": "toe",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.696
+    }
+   },
+   "engage": {
+    "open": {
+     "comp": 0.62,
+     "hipDrop": 0.0,
+     "hipShift": [
+      0,
+      0.03
+     ],
+     "spine": [
+      0.205,
+      0.225,
+      0.953
+     ],
+     "spineWeight": 0.6,
+     "kb": [
+      0.25,
+      0.85,
+      -0.15
+     ],
+     "kbWeight": 0.4,
+     "hf": [
+      0.36,
+      0.1,
+      0.06
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.6,
+     "look": [
+      0.994,
+      0.099,
+      0.05
+     ],
+     "swDeg": -14,
+     "hyDeg": 0,
+     "rail": "toe",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.768
+    },
+    "tight": {
+     "comp": 0.88,
+     "hipDrop": -0.01,
+     "hipShift": [
+      0,
+      0.04
+     ],
+     "spine": [
+      0.326,
+      0.37,
+      0.87
+     ],
+     "spineWeight": 0.7,
+     "kb": [
+      0.32,
+      0.8,
+      -0.25
+     ],
+     "kbWeight": 0.5,
+     "hf": [
+      0.3,
+      0.06,
+      0.0
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.7,
+     "look": [
+      0.994,
+      0.099,
+      0.05
+     ],
+     "swDeg": -12,
+     "hyDeg": 0,
+     "rail": "toe",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.663
+    }
+   },
+   "grab": {
+    "open": {
+     "comp": 0.62,
+     "hipDrop": 0.0,
+     "hipShift": [
+      0,
+      0.03
+     ],
+     "spine": [
+      0.204,
+      0.245,
+      0.948
+     ],
+     "spineWeight": 0.65,
+     "kb": [
+      0.25,
+      0.85,
+      -0.15
+     ],
+     "kbWeight": 0.4,
+     "hb": [
+      -0.16,
+      0.26,
+      -0.12
+     ],
+     "hbFrame": "hip",
+     "hbWeight": 0.5,
+     "hf": [
+      0.36,
+      0.1,
+      0.06
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.6,
+     "look": [
+      0.994,
+      0.099,
+      0.05
+     ],
+     "swDeg": -12,
+     "hyDeg": 0,
+     "rail": "toe",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.767,
+     "note": "no grab frontside; trailing hand drops toward the face"
+    },
+    "tight": {
+     "comp": 0.9,
+     "hipDrop": -0.01,
+     "hipShift": [
+      0,
+      0.04
+     ],
+     "spine": [
+      0.33,
+      0.396,
+      0.857
+     ],
+     "spineWeight": 0.75,
+     "kb": [
+      0.32,
+      0.8,
+      -0.25
+     ],
+     "kbWeight": 0.5,
+     "hb": [
+      -0.14,
+      0.3,
+      -0.18
+     ],
+     "hbFrame": "hip",
+     "hbWeight": 0.6,
+     "hf": [
+      0.3,
+      0.06,
+      0.0
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.7,
+     "look": [
+      0.994,
+      0.099,
+      0.05
+     ],
+     "swDeg": -10,
+     "hyDeg": 0,
+     "rail": "toe",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.654
+    }
+   },
+   "lean": {
+    "open": {
+     "comp": 0.55,
+     "hipDrop": 0.0,
+     "hipShift": [
+      0,
+      0.04
+     ],
+     "spine": [
+      0.143,
+      0.245,
+      0.959
+     ],
+     "spineWeight": 0.8,
+     "kb": [
+      0.22,
+      0.88,
+      -0.1
+     ],
+     "kbWeight": 0.4,
+     "hb": [
+      -0.12,
+      0.34,
+      -0.26
+     ],
+     "hbFrame": "hip",
+     "hbWeight": 0.4,
+     "hf": [
+      0.36,
+      0.1,
+      0.06
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.7,
+     "look": [
+      0.994,
+      0.099,
+      0.05
+     ],
+     "swDeg": -10,
+     "hyDeg": 0,
+     "rail": "toe",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.789,
+     "note": "relaxed: tall enough to stand, chest open to the face; drag optional (speed control)"
+    },
+    "tight": {
+     "comp": 0.95,
+     "hipDrop": -0.015,
+     "hipShift": [
+      0,
+      0.06
+     ],
+     "spine": [
+      0.442,
+      0.568,
+      0.694
+     ],
+     "spineWeight": 0.95,
+     "kb": [
+      0.35,
+      0.8,
+      -0.3
+     ],
+     "kbWeight": 0.6,
+     "hb": [
+      -0.12,
+      0.34,
+      -0.26
+     ],
+     "hbFrame": "hip",
+     "hbWeight": 0.9,
+     "hf": [
+      0.28,
+      0.05,
+      -0.02
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.8,
+     "look": [
+      0.994,
+      0.099,
+      0.05
+     ],
+     "swDeg": -8,
+     "hyDeg": 0,
+     "rail": "toe",
+     "handDrag": true,
+     "railGrab": false,
+     "headTop": 0.587,
+     "note": "tight: folded at the waist toward the face, arms in, trailing hand on the face"
+    }
+   },
+   "hold": {
+    "open": {
+     "comp": 0.55,
+     "hipDrop": 0.0,
+     "hipShift": [
+      0,
+      0.04
+     ],
+     "spine": [
+      0.143,
+      0.245,
+      0.959
+     ],
+     "spineWeight": 0.8,
+     "kb": [
+      0.22,
+      0.88,
+      -0.1
+     ],
+     "kbWeight": 0.4,
+     "hb": [
+      -0.12,
+      0.34,
+      -0.26
+     ],
+     "hbFrame": "hip",
+     "hbWeight": 0.4,
+     "hf": [
+      0.36,
+      0.1,
+      0.06
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.7,
+     "look": [
+      0.994,
+      0.099,
+      0.05
+     ],
+     "swDeg": -10,
+     "hyDeg": 0,
+     "rail": "toe",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.789,
+     "note": "relaxed: tall enough to stand, chest open to the face; drag optional (speed control)",
+     "adjust": {
+      "byClearance": "blend open<->tight by ratio",
+      "bySpeed": "too fast -> handDrag on (hb -> drag point, weight 1); too deep -> hb off the face, pump",
+      "byLip": "lip lower ahead -> fold more at the waist toward the face"
+     }
+    },
+    "tight": {
+     "comp": 0.95,
+     "hipDrop": -0.015,
+     "hipShift": [
+      0,
+      0.06
+     ],
+     "spine": [
+      0.442,
+      0.568,
+      0.694
+     ],
+     "spineWeight": 0.95,
+     "kb": [
+      0.35,
+      0.8,
+      -0.3
+     ],
+     "kbWeight": 0.6,
+     "hb": [
+      -0.12,
+      0.34,
+      -0.26
+     ],
+     "hbFrame": "hip",
+     "hbWeight": 0.9,
+     "hf": [
+      0.28,
+      0.05,
+      -0.02
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.8,
+     "look": [
+      0.994,
+      0.099,
+      0.05
+     ],
+     "swDeg": -8,
+     "hyDeg": 0,
+     "rail": "toe",
+     "handDrag": true,
+     "railGrab": false,
+     "headTop": 0.587,
+     "note": "tight: folded at the waist toward the face, arms in, trailing hand on the face",
+     "adjust": {
+      "byClearance": "blend open<->tight by ratio",
+      "bySpeed": "too fast -> handDrag on (hb -> drag point, weight 1); too deep -> hb off the face, pump",
+      "byLip": "lip lower ahead -> fold more at the waist toward the face"
+     }
+    }
+   },
+   "release": {
+    "open": {
+     "comp": 0.55,
+     "hipDrop": 0.0,
+     "hipShift": [
+      0,
+      0.02
+     ],
+     "spine": [
+      0.162,
+      0.162,
+      0.973
+     ],
+     "spineWeight": 0.6,
+     "hb": [
+      -0.24,
+      0.18,
+      0.02
+     ],
+     "hbFrame": "hip",
+     "hbWeight": 0.5,
+     "hf": [
+      0.36,
+      0.1,
+      0.06
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.5,
+     "look": [
+      0.994,
+      0.099,
+      0.05
+     ],
+     "swDeg": -14,
+     "hyDeg": 0,
+     "rail": "toe",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.793
+    },
+    "tight": {
+     "comp": 0.8,
+     "hipDrop": -0.01,
+     "hipShift": [
+      0,
+      0.03
+     ],
+     "spine": [
+      0.279,
+      0.3,
+      0.912
+     ],
+     "spineWeight": 0.7,
+     "hb": [
+      -0.22,
+      0.2,
+      0.0
+     ],
+     "hbFrame": "hip",
+     "hbWeight": 0.5,
+     "hf": [
+      0.36,
+      0.1,
+      0.06
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.5,
+     "look": [
+      0.994,
+      0.099,
+      0.05
+     ],
+     "swDeg": -12,
+     "hyDeg": 0,
+     "rail": "toe",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.698
+    }
+   },
+   "extend": {
+    "open": {
+     "comp": 0.4,
+     "hipDrop": 0.0,
+     "hipShift": [
+      0,
+      0.01
+     ],
+     "spine": [
+      0.079,
+      0.079,
+      0.994
+     ],
+     "spineWeight": 0.4,
+     "hf": [
+      0.36,
+      0.1,
+      0.06
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.3,
+     "look": [
+      0.994,
+      0.099,
+      0.05
+     ],
+     "swDeg": -20,
+     "hyDeg": 0,
+     "rail": "toe",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.84
+    },
+    "tight": {
+     "comp": 0.5,
+     "hipDrop": 0.0,
+     "hipShift": [
+      0,
+      0.01
+     ],
+     "spine": [
+      0.099,
+      0.099,
+      0.99
+     ],
+     "spineWeight": 0.4,
+     "hf": [
+      0.36,
+      0.1,
+      0.06
+     ],
+     "hfFrame": "hip",
+     "hfWeight": 0.3,
+     "look": [
+      0.994,
+      0.099,
+      0.05
+     ],
+     "swDeg": -20,
+     "hyDeg": 0,
+     "rail": "toe",
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.812
+    }
+   },
+   "exit": {
+    "open": {
+     "comp": 0.35,
+     "hipDrop": 0.0,
+     "hipShift": [
+      0,
+      0
+     ],
+     "spine": [
+      0.059,
+      0.119,
+      0.991
+     ],
+     "spineWeight": 0.0,
+     "look": [
+      0.943,
+      0.33,
+      0.047
+     ],
+     "swDeg": -20,
+     "hyDeg": -8,
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.853
+    },
+    "tight": {
+     "comp": 0.35,
+     "hipDrop": 0.0,
+     "hipShift": [
+      0,
+      0
+     ],
+     "spine": [
+      0.059,
+      0.119,
+      0.991
+     ],
+     "spineWeight": 0.0,
+     "look": [
+      0.943,
+      0.33,
+      0.047
+     ],
+     "swDeg": -20,
+     "hyDeg": -8,
+     "handDrag": false,
+     "railGrab": false,
+     "headTop": 0.853
+    }
+   }
+  }
+ },
+ "styles": {
+  "posture": {
+   "fundamentals": "compact",
+   "groundswell": "tall",
+   "low_pro": "compact",
+   "heavy_rail": "drag",
+   "long_line": "tall",
+   "fly_line": "compact",
+   "drift": "drag",
+   "heat_mode": "compact",
+   "pit_rat": "drag"
+  },
+  "offsets": {
+   "compact": {
+    "note": "default: arms close, centred"
+   },
+   "tall": {
+    "open": {
+     "comp": -0.06,
+     "spineAdd": [
+      0,
+      0,
+      0.08
+     ],
+     "hfAdd": [
+      0.04,
+      0,
+      0.06
+     ]
+    },
+    "note": "stands taller when there is room (open only); same tight fit"
+   },
+   "drag": {
+    "open": {
+     "FS": {
+      "handDrag": true,
+      "hbWeight": 0.8
+     },
+     "BS": {
+      "hfAdd": [
+       -0.05,
+       -0.12,
+       -0.12
+      ]
+     }
+    },
+    "note": "FS drags the trailing hand on the face even when open; BS trails the free hand toward the face"
+   }
+  },
+  "rule": "styles change expression only; tight entries are identical for every style"
+ },
+ "minFit": {
+  "BS": 0.558,
+  "FS": 0.587
+ }
+}
