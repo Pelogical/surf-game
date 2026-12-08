@@ -654,6 +654,7 @@ public final class RideScene {
                 if low > 0.55 && !rs.air { col = mix3(col, RR[9], (low - 0.55) * 0.42) }
                 if rs.tube > 0.5 { col = mix3(col, RR[2], 0.25 * rs.tube) }
             }
+            if let wy = waterClipY, Double(Y) > wy - 1 { col = mix3(col, RGB(214, 240, 246), 0.55) }   // water line on the body
             world.put(X, Y, RGB(jround(col.x), jround(col.y), jround(col.z)))
         } }
     }
