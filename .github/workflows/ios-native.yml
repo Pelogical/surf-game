@@ -75,6 +75,18 @@ jobs:
             CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             2>&1 | tee "$OUT/logs/build.log" | xcbeautify --renderer github-actions
 
+      - name: Release build for a device (unsigned; what an archive compiles)
+        id: release
+        if: steps.build.outcome == 'success' && github.event_name != 'pull_request'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project game/SurfExe.xcodeproj -scheme SURF.EXE -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$DD-release" \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            2>&1 | tee "$OUT/logs/release-build.log" | xcbeautify --renderer github-actions
+
       - name: Unit tests
         id: unit
         if: steps.build.outcome == 'success'
@@ -125,11 +137,13 @@ jobs:
           if [ -s "$OUT/written-files.txt" ]; then rsync -a --files-from="$OUT/written-files.txt" ./ "$OUT/written/"; fi
           {
             echo "## Results"
-            echo "Compile: **${{ steps.build.outcome }}** · Unit tests: **${{ steps.unit.outcome }}** · UI tests: **${{ steps.ui.outcome }}**"
+            echo "Compile: **${{ steps.build.outcome }}** · Release device build: **${{ steps.release.outcome }}** · Unit tests: **${{ steps.unit.outcome }}** · UI tests: **${{ steps.ui.outcome }}**"
             echo
             game/ci/summarize.sh "$OUT/results/unit.xcresult" "Unit tests (SurfExeTests, simulator)"
             echo
             game/ci/summarize.sh "$OUT/results/ui.xcresult" "UI tests (SurfExeUITests, simulator, recorded)"
+            echo
+            game/ci/perf-report.sh "$DD" "$OUT/results/ui.xcresult" 200
             echo
             echo "Files the tests wrote: $(wc -l < "$OUT/written-files.txt" | tr -d ' ') (artifact \`ios-screens-*\`)."
             echo "These are automated simulator results. Feel, haptics and device performance still need a phone."
@@ -173,3 +187,4 @@ jobs:
           [ "${{ steps.build.outcome }}" = success ] || { echo "Compile failed"; exit 1; }
           [ "${{ steps.unit.outcome }}" = success ] || { echo "Unit tests failed"; exit 1; }
           [ "${{ steps.ui.outcome }}" != failure ] || { echo "UI tests failed"; exit 1; }
+          [ "${{ steps.release.outcome }}" != failure ] || { echo "Release device build failed"; exit 1; }
