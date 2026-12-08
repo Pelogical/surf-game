@@ -79,8 +79,9 @@ final class FrontEnd {
             port.beginSession(breakId: prefs.breakId, practice: prefs.takeoff == .practice)
         case .career(let b):
             // The stop's contest when that is what is next; otherwise its challenges, in a normal session.
-            if case .contest(let id, _) = port.career.next, id == b, port.beginHeat(breakId: b) { break }
-            port.beginSession(breakId: b, practice: false)
+            var contest = false
+            if case .contest(let id, _) = port.career.next, id == b { contest = port.beginHeat(breakId: b) }
+            if !contest { port.beginSession(breakId: b, practice: false) }
         }
         apply(nav.surf(mode))
         onChange?()

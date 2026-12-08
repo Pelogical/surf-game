@@ -107,7 +107,7 @@ final class MenuAudio {
     /// A looping bed (ocean, rail hiss, barrel roar). Loops are seamless by wraparound.
     func startLoop(_ id: String, gain: Float = 1) {
         if let p = loops[id] { p.volume = soundLevel * (buses[sfx[id]?.bus ?? "ambience"] ?? 0.6) * gain; return }
-        guard soundLevel > 0, let url = url(id), let p = try? AVAudioPlayer(contentsOf: url) else { return }
+        guard soundLevel > 0, let u = fileURL(id), let p = try? AVAudioPlayer(contentsOf: u) else { return }
         p.numberOfLoops = -1
         p.volume = soundLevel * (buses[sfx[id]?.bus ?? "ambience"] ?? 0.6) * gain
         p.play()
@@ -120,7 +120,7 @@ final class MenuAudio {
         DispatchQueue.main.asyncAfter(deadline: .now() + fade + 0.05) { p.stop() }
     }
 
-    private func url(_ id: String) -> URL? {
+    private func fileURL(_ id: String) -> URL? {
         if let f = sfx[id]?.file {
             let parts = f.split(separator: "/").map(String.init)
             let name = (parts.last ?? id) as NSString
@@ -132,7 +132,7 @@ final class MenuAudio {
 
     private func player(_ id: String) -> AVAudioPlayer? {
         if let p = players[id] { return p }
-        guard let u = url(id), let p = try? AVAudioPlayer(contentsOf: u) else { return nil }
+        guard let u = fileURL(id), let p = try? AVAudioPlayer(contentsOf: u) else { return nil }
         p.prepareToPlay()
         players[id] = p
         return p
