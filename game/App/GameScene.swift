@@ -743,7 +743,8 @@ extension GameScene: GameHost {
         default: outcome = .wipeout
         }
         let names = r.tricks.map(\.name)
-        let summary = RideSummary(scoreMilli: r.scoreMilli, outcome: outcome, tricks: names,
+        // In a Career heat the card shows the judges' score.
+        let summary = RideSummary(scoreMilli: progress?.lastHeatWave?.finalMilli ?? r.scoreMilli, outcome: outcome, tricks: names,
                                   barrel: names.contains { $0.lowercased().contains("tube") || $0.lowercased().contains("barrel") },
                                   barrelSeconds: 0, wipeoutReason: outcome == .wipeout ? r.outcome : nil,
                                   boardClass: progress?.profile.rideClass ?? "")

@@ -244,4 +244,8 @@ final class MenuModelTests: XCTestCase {
         XCTAssertEqual(CareerModel.stateLine(m.current!), "1/3 CHALLENGES · CONTEST")
         XCTAssertEqual(CareerModel.stateLine(m.regions[1].stops[0]), "COMING IN A LATER BUILD")
     }
+
+    func testOrdinals() {
+        XCTAssertEqual([1, 2, 3, 4, 11, 12, 13, 21, 22].map(Format.ordinal), ["1ST", "2ND", "3RD", "4TH", "11TH", "12TH", "13TH", "21ST", "22ND"])
+    }
 }

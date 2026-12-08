@@ -95,6 +95,13 @@ public enum Format {
     }
 
     /// "shortboard" -> "SHORTBOARD", "lower_trestles" -> "LOWER TRESTLES".
+    /// 1ST, 2ND, 3RD, 4TH ... 11TH, 12TH, 13TH, 21ST.
+    public static func ordinal(_ n: Int) -> String {
+        let tens = (n / 10) % 10, ones = n % 10
+        let suffix = tens == 1 ? "TH" : ones == 1 ? "ST" : ones == 2 ? "ND" : ones == 3 ? "RD" : "TH"
+        return "\(n)\(suffix)"
+    }
+
     public static func label(_ id: String) -> String { id.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ").uppercased() }
 }
 

@@ -246,6 +246,8 @@ final class FrontEndScene: SKScene {
 
     // MARK: frame
 
+    private var heatRefresh = 0.0
+
     override func update(_ currentTime: TimeInterval) {
         let dt = lastTime.map { min(0.1, currentTime - $0) } ?? 0
         lastTime = currentTime
@@ -253,6 +255,9 @@ final class FrontEndScene: SKScene {
         page?.tick(dt)
         sheetNode?.tick(dt)
         if !hud.isHidden { hud.tick(dt) }
+        fe.tickHeat(dt, cardShowing: hud.cardShowing)
+        heatRefresh += dt
+        if heatRefresh > 0.5, !hud.isHidden { heatRefresh = 0; hud.refresh() }
         // Rewards: toasts any time; cards and celebrations only away from the wave.
         let phase: PlayPhase = fe.nav.screen.inWater ? (hud.cardShowing ? .betweenWaves : .riding) : .menu
         if toastLayer.children.isEmpty, let r = fe.feed.take(.toast, phase: phase) { toast(r.title, detail: r.detail) }

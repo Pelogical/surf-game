@@ -150,6 +150,69 @@ final class MetaAdapter: GameDataPort {
     func beginSession(breakId: String, practice: Bool) { progress.startSession(at: breakId, practice: practice) }
     func finishSession() { progress.endSession() }
     var streakLabel: String? { progress.session?.practice == false ? progress.streakLabel : nil }
+    var waveRewards: [String] {
+        (progress.lastWave?.payout.grants ?? []).filter { if case .level = $0 { return false }; return true }.compactMap(grantLine)
+    }
+
+    // MARK: Career heats (WS03)
+
+    func beginHeat(breakId: String) -> Bool { progress.startHeat(at: breakId) }
+
+    func advanceHeat(seconds: Double) -> [String] {
+        guard let h = progress.heat else { return [] }
+        return progress.advanceHeat(seconds).map { e in
+            switch e {
+            case .rivalRode(let i, let milli): return "\(h.competitors[i].name.uppercased())  \(Format.score(milli))"
+            case .horn: return "HORN! HEAT OVER"
+            }
+        }
+    }
+
+    private func rows(_ h: Heat) -> [HeatStatus.Row] {
+        h.standings.map { HeatStatus.Row(name: $0.name.uppercased(), totalMilli: $0.totalMilli, place: $0.place, isPlayer: $0.competitor == 0) }
+    }
+
+    var heat: HeatStatus? {
+        guard let h = progress.heat else { return nil }
+        let clear = progress.campaign?.clearPlace ?? 2
+        return HeatStatus(secondsLeft: h.secondsLeft, wavesLeft: h.playerWavesLeft, place: h.playerPlace, field: h.competitors.count,
+                          needsMilli: h.playerNeeds(place: clear), hasPriority: h.playerHasPriority, rows: rows(h))
+    }
+
+    func finishHeat() -> HeatResult? {
+        guard let out = progress.endHeat(), let h = progress.heat else { progress.clearHeat(); return nil }
+        progress.clearHeat()
+        let name = progress.campaign?.breakInfo(out.breakId)?.name ?? Format.label(out.breakId)
+        return HeatResult(breakName: name, place: out.place, cleared: out.cleared, firstClear: out.firstClear, rows: rows(h),
+                          xp: out.payout.xp, coins: out.payout.coins, rewards: out.payout.grants.compactMap { grantLine($0) })
+    }
+
+    /// A reward in plain words, or nil for ones shown elsewhere (XP, coins).
+    func grantLine(_ g: Grant) -> String? {
+        switch g {
+        case .level(let n): return "LEVEL \(n)"
+        case .legendLevel(let n): return "LEGEND LEVEL \(n)"
+        case .cosmetic(let id, _): return (catalog?.cosmetic(id)?.name ?? Format.label(id)).uppercased()
+        case .board(_, let label): return label.uppercased()
+        case .packCredit(let id, let n): return "\(n > 1 ? "\(n) " : "")\(packLabel(id).uppercased())"
+        case .styleTrial(let id, let n): return "\(Format.label(id)) STYLE FOR \(n) SESSION\(n == 1 ? "" : "S")"
+        case .title(let t): return "TITLE: \(t.uppercased())"
+        case .milestone(let m): return m.uppercased()
+        case .challenge(let id): return "CHALLENGE DONE: " + (challengeLabel(id) ?? Format.label(id))
+        case .dailyGoal(let id): return "DAILY GOAL: " + Format.label(id)
+        case .contestClear(_, let place): return place == 1 ? "1ST PLACE" : "STOP CLEARED, \(Format.ordinal(place))"
+        case .contestPrize(let id): return "PRIZE: " + (catalog?.cosmetic(id)?.name.uppercased() ?? Format.label(id))
+        case .perfect10(let b): return "PERFECT 10 AT " + Format.label(b)
+        case .breakOpened(let b): return (progress.campaign?.breakInfo(b)?.name.uppercased() ?? Format.label(b)) + " OPENED"
+        case .badge(let n): return "BADGE \(n)"
+        case .mastery(let track, let rank): return "\(Format.label(track.replacingOccurrences(of: ":", with: " "))) MASTERY \(rank)"
+        case .coins, .xp: return nil
+        }
+    }
+
+    private func challengeLabel(_ id: String) -> String? {
+        progress.career?.contests.challenges.breaks.values.joined().first { $0.id == id }?.label.uppercased()
+    }
 
     // MARK: riding styles (looks only; WS04 packages in data/store.json)
 

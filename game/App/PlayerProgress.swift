@@ -71,6 +71,45 @@ final class PlayerProgress {
         return summary
     }
 
+    // MARK: Career heats (WS03 Heat)
+
+    /// The contest in progress. Nil outside one.
+    private(set) var heat: Heat?
+    private var heatTime = 0.0
+    /// The judged score of the player's last heat wave.
+    private(set) var lastHeatWave: JudgedWave?
+
+    func startHeat(at breakId: String) -> Bool {
+        guard let k = career, let h = profile.makeHeat(at: breakId, career: k) else { return false }
+        heat = h
+        heatTime = 0
+        session = nil
+        lastHeatWave = nil
+        return true
+    }
+
+    /// Runs the heat clock. Once the player has no waves left the rest of the heat plays out at once.
+    func advanceHeat(_ dt: Double) -> [Heat.Event] {
+        guard var h = heat, !h.isOver else { return [] }
+        heatTime += dt
+        let to = h.playerWavesLeft == 0 ? h.seconds : Int(heatTime)
+        let events = h.advance(to: to)
+        heat = h
+        return events
+    }
+
+    func endHeat() -> HeatOutcome? {
+        guard var h = heat, let k = career else { heat = nil; return nil }
+        h.advance(to: h.seconds)
+        let out = profile.finishHeat(h, career: k, rules: rules, day: DailyGoals.dayNumber(Date()))
+        profile.endSession()
+        heat = h
+        save()
+        return out
+    }
+
+    func clearHeat() { heat = nil; lastHeatWave = nil }
+
     /// Any SurfMeta change to the profile, saved afterwards.
     @discardableResult
     func update<T>(_ change: (inout PlayerProfile) throws -> T) rethrows -> T {
@@ -121,6 +160,16 @@ final class PlayerProgress {
 
     /// Pays out a finished ride once.
     func finish(_ result: RideResult, at breakId: String = "") {
+        if var h = heat, let k = career {
+            // A contest wave: judged into the heat; the heat pays when it ends.
+            lastHeatWave = h.recordPlayerWave(rawMilli: result.scoreMilli, rules: k.contests)
+            heat = h
+            lastWave = nil
+            lastAward = nil
+            lastPerfect = campaign.map { profile.recordScore(result.scoreMilli, at: breakId, campaign: $0) } ?? false
+            save()
+            return
+        }
         if var s = session {
             let style = storeRules.map { profile.activeStyle($0) }
             let wave = s.finish(Self.report(result, boardClass: profile.rideClass, style: style),

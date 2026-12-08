@@ -235,7 +235,18 @@ final class WaterHUD: SKNode {
 
     func refresh() {
         let l = fe.ledger
-        sessionLine.text = l.count == 0 ? "" : "SESSION \(Format.points(l.sessionScoreMilli))  BEST \(Format.score(l.bestWaveMilli))"
+        if let h = fe.port.heat {
+            // Contest HUD: clock, place, waves left and what one wave needs.
+            let clock = String(format: "%d:%02d", h.secondsLeft / 60, h.secondsLeft % 60)
+            var line = "\(clock)  \(Format.ordinal(h.place))/\(h.field)  WAVES \(h.wavesLeft)"
+            if let n = h.needsMilli, n > 0 { line += "  NEED \(Format.score(n))" }
+            if h.hasPriority { line += "  PRIORITY" }
+            sessionLine.text = line
+        } else {
+            let streak = fe.port.streakLabel.map { "  " + $0 } ?? ""
+            sessionLine.text = l.count == 0 ? (streak.isEmpty ? "" : "STREAK" + streak)
+                : "SESSION \(Format.points(l.sessionScoreMilli))  BEST \(Format.score(l.bestWaveMilli))" + streak
+        }
         if !isHidden, l.count == 0, card == nil, let h = fe.hint(.ride) {
             (scene as? FrontEndScene)?.coach(h)
         }
@@ -332,6 +343,7 @@ final class SessionEndPage: Page {
 
     override func build() {
         let fe = self.fe
+        if let h = fe.lastHeat { return buildHeat(h) }
         let l = fe.ledger
         let t = PixelLabel("SESSION OVER", scale: 3.5, color: UI.gold, shadow: UI.ink)
         t.position = CGPoint(x: midX, y: top - 50)
@@ -369,6 +381,57 @@ final class SessionEndPage: Page {
 
         let w = size.width - 32
         let again = PixelButton("SURF AGAIN", size: CGSize(width: w, height: 80), style: .primary, scale: 4) { fe.surfAgain() }
+        again.position = CGPoint(x: midX, y: bottom + 16 + 40 + 64)
+        again.name = "surfAgain"
+        addChild(again)
+        let menu = PixelButton("MENU", size: CGSize(width: w, height: 52), style: .dark, scale: 2.5) { fe.go(.menu) }
+        menu.position = CGPoint(x: midX, y: bottom + 16 + 26)
+        menu.name = "menu"
+        addChild(menu)
+    }
+
+    /// Career contest results: place, the field, what it paid, and what it opened.
+    private func buildHeat(_ h: HeatResult) {
+        let fe = self.fe
+        let headline = h.cleared ? (h.place == 1 ? "YOU WON!" : "STOP CLEARED") : "HEAT OVER"
+        let t = PixelLabel(headline, scale: 3.5, color: h.cleared ? UI.gold : UI.coral, shadow: UI.ink)
+        t.position = CGPoint(x: midX, y: top - 50)
+        addChild(t)
+        let big = PixelLabel(Format.ordinal(h.place), scale: 9, shadow: UI.ink)
+        big.position = CGPoint(x: midX, y: top - 125)
+        addChild(big)
+        let sub = PixelLabel(h.breakName.uppercased() + " CONTEST", scale: 1.5, color: UI.foam)
+        sub.position = CGPoint(x: midX, y: top - 165)
+        addChild(sub)
+
+        var rows: [(String, String, Bool)] = h.rows.map { (Format.ordinal($0.place) + "  " + $0.name, Format.score($0.totalMilli), $0.isPlayer) }
+        rows.append(("XP", "+" + Format.grouped(h.xp), false))
+        rows.append(("COINS", "+" + Format.grouped(h.coins), false))
+        for r in h.rewards.prefix(4) { rows.append((r, "", false)) }
+        if !h.cleared { rows.append(("FINISH TOP 2 TO CLEAR THE STOP", "", false)) }
+        let panelW = min(size.width - 40, 340), rowH: CGFloat = 28
+        let panel = UI.panelNode(CGSize(width: panelW, height: CGFloat(rows.count) * rowH + 24), fill: UI.night, border: UI.ink,
+                                 highlight: SKColor(hex: 0x2E3B6B))
+        let panelTop = top - 190
+        panel.position = CGPoint(x: midX, y: panelTop - panel.size.height / 2 + 6)
+        addChild(panel)
+        for (i, r) in rows.enumerated() {
+            let y = panelTop - 22 - CGFloat(i) * rowH
+            let a = PixelLabel(r.0, scale: r.1.isEmpty ? 1.5 : 2, color: r.2 ? UI.mint : UI.foam, align: .left)
+            a.maxWidth = panelW - 100
+            a.position = CGPoint(x: midX - panelW / 2 + 18, y: y)
+            addChild(a)
+            if !r.1.isEmpty {
+                let b = PixelLabel(r.1, scale: 2, color: UI.gold, align: .right)
+                b.position = CGPoint(x: midX + panelW / 2 - 18, y: y)
+                addChild(b)
+            }
+        }
+
+        let w = size.width - 32
+        let again = PixelButton(h.cleared ? "CAREER" : "TRY AGAIN", size: CGSize(width: w, height: 80), style: .primary, scale: 4) {
+            if h.cleared { fe.go(.career) } else { fe.surfAgain() }
+        }
         again.position = CGPoint(x: midX, y: bottom + 16 + 40 + 64)
         again.name = "surfAgain"
         addChild(again)

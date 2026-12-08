@@ -268,6 +268,49 @@ public struct CareerSnapshot: Equatable {
 }
 
 /// The game, as the menus see it.
+/// A Career heat in progress, for the water HUD.
+public struct HeatStatus: Equatable {
+    public struct Row: Equatable {
+        public let name: String
+        public let totalMilli: Int
+        public let place: Int
+        public let isPlayer: Bool
+        public init(name: String, totalMilli: Int, place: Int, isPlayer: Bool) {
+            self.name = name; self.totalMilli = totalMilli; self.place = place; self.isPlayer = isPlayer
+        }
+    }
+    public let secondsLeft: Int
+    public let wavesLeft: Int
+    public let place: Int
+    public let field: Int
+    /// The one-wave score that would move the player into a clearing place (nil: one wave can't; 0: already there).
+    public let needsMilli: Int?
+    public let hasPriority: Bool
+    public let rows: [Row]
+    public var over: Bool { secondsLeft == 0 }
+    public init(secondsLeft: Int, wavesLeft: Int, place: Int, field: Int, needsMilli: Int?, hasPriority: Bool, rows: [Row]) {
+        self.secondsLeft = secondsLeft; self.wavesLeft = wavesLeft; self.place = place; self.field = field
+        self.needsMilli = needsMilli; self.hasPriority = hasPriority; self.rows = rows
+    }
+}
+
+/// How a finished heat went, for the results page.
+public struct HeatResult: Equatable {
+    public let breakName: String
+    public let place: Int
+    public let cleared: Bool
+    public let firstClear: Bool
+    public let rows: [HeatStatus.Row]
+    public let xp: Int
+    public let coins: Int
+    /// Reward lines (prize wearable, new stops, boards).
+    public let rewards: [String]
+    public init(breakName: String, place: Int, cleared: Bool, firstClear: Bool, rows: [HeatStatus.Row], xp: Int, coins: Int, rewards: [String]) {
+        self.breakName = breakName; self.place = place; self.cleared = cleared; self.firstClear = firstClear
+        self.rows = rows; self.xp = xp; self.coins = coins; self.rewards = rewards
+    }
+}
+
 public protocol GameDataPort: AnyObject {
     var player: PlayerSummary { get }
 
@@ -314,17 +357,33 @@ public protocol GameDataPort: AnyObject {
     func finishSession()
     /// The streak label for the HUD (x1 ... x5), nil outside a session or in Practice.
     var streakLabel: String? { get }
+    /// What the last wave earned besides XP and coins (challenges, goals, packs, levels), in plain words.
+    var waveRewards: [String] { get }
     /// The saved free look (hair, colour, skin), nil if the save has none yet.
     var savedLook: SurferLook? { get }
     func setLook(_ look: SurferLook)
+
+    // Career heats
+    /// Starts the contest at a stop. False if it can't run.
+    func beginHeat(breakId: String) -> Bool
+    /// Runs the heat clock on; returns lines to toast (rival scores, the horn).
+    func advanceHeat(seconds: Double) -> [String]
+    var heat: HeatStatus? { get }
+    /// Ends the heat (horn or leaving) and pays it.
+    func finishHeat() -> HeatResult?
 }
 
 public extension GameDataPort {
     func beginSession(breakId: String, practice: Bool) {}
     func finishSession() {}
     var streakLabel: String? { nil }
+    var waveRewards: [String] { [] }
     var savedLook: SurferLook? { nil }
     func setLook(_ look: SurferLook) {}
+    func beginHeat(breakId: String) -> Bool { false }
+    func advanceHeat(seconds: Double) -> [String] { [] }
+    var heat: HeatStatus? { nil }
+    func finishHeat() -> HeatResult? { nil }
 
     var activeBreak: BreakInfo? { breaks.first { $0.surfable } }
     func breakInfo(_ id: String) -> BreakInfo? { breaks.first { $0.id == id } }

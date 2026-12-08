@@ -73,7 +73,15 @@ final class FrontEnd {
 
     func surf(_ mode: PlayChoice) {
         ledger = SessionLedger()
-        if case .freeSurf = mode { port.beginSession(breakId: prefs.breakId, practice: prefs.takeoff == .practice) }
+        lastHeat = nil
+        switch mode {
+        case .freeSurf:
+            port.beginSession(breakId: prefs.breakId, practice: prefs.takeoff == .practice)
+        case .career(let b):
+            // The stop's contest when that is what is next; otherwise its challenges, in a normal session.
+            if case .contest(let id, _) = port.career.next, id == b, port.beginHeat(breakId: b) { break }
+            port.beginSession(breakId: b, practice: false)
+        }
         apply(nav.surf(mode))
         onChange?()
     }
@@ -89,10 +97,28 @@ final class FrontEnd {
     }
 
     func endSession() {
-        port.finishSession()
+        if port.heat != nil {
+            lastHeat = port.finishHeat()
+            if let h = lastHeat {
+                for line in h.rewards { feed.post(.card, line, detail: h.breakName.uppercased()) }
+            }
+        } else {
+            port.finishSession()
+        }
         apply(nav.endSession())
-        if case .sessionEnd(.career) = nav.screen { nav.open(.menu) }
+        // A Career session with no contest has no results page.
+        if case .sessionEnd(.career) = nav.screen, lastHeat == nil { nav.open(.menu) }
         onChange?()
+    }
+
+    /// The last finished heat, for its results page.
+    private(set) var lastHeat: HeatResult?
+
+    /// Runs a Career heat's clock while in the water and not paused. Ends the heat at the horn, once the card is gone.
+    func tickHeat(_ dt: Double, cardShowing: Bool) {
+        guard nav.screen.inWater, nav.sheet == nil, port.heat != nil else { return }
+        for line in port.advanceHeat(seconds: dt) { feed.post(.toast, line, detail: "") }
+        if port.heat?.over == true, !cardShowing { endSession() }
     }
 
     func surfAgain() {
@@ -155,12 +181,14 @@ final class FrontEnd {
             }
             if p.perfectTen { feed.post(.celebration, "PERFECT 10", detail: "A WAVE THE JUDGES CAN'T FAULT") }
         }
+        for line in port.waveRewards { feed.post(.card, line) }
         onWave?(report, s)
     }
 
     /// The score card has floated long enough: the next wave, unless the player paused or left.
     func nextWave() {
         guard case .surfing(let mode) = nav.screen, nav.sheet == nil else { return }
+        if let h = port.heat, h.over || h.wavesLeft == 0 { return endSession() }
         host?.start(config(for: mode))
     }
 
