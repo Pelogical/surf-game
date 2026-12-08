@@ -120,7 +120,7 @@ public struct FreeData: Codable {
 public struct SurfContent {
     public let sim: SimData
     public let sectionTypes: [SectionType]
-    public let free: FreeData
+    public internal(set) var free: FreeData
     public let trig: [Int]
 
     /// Loads sim.json, section_types.json, free.json and trig_q10.json from a folder.
