@@ -11,8 +11,8 @@
     "breakId": "newport",
     "seed": 1,
     "generatorVersion": "wavegen-0.2.0",
-    "heightMm": 900,
-    "lengthMm": 234800,
+    "heightMm": 1500,
+    "lengthMm": 247200,
     "startSurferMm": 10000,
     "startFoamMm": 0,
     "sections": [
@@ -35,10 +35,10 @@
       "barrelMm": 0
      },
      {
-      "type": "bowl",
+      "type": "hollow",
       "startMm": 31600,
-      "lengthMm": 30000,
-      "sweetMm": 52900,
+      "lengthMm": 36400,
+      "sweetMm": 44600,
       "peelMmps": 6100,
       "pace": [
        [
@@ -46,71 +46,45 @@
         1024
        ],
        [
-        1024,
+        280,
         1024
-       ]
-      ],
-      "barrelMm": 0
-     },
-     {
-      "type": "open_wall",
-      "startMm": 61600,
-      "lengthMm": 38400,
-      "sweetMm": 85000,
-      "peelMmps": 6400,
-      "pace": [
+       ],
        [
-        0,
-        1024
+        395,
+        1075
+       ],
+       [
+        524,
+        1075
+       ],
+       [
+        636,
+        969
+       ],
+       [
+        737,
+        969
+       ],
+       [
+        859,
+        1081
+       ],
+       [
+        963,
+        1081
        ],
        [
         1024,
         1024
        ]
       ],
-      "barrelMm": 0
+      "barrelMm": 2800
      },
      {
-      "type": "bowl",
-      "startMm": 100000,
-      "lengthMm": 36200,
-      "sweetMm": 125000,
-      "peelMmps": 7000,
-      "pace": [
-       [
-        0,
-        1024
-       ],
-       [
-        1024,
-        1024
-       ]
-      ],
-      "barrelMm": 0
-     },
-     {
-      "type": "open_wall",
-      "startMm": 136200,
-      "lengthMm": 28300,
-      "sweetMm": 151800,
-      "peelMmps": 6900,
-      "pace": [
-       [
-        0,
-        1024
-       ],
-       [
-        1024,
-        1024
-       ]
-      ],
-      "barrelMm": 0
-     },
-     {
-      "type": "open_wall",
-      "startMm": 164500,
+      "type": "crumble",
+      "startMm": 68000,
       "lengthMm": 30300,
-      "sweetMm": 181800,
+      "sweetMm": 85300,
       "peelMmps": 6800,
       "pace": [
        [
@@ -125,10 +99,64 @@
       "barrelMm": 0
      },
      {
+      "type": "bowl",
+      "startMm": 98300,
+      "lengthMm": 35300,
+      "sweetMm": 123700,
+      "peelMmps": 6700,
+      "pace": [
+       [
+        0,
+        1024
+       ],
+       [
+        1024,
+        1024
+       ]
+      ],
+      "barrelMm": 0
+     },
+     {
+      "type": "open_wall",
+      "startMm": 133600,
+      "lengthMm": 36100,
+      "sweetMm": 156700,
+      "peelMmps": 6300,
+      "pace": [
+       [
+        0,
+        1024
+       ],
+       [
+        1024,
+        1024
+       ]
+      ],
+      "barrelMm": 0
+     },
+     {
+      "type": "bowl",
+      "startMm": 169700,
+      "lengthMm": 37500,
+      "sweetMm": 192200,
+      "peelMmps": 6200,
+      "pace": [
+       [
+        0,
+        1024
+       ],
+       [
+        1024,
+        1024
+       ]
+      ],
+      "barrelMm": 0
+     },
+     {
       "type": "closeout",
-      "startMm": 194800,
+      "startMm": 207200,
       "lengthMm": 40000,
-      "sweetMm": 214800,
+      "sweetMm": 227200,
       "peelMmps": 12000,
       "pace": [
        [
@@ -153,7 +181,7 @@
     "breakId": "newport",
     "seed": 2,
     "generatorVersion": "wavegen-0.2.0",
-    "heightMm": 1200,
+    "heightMm": 3500,
     "lengthMm": 273300,
     "startSurferMm": 10000,
     "startFoamMm": 0,
@@ -213,7 +241,7 @@
       "barrelMm": 0
      },
      {
-      "type": "open_wall",
+      "type": "bowl",
       "startMm": 99900,
       "lengthMm": 33000,
       "sweetMm": 119000,
@@ -231,7 +259,7 @@
       "barrelMm": 0
      },
      {
-      "type": "crumble",
+      "type": "open_wall",
       "startMm": 132900,
       "lengthMm": 34400,
       "sweetMm": 157000,
@@ -313,7 +341,7 @@
     "breakId": "newport",
     "seed": 3,
     "generatorVersion": "wavegen-0.2.0",
-    "heightMm": 1000,
+    "heightMm": 1400,
     "lengthMm": 247600,
     "startSurferMm": 10000,
     "startFoamMm": 0,
@@ -455,7 +483,7 @@
     "breakId": "newport",
     "seed": 7,
     "generatorVersion": "wavegen-0.2.0",
-    "heightMm": 1000,
+    "heightMm": 1500,
     "lengthMm": 209900,
     "startSurferMm": 10000,
     "startFoamMm": 0,
@@ -479,7 +507,7 @@
       "barrelMm": 0
      },
      {
-      "type": "bowl",
+      "type": "ramp",
       "startMm": 34200,
       "lengthMm": 28500,
       "sweetMm": 50700,
@@ -497,7 +525,7 @@
       "barrelMm": 0
      },
      {
-      "type": "open_wall",
+      "type": "crumble",
       "startMm": 62700,
       "lengthMm": 28400,
       "sweetMm": 82600,
@@ -515,7 +543,7 @@
       "barrelMm": 0
      },
      {
-      "type": "open_wall",
+      "type": "bowl",
       "startMm": 91100,
       "lengthMm": 39200,
       "sweetMm": 112700,
@@ -533,10 +561,10 @@
       "barrelMm": 0
      },
      {
-      "type": "crumble",
+      "type": "hollow",
       "startMm": 130300,
       "lengthMm": 39600,
-      "sweetMm": 154900,
+      "sweetMm": 141800,
       "peelMmps": 6600,
       "pace": [
        [
@@ -544,11 +572,39 @@
         1024
        ],
        [
+        280,
+        1024
+       ],
+       [
+        408,
+        1130
+       ],
+       [
+        525,
+        1130
+       ],
+       [
+        617,
+        950
+       ],
+       [
+        724,
+        950
+       ],
+       [
+        819,
+        1114
+       ],
+       [
+        920,
+        1114
+       ],
+       [
         1024,
         1024
        ]
       ],
-      "barrelMm": 0
+      "barrelMm": 3400
      },
      {
       "type": "closeout",
@@ -579,7 +635,7 @@
     "breakId": "newport",
     "seed": 34,
     "generatorVersion": "wavegen-0.2.0",
-    "heightMm": 1700,
+    "heightMm": 2300,
     "lengthMm": 266300,
     "startSurferMm": 10000,
     "startFoamMm": 0,
@@ -767,7 +823,7 @@
     "breakId": "newport",
     "seed": 99,
     "generatorVersion": "wavegen-0.2.0",
-    "heightMm": 1600,
+    "heightMm": 3400,
     "lengthMm": 203200,
     "startSurferMm": 10000,
     "startFoamMm": 0,
@@ -911,7 +967,7 @@
     "breakId": "newport",
     "seed": 1001,
     "generatorVersion": "wavegen-0.2.0",
-    "heightMm": 1500,
+    "heightMm": 3000,
     "lengthMm": 248700,
     "startSurferMm": 10000,
     "startFoamMm": 0,
@@ -1073,7 +1129,7 @@
     "breakId": "newport",
     "seed": 4242,
     "generatorVersion": "wavegen-0.2.0",
-    "heightMm": 1500,
+    "heightMm": 2600,
     "lengthMm": 226000,
     "startSurferMm": 10000,
     "startFoamMm": 0,
@@ -1215,7 +1271,7 @@
     "breakId": "newport",
     "seed": 77777,
     "generatorVersion": "wavegen-0.2.0",
-    "heightMm": 1300,
+    "heightMm": 1400,
     "lengthMm": 225400,
     "startSurferMm": 10000,
     "startFoamMm": 0,
@@ -1357,8 +1413,8 @@
     "breakId": "newport",
     "seed": 2147480000,
     "generatorVersion": "wavegen-0.2.0",
-    "heightMm": 1000,
-    "lengthMm": 200400,
+    "heightMm": 3000,
+    "lengthMm": 200500,
     "startSurferMm": 10000,
     "startFoamMm": 0,
     "sections": [
@@ -1381,7 +1437,7 @@
       "barrelMm": 0
      },
      {
-      "type": "crumble",
+      "type": "bowl",
       "startMm": 30900,
       "lengthMm": 30100,
       "sweetMm": 52300,
@@ -1399,7 +1455,7 @@
       "barrelMm": 0
      },
      {
-      "type": "ramp",
+      "type": "crumble",
       "startMm": 61000,
       "lengthMm": 38300,
       "sweetMm": 87000,
@@ -1417,10 +1473,10 @@
       "barrelMm": 0
      },
      {
-      "type": "open_wall",
+      "type": "hollow",
       "startMm": 99300,
       "lengthMm": 32600,
-      "sweetMm": 121500,
+      "sweetMm": 109600,
       "peelMmps": 6200,
       "pace": [
        [
@@ -1428,18 +1484,38 @@
         1024
        ],
        [
+        280,
+        1024
+       ],
+       [
+        374,
+        1095
+       ],
+       [
+        473,
+        1095
+       ],
+       [
+        602,
+        962
+       ],
+       [
+        721,
+        962
+       ],
+       [
         1024,
         1024
        ]
       ],
-      "barrelMm": 0
+      "barrelMm": 2500
      },
      {
-      "type": "open_wall",
+      "type": "bowl",
       "startMm": 131900,
-      "lengthMm": 28500,
-      "sweetMm": 149900,
-      "peelMmps": 6100,
+      "lengthMm": 28600,
+      "sweetMm": 150500,
+      "peelMmps": 6900,
       "pace": [
        [
         0,
@@ -1454,9 +1530,9 @@
      },
      {
       "type": "closeout",
-      "startMm": 160400,
+      "startMm": 160500,
       "lengthMm": 40000,
-      "sweetMm": 180400,
+      "sweetMm": 180500,
       "peelMmps": 12000,
       "pace": [
        [

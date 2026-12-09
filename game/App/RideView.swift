@@ -112,6 +112,43 @@ final class RideView: SKNode {
         return true
     }
 
+    /// The takeoff cutscene's timing and shot (data/wave_catching.json `cutscene`, `camera`); nil without them.
+    static let cutsceneData: (WaveCatchConfig.Cutscene, WaveCatchConfig.Cameras)? = {
+        guard let cfg = Bundle.main.url(forResource: "wave_catching", withExtension: "json").flatMap({ try? WaveCatchConfig.load($0) }),
+              let c = cfg.cutscene else { return nil }
+        return (c, cfg.camera)
+    }()
+    private var cutscene: TakeoffCutscene?
+
+    /// Owner 2026-12-09: every wave starts with a takeoff cutscene on the ride's own wave. Set up from the session the
+    /// rules will run (its wave record, where it starts the board and its heading) and the caught wave's catch record.
+    func beginCutscene(session: GameSession, hollow: Double?) -> TakeoffCutscene? {
+        guard let data = Self.cutsceneData else { return nil }
+        let (cfg, cams) = data
+        let wave = session.content.wave, st = session.sim.st
+        var c = TakeoffCutscene(cfg: cfg, cams: cams, rideGapMm: wave.startSurferMm - wave.startFoamMm)
+        c.rideS = min(1, max(0, 1 - Double(st.hF) / 65536))
+        c.ridePhi = Double(normAng(st.ang)) * 360 / 1024
+        ride.resetRider()
+        ride.world.setSize(Double(wave.heightMm) / 304.8)
+        // A hollow wave throws its lip from the takeoff (the same record the ride uses).
+        if let h = hollow, h > 1.05 { let k = min(1, (h - 1.05) / 0.35); ride.world.hollowAt = { _ in k } } else { ride.world.hollowAt = nil }
+        ride.rs.X = 40
+        cutscene = c
+        return c
+    }
+
+    /// One cutscene frame, `t` seconds in. The ride that follows continues its camera.
+    func drawCutscene(at t: Double, goofy: Bool, right: Bool, dt: Double, size: CGSize) {
+        guard let c = cutscene else { return }
+        layout(size: size)
+        fromTakeoff = true
+        ride.stance = goofy ? .goofy : .regular
+        ride.waveDir = right ? .right : .left
+        ride.cutsceneFrame(dt: dt, at: t, c)
+        show()
+    }
+
     /// Each wearable's look fields (data/collection.json), for the code rig.
     static let wearableLooks: [String: [String: String]] = {
         guard let url = Bundle.main.url(forResource: "collection", withExtension: "json"), let data = try? Data(contentsOf: url),

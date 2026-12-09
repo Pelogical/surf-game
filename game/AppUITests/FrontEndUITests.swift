@@ -99,20 +99,36 @@ final class FrontEndUITests: XCTestCase {
         }
     }
 
-    /// Free Surf's real takeoff: the surfer waits in the lineup, auto-paddles, and a held thumb pops up into the ride.
-    func testFreeSurfAutoPaddlesAndAHoldPopsUp() {
+    /// Owner 2026-12-09: every Free Surf wave starts with the takeoff cutscene (paddle in, pop-up, drop, camera into
+    /// the riding view) with no input, then the ride is the player's. The next wave starts with it again.
+    func testFreeSurfStartsWithTheTakeoffCutscene() {
         let (app, fe, game) = launch(["-frontEndScreen", "menu", "-returningPlayer", "YES"], takeoff: true)
         waitFor(fe, "screen", "menu")
         Thread.sleep(forTimeInterval: 0.6)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 1.0)).withOffset(CGVector(dx: 0, dy: -100)).tap()
         waitFor(fe, "screen", "surfing.freeSurf")
-        let inLineup = NSPredicate { _, _ in self.state(game)["screen"] == "lineup" }
-        wait(for: [expectation(for: inLineup, evaluatedWith: nil)], timeout: 20)
-        attach("takeoff-1-lineup")
-        // Hold in the middle of the wave until the pop-up lands: auto-paddle does the strokes.
-        let mid = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
-        for _ in 0..<30 where state(game)["screen"] != "riding" { mid.press(forDuration: 2.0) }
-        XCTAssertEqual(state(game)["screen"], "riding", "a held thumb pops up on an auto-paddled wave")
-        attach("takeoff-2-riding")
+        let playing = NSPredicate { _, _ in self.state(game)["cut"] == "playing" }
+        wait(for: [expectation(for: playing, evaluatedWith: nil)], timeout: 20)
+        XCTAssertEqual(state(game)["screen"], "riding")
+        for k in 1...5 { attach("takeoff-cutscene-\(k)"); Thread.sleep(forTimeInterval: 0.45) }
+        let done = NSPredicate { _, _ in self.state(game)["cut"] == "done" }
+        wait(for: [expectation(for: done, evaluatedWith: nil)], timeout: 10)
+        attach("takeoff-cutscene-handoff")
+        XCTAssertEqual(state(game)["screen"], "riding", "the ride is under way after the cutscene, with no input")
+    }
+
+    /// A tap during the cutscene skips to the hand-off: same wave, same start, and the ride is the player's.
+    func testATapSkipsTheTakeoffCutscene() {
+        let (app, fe, game) = launch(["-frontEndScreen", "menu", "-returningPlayer", "YES"], takeoff: true)
+        waitFor(fe, "screen", "menu")
+        Thread.sleep(forTimeInterval: 0.6)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 1.0)).withOffset(CGVector(dx: 0, dy: -100)).tap()
+        let playing = NSPredicate { _, _ in self.state(game)["cut"] == "playing" }
+        wait(for: [expectation(for: playing, evaluatedWith: nil)], timeout: 20)
+        Thread.sleep(forTimeInterval: 0.5)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)).tap()
+        let done = NSPredicate { _, _ in self.state(game)["cut"] == "done" }
+        wait(for: [expectation(for: done, evaluatedWith: nil)], timeout: 5)
+        attach("takeoff-skipped")
     }
 }

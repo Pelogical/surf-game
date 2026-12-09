@@ -77,6 +77,15 @@ final class GameScene: SKScene {
     /// Arcade (the Free Surf default once the front end picks it): the surfer commits and paddles by themself.
     var autoPaddle = false
     private var lateDrop = 0.0
+    /// Owner 2026-12-09: every wave starts with a takeoff cutscene (SurfRide TakeoffCutscene) instead of the
+    /// interactive lineup. The rules wait (takeoffHold) while it plays; a tap skips to the hand-off once it may.
+    /// `-interactiveLineup YES` brings back the old lineup (kept for its tests and for comparison).
+    private var cutscene: TakeoffCutscene?
+    private let cutsceneOn = !UserDefaults.standard.bool(forKey: "interactiveLineup")
+    /// The caught wave's catch record, for the cutscene's lip.
+    private var cutsceneWave: CatchWave?
+    private var cutscenesThisSession = 0
+    private var cutsceneFrom = 0.0
     private var lastRideWiped = false
     /// Plays the ride's sounds and haptic patterns (the front end's shared audio service). While it is set, the
     /// built-in impact haptics for tricks stay quiet so nothing doubles.
@@ -325,7 +334,11 @@ final class GameScene: SKScene {
             return
         }
         if flow.screen != .riding { menuTouches[id] = p; return }
-        if takeoffHold > 0 { return }
+        if takeoffHold > 0 {
+            // The cutscene: a tap skips to the hand-off (same wave, same start), and that thumb steers from there.
+            guard let c = cutscene, takeoffTotal - takeoffHold - cutsceneFrom >= c.skipAfter else { return }
+            takeoffHold = 0
+        }
         input.pointerDown(id, at: ridePoint(p))
     }
     func touchMove(_ id: ObjectIdentifier, at p: CGPoint) {
@@ -427,11 +440,20 @@ final class GameScene: SKScene {
     private func openLineup() {
         if RideView.enabled, let cfg = catchConfig, let place = lineupPlace {
             // One lineup for the whole session: coming back from a ride, the next wave shows a moment later.
-            if var l = catchLineup { l.rideEnded(wiped: lastRideWiped); catchLineup = l }
+            if var l = catchLineup { l.rideEnded(wiped: lastRideWiped, setNext: streakSetNext); catchLineup = l }
             else { catchLineup = CatchLineup(cfg: cfg, place: place, seed: Int(Date().timeIntervalSince1970) & 0xFFFFFF,
                                              stoke: progress.map { $0.profile.surferStats($0.rules).speed } ?? 0, auto: autoPaddle) }
             catchTouches = [:]; catchHeld = false; catchStrokes = 0; catchSinceStroke = nil
             dressRider()
+            if cutsceneOn, RideView.cutsceneData != nil, var l = catchLineup {
+                // No lineup to play: the next wave is caught in the cutscene, on its own record.
+                let w = l.takeNext()
+                catchLineup = l
+                lateDrop = 0
+                cutsceneWave = w.wave
+                flow.caught()
+                startRide(content: content.riding(wave: l.rideWave(w)), fromLineup: true, cutscene: true)
+            }
             return
         }
         lineup = Lineup(config: content.lineup, heightsMm: content.lineupWaves.map { $0.wave.heightMm })
@@ -445,7 +467,13 @@ final class GameScene: SKScene {
         startRide(content: content.riding(lineupWave: record), fromLineup: true)
     }
 
-    private func startRide(content next: GameContent? = nil, fromLineup: Bool = false) {
+    /// Free Surf's streak reward: every Nth wave of a streak is a set wave (data/wave_catching.json streakSetEvery).
+    private var streakSetNext: Bool {
+        guard let every = catchConfig?.generator.streakSetEvery, every > 0, let w = progress?.lastWave, !lastRideWiped else { return false }
+        return (w.stepAfter + 1) % every == 0
+    }
+
+    private func startRide(content next: GameContent? = nil, fromLineup: Bool = false, cutscene playCutscene: Bool = false) {
         // Practice rides the chosen spot; the lineup brings its own wave.
         try? session?.restart(content: next ?? (settings.practice ? content.riding(practice: settings.spot.file) : content),
                               options: progress?.rideOptions)
@@ -456,6 +484,15 @@ final class GameScene: SKScene {
         tellTicks = 0
         takeoffTotal = Double(content.lineup.popMs) / 1000
         takeoffHold = fromLineup ? takeoffTotal : 0
+        cutscene = nil
+        if playCutscene, let s = session, let c = rideView.beginCutscene(session: s, hollow: cutsceneWave?.hollow) {
+            cutscene = c
+            takeoffTotal = c.total
+            // The first wave of a session plays it whole; the next ones start partway through the paddle.
+            cutsceneFrom = cutscenesThisSession > 0 ? c.repeatStart : 0
+            takeoffHold = c.total - cutsceneFrom
+            cutscenesThisSession += 1
+        }
         input = ThumbInput(tuning: content.surf.free.input)
         renderer.reset()
         popAge = 10
@@ -467,7 +504,7 @@ final class GameScene: SKScene {
             judgedTubeMilli = 0
             judge = RideJudge(data: d, wave: sim?.wave ?? content.wave, boardClass: progress?.profile.rideClass ?? "shortboard",
                               backside: (settings.stance == .regular) != settings.mirrored, lateDrop: fromLineup ? lateDrop : 0,
-                              tierSpeeds: content.surf.free.tierSpeedMmps)
+                              tierSpeeds: content.surf.free.tierSpeedMmps, assisted: sim?.pocketDriveOn ?? false)
         }
         lateDrop = 0
         dressRider()
@@ -600,7 +637,9 @@ final class GameScene: SKScene {
         rideView.isHidden = !RideView.enabled
         if RideView.enabled {
             renderer.isHidden = true; barrelView.isHidden = true
-            if flow.screen != .lineup {
+            if flow.screen == .riding, cutscene != nil, takeoffHold > 0 {
+                rideView.drawCutscene(at: takeoffTotal - takeoffHold, goofy: settings.stance == .goofy, right: settings.mirrored, dt: dt, size: size)
+            } else if flow.screen != .lineup {
                 rideView.draw(session: session, dt: dt, goofy: settings.stance == .goofy, right: settings.mirrored, size: size)
             }
         }
@@ -627,7 +666,7 @@ final class GameScene: SKScene {
         #endif
 
         #if DEBUG
-        view?.accessibilityValue = "screen=\(screenName);lineup=\(lineupName);catch=\(catchLast);power=\(String(format: "%.2f", lineup?.power ?? 0));needed=\(lineup?.needed ?? 0);lclock=\(String(format: "%.1f", lineup?.clock ?? 0));move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","));barrel=\(moment.phase);view=\(String(format: "%.2f", moment.view));slow=\(String(format: "%.2f", slow.scale));inTube=\(st.inTube);tell=\(tell.isHidden ? 0 : 1);frozen=\(frozen ? 1 : 0);\(capture.state)"
+        view?.accessibilityValue = "screen=\(screenName);cut=\(cutscene == nil ? "none" : takeoffHold > 0 ? "playing" : "done");lineup=\(lineupName);catch=\(catchLast);power=\(String(format: "%.2f", lineup?.power ?? 0));needed=\(lineup?.needed ?? 0);lclock=\(String(format: "%.1f", lineup?.clock ?? 0));move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","));barrel=\(moment.phase);view=\(String(format: "%.2f", moment.view));slow=\(String(format: "%.2f", slow.scale));inTube=\(st.inTube);tell=\(tell.isHidden ? 0 : 1);frozen=\(frozen ? 1 : 0);\(capture.state)"
         #endif
     }
 
@@ -999,7 +1038,7 @@ final class GameScene: SKScene {
         case "tube_exited":
             moment.exited(points: e.pointsMilli ?? 0)
             slow.release()
-            barrelsThisSession += 1
+            if (e.values["passive"] ?? 0) == 0 { barrelsThisSession += 1 }   // a barrel nobody rode is not a barrel
             text = nil
         case "tube_fall":
             moment.fell(reason: e.text, lost: e.values["lostMilli"] ?? 0)
@@ -1063,6 +1102,7 @@ extension GameScene: GameHost {
         flow.park()
         lineup = nil
         catchLineup = nil       // the next session paddles out to a fresh lineup
+        cutscenesThisSession = 0
         view?.isPaused = true
     }
 
