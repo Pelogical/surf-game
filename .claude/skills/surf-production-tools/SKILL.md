@@ -13,7 +13,10 @@ matters with a one-line command before relying on it, and update the table (see 
 - **Repo `.claude/skills` and `.claude/agents`:** load from the checkout when the repo is registered. A thread that
   adds `Pelogical/surf-game` mid-task gets them right after its `register_repo_root` call, from **whatever branch is
   checked out at that moment**. The default branch (`main`) is the old browser prototype and has no `.claude/`, so:
-  clone, `git checkout integration/rc` (or your work branch), **then** call `register_repo_root`.
+  clone, `git checkout integration/rc` (or your work branch), **then** call `register_repo_root`. Attach with
+  `add_repo` access `push`; read access alone does not allow `register_repo_root`. Mid-session registration loads
+  skills and `AGENTS.md` at once, but the `surf-*` agent types may not be listed: then Read the agent file and use it
+  as a `general-purpose` agent's brief (see `.claude/README.md`).
 - **Repo `.mcp.json`, `.claude/settings.json` hooks, permissions and env:** NOT loaded in cloud threads. Do not put
   tooling there and expect threads to get it.
 - **MCP servers:** only connectors on Jack's claude.ai account reach cloud threads, and only remote (HTTP) servers can
@@ -55,5 +58,7 @@ matters with a one-line command before relying on it, and update the table (see 
 
 ## Field notes
 
+- 2026-12-09: Fresh-thread check: all 19 skills listed right after `register_repo_root` and the Skill tool loaded
+  them; agent types were not listed in that session. add_repo with read access could not be registered.
 - 2026-12-09: Verified in a cloud thread: repo skills loaded after `register_repo_root`; headless Blender 4.0.2 from
   apt rendered with Cycles CPU; ffmpeg contact sheets readable with the Read tool.
