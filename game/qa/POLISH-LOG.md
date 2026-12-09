@@ -25,29 +25,29 @@ screenshot/recording, owner on device.
 
 | ID | Area (1-12) | Found | Defect | Owner | Status | Verified by |
 | --- | --- | --- | --- | --- | --- | --- |
-| D001 | 7 economy | code review of merged SurfMeta + PR 10 | Level-track and contest pack rewards land in `prog.packCredits` but nothing can open them (no API, front end `packStack` returns `[]`) | WS04 (API `openCredit`), WS02 (stack UI) | fixed (front end PR 10 uses openCredit/grantPack; career PR 15 earned packs) | J4 on PR 10, rerun pending |
-| D002 | 8 collection | PR 10 `MetaAdapter` | Outfit and owned riding styles kept in UserDefaults (`frontEnd.outfit.v1`, `frontEnd.ownedStyles.v1`), not in the SurfMeta save: not backed up, and the rider in the water never sees the outfit | WS02 | fixing | |
-| D003 | 7 economy | PR 10 `MetaAdapter` | Shop uses a provisional price table and rotation, not WS04's `StoreRules` | WS02 | fixing | |
-| D004 | 7 economy / 11 reliability | PR 10 `MetaAdapter` | Bought packs open through `openPackDrops`, not `buyPack(requestId:)`: a double tap or a kill mid-reveal is not protected | WS02 | fixing | |
-| D005 | 6 career | PR 10 `MetaAdapter` | Career screen is a placeholder ("arrives with the Career update") although `CareerRules` is merged | WS02 | fixing | |
-| D006 | 4 camera / 5 menus | integration/rc 93bc760 simulator title screenshot | Old title page: the hero sprite overlaps the "NEXT: MALIBU LVL 2" and "LVL 1 0/240 XP" lines | WS02 (replaced by front end v2, PR 10) | fixing | |
+| D001 | 7 economy | code review of merged SurfMeta + PR 10 | Level-track and contest pack rewards land in `prog.packCredits` but nothing can open them (no API, front end `packStack` returns `[]`) | WS04 (API `openCredit`), WS02 (stack UI) | fixed | openCredit in SurfMeta; MetaAdapter opens the stack through it (PR 10) |
+| D002 | 8 collection | PR 10 `MetaAdapter` | Outfit and owned riding styles kept in UserDefaults (`frontEnd.outfit.v1`, `frontEnd.ownedStyles.v1`), not in the SurfMeta save: not backed up, and the rider in the water never sees the outfit | WS02 | fixed | outfit and styles in the SurfMeta save; MetaAdapter no longer writes UserDefaults (PR 10) |
+| D003 | 7 economy | PR 10 `MetaAdapter` | Shop uses a provisional price table and rotation, not WS04's `StoreRules` | WS02 | fixed | shop priced from StoreRules (PR 10) |
+| D004 | 7 economy / 11 reliability | PR 10 `MetaAdapter` | Bought packs open through `openPackDrops`, not `buyPack(requestId:)`: a double tap or a kill mid-reveal is not protected | WS02 | fixed | buyPack/openCredit with requestId (PR 10) |
+| D005 | 6 career | PR 10 `MetaAdapter` | Career screen is a placeholder ("arrives with the Career update") although `CareerRules` is merged | WS02 | fixed | Career page live on CareerRules (PR 10) |
+| D006 | 4 camera / 5 menus | integration/rc 93bc760 simulator title screenshot | Old title page: the hero sprite overlaps the "NEXT: MALIBU LVL 2" and "LVL 1 0/240 XP" lines | WS02 (replaced by front end v2, PR 10) | fixed | old title replaced by front end v2 (PR 10) |
 | D007 | 2 session flow | integration/rc lineup "seated" screenshot | Lineup "wave coming" view is a flat 6-band sunset gradient over teal water: reads as a placeholder, not the approved ocean look | WS01 (takeoff PR 12 redraws the lineup in the approved look) | fixing | |
 | D008 | 3 barrel / 4 camera | barrel review "exit" frame | Barrel exit frame washes almost fully white; the +68.2 popup and rider are low-contrast | WS01 (ride view PR 11 replaces this barrel view) | open | |
-| D009 | 6 scoring HUD | barrel review frames | Two scores on screen in the barrel: top-left ride score stays 0.0 while the centre popup shows 11.5 | WS01 / WS02 HUD | open | |
-| D010 | 12 build | capture/preview build of takeoff 69cbc4f | `RideCues.allSfx` calls `.union` on an array literal: does not compile in Xcode (Linux CI doesn't build App/) | WS01 | fixing (told) | |
-| D011 | 7 economy | merging PR 10 with integration/rc 703fece | PlayerProgress.finish conflict: PR 15's 0-10 wave scale vs PR 10's session/heat payout on raw points | WS02 with WS03 | fixing (told) | |
-| D012 | 12 CI | ios-capture 48143869075 | publish job fails when the Mac job fails before producing a review artifact (download-artifact errors) | polish thread | open | |
+| D009 | 6 scoring HUD | barrel review frames | Two scores on screen in the barrel: top-left ride score stays 0.0 while the centre popup shows 11.5 | WS01 / WS02 HUD | fixed | one scale: tube counter from RideJudge.tubePreviewMilli (PR 12); re-check in barrel stills |
+| D010 | 12 build | capture/preview build of takeoff 69cbc4f | `RideCues.allSfx` calls `.union` on an array literal: does not compile in Xcode (Linux CI doesn't build App/) | WS01 | fixed | Set<String>(...).union (PR 12) |
+| D011 | 7 economy | merging PR 10 with integration/rc 703fece | PlayerProgress.finish conflict: PR 15's 0-10 wave scale vs PR 10's session/heat payout on raw points | WS02 with WS03 | fixed | pay and judge from the 0-10 wave score (PR 10) |
+| D012 | 12 CI | ios-capture 48143869075 | publish job fails when the Mac job fails before producing a review artifact (download-artifact errors) | polish thread | fixed | publish skips when there is no review artifact (this PR) |
 | D013 | 5 Menus | capture/preview stills (FE 9a053c4) | Menu: TOUR badge overlaps CONTINUE CAREER; career subtitle wraps and "FALLING" is clipped | WS02 | fixed | WS02 c034eed; verified in capture/preview stills (ios-capture 48174759889) |
 | D014 | 5 Menus | capture/preview stills (FE 9a053c4) | Menu: SHORTBOARD label under the board is clipped by the MY SURFER/SHOP row | WS02 | fixed | WS02 c034eed; verified in capture/preview stills (ios-capture 48174759889) |
 | D015 | 5 Menus | capture/preview stills (FE 9a053c4) | Shop weekly drop: purple drop tag draws over the 2nd line of SUNBURST SHORTBOARD | WS02 | fixed | WS02 c034eed; verified in capture/preview stills (ios-capture 48174759889) |
 | D016 | 8 Styles | capture/preview stills (FE 9a053c4) | Style tab: trial note "FREE TRIAL, 1 SESSION" runs off the row edge under EQUIP | WS02 | fixed | WS02 c034eed; verified in capture/preview stills (ios-capture 48174759889) |
 | D017 | 5 Menus | capture/preview stills (FE 9a053c4) | Quiver: class chips and board names too small to read on a phone | WS02 | fixed | WS02 c034eed; verified in capture/preview stills (ios-capture 48174759889) |
 | D018 | 11 CI | capture/preview stills (FE 9a053c4) | capture tapes did not finish on FE v2 (front end intercepted capture launch); WS02 f99db98 skips the front end for replays, recheck | polish thread | fixed | WS02 f99db98; 3 of 3 tapes filmed in ios-capture 48174759889 |
-| D019 | 4 Camera/HUD | ios-capture 48174759889 ride stills | Ride HUD score at top-left is clipped by the top edge / status bar (not inside the safe area) | WS01 | open | |
-| D020 | 4 Visual | ios-capture 48174759889 ride stills | Ride HUD and score card use a plain monospace font, not the menus pixel font; looks like two games | WS01 | open | |
-| D021 | 1 Scoring | ios-capture 48174759889 ride stills | Repeated trick shows a popup "GRAB AIR +0.0"; a zero-value repeat should read REPEAT or be hidden | WS01 | open | |
-| D022 | 6 Scoring | ios-capture 48174759889 ride stills | Ride-complete card lists zero lines (KICK OUT 0.0, CLAIM 0.0); hide them or explain them | WS01 | open | |
-| D023 | 4 Visual | ios-capture 48174759889 ride stills | Barrel ride: "+13.0" yellow popup in the tube while the ride scores 6.7 (raw points vs 0-10 scale, see D009) | WS01 | open | |
+| D019 | 4 Camera/HUD | ios-capture 48174759889 ride stills | Ride HUD score at top-left is clipped by the top edge / status bar (not inside the safe area) | WS01 | fixed | 9:16 crop keeps the top (PR 26) |
+| D020 | 4 Visual | ios-capture 48174759889 ride stills | Ride HUD and score card use a plain monospace font, not the menus pixel font; looks like two games | WS01 | fixed | HUD in the pixel font (PR 28) |
+| D021 | 1 Scoring | ios-capture 48174759889 ride stills | Repeated trick shows a popup "GRAB AIR +0.0"; a zero-value repeat should read REPEAT or be hidden | WS01 | fixed | REPEAT instead of +0.0 (PR 12) |
+| D022 | 6 Scoring | ios-capture 48174759889 ride stills | Ride-complete card lists zero lines (KICK OUT 0.0, CLAIM 0.0); hide them or explain them | WS01 | fixed | score card lists only moves that scored (PR 12) |
+| D023 | 4 Visual | ios-capture 48174759889 ride stills | Barrel ride: "+13.0" yellow popup in the tube while the ride scores 6.7 (raw points vs 0-10 scale, see D009) | WS01 | fixed | tube counter on the 0-10 judged scale (PR 12) |
 
 ## Needs the iPhone (cannot be judged in the simulator)
 
