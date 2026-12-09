@@ -75,6 +75,8 @@ public struct WaveCatchConfig: Codable, Equatable {
         /// Where the peak sits relative to the surfer for the drop, permille of the pitching lip's length (negative:
         /// the surfer is that far ahead of where the lip lands). Default -600.
         public let peakPhasePermille: Int?
+        /// Consecutive rides start this far in (a shorter paddle); the first wave of a session plays it whole.
+        public let repeatStartMs: Int?
     }
 
     public struct BreakCatch: Codable, Equatable { public let kind: WaveKind; public let swellFtPermille: Int }

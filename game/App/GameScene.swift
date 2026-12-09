@@ -81,6 +81,8 @@ final class GameScene: SKScene {
     private let cutsceneOn = !UserDefaults.standard.bool(forKey: "interactiveLineup")
     /// The caught wave's catch record, for the cutscene's lip.
     private var cutsceneWave: CatchWave?
+    private var cutscenesThisSession = 0
+    private var cutsceneFrom = 0.0
     private var lastRideWiped = false
     /// Plays the ride's sounds and haptic patterns (the front end's shared audio service). While it is set, the
     /// built-in impact haptics for tricks stay quiet so nothing doubles.
@@ -315,7 +317,7 @@ final class GameScene: SKScene {
         if flow.screen != .riding { menuTouches[id] = p; return }
         if takeoffHold > 0 {
             // The cutscene: a tap skips to the hand-off (same wave, same start), and that thumb steers from there.
-            guard let c = cutscene, takeoffTotal - takeoffHold >= c.skipAfter else { return }
+            guard let c = cutscene, takeoffTotal - takeoffHold - cutsceneFrom >= c.skipAfter else { return }
             takeoffHold = 0
         }
         input.pointerDown(id, at: ridePoint(p))
@@ -465,7 +467,10 @@ final class GameScene: SKScene {
         if playCutscene, let s = session, let c = rideView.beginCutscene(session: s, hollow: cutsceneWave?.hollow) {
             cutscene = c
             takeoffTotal = c.total
-            takeoffHold = c.total
+            // The first wave of a session plays it whole; the next ones start partway through the paddle.
+            cutsceneFrom = cutscenesThisSession > 0 ? c.repeatStart : 0
+            takeoffHold = c.total - cutsceneFrom
+            cutscenesThisSession += 1
         }
         input = ThumbInput(tuning: content.surf.free.input)
         renderer.reset()
@@ -995,6 +1000,7 @@ extension GameScene: GameHost {
         flow.park()
         lineup = nil
         catchLineup = nil       // the next session paddles out to a fresh lineup
+        cutscenesThisSession = 0
         view?.isPaused = true
     }
 
