@@ -7,6 +7,11 @@ on:
   pull_request:
     paths: ['game/SurfCore/**', 'data/**', 'tests/fixtures/**', '.github/workflows/swift-core.yml']
   workflow_dispatch:
+    inputs:
+      snapshots:
+        description: 'Only write contact frames whose name contains this (empty = all)'
+        required: false
+        default: ''
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -17,6 +22,7 @@ jobs:
         env:
           # Manual runs also write contact frames of the riding view (SurfRideTests/SnapshotTests) and keep them.
           RIDE_SNAPSHOTS: ${{ github.event_name == 'workflow_dispatch' && '/tmp/ride-snapshots' || '' }}
+          RIDE_SNAPSHOTS_ONLY: ${{ inputs.snapshots }}
       - if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
