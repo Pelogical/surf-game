@@ -123,8 +123,8 @@
     "beach": {
       "_comment": "Takeoff cutscene shot (owner 2026-12-09): watching from the beach with a longer lens (as surf films do), the rider a little smaller than in the riding camera and the whole face in frame. Offsets from where the surfer catches the wave, at a 6 ft wave, scaled like the riding camera.",
       "fovDeg": 40,
-      "posMm": [-3000, 1600, 9200],
-      "lookMm": [1600, 800, -2400]
+      "posMm": [-3000, 450, 9200],
+      "lookMm": [1400, 1500, -2400]
     }
   },
   "cutscene": {
