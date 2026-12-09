@@ -116,7 +116,7 @@ struct Section {
     let isFinal: Bool
     var power = Q10
     /// Wave pacing: this section's intensity (Q10).
-    var pace = 0
+    var intensity = 0
 }
 
 struct Anim {
@@ -185,7 +185,7 @@ public final class FreeSim {
                                 peelMmps: sec.peelMmps, pace: sec.pace, barrel: t.barrel ? mmToUnits(sec.barrelMm ?? 0) : 0, isFinal: t.isFinal,
                                 power: t.powerQ10 ?? Q10))
             if options.pacing && options.waveLife && options.pocketDrive, let P = F.pacing {
-                secs[secs.count - 1].pace = Pacing.intensity(P, waveMm: wave.heightMm, powerQ10: t.powerQ10 ?? Q10, lipQ10: t.lipQ10 ?? Q10,
+                secs[secs.count - 1].intensity = Pacing.intensity(P, waveMm: wave.heightMm, powerQ10: t.powerQ10 ?? Q10, lipQ10: t.lipQ10 ?? Q10,
                                                              peelMmps: sec.peelMmps)
             }
         }
@@ -243,7 +243,7 @@ public final class FreeSim {
         st.s = mmToUnits(wave.startSurferMm)
         st.foam = mmToUnits(wave.startFoamMm)
         st.peelMmps = wave.sections[0].peelMmps
-        if let P = pacing { st.paceI = min(sections[0].pace, P.openCapQ10) }
+        if let P = pacing { st.paceI = min(sections[0].intensity, P.openCapQ10) }
         // Stoke: a faster launch off the takeoff for a surfer with more Speed (only with the game's drive, and only for a
         // real surfer, so the reference rules and stat-less tests keep data/free.json startMmps).
         let launch = F.startMmps + (options.surfer != nil ? (su.speed - 1) * (drive?.launchMmpsPerSpeed ?? 0) : 0)
@@ -351,7 +351,7 @@ public final class FreeSim {
         st.foam += idiv(st.peelMmps * UNIT, 1000 * hz)
         if let P = pacing {
             // The ride opens relaxed, then the intensity follows the breaking section, eased so the drive never snaps.
-            var want = sec.pace
+            var want = sec.intensity
             if st.tick < openTicks { want = min(want, P.openCapQ10) }
             st.paceI += clampi(want - st.paceI, -paceStep, paceStep)
         }
