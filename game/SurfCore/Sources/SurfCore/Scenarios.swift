@@ -47,10 +47,10 @@ public struct ScenarioScript: Codable, Equatable {
             let steer = Int(r2.next() % 201) - 100
             return FreeInput(steer: steer, thumb: r2.next() % 9 == 0 ? 0 : 1)
         case .spam:
-            return FreeInput(steer: (t / 2) % 2 == 0 ? 100 : -100, swipe: t % 10 == 5 ? 1 : 0, thumb: 1)
+            return FreeInput(steer: (t / 2) % 2 == 0 ? 100 : -100, swipe: t % 10 == 5 ? 1 : 0, thumb: t % 10 == 5 ? 0 : 1)
         case .pumpAndFlick:
             var i = pump(t, thumbDownFrom: 0, t)
-            if t % 120 == 100 { i.swipe = 1 }
+            if t % 120 == 100 { i.swipe = 1; i.thumb = 0 }   // a flick is a release, like ThumbInput
             return i
         case .turnsBig:
             let phase = (t / 70) % 4    // down-the-line, bottom turn, top turn, cutback
@@ -108,7 +108,7 @@ public struct ScenarioMetrics: Codable {
             let ev = sim.step(script.input(at: t))
             if m.firstTrickTick < 0, ev.contains(where: { $0.type == "trick" }) { m.firstTrickTick = t }
             vs.append(sim.st.v)
-            pockets.append(sim.st.s - sim.st.foam)
+            pockets.append(unitsToMm(sim.st.s - sim.st.foam))
             if sim.st.inTube != 0 { m.tubeTicks += 1 }
             t += 1
         }
