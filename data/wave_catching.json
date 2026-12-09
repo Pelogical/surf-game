@@ -137,7 +137,7 @@
     "liftSPermille": 200,
     "dropSPermille": 780,
     "skipAfterMs": 300,
-    "peakPhasePermille": -600,
+    "peakPhasePermille": -200,
     "repeatStartMs": 800,
     "_repeat": "Consecutive rides in a session start the cutscene repeatStartMs in (less paddling, same wave, same hand-off): the first wave of a session plays it whole."
   },
