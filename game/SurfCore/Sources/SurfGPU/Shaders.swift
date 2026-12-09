@@ -342,7 +342,9 @@ fragment float4 compFrag(FSOut in [[stage_in]], constant float4 *U [[buffer(1)]]
         float z0 = zct.read(q).x;
         int ow = int(U[46].y + 0.5);
         for (int d = 1; d <= ow; d++) {
-            uint2 nd[4] = { min(q + uint2(d, 0), uint2(W - 1, H - 1)), uint2(max(int(q.x) - d, 0), q.y), min(q + uint2(0, d), uint2(W - 1, H - 1)), uint2(q.x, max(int(q.y) - d, 0)) };
+            uint ud = uint(d);
+            uint2 nd[4] = { uint2(min(q.x + ud, W - 1), q.y), uint2(q.x >= ud ? q.x - ud : 0u, q.y),
+                            uint2(q.x, min(q.y + ud, H - 1)), uint2(q.x, q.y >= ud ? q.y - ud : 0u) };
             for (int i = 0; i < 4; i++) {
                 float2 r1 = rid.read(nd[i]).xy;
                 if (r1.x > 0.5 && z0 >= r1.y - 0.8) return float4(lightAdjust(U, INK), 1);
