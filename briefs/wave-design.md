@@ -75,7 +75,7 @@ condition twice.
 Held-out seeds (1000001-1000300) x 9 conditions x 3 tiers, faces 4.3-11.2 ft, 8,100 waves:
 
 - Ride length p10/p50/p90: ordinary about 21/28/31 s, set 25/34/38 s, exceptional 33/40/44 s (long walls to 51 s).
-- 2.6-4.0 feature sections per wave; barrels on 11-39% of ordinary waves by condition, 28-61% of sets, 39-67% of
+- 2.6-4.0 feature sections per wave; barrels on 9-34% of ordinary waves by condition (ordinary tier scales chain barrel odds to 0.6x), 28-61% of sets, 39-67% of
   exceptional waves.
 - Structural issues: 5 fast sections peeling past 12 m/s on the biggest fast days, 1 cramped performance section; no
   forbidden transitions, no early closeouts, no missing closings, no repeated features, no barrels on small waves.

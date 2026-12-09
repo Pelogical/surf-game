@@ -34,6 +34,8 @@ public struct WaveDesignConfig: Decodable {
         public let rideMs: [Int]
         public let heightPermille, lengthPermille, maxHollow: Int
         public let closeSoftPermille: Int?
+        /// Scales free-chain barrel odds for this tier (ordinary waves keep barrels rarer).
+        public let hollowPermille: Int?
         public let personalities: [String: Int]
     }
     public struct Condition: Decodable {
@@ -126,13 +128,13 @@ public enum WaveDesign {
 
     static func hollowMin(_ D: WaveDesignConfig, _ C: WaveDesignConfig.Condition) -> Int { C.hollowMinMm ?? D.hollowMinMm }
 
-    static func chainNext(_ D: WaveDesignConfig, _ rng: inout Prng, _ prev: String, _ C: WaveDesignConfig.Condition, _ h: Int, _ hollows: Int, _ maxHollow: Int) -> String {
+    static func chainNext(_ D: WaveDesignConfig, _ rng: inout Prng, _ prev: String, _ T: WaveDesignConfig.Tier, _ C: WaveDesignConfig.Condition, _ h: Int, _ hollows: Int, _ maxHollow: Int) -> String {
         let row = D.chain[prev] ?? D.chain["open_wall"] ?? [:]
         var w: [String: Int] = [:]
         for k in types {
             var v = (row[k] ?? 0) * 100
             if k == "hollow" {
-                v = idiv(v * C.hollowPermille, 1000)
+                v = idiv(idiv(v * C.hollowPermille, 1000) * (T.hollowPermille ?? 1000), 1000)
                 if h < hollowMin(D, C) || hollows >= maxHollow { v = 0 }
             }
             w[k] = v
@@ -156,7 +158,7 @@ public enum WaveDesign {
             case .chain(let lo, let hi):
                 let n = rng.range(lo, hi)
                 for _ in 0..<n {
-                    let t = chainNext(D, &rng, out.last ?? "open_wall", C, h, hollows, T.maxHollow)
+                    let t = chainNext(D, &rng, out.last ?? "open_wall", T, C, h, hollows, T.maxHollow)
                     if t == "hollow" { hollows += 1 }
                     out.append(t)
                 }

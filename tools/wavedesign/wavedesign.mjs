@@ -40,13 +40,13 @@ export function personalityWeights(D, tier, condition, heightMm) {
 function hollowMin(D, C) { return C.hollowMinMm || D.hollowMinMm; }
 
 // Chain step: next section after `prev`, hollow weight scaled by the condition, hollows past the cap removed.
-function chainNext(D, rng, prev, C, heightMm, hollows, maxHollow) {
+function chainNext(D, rng, prev, T, C, heightMm, hollows, maxHollow) {
   const row = D.chain[prev] || D.chain.open_wall;
   const w = {};
   for (const k of DESIGN_TYPES) {
     let v = (row[k] | 0) * 100;
     if (k === 'hollow') {
-      v = idiv(v * C.hollowPermille, 1000);
+      v = idiv(idiv(v * C.hollowPermille, 1000) * (T.hollowPermille || 1000), 1000);
       if (heightMm < hollowMin(D, C) || hollows >= maxHollow) v = 0;
     }
     w[k] = v;
@@ -72,7 +72,7 @@ function layout(D, rng, pid, T, C, heightMm, closing) {
     } else if (slot.chain) {
       const n = prngRange(rng, slot.chain[0], slot.chain[1]);
       for (let i = 0; i < n; i++) {
-        const t = chainNext(D, rng, types.length ? types[types.length - 1] : 'open_wall', C, heightMm, hollows, T.maxHollow);
+        const t = chainNext(D, rng, types.length ? types[types.length - 1] : 'open_wall', T, C, heightMm, hollows, T.maxHollow);
         if (t === 'hollow') hollows++;
         types.push(t);
       }
