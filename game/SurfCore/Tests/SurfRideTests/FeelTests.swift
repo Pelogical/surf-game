@@ -112,9 +112,9 @@ final class FeelTests: XCTestCase {
         var log: [(tick: Int, kind: FeelBeat.Kind, power: Double)] = []
         var comps: [(t: Int, swing: Int, dur: Int, comp: Double)] = []
         for t in 0..<900 where sim.st.mode != .done {
-            var inp = FreeInput(steer: 60, thumb: 1)
-            if flicked < 0 && t > 60 && sim.st.mode == .ride && sim.st.h >= 560 && normAng(sim.st.ang) >= 40 { flicked = t; inp = FreeInput(steer: -60, swipe: 2, thumb: 1) }
-            else if flicked >= 0 { inp = FreeInput(steer: -20, thumb: 1) }
+            // trim, then climb and flick right (a top turn), as PumpTests does
+            var inp = t < 360 ? FreeInput(steer: 0, thumb: 1) : FreeInput(steer: -60, thumb: 1)
+            if t >= 360 && flicked < 0 && sim.st.h >= 560 && normAng(sim.st.ang) >= 40 { flicked = t; inp = FreeInput(steer: -60, swipe: 2, thumb: 1) }
             let ev = sim.step(inp)
             for e in ev {
                 for b in f.beats(for: e, speedMmps: sim.st.v, vCapMmps: sim.F.vCapMmps, waveMm: wave.heightMm, momentum: Double(sim.st.mom) / 65536) {
@@ -125,7 +125,7 @@ final class FeelTests: XCTestCase {
             if sim.st.mode == .move { comps.append((sim.st.trT, sim.st.trSwing, sim.st.trDur, ad.body.comp ?? 0)) }
             if flicked >= 0 && sim.st.mode == .ride && t > flicked + 120 { break }
         }
-        print("FEEL| timeline " + log.map { "\($0.tick):\($0.kind.rawValue)@\(String(format: "%.2f", $0.power))" }.joined(separator: " "))
+        print("FEEL| flick \(flicked) end mode \(sim.st.mode) outcome \(sim.outcome) timeline " + log.map { "\($0.tick):\($0.kind.rawValue)@\(String(format: "%.2f", $0.power))" }.joined(separator: " "))
         guard flicked >= 0, let i0 = log.firstIndex(where: { $0.kind == .railEngage }) else { return XCTFail("no turn: \(log)") }
         let rest = Array(log[i0...])
         guard let w = rest.firstIndex(where: { $0.kind == .whip }),
