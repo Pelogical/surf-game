@@ -92,6 +92,7 @@ public struct FreeData: Codable {
         public let passiveTubeDriveMmps: Int     // how much faster than the peel the spit carries the board
         public let tubePaceRelaxQ10: Int
         public let unchosenBeforeTicks: Int      // covered this soon after the hand-off from the takeoff: not chosen either
+        public let launchMmpsPerSpeed: Int?      // Stoke: launch speed off the takeoff gains this per Speed point above 1
         public let unchosenEntryAng: Int         // covered while heading further off the line than this (1024 = turn): spat out (0 = off)         // the board follows the barrel's pace this fast (tube.paceRelaxQ10 without the drive)
     }
     public struct Air: Codable {
@@ -141,6 +142,9 @@ public struct FreeData: Codable {
     public struct Floater: Codable { public let code, enterHQ10, minPush, minAng, minMmps, dwellTicks, rideTicks, dropTicks, riseTicks, rideHQ10, dropAng, dragQ10, endSteer, baseMilli: Int }
 
     public let rulesVersion: String
+    /// The shipping rule set (every game option on: rhythm pumping, wave life, pocket drive). Bump when default play
+    /// changes, so recordings and TestFlight feedback can be traced to it. rulesVersion stays the reference rules'.
+    public let gameRulesVersion: String?
     public let faceLenQ10, startMmps, vCapMmps, turnRate, centerRate, centerWithin, gravityFaceMmps2, climbGravityQ10, climbDragQ10: Int
     public let pushByFoamDistanceMm: [[Int]]
     public let dragK, flatsDragQ10, flatsTurnBack, handDragQ10: Int

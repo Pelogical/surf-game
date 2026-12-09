@@ -153,6 +153,12 @@ public final class FreeSim {
     let driveLead: Int, assistQ: Int
     /// The pocket drive carries this ride (judges stop paying for plain trim).
     public var pocketDriveOn: Bool { drive != nil }
+    /// Which rule set this ride plays: the shipping game rules when every game option is on, otherwise the reference
+    /// rules version with the options that are off.
+    public var rulesStamp: String {
+        if rhythmOn && life != nil && drive != nil, let g = F.gameRulesVersion { return g }
+        return F.rulesVersion + (rhythmOn ? "" : " -rhythm") + (life != nil ? "" : " -life") + (drive != nil ? "" : " -drive")
+    }
     public let sagAng: Int
 
     public init(content: SurfContent, wave: Wave, options: FreeOptions = FreeOptions()) throws {
@@ -220,7 +226,10 @@ public final class FreeSim {
         st.s = mmToUnits(wave.startSurferMm)
         st.foam = mmToUnits(wave.startFoamMm)
         st.peelMmps = wave.sections[0].peelMmps
-        st.v = options.startMmps ?? F.startMmps
+        // Stoke: a faster launch off the takeoff for a surfer with more Speed (only with the game's drive, and only for a
+        // real surfer, so the reference rules and stat-less tests keep data/free.json startMmps).
+        let launch = F.startMmps + (options.surfer != nil ? (su.speed - 1) * (drive?.launchMmpsPerSpeed ?? 0) : 0)
+        st.v = options.startMmps ?? launch
         st.carry = st.v
         if rhythmOn, let M = F.momentum { st.mom = M.startQ10 * 64; st.vAvg = st.v }
     }
