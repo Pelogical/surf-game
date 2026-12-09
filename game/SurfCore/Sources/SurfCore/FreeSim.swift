@@ -53,8 +53,18 @@ public struct FreeOptions {
     /// Wave life (data/free.json `waveLife`): the wave's power fades and a released board's line sags. On in the game;
     /// off for the JavaScript golden fixtures and capture tapes, which were recorded from the reference rules.
     public var waveLife = true
-    public init(surfer: SurferStats? = nil, turnLoadout: [String]? = nil, rhythmPump: Bool = true, waveLife: Bool = true) {
+    /// Pocket drive (data/free.json `pocketDrive`): the wave carries the board down the line at a pocket-relative speed,
+    /// replacing the near/far assist. Only with wave life on, so the golden fixtures keep the reference rules.
+    public var pocketDrive = true
+    /// Assistance strength, Q10 (1024 normal). Higher gives a longer lead, a stronger catch-up and a slower sag for a
+    /// released thumb: for a player's first wave.
+    public var assistQ10 = 1024
+    /// Launch speed off the takeoff (mm/s); nil = data/free.json startMmps. For the takeoff and Stoke.
+    public var startMmps: Int? = nil
+    public init(surfer: SurferStats? = nil, turnLoadout: [String]? = nil, rhythmPump: Bool = true, waveLife: Bool = true,
+                pocketDrive: Bool = true, assistQ10: Int = 1024, startMmps: Int? = nil) {
         self.surfer = surfer; self.turnLoadout = turnLoadout; self.rhythmPump = rhythmPump; self.waveLife = waveLife
+        self.pocketDrive = pocketDrive; self.assistQ10 = assistQ10; self.startMmps = startMmps
     }
 }
 
@@ -78,6 +88,8 @@ public struct FreeState {
     public var dA = 0, dH = 0, trSwing = 0, trM0 = 0, trM0H = 0, trBoost = 0, driveT = 0, driveV = 0, driveTurn = 0, driveAng = 0
     public var floatT = 0, floatDwell = 0, floatReady = 1
     public var speedQ = 0
+    public var assistW = 1024   // pocket drive weight now (Q10): relaxed in maneuvers, cutbacks and the barrel
+    public var steerNow = 0, dragNow = 0, tubeActive = 0, tubeUnchosen = 0   // this tick's thumb; steered since entering the barrel
     // Rhythm pumping (Rhythm.swift). pOn: pumping recognised. pCount: linked half strokes. pDir: the thumb's current
     // direction (+1 steering further down the face). pExtS/pExtT: furthest steer this half and its tick; pPrevExtS/T the
     // last extreme. pHalfQ4: running half-stroke length in 1/16 ticks. pAngLo/Hi: heading range this half (rail).
@@ -137,6 +149,10 @@ public final class FreeSim {
     public let tubeSizeQ: Int, tubeNarrowTicks: Int, tubeGraceTicks: Int, tubeDriftF: Int, tubePullTicks: Int
     /// Wave life (nil = the reference rules): the line a board sags to on this wave, and the data.
     let life: FreeData.WaveLife?
+    let drive: FreeData.PocketDrive?
+    let driveLead: Int, assistQ: Int
+    /// The pocket drive carries this ride (judges stop paying for plain trim).
+    public var pocketDriveOn: Bool { drive != nil }
     public let sagAng: Int
 
     public init(content: SurfContent, wave: Wave, options: FreeOptions = FreeOptions()) throws {
@@ -195,14 +211,18 @@ public final class FreeSim {
         tubePullTicks = rdiv(T.pullInMs * hz, 1000)
 
         life = options.waveLife ? F.waveLife : nil
-        sagAng = life.map { keysAt($0.sagAngByWaveMm, wave.heightMm) } ?? 0
+        drive = options.waveLife && options.pocketDrive ? F.pocketDrive : nil
+        let aq = max(256, options.assistQ10)
+        assistQ = aq
+        driveLead = drive.map { idiv(keysAt($0.leadMmByWaveMm, wave.heightMm) * aq, Q10) } ?? 0
+        sagAng = life.map { idiv(keysAt($0.sagAngByWaveMm, wave.heightMm) * Q10, aq) } ?? 0
 
         st.s = mmToUnits(wave.startSurferMm)
         st.foam = mmToUnits(wave.startFoamMm)
         st.peelMmps = wave.sections[0].peelMmps
-        st.v = F.startMmps
-        st.carry = F.startMmps
-        if rhythmOn, let M = F.momentum { st.mom = M.startQ10 * 64; st.vAvg = F.startMmps }
+        st.v = options.startMmps ?? F.startMmps
+        st.carry = st.v
+        if rhythmOn, let M = F.momentum { st.mom = M.startQ10 * 64; st.vAvg = st.v }
     }
 
     // MARK: - Read-outs
@@ -212,6 +232,11 @@ public final class FreeSim {
     var faceStands: Bool {
         guard let L = life else { return false }
         if st.inTube != 0 { return true }
+        return hollowAhead().map { $0.distance < mmToUnits(L.hollowHoldMm) } ?? false
+    }
+    /// A barrel section within hollowHoldMm ahead of the white water (not counting being in the barrel).
+    var hollowNear: Bool {
+        guard let L = life else { return false }
         return hollowAhead().map { $0.distance < mmToUnits(L.hollowHoldMm) } ?? false
     }
     /// Wave life: the share of the wave's push a board gets at this height. Low in the trough while trimming; a board
@@ -330,7 +355,8 @@ public final class FreeSim {
             // thumb just lifted: the board keeps its line (the soft top edge below still applies)
         } else if let steer = steer, steer != 0 || st.ret == 0 {
             // One-thumb steering: the thumb's offset picks a heading; the board turns toward it at its turn rate.
-            let sag = abs(steer) <= (life?.stillSteer ?? -1) && !faceStands && st.pOn == 0 ? sagAng : 0   // a thumb held still (not pumping): its line sags
+            // A thumb held still (not pumping) sags its line (wave life alone); with the pocket drive a resting thumb is never punished.
+            let sag = drive == nil && abs(steer) <= (life?.stillSteer ?? -1) && !faceStands && st.pOn == 0 ? sagAng : 0
             let d = normAng(idiv(-steer * F.steer.maxAng, 127) - sag - st.ang)
             var stepA = clampi(idiv(d * F.steer.gainQ10, Q10), -F.turnRate, F.turnRate)
             if stepA == 0 && d != 0 { stepA = d > 0 ? 1 : -1 }
@@ -385,7 +411,13 @@ public final class FreeSim {
         dv -= idiv(idiv(st.v * st.v * F.dragK, 1_000_000 * hz) * (onFace && sn > 0 ? F.climbDragQ10 : Q10), Q10)
         // Stay connected: too far out on the shoulder the board is eased back, too close to the foam it is driven clear.
         let gapMm = unitsToMm(st.s - st.foam), A = F.assist
-        if gapMm > A.farMm {
+        // Lining up for a barrel is the player's line: ahead of a hollow section the drive hands over to the
+        // reference near/far assist the barrel lines were built on, and comes back gradually after it.
+        let useDrive = drive != nil && !hollowNear
+        if drive != nil && !useDrive { st.assistW = 0 }
+        if useDrive {
+            dv += pocketDriveDv(sn: sn, cs: cs, gapMm: gapMm)
+        } else if gapMm > A.farMm {
             dv -= idiv(idiv((gapMm - A.farMm) * A.farDecelMmps2PerM, 1000 * hz) * (st.flowN > 0 || st.pOn != 0 ? A.pumpingFarQ10 : Q10), Q10)   // pumping earns room to run
         } else if drag == 0 && gapMm < A.nearMm && cs > 0 && (life == nil || onFace) {
             // Wave life: only the face drives you clear, and only as hard as the wave still pushes there.
@@ -395,7 +427,7 @@ public final class FreeSim {
         if drag != 0 { dv -= idiv(st.v * F.handDragQ10, Q10) }              // hand / butt drag
         // In the barrel, and lined up at the sweet spot ahead of one that is throwing, the pocket sets the pace.
         let pace = onFace ? tubePace() : -1
-        if pace >= 0 { dv = idiv((pace - st.v) * F.tube.paceRelaxQ10, Q10) }
+        if pace >= 0 { dv = idiv((pace - st.v) * (drive?.tubePaceRelaxQ10 ?? F.tube.paceRelaxQ10), Q10) }
         st.v = clampi(st.v + dv, 0, F.vCapMmps)
         let vu = perTick(st.v)
         st.s += idiv(idiv(vu * travelQ, Q10) * cs, Q10)
@@ -406,6 +438,26 @@ public final class FreeSim {
             if hq > SL.softTopHQ10 { room = clampi(idiv((SL.softTopLimitHQ10 - hq) * Q10, SL.softTopLimitHQ10 - SL.softTopHQ10), 0, Q10) }
         }
         st.hF += idiv(idiv(idiv(vu * climbQ, Q10) * sn * 64, faceLen) * room, Q10)
+    }
+
+    /// Pocket drive: ease the board's speed toward the along-line speed that keeps it `driveLead` ahead of the white
+    /// water at the current peel speed. Smooth (a time constant and capped acceleration, never a snap), scaled by the
+    /// wave's power and the trough's share, and relaxed while the rider commits to a move, a cutback or the barrel.
+    func pocketDriveDv(sn: Int, cs: Int, gapMm: Int) -> Int {
+        guard let D = drive else { return 0 }
+        var want = Q10
+        if st.mode != .ride || st.ret > 0 { want = D.inMoveQ10 }
+        if cs < D.cutbackCos || st.inTube != 0 { want = 0 }
+        st.assistW += clampi(want - st.assistW, -D.relaxRate, D.restoreRate)
+        if st.assistW <= 0 || cs <= 0 { return 0 }
+        let along = clampi(st.peelMmps + idiv((driveLead - gapMm) * 1000, D.tauMs), st.peelMmps - D.backMmps, st.peelMmps + D.aheadMmps)
+        let vT = idiv(along * Q10, max(cs, 300))
+        var e = vT - st.v
+        if e < 0 && (st.flowN > 0 || st.pOn != 0) { e = 0 }     // pumping may run ahead of the pocket
+        let maxAcc = idiv(D.maxAccMmps2 * assistQ, Q10)
+        var acc = clampi(idiv(e * D.gainQ10, Q10), -D.maxDecMmps2, maxAcc)   // mm/s per s
+        acc = idiv(idiv(idiv(acc * st.assistW, Q10) * trimShare(sn), Q10) * wavePower, Q10)
+        return idiv(acc, hz)
     }
 
     /// Cubic from 0 to `delta` over u = 0..Q10 that leaves at slope m0 and arrives at rest, so a motion already
@@ -570,6 +622,9 @@ public final class FreeSim {
             clampi(-idiv((gapMm - unitsToMm(barrel - idiv(barrel * T.pullInDepthQ10, Q10))) * T.pullInGainQ10, Q10), -T.pullInMmps, hi)
         }
         if st.inTube != 0 {
+            if tubePassive {
+                return max(st.peelMmps + T.exitDriftMmps + drive!.passiveTubeDriveMmps, st.peelMmps + T.exitDriftMmps + (tubeSweet - hq) * T.lineDriveMmpsPerHQ10)
+            }
             // The pull carries on for pullInMs after the lip comes over; then the barrel drifts you out.
             let drift = st.tubeT < tubePullTicks ? pull(T.exitDriftMmps) : T.exitDriftMmps
             return max(0, st.peelMmps + drift + (tubeSweet - hq) * T.lineDriveMmpsPerHQ10)
@@ -578,6 +633,16 @@ public final class FreeSim {
             return max(0, st.peelMmps + pull(0))
         }
         return -1
+    }
+
+    /// Covered by the lip without steering since (pocket drive on): the rider did not choose this barrel. The wave
+    /// holds the line and spits the board out ahead of the foam ball; nothing is banked. Steering at all hands the
+    /// barrel back to the player, with its full risk and reward.
+    var tubePassive: Bool {
+        guard let D = drive, D.passiveTubeSteer > 0, st.inTube != 0 else { return false }
+        if st.tubeUnchosen != 0 { return true }
+        if abs(st.steerNow) > D.passiveTubeSteer || st.dragNow != 0 { st.tubeActive = 1 }
+        return st.tubeActive == 0
     }
 
     func tubeFall(_ ev: inout [FreeEvent], _ reason: String) {
@@ -597,21 +662,25 @@ public final class FreeSim {
         if st.inTube != 0 && st.s - st.foam <= ball { tubeFall(&ev, "foam"); return }
         if !covered {
             if st.inTube != 0 {
+                let spitOut = drive.map { $0.passiveTubeSteer > 0 } == true && (st.tubeActive == 0 || st.tubeUnchosen != 0)   // a barrel nobody rode
                 st.inTube = 0; st.tubeSpent = 1
                 let pts = tubePot
                 st.score += pts
-                ev.append(FreeEvent(type: "tube_exited", tick: st.tick, pointsMilli: pts, values: ["clean": 1, "ticks": st.tubeT]))
+                ev.append(FreeEvent(type: "tube_exited", tick: st.tick, pointsMilli: pts, values: spitOut ? ["clean": 1, "ticks": st.tubeT, "passive": 1] : ["clean": 1, "ticks": st.tubeT]))
             }
             return
         }
         if st.inTube == 0 {
-            st.inTube = 1; st.tubeAcc = 0; st.tubeT = 0; st.tubeGrace = 0; st.tubeSide = 0
+            st.inTube = 1; st.tubeAcc = 0; st.tubeT = 0; st.tubeGrace = 0; st.tubeSide = 0; st.tubeActive = 0
+            // Swung into the barrel mid-carve (heading far off the line): not a barrel the rider chose. Spat out, unscored.
+            st.tubeUnchosen = (drive.map { ($0.unchosenEntryAng > 0 && abs(normAng(st.ang)) > $0.unchosenEntryAng) || st.tick < $0.unchosenBeforeTicks } ?? false) ? 1 : 0
             ev.append(FreeEvent(type: "tube_entered", tick: st.tick, text: "free",
                                 values: ["depthMm": unitsToMm(st.foam + barrel - st.s), "sweetHQ10": tubeSweet, "bandHalfHQ10": tubeBandHalf(0)]))
         } else {
             st.tubeT += 1
-            if st.mode == .ride { st.hF += tubeDriftF }                      // the wave draws you up the wall
+            if st.mode == .ride && !tubePassive { st.hF += tubeDriftF }      // the wave draws you up the wall
         }
+        if tubePassive { st.tubeSide = 0; st.tubeGrace = 0; return }
         let hq = idiv(st.hF, 64), half = tubeBandHalf(st.tubeT), lo = tubeSweet - half, hi = tubeSweet + half
         var fall = ""
         if hq > min(T.maxHQ10, hi + T.hardMarginHQ10) { fall = "high" }      // the lip hit follows the top of the band
@@ -641,6 +710,7 @@ public final class FreeSim {
         let ang0 = st.ang, h0 = st.hF
         let lean = inp.lean != 0 ? (inp.lean < 0 ? -1 : 1) : 0
         st.dragging = inp.drag != 0 && st.mode == .ride && st.inTube == 0 ? 1 : 0   // a second finger does nothing in the barrel
+        st.steerNow = inp.steer ?? 0; st.dragNow = inp.drag != 0 ? 1 : 0
         advanceFoam()
         // remember a flick made near the end of a trick or an air
         if inp.swipe != 0 && (st.mode == .move || st.mode == .air) {

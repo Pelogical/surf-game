@@ -488,7 +488,7 @@ final class GameScene: SKScene {
             judgedTubeMilli = 0
             judge = RideJudge(data: d, wave: sim?.wave ?? content.wave, boardClass: progress?.profile.rideClass ?? "shortboard",
                               backside: (settings.stance == .regular) != settings.mirrored, lateDrop: fromLineup ? lateDrop : 0,
-                              tierSpeeds: content.surf.free.tierSpeedMmps)
+                              tierSpeeds: content.surf.free.tierSpeedMmps, assisted: sim?.pocketDriveOn ?? false)
         }
         lateDrop = 0
         dressRider()
@@ -963,7 +963,7 @@ final class GameScene: SKScene {
         case "tube_exited":
             moment.exited(points: e.pointsMilli ?? 0)
             slow.release()
-            barrelsThisSession += 1
+            if (e.values["passive"] ?? 0) == 0 { barrelsThisSession += 1 }   // a barrel nobody rode is not a barrel
             text = nil
         case "tube_fall":
             moment.fell(reason: e.text, lost: e.values["lostMilli"] ?? 0)
