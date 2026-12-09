@@ -98,6 +98,9 @@ public final class World {
     /// holds its height longer, so there is real room under it. This is the wave's shape, not a scaled rider or tube.
     public var hollowAt: ((Double) -> Double)? = nil
     public var hollowReach = 0.75, hollowHold = 0.3
+    /// Readable sections (WaveShape): the composed wave's section looks along X. Nil keeps the approved shape exactly.
+    /// Inside the rules' barrel span (hollowAt) the look eases back to neutral so the tube room stays the rules' own.
+    public var shape: WaveShape? = nil { didSet { resetFW() } }
     private(set) var pal = PaletteColors.of(.day)
     /// Water circulation, slow surface motion and the clock in ms (flowT, propT, tms in the reference).
     public var flowT = 0.0, propT = 0.0, tms = 0.0
@@ -148,13 +151,15 @@ public final class World {
     public func section(_ X: Double) -> Section {
         let ph = min(World.SHOW_PH, rawPhase(X))
         let ahead = ph < 0 ? 1 + 0.16 * sin(X * 0.13) * sstep(-ph / 2) : 1
-        var h: Double, fw: Double, q = 0.0
-        if ph < 0 { h = H0 * (0.3 + 0.7 * exp(ph * 0.22)) * ahead; fw = h * (0.85 + 1.9 * (1 - exp(ph * 0.3))) }
-        else { h = H0; fw = h * 0.85; q = min(1, ph) }
         let hl = hollowAt.map { min(1, max(0, $0(X))) } ?? 0
-        let org = vn(X * 0.55, 11), reach = (0.62 + 0.22 * org) * H0 * kind.reach * (1 + hollowReach * hl)
-        let tz = reach * sstep(min(1, q * 1.45)), ty = h * (1 - q * q * (1 - hollowHold * hl))
-        let thick = (0.1 + 0.08 * vn(X * 0.8, 23)) * h * sstep(q * 3) * kind.thick
+        var K = shape?.at(X) ?? WaveLookK()
+        if hl > 0 { K = WaveLookK.mix(K, WaveLookK(), hl) }
+        var h: Double, fw: Double, q = 0.0
+        if ph < 0 { h = H0 * K.height * (0.3 + 0.7 * exp(ph * 0.22)) * ahead; fw = h * (0.85 / K.steep + 1.9 * (1 - exp(ph * 0.3))) }
+        else { h = H0 * K.height; fw = h * 0.85 / K.steep; q = min(1, ph) }
+        let org = vn(X * 0.55, 11), reach = (0.62 + 0.22 * org) * H0 * kind.reach * (1 + hollowReach * hl) * K.reach * (1 - 0.55 * K.crumble)
+        let tz = reach * sstep(min(1, q * 1.45)), ty = h * (1 - q * q * (1 - hollowHold * hl) * (1 + 0.3 * K.crumble))
+        let thick = (0.1 + 0.08 * vn(X * 0.8, 23)) * h * sstep(q * 3) * kind.thick * K.thick
         let crest = V2(0, h), FT = V2(0.12 * h, 0.78 * h)
         var P: [(Double, Double, Int)] = []
         P.reserveCapacity(34)
