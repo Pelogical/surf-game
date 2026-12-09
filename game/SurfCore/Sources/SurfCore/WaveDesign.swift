@@ -34,6 +34,8 @@ public struct WaveDesignConfig: Decodable {
         public let rideMs: [Int]
         public let heightPermille, lengthPermille, maxHollow: Int
         public let closeSoftPermille: Int?
+        /// Section types an ordinary wave may open with (ordinary waves never open with a barrel at the takeoff).
+        public let firstAllowed: [String]?
         /// Scales free-chain barrel odds for this tier (ordinary waves keep barrels rarer).
         public let hollowPermille: Int?
         public let personalities: [String: Int]
@@ -178,7 +180,7 @@ public enum WaveDesign {
             if i == last { break }
             var t = out[i]
             if t == "hollow" && (h < hollowMin(D, C) || hollows >= T.maxHollow) { t = D.replace["hollow"] ?? "performance" }
-            if i == 0 && !D.firstAllowed.contains(t) { t = "open_wall" }
+            if i == 0 && !(T.firstAllowed ?? D.firstAllowed).contains(t) { t = "open_wall" }   // tier may narrow it
             if i > 0 {
                 let p = out[i - 1]
                 for f in D.forbid where p == f[0] && t == f[1] { t = D.replace[f[1]] ?? "open_wall" }

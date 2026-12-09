@@ -81,7 +81,7 @@
   },
   "closings": { "closeout": 3, "close_soft": 2 },
   "tiers": {
-    "ordinary":    { "rideMs": [16000, 30000], "heightPermille": 1000, "lengthPermille": 1000, "maxHollow": 1, "hollowPermille": 600, "personalities": { "mixed": 6, "runner": 2, "carver": 2, "air_show": 2, "fast_hollow": 1 } },
+    "ordinary":    { "rideMs": [16000, 30000], "heightPermille": 1000, "lengthPermille": 1000, "maxHollow": 1, "hollowPermille": 600, "firstAllowed": ["open_wall", "performance", "fast"], "personalities": { "mixed": 6, "runner": 2, "carver": 2, "air_show": 2, "fast_hollow": 1 } },
     "set":         { "rideMs": [22000, 38000], "heightPermille": 1000, "lengthPermille": 1100, "maxHollow": 2, "personalities": { "mixed": 3, "runner": 3, "carver": 1, "air_show": 2, "fast_hollow": 1, "barrel_first": 2, "building_set": 3 } },
     "exceptional": { "rideMs": [32000, 52000], "heightPermille": 1080, "lengthPermille": 1200, "maxHollow": 3, "closeSoftPermille": 600, "personalities": { "runner": 3, "air_show": 2, "barrel_first": 3, "building_set": 3, "double_barrel": 3 } }
   },
