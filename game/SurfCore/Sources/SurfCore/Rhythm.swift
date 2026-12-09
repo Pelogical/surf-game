@@ -226,7 +226,7 @@ extension FreeSim {
         // Mistakes, each once until it is put right. Stalling or running onto the flats with the thumb relaxed (resting
         // still or lifted) is the wave's doing, not a committed mistake: it costs relaxedLossQ10 of the full amount
         // (Jack 2026-12-09: don't punish briefly releasing the thumb; wave life decides when the ride is over).
-        let committed = inp.thumb != 0 && abs(inp.steer ?? 0) > (F.waveLife?.stillSteer ?? 12)
+        let committed = inp.drag != 0 || (inp.thumb != 0 && abs(inp.steer ?? 0) > (F.waveLife?.stillSteer ?? 12))   // dragging a rail is a choice too
         let lossQ10 = committed ? Q10 : (M.relaxedLossQ10 ?? Q10)
         if riding && onFace && st.v < M.stallMmps {
             if st.momArm & 1 != 0 { st.momArm &= ~1; momentumLose(&ev, idiv(M.stallLoss * lossQ10, Q10), "stall") }
