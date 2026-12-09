@@ -330,7 +330,7 @@ public final class FreeSim {
             // thumb just lifted: the board keeps its line (the soft top edge below still applies)
         } else if let steer = steer, steer != 0 || st.ret == 0 {
             // One-thumb steering: the thumb's offset picks a heading; the board turns toward it at its turn rate.
-            let sag = abs(steer) <= (life?.stillSteer ?? -1) && !faceStands ? sagAng : 0   // a thumb held still: its line sags
+            let sag = abs(steer) <= (life?.stillSteer ?? -1) && !faceStands && st.pOn == 0 ? sagAng : 0   // a thumb held still (not pumping): its line sags
             let d = normAng(idiv(-steer * F.steer.maxAng, 127) - sag - st.ang)
             var stepA = clampi(idiv(d * F.steer.gainQ10, Q10), -F.turnRate, F.turnRate)
             if stepA == 0 && d != 0 { stepA = d > 0 ? 1 : -1 }
