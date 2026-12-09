@@ -105,6 +105,19 @@ final class PocketDriveTests: XCTestCase {
         }
     }
 
+    /// A rider who chooses the barrel and holds its sweet line rides it out and banks it, at every size.
+    func testABarrelRiddenOnTheSweetLineComesOutClean() throws {
+        let brk = try WaveGen.loadBreaks(Self.repo.appendingPathComponent("data/breaks.json")).first { $0.id == "newport" }!
+        for ft in [5, 7, 9, 11] {
+            for seed in [2001, 2002] {   // both have a hollow section
+                let w = WaveGen.generate(breakId: "newport", gen: brk.generator, sectionTypes: content.sectionTypes, seed: seed, heightMm: ft * 3048 / 10)
+                let r = try ride(w, board: "shortboard", options: Self.game, bot: RideBots.named("barreler"))
+                XCTAssertNotEqual(r.outcome, "fall_tube", "\(ft) ft seed \(seed)")
+                XCTAssertGreaterThan(r.judged, 1000, "\(ft) ft seed \(seed): the barrel is scored")
+            }
+        }
+    }
+
     /// The knobs other threads use: a stronger assist for the first wave, and the launch speed for the takeoff/Stoke.
     func testAssistAndLaunchKnobs() throws {
         let w = try wave(Self.waves[0])

@@ -88,6 +88,7 @@ public struct FreeData: Codable {
         public let relaxRate, restoreRate: Int   // per tick, how fast assistance lets go and comes back (Q10)
         public let passiveTubeSteer: Int          // covered without steering beyond this: the barrel spits you out (0 = off)
         public let passiveTubeDriveMmps: Int     // how much faster than the peel the spit carries the board
+        public let tubePaceRelaxQ10: Int         // the board follows the barrel's pace this fast (tube.paceRelaxQ10 without the drive)
     }
     public struct Air: Codable {
         public let minHQ10, flickFromHQ10, flickWaitTicks, minAng, vzQ10, minVzMmps, gravityMmps2, landSpeedQ10: Int

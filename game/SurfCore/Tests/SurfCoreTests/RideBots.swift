@@ -38,6 +38,16 @@ enum RideBots {
             let hit = !down && sim.st.h > 600 && sim.st.ang > 100 && t % 90 < 3
             return FreeInput(steer: down ? 70 : -100, swipe: hit ? 2 : 0, thumb: 1)
         }),
+        // A barrel hunter: holds a line, and from 40 m before a hollow section (and in the barrel) steers onto the
+        // barrel's sweet line. Closed loop, so it stands for a player who reacts to the wave.
+        ("barreler", { sim, _ in
+            if sim.hollowNear || sim.st.inTube != 0 {
+                let e = sim.st.hF / 64 - sim.tubeSweet
+                let s = max(-70, min(70, e / 2))
+                return FreeInput(steer: s != 0 ? s : (e > 0 ? 13 : -13), thumb: 1)
+            }
+            return FreeInput(steer: max(-70, min(70, (sim.st.h - 600) / 4)), thumb: 1)
+        }),
         // Blind swings that ignore the wave and keep dropping into the flats: the reference rules carried these along.
         ("naive-swing", { _, t in FreeInput(steer: (t / 60) % 2 == 0 ? 70 : -70, thumb: 1) }),
         ("naive-sine", { _, t in FreeInput(steer: Int(100 * sin(Double(t) / 25)), thumb: 1) }),

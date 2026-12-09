@@ -75,17 +75,24 @@ final class WaveLifeTests: XCTestCase {
     func testTheBarrelStillWorks() throws {
         let index = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.repo.appendingPathComponent("tests/fixtures/free/index.json"))) as! [String: Any]
         XCTAssertTrue((index["cases"] as! [String]).contains("barrel_clean"))
-        // tube_low_line is an open-loop tape that waits still in the barrel before steering; with the pocket drive the
-        // barrel spits a rider who has not steered, so that tape no longer lines up (PocketDriveTests covers barrels).
-        let r = try replay("barrel_clean", life: true)
-        XCTAssertTrue(["completed", "closeout"].contains(r.outcome), "barrel_clean: \(r.outcome)")
+        // The recorded barrel tapes are open loop and were timed on the reference barrel (wait still in the slot, then
+        // steer); the game's barrel (pocket drive) spits a rider who has not steered and follows its pace faster, so
+        // they no longer line up. Wave life alone still rides them clean; PocketDriveTests covers the game's barrel.
+        for name in ["barrel_clean", "tube_low_line"] {
+            let r = try replay(name, options: FreeOptions(waveLife: true, pocketDrive: false))
+            XCTAssertTrue(["completed", "closeout"].contains(r.outcome), "\(name): \(r.outcome)")
+        }
     }
 
     func replay(_ name: String, life: Bool) throws -> (outcome: String, seconds: Double, judged: Int) {
+        try replay(name, options: FreeOptions(waveLife: life))
+    }
+
+    func replay(_ name: String, options: FreeOptions) throws -> (outcome: String, seconds: Double, judged: Int) {
         func int(_ v: Any?) -> Int { (v as? NSNumber)?.intValue ?? 0 }
         let fx = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.repo.appendingPathComponent("tests/fixtures/free/\(name).json"))) as! [String: Any]
         let w = try wave(fx["wave"] as! String)
-        var o = FreeOptions(waveLife: life)
+        var o = options
         let opts = fx["opts"] as? [String: Any] ?? [:]
         if let s = opts["surfer"] as? [String: Any] { o.surfer = SurferStats(skill: int(s["skill"]), speed: int(s["speed"]), style: int(s["style"])) }
         if let l = opts["loadout"] as? [String: Any] { o.turnLoadout = l["turn"] as? [String] }

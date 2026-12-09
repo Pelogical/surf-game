@@ -467,6 +467,8 @@
     "restoreRate": 24,
     "passiveTubeSteer": 12,
     "passiveTubeDriveMmps": 1000,
+    "tubePaceRelaxQ10": 150,
+    "tubePaceNote": "With the drive the board follows the barrel's pace about three times faster than tube.paceRelaxQ10 (50). At 9-11 ft the pull-in slowed a rider on the sweet line so far that the lag carried them into the foam ball even on a perfect line; now that line rides out (closed-loop barreler bot, 5-11 ft).",
     "passiveTubeNote": "Barrel accessibility (2026-12-09): on bigger waves the barrel's sweet line rises to mid-face, so a player just trimming there was pulled into the tube and fell. Covered by the lip without steering beyond passiveTubeSteer (or a hand drag) since the lip came over, the wave holds the line (no drift up, no band falls) and carries the board out at least peel + exitDriftMmps + passiveTubeDriveMmps; nothing is banked. Any steering hands the barrel back to the player with its full risk and reward."
   }
 }

@@ -396,7 +396,7 @@ public final class FreeSim {
         if drag != 0 { dv -= idiv(st.v * F.handDragQ10, Q10) }              // hand / butt drag
         // In the barrel, and lined up at the sweet spot ahead of one that is throwing, the pocket sets the pace.
         let pace = onFace ? tubePace() : -1
-        if pace >= 0 { dv = idiv((pace - st.v) * F.tube.paceRelaxQ10, Q10) }
+        if pace >= 0 { dv = idiv((pace - st.v) * (drive?.tubePaceRelaxQ10 ?? F.tube.paceRelaxQ10), Q10) }
         st.v = clampi(st.v + dv, 0, F.vCapMmps)
         let vu = perTick(st.v)
         st.s += idiv(idiv(vu * travelQ, Q10) * cs, Q10)
