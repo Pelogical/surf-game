@@ -278,6 +278,7 @@ struct RiderAnimator {
             switch e.type {
             // Pumping is going back and forth: the rules mark each linked change of direction with "flow".
             case "flow" where s.mode == .ride && timed == nil && s.floatT == 0 && !s.inTube && !s.dragging: timed = ("pump", 0, 0)
+            case "pump_stroke" where e.values["on"] == 1 && s.mode == .ride && timed == nil && s.floatT == 0 && !s.inTube && !s.dragging: timed = ("pump", 0, 0)
             case "air_landed": timed = ("air", 4, 0)
             default: break
             }
