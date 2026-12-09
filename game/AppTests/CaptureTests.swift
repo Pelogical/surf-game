@@ -17,7 +17,10 @@ final class CaptureTests: XCTestCase {
             let sim = try FreeSim(content: c.surf, wave: c.wave, options: tape.options)
             var t = 0
             while sim.st.mode != .done && t < 20_000 { _ = sim.step(tape.input(at: t)); t += 1 }
-            let e = try XCTUnwrap(tape.expect)
+            guard let e = tape.expect else {
+                XCTAssertNotEqual(tape.pumping, "flow", "\(name): a tape from the recorded rides says how it ends")
+                continue                                   // scripted rhythm tapes: SurfCore CaptureTapeRulesTests checks them
+            }
             XCTAssertEqual(sim.st.tick, e.ticks, name)
             XCTAssertEqual(sim.outcome, e.outcome, name)
             XCTAssertEqual(sim.st.score, e.scoreMilli, name)
@@ -27,7 +30,7 @@ final class CaptureTests: XCTestCase {
     func testARecordedTapeReplaysTheSameRide() throws {
         // Record a ride the way the scene does (observe each tick's input), write it, read it back, replay it.
         let content = try GameContent(bundle: .main).riding(practice: "newport_rep.json")
-        let a = try FreeSim(content: content.surf, wave: content.wave, options: FreeOptions())
+        let a = try FreeSim(content: content.surf, wave: content.wave, options: FreeOptions(waveLife: false))   // tapes replay the reference rules
         var rows: [[Int?]] = []
         var t = 0
         while a.st.mode != .done && t < 5_000 {

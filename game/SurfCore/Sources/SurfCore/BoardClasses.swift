@@ -24,6 +24,9 @@ public struct BoardClass: Codable, Equatable {
         public let airQ10: Int
         /// Added to free.json lipFallQ10: how far toward the lip you can push before going over.
         public let stabilityHQ10: Int
+        /// The board's natural pump cadence: scales rhythm.cadenceByHalfTicks along its length (bigger = a slower,
+        /// longer stroke suits it). Optional; 1024 when absent.
+        public let pumpCadenceQ10: Int?
     }
     public struct Paddle: Codable, Equatable { public let strokeQ10, vmaxQ10, pickupQ10, lateQ10: Int }
     public let id: String
@@ -77,6 +80,15 @@ extension FreeData {
             F["pushByFoamDistanceMm"] = try scaleKeys(F["pushByFoamDistanceMm"]) { q10(q10($0, r.driveQ10), fit) }
             var flow = F["flow"] as! [String: Any]
             flow["gainBySwing"] = try scaleKeys(flow["gainBySwing"]) { q10($0, r.pumpQ10) }; F["flow"] = flow
+            if var rh = F["rhythm"] as? [String: Any] {
+                // rhythm pumping: what a stroke pays, and the cadence the board likes
+                rh["strokeMmps"] = q10(try num(rh["strokeMmps"]), r.pumpQ10)
+                let cad = r.pumpCadenceQ10 ?? Q10
+                guard let keys = rh["cadenceByHalfTicks"] as? [[Any]] else { throw BoardError.malformed("expected keyframes") }
+                rh["cadenceByHalfTicks"] = try keys.map { [q10(try num($0[0]), cad), try num($0[1])] }
+                rh["maxHalfTicks"] = q10(try num(rh["maxHalfTicks"]), max(Q10, cad))
+                F["rhythm"] = rh
+            }
             var anims = F["animations"] as! [String: Any]
             anims["turn"] = try (anims["turn"] as! [[String: Any]]).map { a0 in
                 var a = a0
@@ -91,6 +103,11 @@ extension FreeData {
             var air = F["air"] as! [String: Any]
             air["vzQ10"] = q10(try num(air["vzQ10"]), r.airQ10); F["air"] = air
             F["lipFallQ10"] = (try num(F["lipFallQ10"])) + r.stabilityHQ10
+            // Wave life: glide holds a trim line, and a board out of its size range holds it worse.
+            if var life = F["waveLife"] as? [String: Any] {
+                life["sagAngByWaveMm"] = try scaleKeys(life["sagAngByWaveMm"]) { rdiv(rdiv($0 * Q10, r.glideQ10) * Q10, max(1, fit)) }
+                F["waveLife"] = life
+            }
         }
     }
 }

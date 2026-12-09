@@ -21,7 +21,7 @@ enum RecordedRides {
         return try (index["cases"] as! [String]).map { name in
             let fx = try JSONSerialization.jsonObject(with: Data(contentsOf: repo.appendingPathComponent("tests/fixtures/free/\(name).json"))) as! [String: Any]
             let wave = try SurfContent.loadWave(repo.appendingPathComponent(fx["wave"] as! String))
-            var options = FreeOptions()
+            var options = FreeOptions(rhythmPump: false, waveLife: false)   // recorded from the JS reference rules (flow pumping, no wave life)
             if let l = (fx["opts"] as? [String: Any])?["loadout"] as? [String: Any] { options.turnLoadout = l["turn"] as? [String] }
             let inputs = (fx["inputs"] as! [[Any]]).map { rec in
                 FreeInput(lean: int(rec[0]), steer: rec[1] is NSNull ? nil : int(rec[1]), tap: int(rec[2]), swipe: int(rec[3]),

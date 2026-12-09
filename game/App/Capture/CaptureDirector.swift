@@ -6,6 +6,8 @@
 //   -captureTape all       play every bundled tape in turn
 //   -captureLoop YES       start the tape again when it ends (an attract loop on a phone stand)
 //   -recordTape YES        save each ride the player surfs as a tape in Documents/captures
+//   -captureWaveLife YES   replay with wave life on (data/free.json waveLife): same inputs, today's physics. Tapes were
+//                          recorded on the reference rules, so they ride differently by design (a before/after pair).
 // During a replay the thumb does nothing. Replays write Documents/captures/NAME.marks.json with the wall-clock time the
 // first tick was drawn and the time the tail ended, so game/ci/capture.sh can cut the screen recording to the ride.
 import Foundation
@@ -16,6 +18,8 @@ final class CaptureDirector {
 
     let mode: Mode
     let loop: Bool
+    /// Replays use the reference rules the tapes were recorded on, unless -captureWaveLife YES.
+    var waveLife = false
     private var queue: [CaptureTape]
     private(set) var tape: CaptureTape?
     /// Ticks fed from the tape so far, and frames since the ride ended.
@@ -42,7 +46,9 @@ final class CaptureDirector {
         if let name = d.string(forKey: "captureTape"), !name.isEmpty {
             let names = name == "all" ? CaptureTape.bundledNames(bundle: bundle) : name.split(separator: ",").map(String.init)
             let tapes = names.compactMap { CaptureTape.bundled($0, bundle: bundle) }
-            return CaptureDirector(mode: tapes.isEmpty ? .off : .replay, tapes: tapes, loop: loop)
+            let director = CaptureDirector(mode: tapes.isEmpty ? .off : .replay, tapes: tapes, loop: loop)
+            director.waveLife = d.bool(forKey: "captureWaveLife")
+            return director
         }
         return CaptureDirector(mode: d.bool(forKey: "recordTape") ? .record : .off, tapes: [])
     }
@@ -86,7 +92,7 @@ final class CaptureDirector {
         guard replaying, let t = tape else { return }
         if phase == "riding" && rideFinished {
             phase = "tail"
-            if let e = t.expect, e.ticks != sim.st.tick || e.outcome != sim.outcome || e.scoreMilli != sim.st.score {
+            if !waveLife, let e = t.expect, e.ticks != sim.st.tick || e.outcome != sim.outcome || e.scoreMilli != sim.st.score {
                 warnings.append("expected \(e.ticks)/\(e.outcome)/\(e.scoreMilli), rode \(sim.st.tick)/\(sim.outcome)/\(sim.st.score)")
             }
         }

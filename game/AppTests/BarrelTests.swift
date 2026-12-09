@@ -12,7 +12,7 @@ final class BarrelTests: XCTestCase {
     /// every tick's checksum. The rules see one input per tick either way.
     private func replay(_ ride: RecordedRides.Ride, slowMotion: Bool, frame: Double) throws -> (sums: [UInt32], realSeconds: Double) {
         let c = try content()
-        let session = try GameSession(content: c.riding(wave: ride.wave))
+        let session = try GameSession(content: c.riding(wave: ride.wave), options: ride.options)
         XCTAssertNil(ride.options.turnLoadout, "recorded barrel rides use the default options")
         var slow = SlowMotion(tuning: c.presentation.slowMotion)
         var sums: [UInt32] = [], t = 0.0
