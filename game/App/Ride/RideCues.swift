@@ -34,6 +34,8 @@ enum RideCues {
             return [.sfx("floater_slide", gain: 0.8), .haptic("floater")]
         case "air_started": return [.sfx("air_whoosh", gain: 0.9), .haptic("air_takeoff")]
         case "pump": return [.sfx("pump", gain: 0.5), .haptic("pump")]
+        // Rhythm pumping: one soft cue per cycle, on the down-pump's drive, only once pumping is recognised.
+        case "pump_stroke" where e.values["on"] == 1 && e.values["bottom"] == 1: return [.sfx("pump", gain: 0.3), .haptic("pump")]
         case "tube_entered": return [.haptic("barrel_pull_in")]
         case "tube_exited": return [.sfx("barrel_exit_spit", gain: 1), .haptic("barrel_exit_spit")]
         case "tube_fall": return [.sfx("wave_crash_large", gain: 1), .haptic("barrel_lip_hit")]

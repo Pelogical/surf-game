@@ -34,6 +34,8 @@ struct CaptureTape: Codable, Equatable {
     /// Seconds to keep filming after the ride ends.
     var tailSeconds: Double?
     var expect: Expect?
+    /// "flow" for tapes made from the JavaScript-recorded rides (the older pumping); nil or "rhythm" for rhythm pumping.
+    var pumping: String?
     /// One entry per tick: lean, steer (nil = no steer), tap, swipe, drag, hold, thumb (the fixture format).
     var inputs: [[Int?]]
     /// A QA scenario (SurfCore/Scenarios.swift) that makes the inputs tick by tick instead of `inputs`. Scenario tapes
@@ -42,7 +44,7 @@ struct CaptureTape: Codable, Equatable {
 
     var options: FreeOptions {
         FreeOptions(surfer: surfer.flatMap { $0.count == 3 ? SurferStats(skill: $0[0], speed: $0[1], style: $0[2]) : nil },
-                    turnLoadout: turnLoadout)
+                    turnLoadout: turnLoadout, rhythmPump: pumping != "flow", waveLife: false)   // tapes are recorded from the reference rules
     }
 
     static func input(_ r: [Int?]) -> FreeInput {

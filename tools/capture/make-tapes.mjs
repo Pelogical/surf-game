@@ -21,6 +21,7 @@ const picks = [
   ['smooth-air', 'smooth_line_air', 'regular', 'right', 'Smooth line into an air'],
   ['floater-air', 'floater_flick_air', 'goofy', 'right', 'Floater into a flick air'],
   ['pump-line', 'pump_back_and_forth', 'regular', 'left', 'Pumping for speed (shows the control)'],
+  ['hands-off', 'idle', 'regular', 'left', 'No input after the pop-up (wave life: trims, sags, is run down)'],
   ['big-loadout', 'small_wave_big_loadout', 'goofy', 'left', 'Gouges and massive turns on a small wave'],
 ];
 
@@ -46,10 +47,48 @@ for (const [name, fixture, stance, direction, note] of picks) {
     turnLoadout: fx.opts?.loadout?.turn ?? null,
     tailSeconds: 1.0,
     expect: { ticks: fx.final.tick, outcome: fx.final.outcome, scoreMilli: fx.final.score },
+    pumping: 'flow',   // recorded by the JavaScript rules, which pump the older way (FreeOptions.rhythmPump off)
     inputs: fx.inputs,
   };
   fs.writeFileSync(path.join(out, name + '.json'), JSON.stringify(tape) + '\n');
   index.push({ name, note, ticks: fx.final.tick, seconds: +(fx.final.tick / 60).toFixed(1) });
+}
+// Scripted before/after pairs for the gameplay-feel pass (owner brief 2026-12-09): the same wave, board, surfer and
+// thumb, ridden by the older flow pumping ("before") and by rhythm pumping with the momentum reserve ("after").
+// The thumb: settle, five seconds of small steady pumps (about a sixth of the thumb's range, 0.6 s a cycle), a bottom
+// turn into a flicked top turn, three more seconds of pumping, then trim. Expected ends are filled from the Swift rules
+// (SurfCore CaptureTapeRulesTests prints them) because the JavaScript rules do not have rhythm pumping.
+function loopInputs() {
+  const rows = [];
+  const pump = t => Math.round(16 * Math.sin(Math.PI * t / 18));
+  for (let t = 0; t < 1500; t++) {
+    let steer = 0, swipe = 0;
+    if (t >= 60 && t < 360) steer = pump(t - 60);
+    else if (t >= 360 && t < 382) steer = 70;
+    else if (t >= 382 && t < 420) { steer = -70; if (t === LOOP_FLICK) swipe = 2; }
+    else if (t >= 440 && t < 620) steer = pump(t - 440);
+    rows.push([0, steer, 0, swipe, 0, 0, 1]);
+  }
+  return rows;
+}
+const LOOP_FLICK = 404;
+const pumpFixture = JSON.parse(fs.readFileSync(path.join(repo, 'tests/fixtures/free/pump_back_and_forth.json'), 'utf8'));
+const scripted = [
+  ['loop-before-fs', 'regular', 'right', 'flow', loopInputs(), 'BEFORE: pump, bottom turn, top turn, pump again (older flow pumping), frontside'],
+  ['loop-after-fs', 'regular', 'right', 'rhythm', loopInputs(), 'AFTER: same thumb with rhythm pumping and momentum, frontside'],
+  ['loop-before-bs', 'regular', 'left', 'flow', loopInputs(), 'BEFORE: same thumb, older flow pumping, backside'],
+  ['loop-after-bs', 'regular', 'left', 'rhythm', loopInputs(), 'AFTER: same thumb with rhythm pumping and momentum, backside'],
+  ['pump-line-after', 'regular', 'left', 'rhythm', pumpFixture.inputs, 'AFTER: the recorded pump-line thumb with rhythm pumping (compare pump-line)'],
+];
+const expectRhythm = JSON.parse(fs.readFileSync(path.join(repo, 'tools/capture/expect-rhythm.json'), 'utf8'));
+for (const [name, stance, direction, pumping, inputs, note] of scripted) {
+  const tape = {
+    format: 1, name, note, source: 'tools/capture/make-tapes.mjs (scripted)', rulesVersion: pumpFixture.rulesVersion,
+    waveFile: 'newport_rep.json', stance, direction, surfer: null, turnLoadout: null, tailSeconds: 1.0,
+    expect: expectRhythm[name] ?? null, pumping, inputs,
+  };
+  fs.writeFileSync(path.join(out, name + '.json'), JSON.stringify(tape) + '\n');
+  index.push({ name, note, ticks: tape.expect?.ticks ?? null, seconds: tape.expect ? +(tape.expect.ticks / 60).toFixed(1) : null });
 }
 fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ format: 1, tapes: index }, null, 2) + '\n');
 console.log(`wrote ${index.length} tapes to ${path.relative(repo, out)}`);
