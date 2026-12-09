@@ -902,7 +902,7 @@ final class GameScene: SKScene {
         case "tube_exited":
             moment.exited(points: e.pointsMilli ?? 0)
             slow.release()
-            barrelsThisSession += 1
+            if (e.values["passive"] ?? 0) == 0 { barrelsThisSession += 1 }   // a barrel nobody rode is not a barrel
             text = nil
         case "tube_fall":
             moment.fell(reason: e.text, lost: e.values["lostMilli"] ?? 0)

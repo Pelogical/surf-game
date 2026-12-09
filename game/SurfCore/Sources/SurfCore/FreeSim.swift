@@ -627,10 +627,11 @@ public final class FreeSim {
         if st.inTube != 0 && st.s - st.foam <= ball { tubeFall(&ev, "foam"); return }
         if !covered {
             if st.inTube != 0 {
+                let spitOut = drive.map { $0.passiveTubeSteer > 0 } == true && st.tubeActive == 0   // a barrel nobody rode
                 st.inTube = 0; st.tubeSpent = 1
                 let pts = tubePot
                 st.score += pts
-                ev.append(FreeEvent(type: "tube_exited", tick: st.tick, pointsMilli: pts, values: ["clean": 1, "ticks": st.tubeT]))
+                ev.append(FreeEvent(type: "tube_exited", tick: st.tick, pointsMilli: pts, values: spitOut ? ["clean": 1, "ticks": st.tubeT, "passive": 1] : ["clean": 1, "ticks": st.tubeT]))
             }
             return
         }

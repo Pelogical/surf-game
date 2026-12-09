@@ -160,6 +160,8 @@ public final class RideJudge {
                 add(id, tick: e.tick, x10: a.tier == 0 && spins == 0 ? (data.moves[id]!.x10 * 2 / 3) : nil, st: st)
             case "tube_entered":
                 tubeMinV = st.v
+            case "tube_exited" where (e.values["passive"] ?? 0) != 0:
+                tubeMinV = Int.max                       // spat out of a barrel nobody steered in: not a maneuver
             case "tube_exited":
                 let ticks = e.values["ticks"] ?? 0
                 let T = data.tube
