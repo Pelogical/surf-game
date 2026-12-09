@@ -49,7 +49,9 @@ if [ -n "${SCREENS:-}" ]; then
   mkdir -p "$OUT/stills/screens" "$OUT/full"
   for s in $SCREENS; do
     xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-    xcrun simctl launch "$UDID" "$BUNDLE" -skipIntro YES -returningPlayer YES -qaProfile preview -qaReset YES -qaRides 30 \
+    # The first screen seeds the save with 30 waves; the rest reuse it, so every screen shows the same player (D030).
+    seed=(); if [ "$s" = "${SCREENS%% *}" ]; then seed=(-qaReset YES -qaRides 30); fi
+    xcrun simctl launch "$UDID" "$BUNDLE" -skipIntro YES -returningPlayer YES -qaProfile preview ${seed[@]+"${seed[@]}"} \
       -frontEndScreen "$s" >/dev/null || true
     if [ "$s" = "freeSurf" ]; then
       xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/full/lineup-freesurf.mp4" >/dev/null 2>&1 &
