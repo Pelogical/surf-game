@@ -424,8 +424,9 @@ final class GameScene: SKScene {
     private func openLineup() {
         if RideView.enabled, let cfg = catchConfig, let place = lineupPlace {
             // One lineup for the whole session: coming back from a ride, the next wave shows a moment later.
+            let streakSet = catchLineup != nil && streakSetNext
             if var l = catchLineup { l.rideEnded(wiped: lastRideWiped, setNext: streakSetNext); catchLineup = l }
-            else { catchLineup = CatchLineup(cfg: cfg, place: place, seed: Int(Date().timeIntervalSince1970) & 0xFFFFFF,
+            else { waveDirector = nil; catchLineup = CatchLineup(cfg: cfg, place: place, seed: Int(Date().timeIntervalSince1970) & 0xFFFFFF,
                                              stoke: progress.map { $0.profile.surferStats($0.rules).speed } ?? 0, auto: autoPaddle) }
             catchTouches = [:]; catchHeld = false; catchStrokes = 0; catchSinceStroke = nil
             dressRider()
@@ -436,7 +437,7 @@ final class GameScene: SKScene {
                 lateDrop = 0
                 cutsceneWave = w.wave
                 flow.caught()
-                startRide(content: content.riding(wave: l.rideWave(w)), fromLineup: true, cutscene: true)
+                startRide(content: content.riding(wave: designedRide(l, w, streakSet: streakSet)), fromLineup: true, cutscene: true)
             }
             return
         }
@@ -449,6 +450,17 @@ final class GameScene: SKScene {
     private func rideCaught(_ k: Int, record: Int) {
         flow.caught()
         startRide(content: content.riding(lineupWave: record), fromLineup: true)
+    }
+
+    /// Wave design (workstream 02): composed rides when data/wave_design.json says enabled, or with the launch argument
+    /// `-waveDesign YES` (before/after filming). The director picks each wave's tier and Newport condition for the session.
+    private let waveDesignOn = (RideView.waveDesign?.enabled ?? false) || UserDefaults.standard.bool(forKey: "waveDesign")
+    private var waveDirector: WaveDirector?
+    private func designedRide(_ l: CatchLineup, _ w: IncomingWave, streakSet: Bool) -> Wave {
+        guard waveDesignOn, let D = RideView.waveDesign else { return l.rideWave(w) }
+        if waveDirector == nil { waveDirector = WaveDirector(cfg: D, seed: w.rideSeed) }
+        let plan = waveDirector!.plan(isSet: w.wave.set, streakSet: streakSet)
+        return l.rideWave(w, design: D, plan: plan)
     }
 
     /// Free Surf's streak reward: every Nth wave of a streak is a set wave (data/wave_catching.json streakSetEvery).
@@ -689,7 +701,7 @@ final class GameScene: SKScene {
         if let late = popped, let w = l.target {
             lateDrop = late
             flow.caught()
-            startRide(content: content.riding(wave: l.rideWave(w)), fromLineup: true)
+            startRide(content: content.riding(wave: designedRide(l, w, streakSet: false)), fromLineup: true)
         }
     }
 

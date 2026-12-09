@@ -217,9 +217,15 @@ public struct CatchLineup {
 
     /// The ride record for an incoming wave: its seed picks the sections; its face height (clamped to the break's
     /// range) is the ride's wave height. Peel follows the catch record's peel factor.
-    public func rideWave(_ w: IncomingWave) -> Wave {
+    public func rideWave(_ w: IncomingWave, design: WaveDesignConfig? = nil, plan: WavePlan? = nil) -> Wave {
         let G = place.ride
         let h = min(G.heightMm[1], max(G.heightMm[0], Int((w.wave.ft * 304.8 / 100).rounded()) * 100))
+        // Wave design (workstream 02): the ride is composed from readable sections for the director's tier and Newport
+        // condition. Same seed, same catch record: the same wave.
+        if let D = design, let p = plan {
+            return WaveDesign.compose(D, seed: w.rideSeed, heightMm: h, tier: p.tier, condition: p.condition,
+                                      peelPermille: Int((w.wave.peel * 1000).rounded()), closeout: w.wave.closeout)
+        }
         let base = WaveGen.generate(breakId: place.id, gen: G, sectionTypes: place.sectionTypes, seed: w.rideSeed, heightMm: h)
         var src = base.sections
         if w.wave.closeout, src.count > 2 {
