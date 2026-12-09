@@ -169,8 +169,10 @@ for sc in scenarios {
                 switch cam {
                 case .chase: break
                 case .beach:
+                    // beach side, slightly behind and shoreward of the surfer, looking across the face down the line
                     let S = W.section(P.x)
-                    scene.overrideCamera(pos: V3(P.x - 7 * W.SZ, 0.9 + 0.35 * W.H0, S.fw + 13 * W.SZ), target: V3(P.x + 2.5 * W.SZ, 0.55 * W.H0, P.z), focal: 150, cyFrac: 0.5)
+                    scene.overrideCamera(pos: V3(P.x - 4.5 * W.SZ, 0.6 + 0.3 * W.H0, S.fw + 5.5 * W.SZ), target: V3(P.x + 3 * W.SZ, 0.6 * W.H0, P.z - 0.5),
+                                         focal: 150, cyFrac: 0.5)
                 case .tube:
                     let bx = P.x - 3.2
                     if let ceil = scene.tubeCeiling(bx, P.z), ceil > P.y + 0.8 {

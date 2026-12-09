@@ -244,6 +244,8 @@ public final class GPURideRenderer {
         U[31] = s.palette == .gold ? SIMD4(92.0 / 255, 84.0 / 255, 110.0 / 255, 0) : SIMD4(96.0 / 255, 140.0 / 255, 170.0 / 255, 0)
         U[32] = Self.f4(s.inkOutline / 255, 0)
         let L = V3(-0.25, 0.75, 0.6); U[33] = Self.f4(L / (L * L).sum().squareRoot(), 0)
+        // rider ink in art pixels: 1 px, or 2 px from 3x up in enhanced mode so the silhouette still reads at arm's length
+        U[46] = SIMD4(0, o.enhanced && sc >= 2.5 ? 2 : 1, 0, 0)
         let b = s.board
         for i in 0..<3 { U[34 + i] = Self.f4(b.deck[i] / 255, 0); U[37 + i] = Self.f4(b.bottom[i] / 255, 0); U[40 + i] = Self.f4(b.pad[i] / 255, 0); U[43 + i] = Self.f4(b.gfx[i] / 255, 0) }
         return U

@@ -6,7 +6,7 @@
 //   4 W, H, scale (W / 130), horizonY     5 H0, LP, Xb, flowT     6 propT, tms, tubeDark, exitLift
 //   7 enhanced (0/1), quantise (0/1), gold (0/1), near
 //   8..18 ocean ramp   19..22 sky   23..24 cloud   25..28 foam   29 sun   30 glint   31 headland   32 ink   33 light dir
-//   34..36 deck   37..39 bottom   40..42 pad   43..45 gfx   46 board deckUp, 0, 0, 0
+//   34..36 deck   37..39 bottom   40..42 pad   43..45 gfx   46 x unused, y rider outline width (px)
 #if canImport(Metal)
 enum GPUShaders {
     static let source = #"""
@@ -338,11 +338,15 @@ fragment float4 compFrag(FSOut in [[stage_in]], constant float4 *U [[buffer(1)]]
     }
     if (q.x > 0 && q.y > 0 && q.x < W - 1 && q.y < H - 1) {
         uint2 nb[4] = { q + uint2(1, 0), q - uint2(1, 0), q + uint2(0, 1), q - uint2(0, 1) };
-        // the rider's outer outline, unless the wave is in front
+        // the rider's outer outline, unless the wave is in front; OUTLINE px wide (1 at 1x, 2 at 3x in enhanced mode)
         float z0 = zct.read(q).x;
-        for (int i = 0; i < 4; i++) {
-            float2 r1 = rid.read(nb[i]).xy;
-            if (r1.x > 0.5 && z0 >= r1.y - 0.8) return float4(lightAdjust(U, INK), 1);
+        int ow = int(U[46].y + 0.5);
+        for (int d = 1; d <= ow; d++) {
+            uint2 nd[4] = { min(q + uint2(d, 0), uint2(W - 1, H - 1)), uint2(max(int(q.x) - d, 0), q.y), min(q + uint2(0, d), uint2(W - 1, H - 1)), uint2(q.x, max(int(q.y) - d, 0)) };
+            for (int i = 0; i < 4; i++) {
+                float2 r1 = rid.read(nd[i]).xy;
+                if (r1.x > 0.5 && z0 >= r1.y - 0.8) return float4(lightAdjust(U, INK), 1);
+            }
         }
         float reg = region.read(q).x * 255.0;
         if (z0 < 1e8) {
