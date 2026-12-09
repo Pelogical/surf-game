@@ -30,6 +30,8 @@ public struct TakeoffCutscene {
     public var popAt: Double { paddle + lift }
     /// Seconds from the first frame to the hand-off.
     public var total: Double { popAt + max(pop, blend) }
+    /// Where a consecutive ride in a session starts (seconds in): the shortened version.
+    public var repeatStart: Double { min(popAt - 0.3, Double(cfg.repeatStartMs ?? 0) / 1000) }
     /// A tap may skip to the hand-off from here on.
     public var skipAfter: Double { Double(cfg.skipAfterMs) / 1000 }
     /// Where the peak is relative to the surfer while paddling and on the drop, in lengths of the pitching lip.
