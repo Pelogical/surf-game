@@ -34,7 +34,7 @@ permissions:
 
 jobs:
   capture:
-    runs-on: ${{ vars.IOS_RUNNER || 'macos-15' }}
+    runs-on: ${{ vars.IOS_RUNNER || 'macos-15-intel' }}
     timeout-minutes: 60
     env:
       DD: ${{ github.workspace }}/build/DerivedData
