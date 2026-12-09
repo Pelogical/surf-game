@@ -44,7 +44,7 @@ jobs:
               --jq '[.workflow_runs[] | select(.name=="ios-native")] | length'
           }
           for c in $(git rev-list --first-parent -n 30 HEAD); do
-            if git diff --quiet "$c" HEAD -- game data art ':(exclude)*.md' && [ "$(green "$c")" -ge 1 ]; then
+            if git diff --quiet "$c" HEAD -- game data art ':(exclude)*.md' ':(exclude)game/ci/**' && [ "$(green "$c")" -ge 1 ]; then
               echo "App code matches $c, which passed ios-native."
               echo "Shipping app code verified on \`$c\`." >> "$GITHUB_STEP_SUMMARY"
               exit 0
@@ -65,8 +65,9 @@ jobs:
           [ -n "$ASC_KEY_P8" ] || missing="$missing ASC_KEY_P8"
           [ -z "$missing" ] || { echo "::error::Missing repository secrets:$missing (see game/SHIPPING.md)"; exit 1; }
           mkdir -p "$RUNNER_TEMP/asc"
-          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey.p8"
-          chmod 600 "$RUNNER_TEMP/asc/AuthKey.p8"
+          # Rebuilds and validates the key; prints only its shape, never its contents.
+          game/ci/asc-key.sh "$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8"
+          echo "ASC_KEY_FILE=$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
 
       - name: Select Xcode
         run: |
@@ -89,7 +90,7 @@ jobs:
           xcodebuild archive -project game/SurfExe.xcodeproj -scheme SURF.EXE -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
             -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8" \
+            -authenticationKeyPath "$ASC_KEY_FILE" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             2>&1 | xcbeautify --renderer github-actions
@@ -103,7 +104,7 @@ jobs:
           xcodebuild -exportArchive -archivePath "$ARCHIVE" \
             -exportOptionsPlist game/ExportOptions.plist -exportPath build/export \
             -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8" \
+            -authenticationKeyPath "$ASC_KEY_FILE" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             2>&1 | xcbeautify --renderer github-actions
           {
