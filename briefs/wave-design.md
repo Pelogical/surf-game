@@ -119,3 +119,10 @@ are caught by the white water on 4 of 800 rides. **Finding for the core lead:** 
 - Ordinary waves never open with a barrel at the takeoff (tier `firstAllowed`); set and exceptional waves may, from 8 ft
   (barrel_first minHeightMm 2400). Harness
   with forward drive (PR 36) found carvers and rippers carving straight into a takeoff barrel at 6 ft.
+- 2026-12-09 pacing retune (numbers from the "Retune wave pacing" thread, measured on Linux swift-core run 48430168369):
+  base peel by size 4.6/5.4/6.4/7.4/8.6 m/s at 4/6/8/10/12 ft (was 5.8-8.0, so small waves are slower and big waves faster);
+  sections differ more in peel (open wall 0.94-1.00, crumble 0.78-0.88, shoulder 0.68-0.80, soft close 0.60-0.70,
+  hollow 1.12-1.22, fast 1.25-1.40); ordinary waves open on an open wall or a performance section (no fast opener);
+  leadInMs 2800 (3000 was asked; fitting long runner waves into the 30 s ordinary window squeezes the section before an
+  aerial below 3 s). The validator's peel floor drops to 2.6 m/s (slow fading shoulders at 4 ft are intended). Held-out:
+  peel_fast 245 (fast sections above 12 m/s on 11-12 ft fast_runners days), no_leadin_aerial 5; curated waves all pass.
