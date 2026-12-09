@@ -57,7 +57,10 @@ final class FirstSessionUITests: XCTestCase {
         let (_, fe) = launch("fs-new", persona: "newPlayer", rides: 3)
         waitUntil("in the water", timeout: 20) { self.state(fe)["screen"] == "surfing.freeSurf" }
         XCTAssertEqual(state(fe)["lesson"], "move")
-        waitUntil("the MOVE line shows", timeout: 30) { self.state(fe)["prompt"] == "move" }
+        // The persona answers the line within a second or two, so a slow poll can see it already learned.
+        waitUntil("the MOVE line shows", timeout: 30) {
+            let s = self.state(fe); return s["prompt"] == "move" || (s["learned"] ?? "").contains("move")
+        }
         attach("fs-new-1-move-prompt")
         waitUntil("MOVE learned", timeout: 60) { (self.state(fe)["learned"] ?? "").contains("move") }
         attach("fs-new-2-move-learned")
