@@ -141,6 +141,35 @@ final class SnapshotTests: XCTestCase {
         }
     }
 
+    /// Rhythm pumping at full frame rate (30 fps here), for checking the pump cycle at normal speed: one second of trim,
+    /// small steady pumps, then a bottom turn and a flicked top turn. Frontside on a right, then backside (shorter).
+    /// tools/ride-snapshots/pull.py rebuilds them; ffmpeg -framerate 30 -i pump_fs_%04d.png makes the clip.
+    func testPumpSequenceFrames() throws {
+        guard dir != nil else { throw XCTSkip("RIDE_SNAPSHOTS not set") }
+        let content = try SurfContent(dataDir: Self.repo.appendingPathComponent("data"))
+        let wave = try SurfContent.loadWave(Self.repo.appendingPathComponent("data/waves/newport_rep.json"))
+        for (tag, goofy, ticks, rhythm) in [("fs", false, 60 + 300 + 60, true), ("bs", true, 60 + 240, true), ("fs_before", false, 60 + 300 + 60, false)] {
+            let sim = try FreeSim(content: content, wave: wave, options: FreeOptions(rhythmPump: rhythm))
+            let sc = RideScene()
+            sc.stance = goofy ? .goofy : .regular
+            var ad = RideAdapter()
+            var n = 0, flicked = false
+            for t in 0..<ticks where sim.st.mode != .done {
+                var inp = FreeInput(steer: 0, thumb: 1)
+                if t >= 60 && t < 360 { inp.steer = Int((16 * sin(Double.pi * Double(t - 60) / 18)).rounded()) }
+                if t >= 360 { inp.steer = t < 385 ? 90 : -70 }
+                if t >= 385 && !flicked && sim.st.h >= 560 && normAng(sim.st.ang) >= 40 { inp.swipe = 2; flicked = true }
+                _ = sim.step(inp)
+                if t % 2 == 1 {
+                    ad.apply(sim.st, waveHeightMm: wave.heightMm, inBarrel: false, barrelAhead: false, fell: false, fallT: 0, to: sc, dt: 2.0 / 60)
+                    sc.frame(dt: 2.0 / 60, body: ad.body)
+                    if t >= 50 { n += 1; snap(sc, String(format: "pump_%@_%04d", tag, n)) }
+                }
+            }
+            print(String(format: "pump sequence %@: %d frames, pumps %d, end v %d mom %.0f%%", tag, n, sim.st.nPumps, sim.st.v, Double(sim.st.mom) / 655.36))
+        }
+    }
+
     func testRecordedRideFrames() throws {
         guard dir != nil else { throw XCTSkip("RIDE_SNAPSHOTS not set") }
         let content = try SurfContent(dataDir: Self.repo.appendingPathComponent("data"))
@@ -148,7 +177,7 @@ final class SnapshotTests: XCTestCase {
         for (name, goofy, every) in [("owner_b_ride3", false, 40), ("barrel_clean", true, 30), ("thumb_airs", false, 50), ("barrel_fall_high", false, 20)] {
             let fx = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.repo.appendingPathComponent("tests/fixtures/free/\(name).json"))) as! [String: Any]
             let wave = try SurfContent.loadWave(Self.repo.appendingPathComponent(fx["wave"] as! String))
-            let sim = try FreeSim(content: content, wave: wave)
+            let sim = try FreeSim(content: content, wave: wave, options: FreeOptions(waveLife: false))   // fixture inputs from the reference rules
             let sc = RideScene()
             try sc.loadBarrelPoses(Data(contentsOf: Self.repo.appendingPathComponent("tests/fixtures/ride/barrel_poses.json")))
             sc.stance = goofy ? .goofy : .regular

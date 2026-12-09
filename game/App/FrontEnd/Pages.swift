@@ -469,7 +469,7 @@ final class ControlsTutorial: SKNode {
     private let steps: [(String, String)] = [
         ("DRAG UP TO CLIMB, DOWN TO DROP", "drag"),
         ("FLICK AT THE LIP FOR A TRICK", "flick"),
-        ("SWEEP BACK AND FORTH TO PUMP", "pump"),
+        ("SMALL STEADY SWEEPS TO PUMP", "pump"),
     ]
     private var index = 0
     private let label = PixelLabel("", scale: 1.75, color: UI.ink)

@@ -1,0 +1,27 @@
+{
+  "loop-after-bs": {
+    "ticks": 1805,
+    "outcome": "completed",
+    "scoreMilli": 753
+  },
+  "loop-after-fs": {
+    "ticks": 1805,
+    "outcome": "completed",
+    "scoreMilli": 753
+  },
+  "loop-before-bs": {
+    "ticks": 1805,
+    "outcome": "completed",
+    "scoreMilli": 756
+  },
+  "loop-before-fs": {
+    "ticks": 1805,
+    "outcome": "completed",
+    "scoreMilli": 756
+  },
+  "pump-line-after": {
+    "ticks": 1796,
+    "outcome": "completed",
+    "scoreMilli": 0
+  }
+}

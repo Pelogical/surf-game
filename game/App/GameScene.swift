@@ -63,6 +63,8 @@ final class GameScene: SKScene {
 
     private var lastTime: TimeInterval?
     private var popAge = 10.0
+    private var meterMom: CGFloat = -1      // momentum bar as shown: eased toward the reserve
+    private var meterGhost: CGFloat = 0     // where it stood before a loss, draining away
     private var landed: [LandedTrick] = []
     // The lineup on the catch rules (SurfCore CatchLineup), drawn by RideView. The old Lineup stays for -oldRidingView.
     private var catchLineup: CatchLineup?
@@ -411,7 +413,9 @@ final class GameScene: SKScene {
             settings.stance = Settings.Stance(rawValue: t.stance) ?? .regular
             settings.wave = Settings.Direction(rawValue: t.direction) ?? .left
             startRide(content: content.riding(tape: t))
-            try? session?.restart(options: t.options)
+            var o = t.options
+            o.waveLife = capture.waveLife
+            try? session?.restart(options: o)
         default: break
         }
     }
@@ -760,15 +764,34 @@ final class GameScene: SKScene {
                          SKColor(red: 1, green: 0.36, blue: 0.48, alpha: 1)][min(2, sim.tier)]
         // The backing reaches up behind the label, so it reads over white water.
         meterBack.path = CGPath(rect: CGRect(x: r.minX - 8, y: r.minY - 9, width: r.width + 16, height: r.height + 38), transform: nil)
-        meterFill.path = CGPath(rect: CGRect(x: r.minX, y: r.minY, width: r.width * min(1, CGFloat(st.v) / cap), height: r.height), transform: nil)
-        meterFill.fillColor = tierColor
         let tiers = CGMutablePath()
-        for t in sim.F.tierSpeedMmps.dropFirst() {
-            tiers.addRect(CGRect(x: r.minX + r.width * CGFloat(t) / cap - 1, y: r.minY - 3, width: 3, height: r.height + 6))
+        if sim.rhythmOn, let M = sim.F.momentum {
+            // The bar is the momentum reserve: built by pumping and landed turns, slow to fill and slow to lose
+            // (SurfCore Rhythm.swift). Tier marks sit where the reserve stands for each trick tier's speed.
+            let lo = CGFloat(M.speedByMomQ10.first![1]), hi = CGFloat(M.speedByMomQ10.last![1])
+            // Shown eased (gains over about a quarter second), and a loss leaves a marker at the old level that
+            // drains away over about a second, so a mistake reads as "lost some" rather than a flicker.
+            let target = min(1, CGFloat(st.mom) / CGFloat(MOM_MAX))
+            if meterMom < 0 || st.tick < 2 { meterMom = target; meterGhost = target }
+            meterMom += (target - meterMom) * CGFloat(min(1, dt * (target > meterMom ? 4 : 6)))
+            meterGhost = max(meterMom, meterGhost - CGFloat(dt) * 0.35)
+            meterFill.path = CGPath(rect: CGRect(x: r.minX, y: r.minY, width: r.width * meterMom, height: r.height), transform: nil)
+            for t in sim.F.tierSpeedMmps.dropFirst() {
+                let f = max(0, min(1, (CGFloat(t) - lo) / (hi - lo)))
+                tiers.addRect(CGRect(x: r.minX + r.width * f - 1, y: r.minY - 3, width: 3, height: r.height + 6))
+            }
+            meterCarry.path = meterGhost - meterMom > 0.02
+                ? CGPath(rect: CGRect(x: r.minX + r.width * meterGhost - 2, y: r.minY - 7, width: 4, height: r.height + 14), transform: nil) : nil
+        } else {
+            meterFill.path = CGPath(rect: CGRect(x: r.minX, y: r.minY, width: r.width * min(1, CGFloat(st.v) / cap), height: r.height), transform: nil)
+            for t in sim.F.tierSpeedMmps.dropFirst() {
+                tiers.addRect(CGRect(x: r.minX + r.width * CGFloat(t) / cap - 1, y: r.minY - 3, width: 3, height: r.height + 6))
+            }
+            // The marker is the speed carried into the next trick.
+            meterCarry.path = CGPath(rect: CGRect(x: r.minX + r.width * min(1, CGFloat(st.carry) / cap) - 2, y: r.minY - 7, width: 4, height: r.height + 14), transform: nil)
         }
+        meterFill.fillColor = tierColor
         meterTiers.path = tiers
-        // The marker is the speed carried into the next trick.
-        meterCarry.path = CGPath(rect: CGRect(x: r.minX + r.width * min(1, CGFloat(st.carry) / cap) - 2, y: r.minY - 7, width: 4, height: r.height + 14), transform: nil)
         meterCarry.fillColor = tierColor
 
         popAge += dt
@@ -895,6 +918,8 @@ final class GameScene: SKScene {
             let name = m.id.replacingOccurrences(of: "_", with: " ").uppercased()
             // The score card lists what scored; a finish (kick out, claim) only pops its name.
             if m.valueMilli > 0 { landed.append(LandedTrick(name: name.lowercased(), pointsMilli: m.valueMilli)) }
+            // D027: once the barrel is judged, the banking counter shows what it added, the same number as its popup.
+            if m.family(in: j.data) == "tube" { judgedTubeMilli = m.addedMilli }
             if m.family(in: j.data) == "bottom_turn" { continue }   // setups count, but the screen stays quiet
             let added = Double(m.addedMilli) / 1000
             // Shown to one decimal: a move that adds under 0.05 (a repeat the variety rule cut) says so instead of +0.0.

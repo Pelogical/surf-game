@@ -27,7 +27,9 @@ public struct SectionType: Codable {
     public let id: String
     public let barrel: Bool
     public let isFinal: Bool
-    enum CodingKeys: String, CodingKey { case id, barrel; case isFinal = "final" }
+    /// How much push the section has (1024 = a plain ramp). Rhythm pumping reads it.
+    public let powerQ10: Int?
+    enum CodingKeys: String, CodingKey { case id, barrel, powerQ10; case isFinal = "final" }
 }
 struct SectionTypesFile: Codable { let sectionTypes: [SectionType] }
 
@@ -65,6 +67,17 @@ public struct FreeData: Codable {
     public struct AutoAir: Codable { public let minHQ10, minPush, minMmps: Int }
     public struct Combo: Codable { public let bufferTicks, keepTicks: Int }
     public struct Limit: Codable { public let aheadMm: Int }
+    /// Wave life (Jack, 2026-12-09): no timers. The wave's power fades over its life and is weak in the trough, and a
+    /// board left on its own line sags down the face, so a surfer who stops surfing falls out of the pocket.
+    public struct WaveLife: Codable {
+        public let powerByProgressQ10: [[Int]]   // wave power by how far the white water has run (Q10 of the wave's length)
+        public let pushByFaceHQ10: [[Int]]       // share of the wave's push by height on the face (hQ10): the trough has little
+        public let sagAngByWaveMm: [[Int]]       // heading (1024 = full turn) a held or released line eases down to
+        public let sagRate: Int                  // angle units per tick the released board eases toward it
+        public let stillSteer: Int               // a thumb within this of its touch point is holding still: the line sags
+        public let trimDownSinQ10, trimUpSinQ10: Int   // the face share applies to a board trimming between these headings (sin, Q10)
+        public let hollowHoldMm: Int             // a barrel section this close ahead of the white water stands the face up: no sag
+    }
     public struct Air: Codable {
         public let minHQ10, flickFromHQ10, flickWaitTicks, minAng, vzQ10, minVzMmps, gravityMmps2, landSpeedQ10: Int
         public let tierVzBonusMmps, spins, baseMilli: [Int]
@@ -89,6 +102,26 @@ public struct FreeData: Codable {
         public let durationMs, regatherMs, boostMmps, distanceMm, reachMm, apexQ10, minWaveHeightMm, baseMilli, speedKeepQ10: Int
     }
     public struct Animations: Codable { public let turn: [Animation]; public let endDropQ10, boostMs, takeoverSteer, driveTurnRate, keepLineWithin: Int }
+    /// Rhythm pumping (FreeOptions.rhythmPump). See the note in data/free.json "rhythm" and Rhythm.swift.
+    public struct Rhythm: Codable {
+        public let minSteerSwing, maxSteerSwing, minHalfTicks, maxHalfTicks, tolQ10, holdTolQ10, tolQ10PerSkill, warmupHalves, missesToStop: Int
+        public let exitHalfQ10, exitMinTicks, periodFollowQ10, phaseLockQ10, fadeInPerTick, fadeOutPerTick, warmupWeightQ10: Int
+        public let strokeMmps, warmupPayQ10, releaseQ10, q10PerSkill, resumeHalves, resumeTicks: Int
+        public let railBySwing, cadenceByHalfTicks, faceByHQ10, powerByFoamDistanceMm, powerBySectionQ10, powerByWaveMm, gainBySpeedQ10: [[Int]]
+        /// Speed scrubbed per second while frantic spam is live, and the speed it stops at (optional keys).
+        public let franticScrubPerS, scrubFloorMmps: Int?
+    }
+    /// The momentum reserve (FreeOptions.rhythmPump). See the note in data/free.json "momentum" and Rhythm.swift.
+    public struct Momentum: Codable {
+        public let startQ10, releaseQ10, perStrokeQ10, avgTicks, bandMmps, fromSpeedPerS, lossPerS, decayPerS, retainTicks, pumpRetainTicks: Int
+        public let gainByMomQ10, speedByMomQ10: [[Int]]
+        public let landGain: [Int]
+        public let trickCost, sustainPerS, keepQ10, driveQ10, carryLeadMmps: Int
+        public let stallMmps, stallLoss, flatsLoss, foamNearMm, foamLoss, franticLoss, dragLossPerS: Int
+        /// Share of the stall/flats loss when the thumb is relaxed (optional; Q10).
+        public let relaxedLossQ10: Int?
+        public let chargeQ10, tubeExitGain, tubeFallLoss: Int
+    }
     public struct Floater: Codable { public let code, enterHQ10, minPush, minAng, minMmps, dwellTicks, rideTicks, dropTicks, riseTicks, rideHQ10, dropAng, dragQ10, endSteer, baseMilli: Int }
 
     public let rulesVersion: String
@@ -115,10 +148,14 @@ public struct FreeData: Codable {
     public let autoAir: AutoAir
     public let combo: Combo
     public let limit: Limit
+    public let waveLife: WaveLife?
     public let floater: Floater
     public let air: Air
     public let tricks: [String: Trick]
     public let animations: Animations
+    /// Optional so data without them still loads; FreeSim falls back to the flow block.
+    public let rhythm: Rhythm?
+    public let momentum: Momentum?
 }
 
 public struct SurfContent {

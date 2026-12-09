@@ -267,7 +267,7 @@ final class WaveArtTests: XCTestCase {
         let content = try GameContent(bundle: .main)
         let ride = try RecordedRides.all().first { $0.name == "cutback_carve" }!
         func render(clock: Double) throws -> ([UInt32], [UInt32], Int) {
-            let session = try GameSession(content: content.riding(wave: ride.wave))
+            let session = try GameSession(content: content.riding(wave: ride.wave), options: ride.options)
             var k = 0, spray = Spray(tuning: content.presentation.spray)
             while k < 420 && !session.finished {
                 _ = session.advance(1 / 60.0, input: { defer { k += 1 }; return ride.inputs[min(k, ride.inputs.count - 1)] })
@@ -320,7 +320,7 @@ final class WaveArtTests: XCTestCase {
         let content = try GameContent(bundle: .main)
         let ride = try RecordedRides.all().first { $0.name == "cutback_carve" }!
         for guess in [true] {
-            let session = try GameSession(content: content.riding(wave: ride.wave))
+            let session = try GameSession(content: content.riding(wave: ride.wave), options: ride.options)
             let r = try Self.renderer(content)
             r.profile = Array(repeating: 0, count: 9)
             var k = 0
