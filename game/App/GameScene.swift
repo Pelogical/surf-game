@@ -448,7 +448,7 @@ final class GameScene: SKScene {
             judgedTubeMilli = 0
             judge = RideJudge(data: d, wave: sim?.wave ?? content.wave, boardClass: progress?.profile.rideClass ?? "shortboard",
                               backside: (settings.stance == .regular) != settings.mirrored, lateDrop: fromLineup ? lateDrop : 0,
-                              tierSpeeds: content.surf.free.tierSpeedMmps)
+                              tierSpeeds: content.surf.free.tierSpeedMmps, assisted: sim?.pocketDriveOn ?? false)
         }
         lateDrop = 0
         dressRider()

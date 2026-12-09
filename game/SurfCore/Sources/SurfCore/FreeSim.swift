@@ -132,6 +132,8 @@ public final class FreeSim {
     let life: FreeData.WaveLife?
     let drive: FreeData.PocketDrive?
     let driveLead: Int, assistQ: Int
+    /// The pocket drive carries this ride (judges stop paying for plain trim).
+    public var pocketDriveOn: Bool { drive != nil }
     public let sagAng: Int
 
     public init(content: SurfContent, wave: Wave, options: FreeOptions = FreeOptions()) throws {

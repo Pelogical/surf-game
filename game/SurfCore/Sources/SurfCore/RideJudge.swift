@@ -13,6 +13,9 @@ public struct JudgeData: Codable {
         public let trimAng, trimFaceLo, trimFaceHi, trimPocketMm: Int
         public let crossStepTicks, cheaterTicks, cheaterPocketMm, hangFiveTicks, hangTenTicks: Int
         public let handDragTicks, soulArchTicks, soulArchAfterMoveTicks: Int
+        /// With the pocket drive the board trims at its lead without the player: trim moves then need the board held
+        /// closer to the curl than that (Operation One More Wave 1.17: assistance itself is not rewarded).
+        public let trimPocketAssistedMm: Int?
     }
     public struct WaveRules: Codable {
         public let weightsPermille: [Int]
@@ -49,6 +52,7 @@ public final class RideJudge {
     public let longboard: Bool
     public let backside: Bool
     let heightMm: Int
+    let trimPocketMm: Int
     public private(set) var moves: [JudgedMove] = []
     /// The wave score so far, x1000 (10.000 = a perfect 10).
     public private(set) var scoreMilli = 0
@@ -75,8 +79,9 @@ public final class RideJudge {
     let tierSpeeds: [Int]
 
     public init(data: JudgeData, wave: Wave, boardClass: String = "shortboard", backside: Bool = false, lateDrop: Double = 0,
-                tierSpeeds: [Int] = [0, 8600, 11100]) {
+                tierSpeeds: [Int] = [0, 8600, 11100], assisted: Bool = false) {
         self.tierSpeeds = tierSpeeds
+        trimPocketMm = assisted ? (data.rules.trimPocketAssistedMm ?? data.rules.trimPocketMm) : data.rules.trimPocketMm
         self.data = data; longboard = boardClass == "longboard"; self.backside = backside; heightMm = wave.heightMm
         if lateDrop >= 0.6 { add("late_drop", tick: 0, pocket: false) }
     }
@@ -204,7 +209,7 @@ public final class RideJudge {
 
         // Trim: heading down the line, mid-to-upper face, in the pocket, no move. Longboards walk to the nose.
         let trimming = st.mode == .ride && st.inTube == 0 && abs(normAng(st.ang)) <= R.trimAng && face >= R.trimFaceLo &&
-            face <= R.trimFaceHi && unitsToMm(st.s - st.foam) <= R.trimPocketMm
+            face <= R.trimFaceHi && unitsToMm(st.s - st.foam) <= trimPocketMm
         if trimming { trimTicks += 1 } else { trimTicks = 0; trimPaid = 0 }
         if longboard && trimming {
             let close = unitsToMm(st.s - st.foam) <= R.cheaterPocketMm

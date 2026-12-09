@@ -21,7 +21,7 @@ final class PocketDriveTests: XCTestCase {
     func ride(_ wave: Wave, board: String, options: FreeOptions, bot: RideBots.Bot, maxSeconds: Int = 90) throws -> Run {
         let ridden = try content.riding(boards[board]!, wave: wave)
         let sim = try FreeSim(content: ridden, wave: wave, options: options)
-        let judge = RideJudge(data: judgeData, wave: wave, boardClass: board, tierSpeeds: ridden.free.tierSpeedMmps)
+        let judge = RideJudge(data: judgeData, wave: wave, boardClass: board, tierSpeeds: ridden.free.tierSpeedMmps, assisted: sim.pocketDriveOn)
         var maxStep = 0, minGap = Int.max
         for t in 0..<(maxSeconds * sim.hz) where sim.st.mode != .done {
             let v0 = sim.st.v, trimming = sim.st.mode == .ride && sim.st.inTube == 0
