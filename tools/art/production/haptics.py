@@ -54,6 +54,13 @@ def library():
     P['power_carve'] = pattern([cont(0, 0.32, 0.55, 0.25, attack=0.08, release=0.12), tr(0.3, 0.85, 0.35)],
                                'Power carve: rail load building, then release')
     P['pump'] = pattern([tr(0, 0.28, 0.2)], 'One pump (light, low)')
+    # game feel pass (WS04): the hierarchy's quiet rungs
+    P['rail_engage'] = pattern([cont(0, 0.1, 0.35, 0.15, attack=0.04, release=0.05, sustained=False)],
+                               'A strong turn loads the rail (soft, low; only for powerful turns)')
+    P['pump_on'] = pattern([tr(0, 0.35, 0.3), tr(0.09, 0.45, 0.35)], 'Pumping rhythm recognised (two soft beats)')
+    P['momentum_up'] = pattern([cont(0, 0.18, 0.4, 0.45, attack=0.12, release=0.05, sustained=False), tr(0.17, 0.45, 0.6)],
+                               'Momentum reserve passes a milestone (rising swell)')
+    P['kick_out'] = pattern([tr(0, 0.4, 0.5), cont(0.02, 0.12, 0.25, 0.3, release=0.1, sustained=False)], 'Clean kick-out')
     P['popup'] = pattern([tr(0, 0.55, 0.4), tr(0.09, 0.8, 0.55)], 'Pop-up: hands then feet hit the deck')
     P['paddle_stroke'] = pattern([cont(0, 0.12, 0.22, 0.15, attack=0.03, release=0.08, sustained=False)], 'Tap to paddle')
     P['wave_catch'] = pattern([cont(0, 0.6, 0.6, 0.2, attack=0.35, release=0.2),
@@ -119,7 +126,8 @@ SCALING = {
     'events': {
         'trick_scored(turn)': 'turn_end_t{tier}', 'trick_scored(snap)': 'snap_hit', 'trick_scored(carve)': 'power_carve',
         'trick_started(air)': 'air_takeoff', 'trick_scored(air)': 'air_land_clean', 'air_land_bad': 'air_land_sketchy',
-        'pump': 'pump', 'popup': 'popup', 'paddle_tap': 'paddle_stroke', 'wave_caught': 'wave_catch',
+        'pump': 'pump', 'pump_on': 'pump_on', 'momentum_milestone': 'momentum_up', 'rail_engage': 'rail_engage',
+        'kick_out': 'kick_out', 'popup': 'popup', 'paddle_tap': 'paddle_stroke', 'wave_caught': 'wave_catch',
         'floater': 'floater', 'barrel_enter': 'barrel_pull_in', 'barrel_covered': 'barrel_texture_loop',
         'barrel_lip_contact': 'barrel_lip_hit', 'barrel_exit': 'barrel_exit_spit',
         'wipeout_over_top': 'wipeout_over_top', 'wipeout_whitewater': 'wipeout_whitewater',

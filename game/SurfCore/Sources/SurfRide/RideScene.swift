@@ -106,6 +106,8 @@ public final class RideScene {
         var initialised = false
         /// Board speed averaged over about a second, and the smoothed pull-back it and momentum ask for (world units / sz).
         var vSlow = 6.0, pull = 0.0
+        /// A camera punch from a feel beat (Feel.swift): a short push in and a little shake that ease out.
+        var punchZ = 0.0, punchShake = 0.0, punchT = 0.0, punchDur = 0.0
     }
     var camS = CamS()
     var tintCache: [Int: RGB] = [:]
@@ -521,6 +523,12 @@ public final class RideScene {
             if L < mn { pos = hd + (L > 1e-3 ? dv : V3(-1, 0.3, 0)) * (mn / max(L, 1e-3)) }
         }
         if rs.exitFlash > 0 { F *= 1 - 0.12 * sin(min(1, 1 - rs.exitFlash) * Double.pi) }
+        var punchK = 0.0
+        if camS.punchT > 0 && camS.punchDur > 0 {
+            punchK = camS.punchT / camS.punchDur; punchK *= punchK
+            F *= 1 + camS.punchZ * punchK
+            camS.punchT = max(0, camS.punchT - dt)
+        }
         if !camS.initialised { camS.p = pos; camS.t = tgt; camS.F = F; camS.initialised = true }
         let fast = 1 - exp(-dt * (9 + b * 10)), slow = 1 - exp(-dt * (3 + b * 12)), side2 = 1 - exp(-dt * (2.2 + b * 12))
         camS.p = V3(camS.p.x + (pos.x - camS.p.x) * fast, camS.p.y + (pos.y - camS.p.y) * slow, camS.p.z + (pos.z - camS.p.z) * side2)
@@ -531,7 +539,7 @@ public final class RideScene {
             let hd = V3(P0.x, P0.y + 0.9, P0.z), dv = camS.p - hd, L = len(dv), mn = lerp(2.2, 1.4, rs.tube)
             if L < mn { camS.p = hd + (L > 1e-3 ? dv : V3(-1, 0.3, 0)) * (mn / max(L, 1e-3)) }
         }
-        let sh = rs.impact * rs.impact * 0.22 * sz * (1 - b), R = sin(W.tms * 0.09), R2 = cos(W.tms * 0.13)
+        let sh = (rs.impact * rs.impact + camS.punchShake * punchK) * 0.22 * sz * (1 - b), R = sin(W.tms * 0.09), R2 = cos(W.tms * 0.13)
         lookAt(camS.p, V3(camS.t.x, camS.t.y + sh * R, camS.t.z + sh * R2))
         W.cam.F = camS.F; W.cam.cy = Double(World.H) * cy
         W.cam.basis()
@@ -545,10 +553,17 @@ public final class RideScene {
 
     // MARK: spray, wake, contact
 
+    /// Particles alive at most (feel.json spray.maxParticles): bursts stop adding once it is reached.
+    public var maxParticles = 900
+    /// Below this turn load (|omega| * v / 900) a turn throws only a little rail spray: small corrections stay quiet and
+    /// the big fans come from the turn's own burst (sprayBurst at the whip).
+    public var weakTurnLoad = 0.35
+
     func emitSpray(_ dt: Double) {
         if rs.air { return }
         let rail = abs(rs.rail), turn = min(1, abs(rs.omega) / 300)
-        emitAcc += dt * (rs.v * rs.v * 0.5 + rail * turn * rs.v * 40 + (rs.omega < -300 ? 40 : 0) + pumpSpray * rs.v * 14)
+        let load = min(1, abs(rs.omega) * rs.v / 900), strong = sstep(clamp((load - 0.4 * weakTurnLoad) / max(0.01, weakTurnLoad), 0, 1))
+        emitAcc += dt * (rs.v * rs.v * 0.5 + rail * turn * rs.v * (12 + 28 * strong) + (rs.omega < -300 ? 40 * strong : 0) + pumpSpray * rs.v * 14)
         let n = Int(emitAcc.rounded(.down)); emitAcc -= Double(n)
         let outward = rs.omega >= 0 ? rs.Y * -1 : rs.Y
         for _ in 0..<n {
@@ -558,6 +573,50 @@ public final class RideScene {
             let vx = d.x * pw * 2 + rs.vel.x * 0.4 + (random() - 0.5) * 0.4, vy = d.y * pw * 2, vz = d.z * pw * 2 + (random() - 0.5) * 0.4
             let life = 0.3 + random() * 0.5 * (0.4 + turn)
             wparts.append(Particle(x: at.x, y: at.y + 0.05, z: at.z, vx: vx, vy: vy, vz: vz, life: life, a: 0, big: random() < 0.1 + turn * 0.3))
+        }
+    }
+
+    /// A camera punch: push in by `zoom` (0.05 = 5 % closer) with a little `shake`, easing out over `seconds`.
+    /// A weaker punch never cuts a stronger one short.
+    public func punch(zoom: Double, shake: Double, seconds: Double) {
+        let left = camS.punchDur > 0 ? camS.punchT / camS.punchDur : 0
+        if camS.punchZ * left * left > zoom && camS.punchShake * left * left >= shake { return }
+        camS.punchZ = zoom; camS.punchShake = shake; camS.punchDur = seconds; camS.punchT = seconds
+    }
+
+    public enum Burst { case fan, lip, landing }
+
+    /// A burst of spray for one moment of the ride, scaled by its power 0..1:
+    /// fan = the turn's spray thrown off the tail and outside rail at the whip, lip = the lip and tail releasing as the
+    /// board leaves the wave, landing = the splash as the board lands back on the face.
+    public func sprayBurst(_ kind: Burst, count: Int, power: Double) {
+        let room = max(0, maxParticles - wparts.count), n = min(count, room)
+        guard n > 0 else { return }
+        let p = clamp(power, 0, 1)
+        // The outside of the turn: the side the tail is swinging toward.
+        let outward = rs.omega >= 0 ? rs.Y * -1 : rs.Y
+        for _ in 0..<n {
+            switch kind {
+            case .fan:
+                let tailF = 0.75 + random() * 0.4, at = rs.p + rs.H * (-tailF * RideScene.RIG_K * 0.45) + outward * 0.2
+                let pw = (1.2 + rs.v * 0.25) * (0.7 + p * 1.1) * (0.55 + random() * 0.7)
+                let d = norm(outward * (1.3 + random() * 0.5) + rs.N * (1.1 + p * 0.7 + random() * 0.6) + rs.H * (-0.6 + random() * 0.5))
+                let vx = d.x * pw * 2 + rs.vel.x * 0.3 + (random() - 0.5) * 0.5, vy = d.y * pw * 2, vz = d.z * pw * 2 + (random() - 0.5) * 0.5
+                wparts.append(Particle(x: at.x, y: at.y + 0.08, z: at.z, vx: vx, vy: vy, vz: vz, life: 0.45 + random() * (0.4 + 0.5 * p), a: 0,
+                                       big: random() < 0.2 + p * 0.35))
+            case .lip:
+                let at = rs.p + rs.H * (-(0.5 + random() * 0.6) * RideScene.RIG_K * 0.45)
+                let pw = (0.8 + p) * (0.5 + random() * 0.8)
+                let vx = rs.vel.x * 0.25 + (random() - 0.5) * 0.8, vy = (1.5 + random() * 2.5) * pw, vz = (random() - 0.3) * 1.2 * pw
+                wparts.append(Particle(x: at.x, y: at.y + 0.1, z: at.z, vx: vx, vy: vy, vz: vz, life: 0.4 + random() * 0.5, a: 0, big: random() < 0.15))
+            case .landing:
+                let a = random() * 2 * Double.pi, rr = 0.3 + random() * 0.5
+                let at = rs.p + rs.H * ((random() - 0.6) * RideScene.RIG_K * 0.5)
+                let pw = (0.8 + p * 1.4) * (0.5 + random() * 0.7)
+                let vx = cos(a) * rr * pw * 1.6 + rs.vel.x * 0.35, vy = (1.4 + random() * 2.2) * pw, vz = sin(a) * rr * pw * 1.6
+                wparts.append(Particle(x: at.x, y: at.y + 0.05, z: at.z, vx: vx, vy: vy, vz: vz, life: 0.4 + random() * (0.4 + 0.4 * p), a: 0,
+                                       big: random() < 0.15 + p * 0.3))
+            }
         }
     }
 

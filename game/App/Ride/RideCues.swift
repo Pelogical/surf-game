@@ -5,8 +5,10 @@ import Foundation
 import SurfCore
 
 enum RideCue: Equatable {
-    case sfx(String, gain: Double)
-    case haptic(String)
+    /// A sound at `gain`, played at `rate` (a small wobble so repeats are not identical).
+    case sfx(String, gain: Double, rate: Double = 1)
+    /// A haptic pattern, its intensity scaled 0...1 (HapticIntensityControl).
+    case haptic(String, intensity: Double = 1)
 }
 
 /// Plays cues. WS02's SurfAudio (FrontEnd/MenuAudio.swift) conforms where it lives.
@@ -14,6 +16,10 @@ protocol CueSink: AnyObject {
     func play(_ cue: RideCue)
     /// Loops that follow the rider's state (ambience, white water, barrel roar, rail hiss), each 0...1.
     func setLoops(_ levels: [String: Double])
+    /// How covered the rider is by the barrel, 0...1 (the music closes in with the ambience).
+    func setCover(_ covered: Double)
+    /// The player's haptics setting.
+    var hapticsOn: Bool { get }
 }
 
 enum RideCues {
@@ -58,13 +64,21 @@ enum RideCues {
 
     /// Loop levels from the ride: the ocean always, white water as the foam closes in, the barrel roar while covered,
     /// rail hiss with speed on the face.
-    static func loops(_ st: FreeState, riding: Bool, vCapMmps: Int) -> [String: Double] {
+    /// Inside the barrel (`covered` 0...1, eased by the caller) the open ocean and white water drop away and a muffled
+    /// ocean and the roar take over; coming out, the open sound returns. Rail hiss follows speed, louder through a
+    /// committed turn and with the momentum reserve, so trimming, building speed and hitting a section sound different.
+    static func loops(_ st: FreeState, riding: Bool, vCapMmps: Int, covered: Double = -1) -> [String: Double] {
         var l: [String: Double] = ["ocean_ambience_loop": 0.6]
-        guard riding else { return l }
+        guard riding else { l["ocean_muffled_loop"] = 0; return l }
+        let c = covered >= 0 ? max(0, min(1, covered)) : (st.inTube != 0 ? 1 : 0)
         let foamM = Double(unitsToMm(st.s - st.foam)) / 1000
-        l["whitewater_loop"] = max(0, min(1, 1 - (foamM - 1.5) / 8)) * 0.8
-        l["barrel_roar_loop"] = st.inTube != 0 ? 1 : 0
-        l["rail_hiss_loop"] = st.mode == .air || st.inTube != 0 ? 0 : max(0, min(1, Double(st.v) / Double(max(1, vCapMmps)))) * 0.7
+        l["ocean_ambience_loop"] = 0.6 * (1 - 0.75 * c)
+        l["ocean_muffled_loop"] = 0.7 * c
+        l["whitewater_loop"] = max(0, min(1, 1 - (foamM - 1.5) / 8)) * 0.8 * (1 - 0.6 * c)
+        l["barrel_roar_loop"] = c
+        let speed = max(0, min(1, Double(st.v) / Double(max(1, vCapMmps))))
+        let turning: Double = st.mode == .move ? 1 : 0, mom = Double(max(0, min(65536, st.mom))) / 65536
+        l["rail_hiss_loop"] = st.mode == .air ? 0 : speed * (0.45 + 0.2 * turning + 0.15 * mom) * (1 - c)
         return l
     }
 
@@ -72,7 +86,7 @@ enum RideCues {
     static var allSfx: Set<String> {
         Set<String>(["landing", "carve_spray_small", "carve_spray_medium", "carve_spray_large", "snap", "floater_slide", "air_whoosh", "pump",
          "barrel_exit_spit", "wave_crash_large", "wave_crash_small", "wipeout", "popup", "ocean_ambience_loop", "whitewater_loop",
-         "barrel_roar_loop", "rail_hiss_loop"]).union(strokes)
+         "barrel_roar_loop", "rail_hiss_loop", "ocean_muffled_loop"]).union(strokes)
     }
     static var allHaptics: Set<String> {
         ["air_land_clean", "power_carve", "snap_hit", "turn_end_t0", "turn_end_t1", "turn_end_t2", "turn_end_t3", "floater", "air_takeoff",

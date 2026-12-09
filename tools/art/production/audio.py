@@ -242,6 +242,32 @@ def sfx_library():
     d = 0.6
     S['hand_drag'] = norm(bp(noise(d, 48), 1200, 5000) * env(int(d * SR), .05, .1, .7, .4), 0.55)
     S['floater_slide'] = norm(bp(noise(0.9, 49), 300, 1500) * env(int(0.9 * SR), .05, .2, .7, .6), 0.6)
+    # --- game feel pass (WS04, One More Wave): sounds for moments that had none
+    # rail_engage: the rail biting as a turn loads - a low, short carve-in (water tearing, a little body), soft.
+    d = 0.42
+    n = noise(d, 70)
+    x = svf_bp(n, np.linspace(380, 1500, int(d * SR)), 2.2) * env(int(d * SR), .03, .12, .45, .22)
+    x += lp(n, 220, 2) * env(int(d * SR), .02, .08, .3, .2) * 1.6
+    S['rail_engage'] = norm(x, 0.55)
+    # landing_heavy: a big air coming down - deeper thump, longer wash than landing
+    d = 1.1
+    S['landing_heavy'] = norm(osc(np.linspace(95, 36, int(d * SR)), d) * expdecay(int(d * SR), 0.13) * 1.3
+                              + splash(d, 4200, 0.38, 71) * 0.9 + lp(noise(d, 72), 260, 2) * expdecay(int(d * SR), 0.3) * 1.2)
+    # barrel_enter: the lip folding over - a hollow low whoomp that swells and closes in
+    d = 1.3
+    n = noise(d, 73)
+    whomp = lp(n, np.linspace(1400, 260, int(d * SR)), 2) * env(int(d * SR), .05, .3, .5, .9) * 2.2
+    body = osc(np.linspace(62, 44, int(d * SR)), d) * env(int(d * SR), .08, .4, .4, .8) * 0.7
+    S['barrel_enter'] = norm(reverb(whomp + body, .3), 0.85)
+    # kick_out: flicking out the back of the wave - a light splash and air
+    d = 0.6
+    n = noise(d, 74)
+    S['kick_out'] = norm(svf_bp(n, np.linspace(2600, 900, int(d * SR)), 2) * env(int(d * SR), .01, .1, .4, .4)
+                         + splash(d, 3000, 0.15, 75) * 0.5, 0.6)
+    # ocean_muffled_loop: the ocean heard from inside the barrel - same swell as the ambience, low-passed and closer
+    n = noise(8.5, 11)
+    swell = 0.6 + 0.4 * np.sin(2 * np.pi * t_(8.5) / 4.0) ** 2
+    S['ocean_muffled_loop'] = norm(loopify(lp(n, 260, 3) * swell * 2.5 + svf_bp(n, 180, 3) * 0.4), 0.7)
 
     # --- UI
     def blip(f0, f1, d, kind='pulse', duty=.25, tau=.08, vol=1.0):
@@ -474,6 +500,9 @@ SFX_USE = {
     'carve_spray_large': 'turn end, tier 3+ / power carve', 'snap': 'snap / top turn hit', 'air_whoosh': 'leaving the lip',
     'landing': 'air landed', 'wipeout': 'any wipeout', 'barrel_exit_spit': 'barrel exit (spit)', 'pump': 'each pump',
     'hand_drag': 'hand drag start', 'floater_slide': 'floater on the lip',
+    'rail_engage': 'a turn loads the rail (gain by power)', 'landing_heavy': 'big air landing',
+    'barrel_enter': 'the lip folds over the rider', 'kick_out': 'clean kick-out at the end of a ride',
+    'ocean_muffled_loop': 'the ocean heard from inside the barrel (crossfades with ocean_ambience_loop)',
     'ui_tap': 'button tap', 'ui_back': 'back / close', 'ui_confirm': 'confirm / equip', 'ui_error': 'not allowed / not enough coins',
     'ui_toggle': 'switch', 'ui_swipe': 'carousel page', 'coin_pickup': 'coins awarded', 'coin_tick': 'coin counter tick (rate-limit 20/s)',
     'xp_tick': 'XP bar tick', 'score_pop': 'trick score pops on screen', 'level_up': 'level up overlay', 'streak_up': 'streak grows',

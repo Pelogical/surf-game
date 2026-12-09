@@ -1258,6 +1258,14 @@
    "loop": false
   },
   {
+   "id": "audio/sfx/barrel_enter",
+   "kind": "sfx",
+   "path": "audio/sfx/barrel_enter.caf",
+   "use": "the lip folds over the rider",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
    "id": "audio/sfx/barrel_exit_spit",
    "kind": "sfx",
    "path": "audio/sfx/barrel_exit_spit.caf",
@@ -1330,10 +1338,26 @@
    "loop": false
   },
   {
+   "id": "audio/sfx/kick_out",
+   "kind": "sfx",
+   "path": "audio/sfx/kick_out.caf",
+   "use": "clean kick-out at the end of a ride",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
    "id": "audio/sfx/landing",
    "kind": "sfx",
    "path": "audio/sfx/landing.caf",
    "use": "air landed",
+   "bus": "sfx",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/landing_heavy",
+   "kind": "sfx",
+   "path": "audio/sfx/landing_heavy.caf",
+   "use": "big air landing",
    "bus": "sfx",
    "loop": false
   },
@@ -1358,6 +1382,14 @@
    "kind": "sfx",
    "path": "audio/sfx/ocean_ambience_loop.caf",
    "use": "menus over the ocean, lineup bed",
+   "bus": "ambience",
+   "loop": true
+  },
+  {
+   "id": "audio/sfx/ocean_muffled_loop",
+   "kind": "sfx",
+   "path": "audio/sfx/ocean_muffled_loop.caf",
+   "use": "the ocean heard from inside the barrel (crossfades with ocean_ambience_loop)",
    "bus": "ambience",
    "loop": true
   },
@@ -1423,6 +1455,14 @@
    "path": "audio/sfx/purchase.caf",
    "use": "shop purchase (coins)",
    "bus": "ui",
+   "loop": false
+  },
+  {
+   "id": "audio/sfx/rail_engage",
+   "kind": "sfx",
+   "path": "audio/sfx/rail_engage.caf",
+   "use": "a turn loads the rail (gain by power)",
+   "bus": "sfx",
    "loop": false
   },
   {
@@ -2115,6 +2155,12 @@
    "use": "Haptic event map and scaling rules"
   },
   {
+   "id": "haptics/kick_out",
+   "kind": "ahap",
+   "path": "haptics/kick_out.ahap",
+   "use": "Clean kick-out"
+  },
+  {
    "id": "haptics/level_up",
    "kind": "ahap",
    "path": "haptics/level_up.ahap",
@@ -2125,6 +2171,12 @@
    "kind": "ahap",
    "path": "haptics/medal.ahap",
    "use": "Medal / challenge complete"
+  },
+  {
+   "id": "haptics/momentum_up",
+   "kind": "ahap",
+   "path": "haptics/momentum_up.ahap",
+   "use": "Momentum reserve passes a milestone (rising swell)"
   },
   {
    "id": "haptics/pack_shake",
@@ -2161,6 +2213,18 @@
    "kind": "ahap",
    "path": "haptics/pump.ahap",
    "use": "One pump (light, low)"
+  },
+  {
+   "id": "haptics/pump_on",
+   "kind": "ahap",
+   "path": "haptics/pump_on.ahap",
+   "use": "Pumping rhythm recognised (two soft beats)"
+  },
+  {
+   "id": "haptics/rail_engage",
+   "kind": "ahap",
+   "path": "haptics/rail_engage.ahap",
+   "use": "A strong turn loads the rail (soft, low; only for powerful turns)"
   },
   {
    "id": "haptics/reveal_common",

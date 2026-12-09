@@ -95,13 +95,16 @@ final class MenuAudio {
         if cue == .revealLegendary || cue == .trophy { duck(seconds: 2.5) }
     }
 
-    /// Any sfx id from audio.json, on its bus. A sound can't stack on itself faster than 20 a second.
-    func play(named id: String, gain: Float = 1) {
+    /// Any sfx id from audio.json, on its bus. A sound can't stack on itself faster than 20 a second. Each id has a
+    /// few voices, so a second spray or landing rings over the tail of the first instead of cutting it off, and `rate`
+    /// (0.5...2) shifts pitch a little so repeats are not identical.
+    func play(named id: String, gain: Float = 1, rate: Float = 1) {
         let now = ProcessInfo.processInfo.systemUptime
         if let last = lastPlayed[id], now - last < 0.05 { return }
         lastPlayed[id] = now
-        guard soundLevel > 0, let p = player(id) else { return }
+        guard soundLevel > 0, let p = voice(id) else { return }
         p.volume = soundLevel * (buses[sfx[id]?.bus ?? "ui"] ?? 1) * gain
+        p.rate = max(0.5, min(2, rate))
         p.currentTime = 0
         p.play()
     }
@@ -135,9 +138,28 @@ final class MenuAudio {
     private func player(_ id: String) -> AVAudioPlayer? {
         if let p = players[id] { return p }
         guard let u = fileURL(id), let p = try? AVAudioPlayer(contentsOf: u) else { return nil }
+        p.enableRate = true
         p.prepareToPlay()
         players[id] = p
         return p
+    }
+
+    /// Voices per sound id: the first is `player(id)`, the rest are made on demand.
+    private static let voicesPerSound = 3
+    private var extraVoices: [String: [AVAudioPlayer]] = [:]
+    /// A free voice for `id`, else the one that started longest ago.
+    private func voice(_ id: String) -> AVAudioPlayer? {
+        guard let first = player(id) else { return nil }
+        var all = [first] + (extraVoices[id] ?? [])
+        if let free = all.first(where: { !$0.isPlaying }) { return free }
+        if all.count < Self.voicesPerSound, let u = fileURL(id), let p = try? AVAudioPlayer(contentsOf: u) {
+            p.enableRate = true
+            p.prepareToPlay()
+            extraVoices[id, default: []].append(p)
+            return p
+        }
+        all.sort { $0.currentTime > $1.currentTime }
+        return all.first
     }
 
     private func duck(seconds: TimeInterval) {
@@ -183,7 +205,9 @@ final class MenuAudio {
 
     // MARK: haptics
 
-    func haptic(_ name: String) {
+    /// A haptic pattern from haptics/, its strength scaled by `intensity` (0...1, HapticIntensityControl) so one
+    /// pattern serves a small turn and a big one.
+    func haptic(_ name: String, intensity: Float = 1) {
         guard hapticsOn, let engine = engine else { return }
         let pattern: CHHapticPattern
         if let p = patterns[name] { pattern = p }
@@ -195,7 +219,12 @@ final class MenuAudio {
         }
         do {
             try engine.start()
-            try engine.makePlayer(with: pattern).start(atTime: CHHapticTimeImmediate)
+            let player = try engine.makePlayer(with: pattern)
+            if intensity < 0.999 {
+                try player.sendParameters([CHHapticDynamicParameter(parameterID: .hapticIntensityControl, value: max(0, min(1, intensity)), relativeTime: 0)],
+                                          atTime: CHHapticTimeImmediate)
+            }
+            try player.start(atTime: CHHapticTimeImmediate)
         } catch {}
     }
 }
@@ -204,8 +233,8 @@ final class MenuAudio {
 extension MenuAudio: CueSink {
     func play(_ cue: RideCue) {
         switch cue {
-        case .sfx(let id, let gain): play(named: id, gain: Float(gain))
-        case .haptic(let name): haptic(name)
+        case .sfx(let id, let gain, let rate): play(named: id, gain: Float(gain), rate: Float(rate))
+        case .haptic(let name, let intensity): haptic(name, intensity: Float(intensity))
         }
     }
 
@@ -215,6 +244,13 @@ extension MenuAudio: CueSink {
             if level > 0.02 { startLoop(id, gain: Float(level)); rideLoops.insert(id) }
             else if rideLoops.contains(id) { stopLoop(id, fade: 0.25); rideLoops.remove(id) }
         }
+    }
+
+    /// The barrel muffles the music too (0 open ... 1 covered); 1 is the full session level.
+    func setCover(_ covered: Double) {
+        guard let m = music, playing == .session || playing == .contest else { return }
+        let full = musicLevel * (buses["music"] ?? 0.55) * (playing == .session ? 0.5 : 1)
+        m.volume = full * Float(1 - 0.65 * max(0, min(1, covered)))
     }
 
     /// Out of the water: the ride's beds stop (the menu keeps its own ocean).

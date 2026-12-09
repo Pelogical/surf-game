@@ -106,6 +106,32 @@ public struct RideAdapter {
             c.w += 0.15 * pumpW                                         // weight forward while pumping
             c.snapArms = c.snapArms && pumpW < 0.5
         }
+        if !rs.air && !(inBarrel || sc.ts.covered) { maneuverBody(st, &c) }
         body = c
+    }
+
+    /// A committed turn reads as compress -> engage the rail -> whip -> regather -> extend and drive away, timed off the
+    /// rules' own swing and regather (st.trT / trSwing / trDur), so the body agrees with the board and the regather is
+    /// after the whip, never in the middle of it. Bigger tiers load deeper. An air waiting for the lip loads the legs.
+    func maneuverBody(_ st: FreeState, _ c: inout BodyCommand) {
+        if st.airWait > 0 { c.comp = max(c.comp ?? 0.35, 0.62); c.w = 0.0; return }
+        guard st.mode == .move, st.trSwing > 0, st.trName != "floater" else { return }
+        let k = Double(max(0, min(3, st.trTier)) + 1) / 4
+        let base = c.comp ?? 0.35
+        if st.trT <= st.trSwing {
+            let u = Double(st.trT) / Double(st.trSwing)
+            // load into the rail fast, hold it through the whip, start to come up as the board finishes redirecting
+            let hold = sstep(min(1, u / 0.25)) * (1 - 0.35 * sstep(max(0, (u - 0.8) / 0.2)))
+            c.comp = min(0.95, base + 0.2 * k * hold)
+            c.w = u < 0.7 ? -0.12 * k : 0.1                         // back foot drives the whip, then over the front
+        } else {
+            let span = max(1, st.trDur - st.trSwing), r = Double(st.trT - st.trSwing) / Double(span)
+            // regather: still low for a beat, then extend through the legs and press forward down the new line
+            let low = 0.13 * k * (1 - sstep(min(1, r / 0.55)))
+            let extend = 0.07 * k * sin(Double.pi * min(1, max(0, (r - 0.35) / 0.65)))
+            c.comp = max(0.18, base + low - extend)
+            c.w = 0.12 + 0.25 * k * sstep(min(1, r / 0.5))
+            c.snapArms = false
+        }
     }
 }
