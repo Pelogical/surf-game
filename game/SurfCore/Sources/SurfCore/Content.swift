@@ -10,6 +10,12 @@ public struct WaveSection: Codable {
     public let barrelMm: Int?
     /// Where the section's best spot is (generated waves carry it; the rules don't read it).
     public let sweetMm: Int?
+    /// Wave design (data/wave_design.json): the readable section type (open_wall, performance, aerial, hollow, crumble,
+    /// fast, shoulder, closeout, close_soft); `type` stays the rules type it rides as. Nil on older records.
+    public var design: String? = nil
+    /// Optional hints for the rules owner (1024 = neutral): how much an air launches here, how much a turn bites.
+    public var liftQ10: Int? = nil
+    public var powerQ10: Int? = nil
 }
 
 public struct Wave: Codable {
@@ -21,6 +27,15 @@ public struct Wave: Codable {
     public let sections: [WaveSection]
     /// The generator seed, for generated waves.
     public let seed: Int?
+    /// Composed waves (WaveDesign): personality, tier and Newport condition. Nil on older records.
+    public var design: WaveDesignTag? = nil
+
+    /// The first section's design type and whether it throws a barrel (the takeoff cutscene throws the lip over the
+    /// drop for a hollow first section).
+    public var firstSection: (design: String, barrel: Bool)? {
+        guard let s = sections.first else { return nil }
+        return (s.design ?? s.type, (s.barrelMm ?? 0) > 0)
+    }
 }
 
 public struct SectionType: Codable {
