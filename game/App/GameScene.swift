@@ -120,6 +120,9 @@ final class GameScene: SKScene {
             case "none": return FreeInput(steer: 0, swipe: 0, drag: 0, hold: 0, thumb: 1)
             case "edgeHigh": offset = st.inTube != 0 ? band * 1.05 : 0
             case "edgeLow": offset = st.inTube != 0 ? -band * 1.05 : 0
+            // Rides above the band once the pull-in is over: a high fall. (A rider who never steers is now spat out
+            // of the barrel by the pocket drive, so "none" no longer falls.)
+            case "high": offset = st.inTube != 0 && st.tubeT > sim.tubePullTicks ? band * 1.6 : 0
             case "low": offset = st.inTube != 0 && st.tubeT > sim.tubePullTicks ? -band * 1.6 : 0
             case "foam": offset = st.inTube != 0 ? Double(sim.tubeBandHalf(st.tubeT + 20)) * 0.85 : 0      // as the barrel_fall_foam fixture
             default: offset = 0
