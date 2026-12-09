@@ -13,6 +13,13 @@ registered. The default branch (`main`) is the old browser prototype and has non
     git -C /home/user/surf-game checkout integration/rc        # or your work branch, which branches from it
     # then call register_repo_root for pelogical/surf-game
 
+Attach with `add_repo` access `push` (read access alone does not allow `register_repo_root`).
+
+**Agents:** a fresh-thread check (2026-12-09) found that registering mid-session loads the skills and `AGENTS.md`
+but the `surf-*` agent types may not appear in the Agent tool list right away. If they are not listed, Read the agent
+file (for example `.claude/agents/surf-qa-verifier.md`) and pass its body, plus the task, as the prompt of a
+`general-purpose` agent; tell it to invoke the skills named in the file's `skills:` line first.
+
 Repository `.mcp.json`, hooks, permissions and `env` in `.claude/settings.json` are not applied in cloud threads, so
 nothing here depends on them.
 
