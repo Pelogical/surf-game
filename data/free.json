@@ -464,6 +464,9 @@
     "inMoveQ10": 0,
     "cutbackCos": 300,
     "relaxRate": 64,
-    "restoreRate": 24
+    "restoreRate": 24,
+    "passiveTubeSteer": 12,
+    "passiveTubeDriveMmps": 1000,
+    "passiveTubeNote": "Barrel accessibility (2026-12-09): on bigger waves the barrel's sweet line rises to mid-face, so a player just trimming there was pulled into the tube and fell. Covered by the lip without steering beyond passiveTubeSteer (or a hand drag) since the lip came over, the wave holds the line (no drift up, no band falls) and carries the board out at least peel + exitDriftMmps + passiveTubeDriveMmps; nothing is banked. Any steering hands the barrel back to the player with its full risk and reward."
   }
 }

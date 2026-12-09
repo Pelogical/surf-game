@@ -86,6 +86,8 @@ public struct FreeData: Codable {
         public let inMoveQ10: Int                // assistance weight during a maneuver or the return after it
         public let cutbackCos: Int               // heading cos (Q10) below which the board is turning back: no drive
         public let relaxRate, restoreRate: Int   // per tick, how fast assistance lets go and comes back (Q10)
+        public let passiveTubeSteer: Int          // covered without steering beyond this: the barrel spits you out (0 = off)
+        public let passiveTubeDriveMmps: Int     // how much faster than the peel the spit carries the board
     }
     public struct Air: Codable {
         public let minHQ10, flickFromHQ10, flickWaitTicks, minAng, vzQ10, minVzMmps, gravityMmps2, landSpeedQ10: Int

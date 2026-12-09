@@ -85,7 +85,8 @@ public struct FreeState {
     public var dA = 0, dH = 0, trSwing = 0, trM0 = 0, trM0H = 0, trBoost = 0, driveT = 0, driveV = 0, driveTurn = 0, driveAng = 0
     public var floatT = 0, floatDwell = 0, floatReady = 1
     public var speedQ = 0
-    public var assistW = 1024   // pocket drive weight now (Q10): relaxed in maneuvers, cutbacks and the barrel
+    public var assistW = 1024
+    public var steerNow = 0, dragNow = 0, tubeActive = 0   // this tick's thumb; steered since entering the barrel   // pocket drive weight now (Q10): relaxed in maneuvers, cutbacks and the barrel
 }
 
 struct Section {
@@ -577,6 +578,15 @@ public final class FreeSim {
 
     /// The pocket's pace while covered, or lined up at the sweet spot within pullInMm of a throwing barrel's mouth.
     /// -1 elsewhere: the wave's ordinary push.
+    /// Covered by the lip without steering since (pocket drive on): the rider did not choose this barrel. The wave
+    /// holds the line and spits the board out ahead of the foam ball; nothing is banked. Steering at all hands the
+    /// barrel back to the player, with its full risk and reward.
+    var tubePassive: Bool {
+        guard let D = drive, D.passiveTubeSteer > 0, st.inTube != 0 else { return false }
+        if abs(st.steerNow) > D.passiveTubeSteer || st.dragNow != 0 { st.tubeActive = 1 }
+        return st.tubeActive == 0
+    }
+
     func tubePace() -> Int {
         let T = F.tube
         let barrel = barrelLen(st.foam, st.fSec)
@@ -587,6 +597,9 @@ public final class FreeSim {
             clampi(-idiv((gapMm - unitsToMm(barrel - idiv(barrel * T.pullInDepthQ10, Q10))) * T.pullInGainQ10, Q10), -T.pullInMmps, hi)
         }
         if st.inTube != 0 {
+            if tubePassive {
+                return max(st.peelMmps + T.exitDriftMmps + drive!.passiveTubeDriveMmps, st.peelMmps + T.exitDriftMmps + (tubeSweet - hq) * T.lineDriveMmpsPerHQ10)
+            }
             // The pull carries on for pullInMs after the lip comes over; then the barrel drifts you out.
             let drift = st.tubeT < tubePullTicks ? pull(T.exitDriftMmps) : T.exitDriftMmps
             return max(0, st.peelMmps + drift + (tubeSweet - hq) * T.lineDriveMmpsPerHQ10)
@@ -622,13 +635,14 @@ public final class FreeSim {
             return
         }
         if st.inTube == 0 {
-            st.inTube = 1; st.tubeAcc = 0; st.tubeT = 0; st.tubeGrace = 0; st.tubeSide = 0
+            st.inTube = 1; st.tubeAcc = 0; st.tubeT = 0; st.tubeGrace = 0; st.tubeSide = 0; st.tubeActive = 0
             ev.append(FreeEvent(type: "tube_entered", tick: st.tick, text: "free",
                                 values: ["depthMm": unitsToMm(st.foam + barrel - st.s), "sweetHQ10": tubeSweet, "bandHalfHQ10": tubeBandHalf(0)]))
         } else {
             st.tubeT += 1
-            if st.mode == .ride { st.hF += tubeDriftF }                      // the wave draws you up the wall
+            if st.mode == .ride && !tubePassive { st.hF += tubeDriftF }      // the wave draws you up the wall
         }
+        if tubePassive { st.tubeSide = 0; st.tubeGrace = 0; return }
         let hq = idiv(st.hF, 64), half = tubeBandHalf(st.tubeT), lo = tubeSweet - half, hi = tubeSweet + half
         var fall = ""
         if hq > min(T.maxHQ10, hi + T.hardMarginHQ10) { fall = "high" }      // the lip hit follows the top of the band
@@ -658,6 +672,7 @@ public final class FreeSim {
         let ang0 = st.ang, h0 = st.hF
         let lean = inp.lean != 0 ? (inp.lean < 0 ? -1 : 1) : 0
         st.dragging = inp.drag != 0 && st.mode == .ride && st.inTube == 0 ? 1 : 0   // a second finger does nothing in the barrel
+        st.steerNow = inp.steer ?? 0; st.dragNow = inp.drag != 0 ? 1 : 0
         advanceFoam()
         // remember a flick made near the end of a trick or an air
         if inp.swipe != 0 && (st.mode == .move || st.mode == .air) {

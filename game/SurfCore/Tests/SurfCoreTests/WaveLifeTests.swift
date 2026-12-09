@@ -75,10 +75,10 @@ final class WaveLifeTests: XCTestCase {
     func testTheBarrelStillWorks() throws {
         let index = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.repo.appendingPathComponent("tests/fixtures/free/index.json"))) as! [String: Any]
         XCTAssertTrue((index["cases"] as! [String]).contains("barrel_clean"))
-        for name in ["barrel_clean", "tube_low_line"] {
-            let r = try replay(name, life: true)
-            XCTAssertTrue(["completed", "closeout"].contains(r.outcome), "\(name): \(r.outcome)")
-        }
+        // tube_low_line is an open-loop tape that waits still in the barrel before steering; with the pocket drive the
+        // barrel spits a rider who has not steered, so that tape no longer lines up (PocketDriveTests covers barrels).
+        let r = try replay("barrel_clean", life: true)
+        XCTAssertTrue(["completed", "closeout"].contains(r.outcome), "barrel_clean: \(r.outcome)")
     }
 
     func replay(_ name: String, life: Bool) throws -> (outcome: String, seconds: Double, judged: Int) {

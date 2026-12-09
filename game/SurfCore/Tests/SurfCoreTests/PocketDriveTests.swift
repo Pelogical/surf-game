@@ -86,6 +86,25 @@ final class PocketDriveTests: XCTestCase {
         XCTAssertLessThanOrEqual(r.maxStepMmps, drift + D.maxAccMmps2 / 60 + 1, "largest speed change per tick")
     }
 
+    /// Barrel accessibility at Jack's sizes: a player who is only holding a line is never eaten by a barrel they did not
+    /// choose, and is not paid for it either. (Steering in the barrel keeps its full risk: see the ripper rows.)
+    func testRelaxedPlayersAreNotEatenByBarrelsTheyDidNotChoose() throws {
+        let brk = try WaveGen.loadBreaks(Self.repo.appendingPathComponent("data/breaks.json")).first { $0.id == "newport" }!
+        for ft in [5, 7, 9, 11] {
+            for seed in [2001, 2002, 2003] {
+                let w = WaveGen.generate(breakId: "newport", gen: brk.generator, sectionTypes: content.sectionTypes, seed: seed, heightMm: ft * 3048 / 10)
+                for b in boards.classes.map(\.id) {
+                    for name in Self.relaxed {
+                        let r = try ride(w, board: b, options: Self.game, bot: RideBots.named(name))
+                        XCTAssertNotEqual(r.outcome, "fall_tube", "\(ft) ft seed \(seed) \(b) \(name)")
+                        XCTAssertNotEqual(r.outcome, "foam", "\(ft) ft seed \(seed) \(b) \(name)")
+                        XCTAssertLessThan(r.judged, 1000, "\(ft) ft seed \(seed) \(b) \(name): no pay for a barrel nobody rode")
+                    }
+                }
+            }
+        }
+    }
+
     /// The knobs other threads use: a stronger assist for the first wave, and the launch speed for the takeoff/Stoke.
     func testAssistAndLaunchKnobs() throws {
         let w = try wave(Self.waves[0])
