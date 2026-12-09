@@ -69,4 +69,70 @@ final class TakeoffTests: XCTestCase {
         print("takeoff: \(frames) frames, largest camera step \(String(format: "%.2f", maxJump)) wu")
         XCTAssertLessThan(maxJump, 1.6, "no cut between the takeoff cameras and the riding camera")
     }
+
+    /// The takeoff cutscene (owner 2026-12-09) on a generated Newport wave, handed off to the real rules the way RideView
+    /// does it (continueRider + shiftX + RideAdapter). `each` sees every drawn frame: (scene, seconds, in cutscene).
+    static func cutsceneThenRide(ft: Double, goofy: Bool, right: Bool = false, seed: Int = 3, rideSeconds: Double = 2.5,
+                                 each: (RideScene, Double, Bool) -> Void) throws {
+        let cfg = try WaveCatchConfig.load(repo.appendingPathComponent("data/wave_catching.json"))
+        let content = try SurfContent(dataDir: repo.appendingPathComponent("data"))
+        let b = try WaveGen.loadBreaks(repo.appendingPathComponent("data/breaks.json")).first { $0.id == "newport" }!
+        let wave = WaveGen.generate(breakId: "newport", gen: b.generator, sectionTypes: content.sectionTypes, seed: seed,
+                                    heightMm: Int((ft * 304.8 / 100).rounded()) * 100)
+        let sim = try FreeSim(content: content, wave: wave)
+        let sc = RideScene()
+        sc.stance = goofy ? .goofy : .regular
+        sc.waveDir = right ? .right : .left
+        var c = TakeoffCutscene(cfg: cfg.cutscene!, cams: cfg.camera, rideGapMm: wave.startSurferMm - wave.startFoamMm)
+        c.rideS = min(1, max(0, 1 - Double(sim.st.hF) / 65536))
+        c.ridePhi = Double(normAng(sim.st.ang)) * 360 / 1024
+        sc.world.setSize(Double(wave.heightMm) / 304.8)
+        sc.rs.X = 40
+        let dt = 1.0 / 30
+        var t = 0.0
+        while t < c.total { sc.cutsceneFrame(dt: dt, at: t, c); each(sc, t, true); t += dt }
+        // the hand-off, as RideView.draw does it
+        let oldX = sc.rs.X
+        sc.continueRider()
+        sc.shiftX(Double(sim.st.s) / (Double(UNIT) * RideAdapter.M_PER_WU) - oldX)
+        var ad = RideAdapter()
+        var r = 0.0
+        while r < rideSeconds {
+            for _ in 0..<2 where sim.st.mode != .done { _ = sim.step(FreeInput()) }
+            ad.apply(sim.st, waveHeightMm: wave.heightMm, inBarrel: sim.st.inTube != 0, barrelAhead: sim.hollowAhead() != nil,
+                     fell: false, fallT: 0, to: sc, dt: dt)
+            sc.frame(dt: dt, body: ad.body)
+            each(sc, c.total + r, false)
+            r += dt
+        }
+    }
+
+    func testCutsceneHandsOffToTheRulesWithoutACut() throws {
+        for (ft, goofy) in [(4.5, false), (7.0, true), (11.0, false)] {
+            var last: V3? = nil, lastX: Double? = nil, maxJump = 0.0, maxBoardJump = 0.0, frames = 0
+            try Self.cutsceneThenRide(ft: ft, goofy: goofy) { sc, t, _ in
+                frames += 1
+                XCTAssertTrue(sc.riderPx.x > 0 && sc.riderPx.x < Double(World.W) && sc.riderPx.y > 0 && sc.riderPx.y < Double(World.H),
+                              "\(ft) ft: rider on screen at \(String(format: "%.2f", t)) s (\(sc.riderPx))")
+                let cam = V3(sc.world.cam.x, sc.world.cam.y, sc.world.cam.z)
+                if let l = last { maxJump = max(maxJump, len(cam - l)) }
+                // the board relative to the camera: no pop on screen at the hand-off
+                let rel = sc.rs.p - cam
+                if let lx = lastX { maxBoardJump = max(maxBoardJump, abs(rel.x - lx)) }
+                last = cam; lastX = rel.x
+            }
+            print("cutscene \(ft) ft: \(frames) frames, largest camera step \(String(format: "%.2f", maxJump)) wu, board step \(String(format: "%.2f", maxBoardJump)) wu")
+            XCTAssertLessThan(maxJump, 1.6, "\(ft) ft: no cut from the beach camera into the riding camera")
+            XCTAssertLessThan(maxBoardJump, 1.6, "\(ft) ft: the board does not jump at the hand-off")
+        }
+    }
+
+    func testCutsceneLastsTwoToThreeSeconds() throws {
+        let cfg = try WaveCatchConfig.load(Self.repo.appendingPathComponent("data/wave_catching.json"))
+        let c = TakeoffCutscene(cfg: cfg.cutscene!, cams: cfg.camera, rideGapMm: 10000)
+        XCTAssertGreaterThanOrEqual(c.total, 2.0); XCTAssertLessThanOrEqual(c.total, 3.2)
+        XCTAssertLessThan(c.skipAfter, c.total)
+        XCTAssertEqual(c.input(at: 0.1).phase, .paddling)
+        XCTAssertEqual(c.input(at: c.popAt + 0.01).phase, .popping)
+    }
 }

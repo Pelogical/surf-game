@@ -3,7 +3,7 @@
   "version": 1,
   "tickHz": 60,
   "breaks": {
-    "newport": { "kind": "beach", "swellFtPermille": 4000, "_comment": "Catch generator and average swell (face height, feet, permille) per playable break. Newport is a beach break: 4.0 ft averages give 3 to 4.5 ft waves and 5 to 5.7 ft sets, inside the ride generator's 0.9 to 1.7 m range." }
+    "newport": { "kind": "beach", "swellFtPermille": 6800, "_comment": "Catch generator and average swell (face height, feet, permille) per playable break. Newport is a beach break. Owner 2026-12-09 (TestFlight build 3): the waves were too small to be fun, so 4.0 ft became 6.8 ft with the beach generator's size range widened: ordinary waves 4.5 to 8 ft (about half 6 to 8), sets 6.5 to 12 ft (most 8 to 12), inside the ride generator's 1.2 to 3.7 m range (data/breaks.json). Owner's provisional targets: small 4-6, standard 6-8, good sets 8-10, exceptional sets 10-12." }
   },
   "arrival": {
     "visibleMs": 4200,
@@ -40,8 +40,8 @@
       "setEvery": [4, 6]
     },
     "beach": {
-      "sizePermille": [700, 1100],
-      "setSizePermille": 1300,
+      "sizePermille": [700, 1150],
+      "setSizePermille": 1450,
       "steepPermille": [920, 1200],
       "reachPermille": [800, 1050],
       "taperPermille": [250, 1000],
@@ -82,7 +82,9 @@
     "vmaxPermillePerRank": 30,
     "assistPermillePerRank": 25,
     "latePermillePerRank": 70,
-    "recoverPermillePerRank": -40
+    "recoverPermillePerRank": -40,
+    "setBonusPermillePerRank": 25,
+    "_setBonus": "Owner 2026-12-09: with the takeoff a cutscene, Stoke no longer paddles. It brings extra set waves: each ride adds rank x 25 permille and every full 1000 makes the next wave a set (rank 10: one extra set every 4 waves; rank 0: only the stream's own sets, about one wave in four)."
   },
   "session": {
     "free": {
@@ -117,7 +119,27 @@
       "blendMs": 850,
       "arcUpMm": 750,
       "arcShoreMm": 1350
+    },
+    "beach": {
+      "_comment": "Takeoff cutscene shot (owner 2026-12-09): watching from the beach with a longer lens (as surf films do), the rider a little smaller than in the riding camera and the whole face in frame. Offsets from where the surfer catches the wave, at a 6 ft wave, scaled like the riding camera.",
+      "fovDeg": 40,
+      "posMm": [-3000, 1600, 9200],
+      "lookMm": [1600, 800, -2400]
     }
+  },
+  "cutscene": {
+    "_comment": "Owner 2026-12-09: the interactive lineup was unreadable on the phone, so every wave starts with a short takeoff cutscene instead: paddle in toward the beach camera, the wave lifts the board (liftS, 0 lip .. 1000 trough), pop-up and drop to dropS, then the camera blends into the riding camera and the ride starts. A tap skips to the hand-off after skipAfterMs.",
+    "paddleMs": 1300,
+    "liftMs": 450,
+    "popMs": 450,
+    "blendMs": 900,
+    "strokeMs": 380,
+    "liftSPermille": 200,
+    "dropSPermille": 780,
+    "skipAfterMs": 300,
+    "peakPhasePermille": -600,
+    "repeatStartMs": 800,
+    "_repeat": "Consecutive rides in a session start the cutscene repeatStartMs in (less paddling, same wave, same hand-off): the first wave of a session plays it whole."
   },
   "cues": {
     "_comment": "No meters. What the player reads from the wave and the surfer.",
