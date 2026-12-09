@@ -28,14 +28,14 @@ launch and turn power (agreed 2026-12-09).
 | Type | Seconds | Peel x base | Pace | Look (height, steep, reach, thick, crumble) | For |
 | --- | --- | --- | --- | --- | --- |
 | open_wall | 3.8-5.6 | 0.96-1.04 | steady | 1.00 1.00 1.00 1.00 0 | trim, pump, build momentum |
-| performance | 3.4-4.6 | 1.00-1.08 | bowl | 1.08 1.18 1.08 1.05 0 | carves, snaps, top turns |
-| aerial | 3.2-4.4 | 1.06-1.16 | ramp | 1.04 1.25 0.88 0.80 0 | a thin lip standing up ahead: launch |
+| performance | 3.4-4.6 | 1.00-1.08 | bowl | 1.12 1.26 1.12 1.08 0 | carves, snaps, top turns |
+| aerial | 3.2-4.4 | 1.06-1.16 | ramp | 1.07 1.36 0.84 0.72 0 | a thin lip standing up ahead: launch |
 | hollow | 4.0-5.6 | 1.08-1.20 | pulsing barrel | 1.06 1.30 1.25 1.25 0 | legitimate barrel (barrel 1.4-2.1 x face) |
-| crumble | 3.4-4.6 | 0.80-0.90 | soft | 0.92 0.85 0.60 1.30 0.8 | rebounds, floaters |
-| fast | 3.6-5.0 | 1.20-1.35 | steady | 0.98 1.22 1.00 0.95 0 | race the section |
-| shoulder | 3.4-4.8 | 0.72-0.84 | soft | 0.88 0.78 0.78 0.90 0.2 | regather, cutback, style |
+| crumble | 3.4-4.6 | 0.80-0.90 | soft | 0.88 0.80 0.52 1.35 0.9 | rebounds, floaters |
+| fast | 3.6-5.0 | 1.20-1.35 | steady | 0.96 1.32 1.00 0.92 0 | race the section |
+| shoulder | 3.4-4.8 | 0.72-0.84 | soft | 0.83 0.70 0.72 0.90 0.25 | regather, cutback, style |
 | closeout | 3.0-3.8 | 1.6-1.7 | steady | 1.00 1.20 1.10 1.15 0 | last hit or believable wipeout |
-| close_soft | 3.2-4.4 | 0.64-0.74 | fade | 0.76 0.76 0.64 1.10 0.7 | runs out into the channel: clean kick-out |
+| close_soft | 3.2-4.4 | 0.64-0.74 | fade | 0.70 0.70 0.60 1.10 0.8 | runs out into the channel: clean kick-out |
 
 Base peel by face height: 5.8 m/s at 4 ft rising to 8.0 m/s at 12 ft (`peelByWaveMm`). Each section's pace starts at
 the previous section's peel and reaches its own by 16% of its length, so the white water never jumps speed at a seam.
