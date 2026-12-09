@@ -1,0 +1,22 @@
+name: gpu-probe
+# One-off: is a Metal device available on the hosted macOS runner (host and iOS simulator)? WS05 graphics evaluation.
+on:
+  push:
+    branches: ['gpu/metal-probe']
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - run: |
+          sw_vers; sysctl -n machdep.cpu.brand_string; uname -m
+          system_profiler SPDisplaysDataType || true
+          cat > p.swift <<'S'
+          import Metal
+          let all = MTLCopyAllDevices()
+          print("devices:", all.map { $0.name })
+          if let d = MTLCreateSystemDefaultDevice() {
+            print("default:", d.name, "unified:", d.hasUnifiedMemory, "apple7:", d.supportsFamily(.apple7), "mac2:", d.supportsFamily(.mac2), "maxBuf:", d.maxBufferLength)
+          } else { print("NO METAL DEVICE") }
+          S
+          swift p.swift
