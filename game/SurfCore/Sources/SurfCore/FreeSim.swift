@@ -244,11 +244,12 @@ public final class FreeSim {
         st.foam += idiv(st.peelMmps * UNIT, 1000 * hz)
     }
 
-    /// Moves the white water this far along the line at once (the idle rule's catch-up). Not used by the reference
-    /// rules; the next step ends the ride on the foam if it has reached the surfer.
-    public func closeIn(byMm mm: Int) {
-        if st.mode == .done || mm <= 0 { return }
-        st.foam += mmToUnits(mm)
+    /// The idle rule's close-out: moves the white water a share of the way to the surfer, so that with `ticksLeft` = 1
+    /// it has them (the next step ends the ride on the foam). Not used by the reference rules.
+    public func closeIn(ticksLeft: Int) {
+        if st.mode == .done || ticksLeft <= 0 { return }
+        let gap = st.s - st.foam + mmToUnits(F.foamGraceMm + 500)   // a little past the grace: the surfer moves on this step too
+        if gap > 0 { st.foam += gap / ticksLeft }
     }
 
     func finish(_ ev: inout [FreeEvent], _ outcome: Int) {

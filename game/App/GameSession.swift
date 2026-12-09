@@ -77,7 +77,7 @@ final class GameSession {
             previous = Pose(sim.st)
             let sample = input()
             let stepped = sim.step(sample)
-            if var r = idle { sim.closeIn(byMm: r.step(sample, sim.st)); idle = r }
+            if var r = idle { if let left = r.step(sample, sim.st) { sim.closeIn(ticksLeft: left) }; idle = r }
             observe(sample, stepped)
             events += stepped
             accumulator -= tick

@@ -118,7 +118,7 @@ public struct FreeData: Codable {
     /// A surfer who stops riding (no thumb, no input) gets closed out (IdleRule). Optional: the reference rules and the
     /// golden fixtures don't use it; the app applies it on top of FreeSim.
     public let idle: Idle?
-    public struct Idle: Codable { public let afterMs, catchUpMmps: Int }
+    public struct Idle: Codable { public let afterMs, closeMs: Int }
     public let floater: Floater
     public let air: Air
     public let tricks: [String: Trick]

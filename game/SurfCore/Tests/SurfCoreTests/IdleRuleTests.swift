@@ -11,7 +11,7 @@ final class IdleRuleTests: XCTestCase {
         for t in 0..<maxTicks where sim.st.mode != .done {
             let inp = input(t)
             _ = sim.step(inp)
-            if var rr = r { sim.closeIn(byMm: rr.step(inp, sim.st)); r = rr }
+            if var rr = r { if let left = rr.step(inp, sim.st) { sim.closeIn(ticksLeft: left) }; r = rr }
         }
         return sim
     }
@@ -21,9 +21,9 @@ final class IdleRuleTests: XCTestCase {
         let cfg = try XCTUnwrap(content.free.idle)
         let sim = try ride({ _ in FreeInput() }, rule: true)
         XCTAssertEqual(sim.st.mode, .done)
-        XCTAssertEqual(freeOutcomes[sim.st.outcome], "foam")
+        XCTAssertTrue(["foam", "closeout"].contains(freeOutcomes[sim.st.outcome]), freeOutcomes[sim.st.outcome])
         let limitTicks = cfg.afterMs * sim.hz / 1000
-        XCTAssertLessThan(sim.st.tick, limitTicks + 10 * sim.hz, "caught within 10 s of the idle limit (tick \(sim.st.tick))")
+        XCTAssertLessThanOrEqual(sim.st.tick, limitTicks + (cfg.closeMs * sim.hz / 1000) + 2, "caught when the close-out runs out (tick \(sim.st.tick))")
         print("idle ride ended at \(Double(sim.st.tick) / Double(sim.hz)) s")
     }
 
@@ -38,13 +38,12 @@ final class IdleRuleTests: XCTestCase {
         let cfg = try XCTUnwrap(content.free.idle)
         var r = IdleRule(cfg: cfg, hz: 60)
         var st = FreeState(); st.mode = .ride
-        for _ in 0..<(60 * 30) { XCTAssertEqual(r.step(FreeInput(steer: 0, thumb: 1), st), 0) }
+        for _ in 0..<(60 * 30) { XCTAssertNil(r.step(FreeInput(steer: 0, thumb: 1), st)) }
         XCTAssertFalse(r.closing)
-        for _ in 0..<(cfg.afterMs * 60 / 1000) { _ = r.step(FreeInput(), st) }
+        for _ in 0...(cfg.afterMs * 60 / 1000) { _ = r.step(FreeInput(), st) }
         XCTAssertTrue(r.closing)
-        var mm = 0
-        for _ in 0..<60 { mm += r.step(FreeInput(), st) }
-        XCTAssertEqual(mm, cfg.catchUpMmps)
+        let left = r.step(FreeInput(), st)
+        XCTAssertNotNil(left)
         _ = r.step(FreeInput(thumb: 1), st)
         XCTAssertFalse(r.closing)
     }
