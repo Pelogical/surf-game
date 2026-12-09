@@ -44,7 +44,9 @@ public struct SectionType: Codable {
     public let isFinal: Bool
     /// How much push the section has (1024 = a plain ramp). Rhythm pumping reads it.
     public let powerQ10: Int?
-    enum CodingKeys: String, CodingKey { case id, barrel, powerQ10; case isFinal = "final" }
+    /// How steep and thick the lip throws (1024 = plain). Wave pacing reads it as the section's steepness.
+    public let lipQ10: Int?
+    enum CodingKeys: String, CodingKey { case id, barrel, powerQ10, lipQ10; case isFinal = "final" }
 }
 struct SectionTypesFile: Codable { let sectionTypes: [SectionType] }
 
@@ -185,6 +187,8 @@ public struct FreeData: Codable {
     public let limit: Limit
     public let waveLife: WaveLife?
     public let pocketDrive: PocketDrive?
+    /// Wave-dependent pacing (Pacing.swift); optional so older data loads.
+    public let pacing: Pacing?
     public let floater: Floater
     public let air: Air
     public let tricks: [String: Trick]
