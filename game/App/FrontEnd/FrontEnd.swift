@@ -236,6 +236,7 @@ final class FrontEnd {
             nav.open(.menu); nav.open(.shop(.weekly))
             if let first = port.shopItems(now: now()).first { nav.present(.preview(itemId: first.id)) }
         case "compare": nav.open(.menu); nav.open(.mySurfer(.quiver)); nav.present(.compareClasses)
+        case "freeSurf": nav.open(.menu); surf(.freeSurf); return   // the lineup and takeoff, for capture stills
         default: break
         }
         onChange?()

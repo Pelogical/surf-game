@@ -18,7 +18,7 @@ final class CaptureTapeRulesTests: XCTestCase {
             guard (tape["source"] as? String)?.contains("scripted") == true else { continue }
             let name = tape["name"] as! String
             let wave = try SurfContent.loadWave(Self.repo.appendingPathComponent("data/waves/\(tape["waveFile"] as! String)"))
-            let sim = try FreeSim(content: content, wave: wave, options: FreeOptions(rhythmPump: tape["pumping"] as? String != "flow"))
+            let sim = try FreeSim(content: content, wave: wave, options: FreeOptions(rhythmPump: tape["pumping"] as? String != "flow", waveLife: false))   // as the app replays tapes
             let rows = tape["inputs"] as! [[Any]]
             func int(_ v: Any) -> Int { (v as? NSNumber)?.intValue ?? 0 }
             var t = 0, notes: [String] = []

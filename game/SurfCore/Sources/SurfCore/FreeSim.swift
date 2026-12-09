@@ -50,8 +50,11 @@ public struct FreeOptions {
     /// Rhythm pumping and the momentum reserve (Rhythm.swift, data/free.json "rhythm" and "momentum"). Off replays the
     /// older flow pumping exactly, which is what the JavaScript-recorded goldens in tests/fixtures/free were made with.
     public var rhythmPump = true
-    public init(surfer: SurferStats? = nil, turnLoadout: [String]? = nil, rhythmPump: Bool = true) {
-        self.surfer = surfer; self.turnLoadout = turnLoadout; self.rhythmPump = rhythmPump
+    /// Wave life (data/free.json `waveLife`): the wave's power fades and a released board's line sags. On in the game;
+    /// off for the JavaScript golden fixtures and capture tapes, which were recorded from the reference rules.
+    public var waveLife = true
+    public init(surfer: SurferStats? = nil, turnLoadout: [String]? = nil, rhythmPump: Bool = true, waveLife: Bool = true) {
+        self.surfer = surfer; self.turnLoadout = turnLoadout; self.rhythmPump = rhythmPump; self.waveLife = waveLife
     }
 }
 
@@ -132,6 +135,9 @@ public final class FreeSim {
     /// The barrel's sweet spot for this wave, its pot size factor, and its timers in ticks.
     public let tubeSweet: Int
     public let tubeSizeQ: Int, tubeNarrowTicks: Int, tubeGraceTicks: Int, tubeDriftF: Int, tubePullTicks: Int
+    /// Wave life (nil = the reference rules): the line a board sags to on this wave, and the data.
+    let life: FreeData.WaveLife?
+    public let sagAng: Int
 
     public init(content: SurfContent, wave: Wave, options: FreeOptions = FreeOptions()) throws {
         let F = content.free
@@ -188,6 +194,9 @@ public final class FreeSim {
         tubeDriftF = idiv(T.driftHQ10PerS * 64, hz)
         tubePullTicks = rdiv(T.pullInMs * hz, 1000)
 
+        life = options.waveLife ? F.waveLife : nil
+        sagAng = life.map { keysAt($0.sagAngByWaveMm, wave.heightMm) } ?? 0
+
         st.s = mmToUnits(wave.startSurferMm)
         st.foam = mmToUnits(wave.startFoamMm)
         st.peelMmps = wave.sections[0].peelMmps
@@ -199,6 +208,20 @@ public final class FreeSim {
     // MARK: - Read-outs
 
     public var outcome: String { freeOutcomes[st.outcome] }
+    /// Wave life: a hollow section close ahead stands the face up, and in the barrel the pocket holds you: no sag.
+    var faceStands: Bool {
+        guard let L = life else { return false }
+        if st.inTube != 0 { return true }
+        return hollowAhead().map { $0.distance < mmToUnits(L.hollowHoldMm) } ?? false
+    }
+    /// Wave life: the share of the wave's push a board gets at this height. Low in the trough while trimming; a board
+    /// dropping down the face or driving up it is carving and takes the full push.
+    func trimShare(_ sn: Int) -> Int {
+        guard let L = life, sn >= -L.trimDownSinQ10, sn <= L.trimUpSinQ10 else { return Q10 }
+        return keysAt(L.pushByFaceHQ10, idiv(st.hF, 64))
+    }
+    /// The wave's power now (Q10): fades as the white water runs down the line. Q10 without wave life.
+    public var wavePower: Int { life.map { keysAt($0.powerByProgressQ10, clampi(idiv(st.foam * Q10, max(1, waveEnd)), 0, Q10)) } ?? Q10 }
     public var tier: Int { tierFor(st.carry) }
 
     public func checksum() -> UInt32 {
@@ -307,7 +330,8 @@ public final class FreeSim {
             // thumb just lifted: the board keeps its line (the soft top edge below still applies)
         } else if let steer = steer, steer != 0 || st.ret == 0 {
             // One-thumb steering: the thumb's offset picks a heading; the board turns toward it at its turn rate.
-            let d = normAng(idiv(-steer * F.steer.maxAng, 127) - st.ang)
+            let sag = abs(steer) <= (life?.stillSteer ?? -1) && !faceStands ? sagAng : 0   // a thumb held still: its line sags
+            let d = normAng(idiv(-steer * F.steer.maxAng, 127) - sag - st.ang)
             var stepA = clampi(idiv(d * F.steer.gainQ10, Q10), -F.turnRate, F.turnRate)
             if stepA == 0 && d != 0 { stepA = d > 0 ? 1 : -1 }
             st.ang += stepA
@@ -321,6 +345,11 @@ public final class FreeSim {
             let want = clampi(idiv((SL.hQ10 - idiv(st.hF, 64)) * SL.returnGainQ10, Q10), -SL.returnMaxAng, SL.returnMaxAng)
             let d = normAng(want - st.ang)
             st.ang += clampi(d, -SL.returnTurnRate, SL.returnTurnRate)
+        } else if life != nil && !faceStands {
+            // Released, the nose eases down to the sag line instead of holding level: the board drifts down the face.
+            let d = normAng(a + sagAng)
+            if d > 0 && d <= F.centerWithin { st.ang -= min(max(F.centerRate, life!.sagRate), d) }
+            else if d < 0 && d >= -F.centerWithin { st.ang += min(life!.sagRate, -d) }
         } else if a > 0 && a <= F.centerWithin {
             st.ang -= min(F.centerRate, a)
         } else if a < 0 && a >= -F.centerWithin {
@@ -344,8 +373,12 @@ public final class FreeSim {
         }
         if onFace {
             // dropping gains speed, climbing spends it (climbGravityQ10 below 1024 spends less than the drop gave)
-            dv -= idiv((sn > 0 ? idiv(F.gravityFaceMmps2 * F.climbGravityQ10, Q10) : F.gravityFaceMmps2) * sn, Q10 * hz)
-            dv += idiv(keysAt(F.pushByFoamDistanceMm, unitsToMm(st.s - st.foam)) * (410 + idiv((cs > 0 ? cs : 0) * 614, Q10)) * pushQ, Q10 * Q10 * hz)
+            // Wave life: the lift that makes climbing cheaper than dropping comes from water running up the face, so it fades in the trough.
+            let climbG = life.map { L in Q10 - idiv((Q10 - F.climbGravityQ10) * keysAt(L.pushByFaceHQ10, idiv(st.hF, 64)), Q10) } ?? F.climbGravityQ10
+            dv -= idiv((sn > 0 ? idiv(F.gravityFaceMmps2 * climbG, Q10) : F.gravityFaceMmps2) * sn, Q10 * hz)
+            var push = keysAt(F.pushByFoamDistanceMm, unitsToMm(st.s - st.foam))
+            if life != nil { push = idiv(idiv(push * wavePower, Q10) * trimShare(sn), Q10) }
+            dv += idiv(push * (410 + idiv((cs > 0 ? cs : 0) * 614, Q10)) * pushQ, Q10 * Q10 * hz)
         } else {
             dv -= idiv(st.v * F.flatsDragQ10, Q10)
         }
@@ -354,8 +387,10 @@ public final class FreeSim {
         let gapMm = unitsToMm(st.s - st.foam), A = F.assist
         if gapMm > A.farMm {
             dv -= idiv(idiv((gapMm - A.farMm) * A.farDecelMmps2PerM, 1000 * hz) * (st.flowN > 0 || st.pOn != 0 ? A.pumpingFarQ10 : Q10), Q10)   // pumping earns room to run
-        } else if drag == 0 && gapMm < A.nearMm && cs > 0 {
-            dv += idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * hz)
+        } else if drag == 0 && gapMm < A.nearMm && cs > 0 && (life == nil || onFace) {
+            // Wave life: only the face drives you clear, and only as hard as the wave still pushes there.
+            let near = idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * hz)
+            dv += life != nil ? idiv(idiv(near * wavePower, Q10) * trimShare(sn), Q10) : near
         }
         if drag != 0 { dv -= idiv(st.v * F.handDragQ10, Q10) }              // hand / butt drag
         // In the barrel, and lined up at the sweet spot ahead of one that is throwing, the pocket sets the pace.

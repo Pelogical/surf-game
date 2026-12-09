@@ -248,7 +248,8 @@ final class WaterHUD: SKNode {
             if h.hasPriority { line += "  PRIORITY" }
             sessionLine.text = line
         } else {
-            let streak = fe.port.streakLabel.map { "  " + $0 } ?? ""
+            // A x1 streak is no streak: say nothing until the first wave raises it.
+            let streak = fe.port.streakLabel.flatMap { $0.lowercased() == "x1" ? nil : "  " + $0 } ?? ""
             sessionLine.text = l.count == 0 ? (streak.isEmpty ? "" : "STREAK" + streak)
                 : "SESSION \(Format.points(l.sessionScoreMilli))  BEST \(Format.score(l.bestWaveMilli))" + streak
         }

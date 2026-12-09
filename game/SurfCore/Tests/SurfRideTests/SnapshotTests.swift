@@ -175,7 +175,7 @@ final class SnapshotTests: XCTestCase {
         for (name, goofy, every) in [("owner_b_ride3", false, 40), ("barrel_clean", true, 30), ("thumb_airs", false, 50), ("barrel_fall_high", false, 20)] {
             let fx = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.repo.appendingPathComponent("tests/fixtures/free/\(name).json"))) as! [String: Any]
             let wave = try SurfContent.loadWave(Self.repo.appendingPathComponent(fx["wave"] as! String))
-            let sim = try FreeSim(content: content, wave: wave)
+            let sim = try FreeSim(content: content, wave: wave, options: FreeOptions(waveLife: false))   // fixture inputs from the reference rules
             let sc = RideScene()
             try sc.loadBarrelPoses(Data(contentsOf: Self.repo.appendingPathComponent("tests/fixtures/ride/barrel_poses.json")))
             sc.stance = goofy ? .goofy : .regular

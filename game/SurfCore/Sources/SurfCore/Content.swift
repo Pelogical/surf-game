@@ -67,6 +67,17 @@ public struct FreeData: Codable {
     public struct AutoAir: Codable { public let minHQ10, minPush, minMmps: Int }
     public struct Combo: Codable { public let bufferTicks, keepTicks: Int }
     public struct Limit: Codable { public let aheadMm: Int }
+    /// Wave life (Jack, 2026-12-09): no timers. The wave's power fades over its life and is weak in the trough, and a
+    /// board left on its own line sags down the face, so a surfer who stops surfing falls out of the pocket.
+    public struct WaveLife: Codable {
+        public let powerByProgressQ10: [[Int]]   // wave power by how far the white water has run (Q10 of the wave's length)
+        public let pushByFaceHQ10: [[Int]]       // share of the wave's push by height on the face (hQ10): the trough has little
+        public let sagAngByWaveMm: [[Int]]       // heading (1024 = full turn) a held or released line eases down to
+        public let sagRate: Int                  // angle units per tick the released board eases toward it
+        public let stillSteer: Int               // a thumb within this of its touch point is holding still: the line sags
+        public let trimDownSinQ10, trimUpSinQ10: Int   // the face share applies to a board trimming between these headings (sin, Q10)
+        public let hollowHoldMm: Int             // a barrel section this close ahead of the white water stands the face up: no sag
+    }
     public struct Air: Codable {
         public let minHQ10, flickFromHQ10, flickWaitTicks, minAng, vzQ10, minVzMmps, gravityMmps2, landSpeedQ10: Int
         public let tierVzBonusMmps, spins, baseMilli: [Int]
@@ -135,6 +146,7 @@ public struct FreeData: Codable {
     public let autoAir: AutoAir
     public let combo: Combo
     public let limit: Limit
+    public let waveLife: WaveLife?
     public let floater: Floater
     public let air: Air
     public let tricks: [String: Trick]

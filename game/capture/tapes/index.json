@@ -50,6 +50,12 @@
       "seconds": 29.6
     },
     {
+      "name": "hands-off",
+      "note": "No input after the pop-up (wave life: trims, sags, is run down)",
+      "ticks": 1805,
+      "seconds": 30.1
+    },
+    {
       "name": "big-loadout",
       "note": "Gouges and massive turns on a small wave",
       "ticks": 1811,
