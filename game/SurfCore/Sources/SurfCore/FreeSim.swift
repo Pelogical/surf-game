@@ -184,6 +184,18 @@ public final class FreeSim {
     // MARK: - Read-outs
 
     public var outcome: String { freeOutcomes[st.outcome] }
+    /// Wave life: a hollow section close ahead stands the face up, and in the barrel the pocket holds you: no sag.
+    var faceStands: Bool {
+        guard let L = life else { return false }
+        if st.inTube != 0 { return true }
+        return hollowAhead().map { $0.distance < mmToUnits(L.hollowHoldMm) } ?? false
+    }
+    /// Wave life: the share of the wave's push a board gets at this height. Low in the trough while trimming; a board
+    /// dropping down the face or driving up it is carving and takes the full push.
+    func trimShare(_ sn: Int) -> Int {
+        guard let L = life, sn >= -L.trimDownSinQ10, sn <= L.trimUpSinQ10 else { return Q10 }
+        return keysAt(L.pushByFaceHQ10, idiv(st.hF, 64))
+    }
     /// The wave's power now (Q10): fades as the white water runs down the line. Q10 without wave life.
     public var wavePower: Int { life.map { keysAt($0.powerByProgressQ10, clampi(idiv(st.foam * Q10, max(1, waveEnd)), 0, Q10)) } ?? Q10 }
     public var tier: Int { tierFor(st.carry) }
@@ -287,7 +299,8 @@ public final class FreeSim {
             // thumb just lifted: the board keeps its line (the soft top edge below still applies)
         } else if let steer = steer, steer != 0 || st.ret == 0 {
             // One-thumb steering: the thumb's offset picks a heading; the board turns toward it at its turn rate.
-            let d = normAng(idiv(-steer * F.steer.maxAng, 127) - sagAng - st.ang)   // gravity pulls a held line down
+            let sag = abs(steer) <= (life?.stillSteer ?? -1) && !faceStands ? sagAng : 0   // a thumb held still: its line sags
+            let d = normAng(idiv(-steer * F.steer.maxAng, 127) - sag - st.ang)
             var stepA = clampi(idiv(d * F.steer.gainQ10, Q10), -F.turnRate, F.turnRate)
             if stepA == 0 && d != 0 { stepA = d > 0 ? 1 : -1 }
             st.ang += stepA
@@ -301,7 +314,7 @@ public final class FreeSim {
             let want = clampi(idiv((SL.hQ10 - idiv(st.hF, 64)) * SL.returnGainQ10, Q10), -SL.returnMaxAng, SL.returnMaxAng)
             let d = normAng(want - st.ang)
             st.ang += clampi(d, -SL.returnTurnRate, SL.returnTurnRate)
-        } else if life != nil {
+        } else if life != nil && !faceStands {
             // Released, the nose eases down to the sag line instead of holding level: the board drifts down the face.
             let d = normAng(a + sagAng)
             if d > 0 && d <= F.centerWithin { st.ang -= min(max(F.centerRate, life!.sagRate), d) }
@@ -329,9 +342,11 @@ public final class FreeSim {
         }
         if onFace {
             // dropping gains speed, climbing spends it (climbGravityQ10 below 1024 spends less than the drop gave)
-            dv -= idiv((sn > 0 ? idiv(F.gravityFaceMmps2 * F.climbGravityQ10, Q10) : F.gravityFaceMmps2) * sn, Q10 * hz)
+            // Wave life: the lift that makes climbing cheaper than dropping comes from water running up the face, so it fades in the trough.
+            let climbG = life.map { L in Q10 - idiv((Q10 - F.climbGravityQ10) * keysAt(L.pushByFaceHQ10, idiv(st.hF, 64)), Q10) } ?? F.climbGravityQ10
+            dv -= idiv((sn > 0 ? idiv(F.gravityFaceMmps2 * climbG, Q10) : F.gravityFaceMmps2) * sn, Q10 * hz)
             var push = keysAt(F.pushByFoamDistanceMm, unitsToMm(st.s - st.foam))
-            if let L = life { push = idiv(idiv(push * wavePower, Q10) * keysAt(L.pushByFaceHQ10, idiv(st.hF, 64)), Q10) }
+            if life != nil { push = idiv(idiv(push * wavePower, Q10) * trimShare(sn), Q10) }
             dv += idiv(push * (410 + idiv((cs > 0 ? cs : 0) * 614, Q10)) * pushQ, Q10 * Q10 * hz)
         } else {
             dv -= idiv(st.v * F.flatsDragQ10, Q10)
@@ -344,7 +359,7 @@ public final class FreeSim {
         } else if drag == 0 && gapMm < A.nearMm && cs > 0 && (life == nil || onFace) {
             // Wave life: only the face drives you clear, and only as hard as the wave still pushes there.
             let near = idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * hz)
-            dv += life.map { idiv(idiv(near * wavePower, Q10) * keysAt($0.pushByFaceHQ10, idiv(st.hF, 64)), Q10) } ?? near
+            dv += life != nil ? idiv(idiv(near * wavePower, Q10) * trimShare(sn), Q10) : near
         }
         if drag != 0 { dv -= idiv(st.v * F.handDragQ10, Q10) }              // hand / butt drag
         // In the barrel, and lined up at the sweet spot ahead of one that is throwing, the pocket sets the pace.

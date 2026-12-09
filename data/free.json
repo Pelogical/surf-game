@@ -442,10 +442,14 @@
     "aheadMm": 11000
   },
   "waveLife": {
-    "note": "Wave life (Jack 2026-12-09: no inactivity timer, no forced wipeout). The wave's push fades as the white water runs down the line (powerByProgressQ10, keyed on Q10 of the wave's length) and is weak in the trough (pushByFaceHQ10, keyed on height up the face). A line nobody is holding sags: the board's heading eases down to sagAngByWaveMm (1024 = full turn) at sagRate per tick, and a thumb held still aims that much lower too. Board classes divide the sag by glide and by fit for the wave size. A surfer who stops surfing trims for a while, slides down into the trough, loses speed and is run down by the white water or reaches the end of the wave. Provisional numbers for Jack.",
-    "powerByProgressQ10": [[0, 1024], [500, 1024], [800, 880], [1024, 700]],
-    "pushByFaceHQ10": [[0, 150], [200, 600], [450, 1024], [1024, 1024]],
+    "note": "Wave life (Jack 2026-12-09: no inactivity timer, no forced wipeout). Physics only. (1) The trough has little push: while a board trims (heading between -trimDownSinQ10 and +trimUpSinQ10) it gets pushByFaceHQ10 of the wave's push and of the lift up the face, keyed on its height (hQ10); a board dropping or driving up the face is carving and takes the full push. (2) A line nobody holds sags: released, or with the thumb held within stillSteer of its touch point, the heading eases down to sagAngByWaveMm (1024 = full turn) at sagRate per tick. Board classes divide the sag by glide and by fit for the wave size. A barrel section within hollowHoldMm ahead of the white water stands the face up, and the barrel holds you, so neither sags. (3) The wave's push fades as the white water runs down the line (powerByProgressQ10, Q10 of the wave's length). A surfer who stops surfing trims, sags into the trough, slows and is run down by the white water or reaches the end of the wave. Provisional numbers for Jack.",
+    "powerByProgressQ10": [[0, 1024], [600, 1024], [1024, 800]],
+    "pushByFaceHQ10": [[0, 200], [200, 650], [450, 1024], [1024, 1024]],
+    "trimDownSinQ10": 250,
+    "trimUpSinQ10": 150,
     "sagAngByWaveMm": [[600, 12], [1400, 15], [2200, 17], [4600, 19]],
-    "sagRate": 1
+    "sagRate": 1,
+    "stillSteer": 12,
+    "hollowHoldMm": 40000
   }
 }

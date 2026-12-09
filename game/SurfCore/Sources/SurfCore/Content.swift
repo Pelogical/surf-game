@@ -72,6 +72,9 @@ public struct FreeData: Codable {
         public let pushByFaceHQ10: [[Int]]       // share of the wave's push by height on the face (hQ10): the trough has little
         public let sagAngByWaveMm: [[Int]]       // heading (1024 = full turn) a held or released line eases down to
         public let sagRate: Int                  // angle units per tick the released board eases toward it
+        public let stillSteer: Int               // a thumb within this of its touch point is holding still: the line sags
+        public let trimDownSinQ10, trimUpSinQ10: Int   // the face share applies to a board trimming between these headings (sin, Q10)
+        public let hollowHoldMm: Int             // a barrel section this close ahead of the white water stands the face up: no sag
     }
     public struct Air: Codable {
         public let minHQ10, flickFromHQ10, flickWaitTicks, minAng, vzQ10, minVzMmps, gravityMmps2, landSpeedQ10: Int
