@@ -451,6 +451,8 @@
     "holdTolQ10": 720,
     "tolQ10PerSkill": 20,
     "warmupHalves": 4,
+    "franticScrubPerS": 2400,
+    "scrubFloorMmps": 5000,
     "missesToStop": 2,
     "exitHalfQ10": 2048,
     "exitMinTicks": 30,
