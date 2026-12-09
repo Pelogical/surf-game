@@ -12,6 +12,34 @@ what has been settled. Detail and history live in the files listed at the end.
 
 ---
 
+## 0a. Owner decisions of 2026-12-09, "Operation One More Wave" (these supersede section 0 where they differ)
+
+**Decided** by Jack on 2026-12-09 after playing TestFlight build 0.1.0 (3) on his iPhone. Governing principle:
+**"Easy to surf. Difficult to rip."** Automate the dull fundamentals; give the player the expressive parts.
+
+- **No interactive lineup or wave catching** in Free Surf or Career. No watching swells, waiting, tap-to-paddle,
+  lineup positioning or timed hold-to-pop-up. Supersedes section 0's "TAP to paddle, HOLD to pop up" and "wave choice
+  by what you see" (and PR 27's Free Surf takeoff). Underlying code may stay for reuse.
+- **Cinematic takeoff** starts every ride: ~2-3 s, beach-side camera slightly wider than riding, on the actual wave the
+  player then rides (paddle, tail lift, pop-up, stance, drop, compress, rail, redirect, cut to riding camera).
+  A shorter version for consecutive Free Surf waves; experienced players may shorten or skip it without changing the
+  starting conditions. The game picks the wave.
+- **One-thumb lateral control**: the player thinks mostly about side-to-side thumb movement; the same gesture feels the
+  same regular or goofy, left or right, frontside or backside; the camera never inverts controls.
+- **Automatic forward drive**: a smooth pocket-relative speed controller keeps the surfer in a good position; no
+  rubber-banding, teleport or visible leash. **Intelligent pocket assistance**, strong while trimming, relaxed during
+  intentional bottom turns, cutbacks, top turns and barrels, off during airs.
+- **Velocity and momentum are separate**: velocity stays consistent; momentum is a reserve that builds gradually, is
+  much harder to lose, is spent on powerful maneuvers and drops meaningfully only after real mistakes.
+- **Rhythm pumping**: recognised after about two complete, well-timed back-and-forth cycles, with no input delay;
+  frantic spam is not rewarded.
+- **Bigger waves**: initial targets 4-6 ft small, 6-8 ft standard, 8-10 ft good sets, 10-12 ft exceptional,
+  judged by perceived scale against the surfer. Waves are procedural sequences of readable sections.
+- **First minutes**: surfing within seconds, teaching through play, minimal downtime between rides.
+- **Unchanged**: native only, Newport only, no paid assets or tools, no public App Store submission (internal
+  TestFlight is approved), no merge to `production` without Jack's approval; Career, economy, progression and quiver
+  keep working but serve the gameplay.
+
 ## 0. Owner decisions of 2026-12-08 (these supersede the sections named)
 
 **Decided** by Jack on 2026-12-08. Where an older section below disagrees, this section wins.
