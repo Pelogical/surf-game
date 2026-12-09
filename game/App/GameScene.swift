@@ -62,6 +62,8 @@ final class GameScene: SKScene {
 
     private var lastTime: TimeInterval?
     private var popAge = 10.0
+    private var meterMom: CGFloat = -1      // momentum bar as shown: eased toward the reserve
+    private var meterGhost: CGFloat = 0     // where it stood before a loss, draining away
     private var landed: [LandedTrick] = []
     // The lineup on the catch rules (SurfCore CatchLineup), drawn by RideView. The old Lineup stays for -oldRidingView.
     private var catchLineup: CatchLineup?
@@ -725,12 +727,19 @@ final class GameScene: SKScene {
             // The bar is the momentum reserve: built by pumping and landed turns, slow to fill and slow to lose
             // (SurfCore Rhythm.swift). Tier marks sit where the reserve stands for each trick tier's speed.
             let lo = CGFloat(M.speedByMomQ10.first![1]), hi = CGFloat(M.speedByMomQ10.last![1])
-            meterFill.path = CGPath(rect: CGRect(x: r.minX, y: r.minY, width: r.width * min(1, CGFloat(st.mom) / CGFloat(MOM_MAX)), height: r.height), transform: nil)
+            // Shown eased (gains over about a quarter second), and a loss leaves a marker at the old level that
+            // drains away over about a second, so a mistake reads as "lost some" rather than a flicker.
+            let target = min(1, CGFloat(st.mom) / CGFloat(MOM_MAX))
+            if meterMom < 0 || st.tick < 2 { meterMom = target; meterGhost = target }
+            meterMom += (target - meterMom) * CGFloat(min(1, dt * (target > meterMom ? 4 : 6)))
+            meterGhost = max(meterMom, meterGhost - CGFloat(dt) * 0.35)
+            meterFill.path = CGPath(rect: CGRect(x: r.minX, y: r.minY, width: r.width * meterMom, height: r.height), transform: nil)
             for t in sim.F.tierSpeedMmps.dropFirst() {
                 let f = max(0, min(1, (CGFloat(t) - lo) / (hi - lo)))
                 tiers.addRect(CGRect(x: r.minX + r.width * f - 1, y: r.minY - 3, width: 3, height: r.height + 6))
             }
-            meterCarry.path = nil
+            meterCarry.path = meterGhost - meterMom > 0.02
+                ? CGPath(rect: CGRect(x: r.minX + r.width * meterGhost - 2, y: r.minY - 7, width: 4, height: r.height + 14), transform: nil) : nil
         } else {
             meterFill.path = CGPath(rect: CGRect(x: r.minX, y: r.minY, width: r.width * min(1, CGFloat(st.v) / cap), height: r.height), transform: nil)
             for t in sim.F.tierSpeedMmps.dropFirst() {
