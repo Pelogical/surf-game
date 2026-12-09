@@ -66,7 +66,7 @@ jobs:
         if: always()
         run: |
           mkdir -p "$OUT/stills"
-          for f in "$OUT"/9x16/*.mp4; do
+          for f in "$OUT"/full/*.mp4; do
             [ -f "$f" ] || continue
             n=$(basename "$f" .mp4)
             ffmpeg -loglevel error -y -i "$f" -vf "fps=1/2,scale=360:-2:flags=neighbor" "$OUT/stills/$n-%02d.png"

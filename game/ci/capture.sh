@@ -35,8 +35,10 @@ for t in "${TAPES[@]}"; do
   ss=$(python3 -c "print(max(0, $start - $t0 + 1.5 - 0.4))")      # recording began ~1.5 s before t0; keep 0.4 s pre-roll
   dur=$(python3 -c "print($end - $start + 0.4)")
   ffmpeg -loglevel error -y -ss "$ss" -i "$OUT/raw/$t.mp4" -t "$dur" -c:v libx264 -pix_fmt yuv420p -crf 18 "$OUT/full/$t.mp4"
-  # 9:16 from the portrait frame: full width, centred height, then 1080x1920.
-  ffmpeg -loglevel error -y -i "$OUT/full/$t.mp4" -vf "crop=iw:min(ih\,iw*16/9),scale=1080:1920:flags=neighbor,setsar=1" \
+  # 9:16 from the portrait frame: full width, then 1080x1920. A phone is taller than 9:16, so rows must go; they come
+  # off the bottom (CROP_TOP=0, default) so the ride score under the status bar stays in frame. CROP_TOP=0.5 centres.
+  ffmpeg -loglevel error -y -i "$OUT/full/$t.mp4" \
+    -vf "crop=iw:min(ih\,iw*16/9):0:(ih-min(ih\,iw*16/9))*${CROP_TOP:-0},scale=1080:1920:flags=neighbor,setsar=1" \
     -c:v libx264 -pix_fmt yuv420p -crf 18 "$OUT/9x16/$t.mp4"
   [ "$warn" = "0" ] || echo "::warning::$t rode differently from its tape ($marks)"
   ok=$((ok + 1))
