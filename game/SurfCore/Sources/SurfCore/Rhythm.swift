@@ -53,6 +53,8 @@ extension FreeSim {
                 }
             } else if (sv - st.pExtS) * st.pDir > 0 {
                 st.pExtS = sv; st.pExtT = st.tick                          // still going the same way
+                // Sweeping much further than a pump: a turn has started. Hand over now, not at the next extreme.
+                if st.pOn != 0 && abs(sv - st.pPrevExtS) > R.maxSteerSwing { st.pCount = 0; pumpOff(&ev, "turn") }
             } else if (st.pExtS - sv) * st.pDir >= R.minSteerSwing {
                 extreme(&ev, R, sv)                                        // turned back: the last furthest point was an extreme
             }
@@ -87,21 +89,28 @@ extension FreeSim {
         var linked = false
         if half < R.minHalfTicks {
             // Frantic: faster than a board can be pumped. Pays nothing and breaks the chain.
+            // One quick flick of the thumb is a correction; three in a row is spam, and that costs momentum.
             st.pFrantic += 1; st.pCount = 0
             if st.pOn != 0 { st.pMiss += 1 }
-            momentumLose(&ev, F.momentum!.franticLoss, "frantic")
-            ev.append(FreeEvent(type: "pump_frantic", tick: st.tick, values: ["halfTicks": half]))
+            if st.pFrantic >= 3 {
+                momentumLose(&ev, F.momentum!.franticLoss, "frantic")
+                ev.append(FreeEvent(type: "pump_frantic", tick: st.tick, values: ["halfTicks": half]))
+            }
         } else if amp > R.maxSteerSwing {
+            st.pFrantic = 0
             // A big sweep of the thumb is a turn, not a pump: pumping hands over to it at once.
             st.pCount = 0
             if st.pOn != 0 { pumpOff(&ev, "turn") }
         } else if half > R.maxHalfTicks || amp < R.minSteerSwing {
             // Ordinary steering. This extreme can start a new chain.
+            st.pFrantic = 0
             st.pCount = 1; st.pHalfQ4 = halfQ4
             if st.pOn != 0 { st.pMiss += 1 }
         } else if st.pCount == 0 {
+            st.pFrantic = 0
             st.pCount = 1; st.pHalfQ4 = halfQ4
         } else {
+            st.pFrantic = 0
             let tol = (st.pOn != 0 ? R.holdTolQ10 : R.tolQ10) + tolBonus
             if abs(halfQ4 - st.pHalfQ4) * Q10 <= tol * st.pHalfQ4 {
                 linked = true

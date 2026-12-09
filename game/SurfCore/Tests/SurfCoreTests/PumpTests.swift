@@ -303,7 +303,7 @@ final class PumpTests: XCTestCase {
         describe("carving", r)
         let v = r.v[Self.lead...], m = r.mom[Self.lead...]
         XCTAssertGreaterThan(v.max()! - v.min()!, 1500, "the board's speed swings with the carving")
-        XCTAssertLessThan(m.max()! - m.min()!, 6 * 655, "momentum stays within a few percent")
+        XCTAssertLessThan(m.max()! - m.min()!, 10 * 655, "momentum drifts at most a few percent (it rises slowly with the speed carved)")
         // It never reverses direction tick to tick with each movement of the thumb.
         var flips = 0, lastSign = 0
         for (a, b) in zip(m.dropFirst(), m) where a != b {

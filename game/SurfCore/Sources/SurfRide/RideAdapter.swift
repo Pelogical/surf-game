@@ -53,7 +53,9 @@ public struct RideAdapter {
         rs.omega = omegaS; rs.psiRate = omegaS
         rs.phi = phi + (air ? Double(st.rot) : 0); rs.psi = phi
         if dt > 0 {
-            rs.roll += (max(-50, min(50, omegaS * rs.v * 0.012)) - rs.roll) * min(1, 10 * dt)
+            // Pumping is pressed through the legs, not rocked: the rail changes stay small while the pump cycle is on.
+            let rollMax = 50 - 32 * pumpW
+            rs.roll += (max(-rollMax, min(rollMax, omegaS * rs.v * 0.012 * (1 - 0.5 * pumpW))) - rs.roll) * min(1, 10 * dt)
             rs.rail = max(-1, min(1, rs.roll / 45))
         }
         if air {
