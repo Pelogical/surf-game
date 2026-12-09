@@ -62,7 +62,9 @@ public struct WaveDesignConfig: Decodable {
 
     public let version: String
     public let enabled: Bool
-    public let heightMm: [Int]
+    /// Wave size range, not in wave_design.json: data/breaks.json newport generator.heightMm (the catch generator's
+    /// range), attached by load(_:breaks:) or withBreaks(_:). One source of truth for wave size.
+    public var heightMm: [Int] = [1200, 3700]
     public let startSurferMm, minSectionMs, blendQ10, hollowMinMm, barrelMinMm, leadInMs: Int
     public let peelByWaveMm: [[Int]]
     public let sections: [String: SectionDef]
@@ -78,8 +80,26 @@ public struct WaveDesignConfig: Decodable {
     public let director: Director
     public let curated: [String: Curated]
 
-    public static func load(_ url: URL) throws -> WaveDesignConfig {
-        try JSONDecoder().decode(WaveDesignConfig.self, from: Data(contentsOf: url))
+    private enum CodingKeys: String, CodingKey {
+        case version, enabled, startSurferMm, minSectionMs, blendQ10, hollowMinMm, barrelMinMm, leadInMs, peelByWaveMm, sections,
+             pace, chain, forbid, replace, firstAllowed, personalities, closings, tiers, conditions, director, curated
+    }
+
+    /// Loads wave_design.json and attaches the size range from breaks.json (default: the sibling file).
+    public static func load(_ url: URL, breaks: URL? = nil) throws -> WaveDesignConfig {
+        let D = try JSONDecoder().decode(WaveDesignConfig.self, from: Data(contentsOf: url))
+        return try D.withBreaks(Data(contentsOf: breaks ?? url.deletingLastPathComponent().appendingPathComponent("breaks.json")))
+    }
+
+    /// The same config with heightMm taken from breaks.json's break (newport) generator.heightMm.
+    public func withBreaks(_ breaksJSON: Data, breakId: String = "newport") throws -> WaveDesignConfig {
+        struct Breaks: Decodable { struct B: Decodable { struct G: Decodable { let heightMm: [Int] }; let id: String; let generator: G? }; let breaks: [B] }
+        guard let g = try JSONDecoder().decode(Breaks.self, from: breaksJSON).breaks.first(where: { $0.id == breakId })?.generator else {
+            throw NSError(domain: "WaveDesign", code: 1, userInfo: [NSLocalizedDescriptionKey: "breaks.json has no generator for \(breakId)"])
+        }
+        var D = self
+        D.heightMm = g.heightMm
+        return D
     }
 }
 

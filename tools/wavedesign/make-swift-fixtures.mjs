@@ -3,9 +3,9 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, readJson } from '../load-content.mjs';
-import { compose, curated, sectionMs, makeDirector, directorPlan, keysOf } from './wavedesign.mjs';
+import { compose, curated, sectionMs, makeDirector, directorPlan, keysOf, withBreaks } from './wavedesign.mjs';
 
-const D = readJson('data/wave_design.json');
+const D = withBreaks(readJson('data/wave_design.json'), readJson('data/breaks.json'));
 const cases = [];
 const conds = keysOf(D.conditions), tiers = ['ordinary', 'set', 'exceptional'];
 let k = 0;

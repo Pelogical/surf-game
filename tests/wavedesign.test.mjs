@@ -5,10 +5,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { ROOT, readJson } from '../tools/load-content.mjs';
-import { compose, curated, keysOf, makeDirector, directorPlan } from '../tools/wavedesign/wavedesign.mjs';
+import { compose, curated, keysOf, makeDirector, directorPlan, withBreaks } from '../tools/wavedesign/wavedesign.mjs';
 import { metrics, checkExpect } from '../tools/wavedesign/validate.mjs';
 
-const D = readJson('data/wave_design.json');
+const D = withBreaks(readJson('data/wave_design.json'), readJson('data/breaks.json'));
 
 test('every section maps onto a rules section type, and every reference resolves', () => {
   const types = new Set(readJson('data/section_types.json').sectionTypes.map(t => t.id));

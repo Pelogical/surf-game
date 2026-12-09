@@ -3,7 +3,7 @@
   "version": "wavedesign-1.0.0",
   "enabled": false,
   "_enabled": "Data flag (WS06 merge order: bigger waves land after takeoff and forward drive). false: the game keeps WaveGen for Free Surf and Career rides; curated waves (onboarding) are available either way.",
-  "heightMm": [1200, 3700],
+  "_heightMm": "Wave size is not set here: the catch generator (data/breaks.json newport generator.heightMm, data/wave_catching.json) decides each wave's face height, and the composer clamps its condition/tier scaling to that same breaks.json range (one source of truth, agreed with the takeoff thread 2026-12-09).",
   "startSurferMm": 10000,
   "minSectionMs": 2600,
   "peelByWaveMm": [[1200, 5800], [1800, 6400], [2400, 7000], [3000, 7500], [3700, 8000]],

@@ -4,13 +4,13 @@
 // Dynamic checks (bots riding the waves through FreeSim per board class) are SurfCore WaveDesignHarnessTests.
 import { writeFileSync } from 'node:fs';
 import { readJson } from '../load-content.mjs';
-import { compose, sectionMs, makeDirector, directorPlan, curated, keysOf, FEATURES } from './wavedesign.mjs';
+import { compose, sectionMs, makeDirector, directorPlan, curated, keysOf, FEATURES, withBreaks } from './wavedesign.mjs';
 
 const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf(k); return i < 0 ? d : args[i + 1]; };
 const N = +arg('--seeds', 400);
 const base = args.includes('--held-out') ? 1000000 : 0;
-const D = readJson('data/wave_design.json');
+const D = withBreaks(readJson('data/wave_design.json'), readJson('data/breaks.json'));
 const V = { minRideMs: 12000, maxRideMs: 56000, peelMmps: [3600, 12000], minFeatureMs: 2600, cameraAheadMm: 30000, lookAheadMs: 1800,
   earliestCloseoutMs: 11000, minBarrelPerBodyH: 0.5 };
 const SIZES = [1300, 1800, 2100, 2400, 2700, 3000, 3400];

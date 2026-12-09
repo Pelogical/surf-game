@@ -137,8 +137,9 @@ export function compose(D, opts) {
   if (!T) throw new Error('unknown tier ' + tier);
   if (!C) throw new Error('unknown condition ' + condition);
   const rng = prngSeed(((opts.seed | 0) ^ hashStr(hashInit(), 'wd:' + condition + ':' + tier)) >>> 0);
-  const h0 = opts.heightMm || D.heightMm[0];
-  const heightMm = clamp(round100(idiv(idiv(h0 * C.sizePermille, 1000) * T.heightPermille, 1000)), D.heightMm[0], D.heightMm[1]);
+  const H = sizeRange(D);
+  const h0 = opts.heightMm || H[0];
+  const heightMm = clamp(round100(idiv(idiv(h0 * C.sizePermille, 1000) * T.heightPermille, 1000)), H[0], H[1]);
 
   let pid = opts.personality;
   if (!pid) {
@@ -222,4 +223,14 @@ export function curated(D, id) {
   const c = D.curated[id];
   if (!c) throw new Error('unknown curated wave ' + id);
   return compose(D, { seed: c.seed, heightMm: c.heightMm, tier: c.tier, condition: c.condition, personality: c.personality, closing: c.closing });
+}
+
+/// Wave size range: data/breaks.json newport generator.heightMm (the catch generator's range), attached by withBreaks.
+export function sizeRange(D) {
+  if (!D.heightMm) throw new Error('wave design: call withBreaks(D, breaks) to attach the breaks.json size range');
+  return D.heightMm;
+}
+export function withBreaks(D, breaks, breakId = 'newport') {
+  const b = breaks.breaks.find((x) => x.id === breakId);
+  return { ...D, heightMm: b.generator.heightMm };
 }
