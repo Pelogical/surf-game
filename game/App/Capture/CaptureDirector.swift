@@ -68,7 +68,7 @@ final class CaptureDirector {
     /// The scene started the ride: what to ride and how to film it. Checks the rules version.
     func rideStarting(rulesVersion: String) -> CaptureTape? {
         guard replaying, let t = tape else { return nil }
-        if t.rulesVersion != rulesVersion { warnings.append("rules \(t.rulesVersion) != \(rulesVersion)") }
+        if t.script == nil && t.rulesVersion != rulesVersion { warnings.append("rules \(t.rulesVersion) != \(rulesVersion)") }
         phase = "riding"
         return t
     }

@@ -12,6 +12,15 @@ final class CaptureTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(names.count, 9, "the tapes folder is bundled")
         for name in names {
             let tape = try XCTUnwrap(CaptureTape.bundled(name), name)
+            if tape.script != nil {
+                // Scenario tapes ride whatever the rules do now: they only have to finish on a wave the app carries.
+                let c = try XCTUnwrap(content.riding(tape: tape), "\(name): the app carries its wave")
+                let sim = try FreeSim(content: c.surf, wave: c.wave, options: tape.options)
+                var t = 0
+                while sim.st.mode != .done && t < 20_000 { _ = sim.step(tape.input(at: t)); t += 1 }
+                XCTAssertEqual(sim.st.mode, .done, "\(name) finishes")
+                continue
+            }
             XCTAssertEqual(tape.rulesVersion, content.surf.free.rulesVersion, "\(name) was made with other rules")
             let c = try XCTUnwrap(content.riding(tape: tape), "\(name): the app carries its wave")
             let sim = try FreeSim(content: c.surf, wave: c.wave, options: tape.options)
