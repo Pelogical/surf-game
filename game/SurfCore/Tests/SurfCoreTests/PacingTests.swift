@@ -161,7 +161,7 @@ final class PacingTests: XCTestCase {
         for ft in Self.sizesFt {
             for seed in Self.seeds {
                 let w = repeel(gen(ft, seed))
-                for bn in ["thumb-still", "beginner", "carver"] {
+                for bn in ["thumb-still", "beginner", "lazy-beginner", "releaser"] {   // trimmers: a carver's steps are its own bottom-turn charge
                     let a = try ride(w, board: "shortboard", options: Self.game, bot: RideBots.named(bn))
                     let b = try ride(w, board: "shortboard", options: Self.paced, bot: RideBots.named(bn))
                     XCTAssertLessThanOrEqual(b.maxStep, a.maxStep + 40, "\(ft) ft seed \(seed) \(bn): paced \(b.maxStep) vs \(a.maxStep) mm/s per tick")
