@@ -40,6 +40,15 @@ public struct ProgressionRules: Decodable, Equatable {
         public let coinsPerWaveCap: Int?
         /// Practice pays this share (permille).
         public let practicePayPermille: Int?
+        /// A clean finish only pays its clean base (and counts as a clean finish) when the wave score reaches this
+        /// (milli). Below it the ride pays the default base: the assistance carried the board, the player did not
+        /// surf it (Operation One More Wave 1.15). Absent: every clean finish pays the clean base.
+        public let earnedMinScoreMilli: Int?
+        /// The outcome a ride is paid as: a clean finish nobody surfed pays as "default".
+        public func paidOutcome(_ outcome: String, scoreMilli: Int) -> String {
+            guard let min = earnedMinScoreMilli, scoreMilli < min, ["completed", "closeout", "kick_out"].contains(outcome) else { return outcome }
+            return "default"
+        }
         /// Maps the gameplay rules' raw ride points onto the 0-10 wave score every meta system and the HUD use
         /// (piecewise linear `[raw, wave]` milli pairs). Absent: raw points are already the wave score.
         public let waveScale: [[Int]]?

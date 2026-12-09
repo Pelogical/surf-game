@@ -60,6 +60,7 @@
     "foamReboundMm": 2500, "longFloaterTicks": 70, "foamClimbMm": 2000,
     "bottomTurnTiers": ["bottom_turn", "drawn_bottom_turn", "power_bottom_turn"],
     "trimAng": 56, "trimFaceLo": 350, "trimFaceHi": 850, "trimPocketMm": 6000,
+    "trimPocketAssistedMm": 4500,
     "crossStepTicks": 50, "cheaterTicks": 90, "cheaterPocketMm": 2500, "hangFiveTicks": 100, "hangTenTicks": 170,
     "handDragTicks": 30, "soulArchTicks": 70, "soulArchAfterMoveTicks": 60
   },
@@ -68,7 +69,7 @@
     "repeatPermille": 550, "sameFamilyPermille": 850, "unsetPermille": 820,
     "pocketPermilleByFoamMm": [[0, 1000], [3000, 1000], [12000, 750]],
     "linkTicks": 150, "linkBonusPermille": 40, "linkMax": 3,
-    "sizePermillePerMetre": 100, "sizeRefMm": 1400, "sizeClampPermille": [900, 1250],
+    "sizePermillePerMetre": 100, "sizeRefMm": 1800, "sizeClampPermille": [900, 1250],
     "fallPermille": 750, "capX10": 100
   }
 }

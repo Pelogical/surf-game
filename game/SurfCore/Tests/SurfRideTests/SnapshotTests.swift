@@ -78,6 +78,8 @@ final class SnapshotTests: XCTestCase {
     /// not be reachable; the log is), for tools/ride-snapshots/pull.py to rebuild.
     func snap(_ sc: RideScene, _ name: String) {
         guard let dir else { return }
+        // A manual run can ask for only some frames (swift-core input `snapshots`): printing every frame takes minutes.
+        if let only = ProcessInfo.processInfo.environment["RIDE_SNAPSHOTS_ONLY"], !only.isEmpty, !name.contains(only) { return }
         let w = World.W, h = World.H
         let buf = sc.world.buf
         var pal: [UInt32: UInt8] = [:], plte: [UInt8] = [], idx = [UInt8](repeating: 0, count: w * h)
@@ -230,6 +232,19 @@ final class SnapshotTests: XCTestCase {
                     let tag = String(format: "wd_%@_%04d_%@", id, t, sec)
                     snap(scenes[0], tag + "_design"); snap(scenes[1], tag + "_plain")
                 }
+            }
+        }
+    }
+
+    /// The takeoff cutscene into the first seconds of the ride, frontside and backside, on standard and set waves.
+    func testCutsceneFrames() throws {
+        guard dir != nil else { throw XCTSkip("RIDE_SNAPSHOTS not set") }
+        for (ft, goofy) in [(5.0, false), (7.0, false), (7.0, true), (10.0, false), (11.5, true)] {
+            var n = 0
+            let tag = String(format: "cutscene_%02dft_%@", Int(ft), goofy ? "bs" : "fs")
+            try TakeoffTests.cutsceneThenRide(ft: ft, goofy: goofy, rideSeconds: 1.6) { sc, t, inCut in
+                if n % 4 == 0 { snap(sc, String(format: "%@_%03d_%@", tag, n, inCut ? "cut" : "ride")) }
+                n += 1
             }
         }
     }

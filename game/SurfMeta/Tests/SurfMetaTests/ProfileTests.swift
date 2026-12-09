@@ -49,6 +49,18 @@ final class ProfileTests: XCTestCase {
         XCTAssertEqual(p.level, 1 + gained)
     }
 
+    /// Operation One More Wave 1.15: the assistance can carry an idle player to the end of a wave; that pays like a
+    /// wipeout, not like a surfed wave.
+    func testACleanFinishNobodySurfedPaysTheDefault() {
+        var p = newPlayer()
+        let idle = p.award(outcome: "completed", scoreMilli: 300, rules: rules)
+        XCTAssertEqual(idle.xp, rules.ride.xpBase["default"]! + 300 * rules.ride.xpPerScorePoint / 1000)
+        XCTAssertEqual(idle.coins, rules.ride.coinsBase["default"]!)
+        var q = newPlayer()
+        let surfed = q.award(outcome: "completed", scoreMilli: 1_000, rules: rules)
+        XCTAssertEqual(surfed.xp, rules.ride.xpBase["completed"]! + 1_000 * rules.ride.xpPerScorePoint / 1000)
+    }
+
     func testAnUnknownOutcomeUsesTheDefaultAndScoresAreCapped() {
         var p = newPlayer()
         let a = p.award(outcome: "something_new", scoreMilli: 10_000_000, rules: rules)

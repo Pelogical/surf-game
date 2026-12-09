@@ -81,21 +81,9 @@ final class WaveDesignTests: XCTestCase {
     // MARK: - Seeded harness
 
     typealias Bot = (FreeSim, Int) -> FreeInput
-    /// Ordinary inputs only (AGENTS.md). Copied from WaveLifeTests (gameplay/wave-life); the core thread is moving them
-    /// into a shared RideBots helper.
-    static let bots: [(String, Bot)] = [
-        ("hands-off", { _, _ in FreeInput() }),
-        ("beginner", { sim, _ in FreeInput(steer: max(-70, min(70, (sim.st.h - 600) / 4)), thumb: 1) }),
-        ("carver", { sim, _ in
-            let down = sim.st.ang < 0 ? sim.st.h > 250 : sim.st.h > 750
-            return FreeInput(steer: down ? 70 : -70, thumb: 1)
-        }),
-        ("ripper", { sim, t in
-            let down = sim.st.ang < 0 ? sim.st.h > 250 : sim.st.h > 700
-            let hit = !down && sim.st.h > 600 && sim.st.ang > 100 && t % 90 < 3
-            return FreeInput(steer: down ? 70 : -100, swipe: hit ? 2 : 0, thumb: 1)
-        }),
-    ]
+    /// Ordinary inputs only (AGENTS.md): the shared players in RideBots.swift, so every table rides the same bots.
+    static let bots: [(String, Bot)] = ["hands-off", "thumb-still", "beginner", "carver", "ripper", "barreler"]
+        .map { ($0, RideBots.named($0)) }
 
     struct Run { let outcome: String; let seconds: Double; let foamSection: String?; let tubes: Int }
 
@@ -147,7 +135,7 @@ final class WaveDesignTests: XCTestCase {
             let w = WaveDesign.curated(D, id)!
             var line = "CURATED| \(id.padding(toLength: 18, withPad: " ", startingAt: 0)) \(String(format: "%4.1f", Double(w.heightMm) / 304.8)) ft"
             for b in ["shortboard", "fish", "longboard"] {
-                let off = try ride(w, board: b, bot: Self.bots[0].1), beg = try ride(w, board: b, bot: Self.bots[1].1)
+                let off = try ride(w, board: b, bot: RideBots.named("hands-off")), beg = try ride(w, board: b, bot: RideBots.named("beginner"))
                 XCTAssertNotEqual(beg.outcome, "riding", id)
                 line += "  \(b): hands-off \(off.outcome) \(String(format: "%.1f", off.seconds))s beginner \(beg.outcome) \(String(format: "%.1f", beg.seconds))s"
             }

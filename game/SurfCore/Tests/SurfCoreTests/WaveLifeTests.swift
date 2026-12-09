@@ -11,45 +11,19 @@ final class WaveLifeTests: XCTestCase {
     lazy var boards = try! BoardClasses.load(Self.repo.appendingPathComponent("data/board_classes.json"))
     lazy var judgeData = try! JudgeData.load(Self.repo.appendingPathComponent("data/trick_scoring.json"))
 
-    typealias Bot = (FreeSim, Int) -> FreeInput
-    /// Players, from none to keen. Steer is the thumb's offset: negative aims up the face, positive down.
-    static let bots: [(String, Bot)] = [
-        ("hands-off", { _, _ in FreeInput() }),
-        ("thumb-still", { _, _ in FreeInput(steer: 0, thumb: 1) }),
-        // A beginner who only notices every 3 s that they are low and nudges up for half a second.
-        ("lazy-beginner", { sim, t in
-            let nudge = t % 180 < 30 && sim.st.h < 520
-            return FreeInput(steer: nudge ? -60 : 0, thumb: 1)
-        }),
-        // A beginner holding a line: aims back toward the middle of the face, reacting four times a second.
-        ("beginner", { sim, t in
-            let e = sim.st.h - 600
-            return FreeInput(steer: max(-70, min(70, e / 4)), thumb: 1)
-        }),
-        // Carves between the bottom and the top of the face, turning on height like a player watching the wave.
-        ("carver", { sim, _ in
-            let down = sim.st.ang < 0 ? sim.st.h > 250 : sim.st.h > 750
-            return FreeInput(steer: down ? 70 : -70, thumb: 1)
-        }),
-        // Pumps: a quick swing around a held line in the middle of the face.
-        ("pumper", { sim, t in FreeInput(steer: max(-90, min(90, (sim.st.h - 600) / 4 + Int(45 * sin(Double(t) / 20)))), thumb: 1) }),
-        // Carves and hits a top turn whenever it arrives high on the face, at most every 1.5 s: tricks for the score.
-        ("ripper", { sim, t in
-            let down = sim.st.ang < 0 ? sim.st.h > 250 : sim.st.h > 700
-            let hit = !down && sim.st.h > 600 && sim.st.ang > 100 && t % 90 < 3
-            return FreeInput(steer: down ? 70 : -100, swipe: hit ? 2 : 0, thumb: 1)
-        }),
-        // Blind swings that ignore the wave and keep dropping into the flats: the reference rules carried these along.
-        ("naive-swing", { _, t in FreeInput(steer: (t / 60) % 2 == 0 ? 70 : -70, thumb: 1) }),
-        ("naive-sine", { _, t in FreeInput(steer: Int(100 * sin(Double(t) / 25)), thumb: 1) }),
-    ]
+    typealias Bot = RideBots.Bot
+    static let bots = RideBots.all
 
     struct Run { let outcome: String; let seconds: Double; let raw: Int; let judged: Int; let behindAt: Double? }
 
     func ride(_ wave: Wave, board: String, life: Bool, bot: Bot, maxSeconds: Int = 90) throws -> Run {
+        try ride(wave, board: board, options: FreeOptions(waveLife: life), bot: bot, maxSeconds: maxSeconds)
+    }
+
+    func ride(_ wave: Wave, board: String, options: FreeOptions, bot: Bot, maxSeconds: Int = 90) throws -> Run {
         let b = boards[board]!
         let ridden = try content.riding(b, wave: wave)
-        let sim = try FreeSim(content: ridden, wave: wave, options: FreeOptions(waveLife: life))
+        let sim = try FreeSim(content: ridden, wave: wave, options: options)
         let judge = RideJudge(data: judgeData, wave: wave, boardClass: board, tierSpeeds: ridden.free.tierSpeedMmps)
         var behind: Double? = nil
         for t in 0..<(maxSeconds * sim.hz) where sim.st.mode != .done {
@@ -84,7 +58,7 @@ final class WaveLifeTests: XCTestCase {
         for path in Self.waves {
             let w = try wave(path)
             for b in boards.classes.map(\.id) {
-                for name in ["lazy-beginner", "beginner", "carver", "pumper", "ripper"] {
+                for name in ["lazy-beginner", "beginner", "carver", "pumper", "rhythm-pumper", "ripper"] {
                     let bot = Self.bots.first { $0.0 == name }!.1
                     let before = try ride(w, board: b, life: false, bot: bot), after = try ride(w, board: b, life: true, bot: bot)
                     // Wave life never runs down a surfer who is surfing. (Lip and barrel falls are the tricks' own risk.)
@@ -101,17 +75,24 @@ final class WaveLifeTests: XCTestCase {
     func testTheBarrelStillWorks() throws {
         let index = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.repo.appendingPathComponent("tests/fixtures/free/index.json"))) as! [String: Any]
         XCTAssertTrue((index["cases"] as! [String]).contains("barrel_clean"))
+        // The recorded barrel tapes are open loop and were timed on the reference barrel (wait still in the slot, then
+        // steer); the game's barrel (pocket drive) spits a rider who has not steered and follows its pace faster, so
+        // they no longer line up. Wave life alone still rides them clean; PocketDriveTests covers the game's barrel.
         for name in ["barrel_clean", "tube_low_line"] {
-            let r = try replay(name, life: true)
+            let r = try replay(name, options: FreeOptions(waveLife: true, pocketDrive: false))
             XCTAssertTrue(["completed", "closeout"].contains(r.outcome), "\(name): \(r.outcome)")
         }
     }
 
     func replay(_ name: String, life: Bool) throws -> (outcome: String, seconds: Double, judged: Int) {
+        try replay(name, options: FreeOptions(waveLife: life))
+    }
+
+    func replay(_ name: String, options: FreeOptions) throws -> (outcome: String, seconds: Double, judged: Int) {
         func int(_ v: Any?) -> Int { (v as? NSNumber)?.intValue ?? 0 }
         let fx = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.repo.appendingPathComponent("tests/fixtures/free/\(name).json"))) as! [String: Any]
         let w = try wave(fx["wave"] as! String)
-        var o = FreeOptions(waveLife: life)
+        var o = options
         let opts = fx["opts"] as? [String: Any] ?? [:]
         if let s = opts["surfer"] as? [String: Any] { o.surfer = SurferStats(skill: int(s["skill"]), speed: int(s["speed"]), style: int(s["style"])) }
         if let l = opts["loadout"] as? [String: Any] { o.turnLoadout = l["turn"] as? [String] }

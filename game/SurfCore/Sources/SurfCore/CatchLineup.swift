@@ -53,6 +53,8 @@ public struct CatchLineup {
     private var holdingDown = false
     private var nextAutoTap = 0
     private var resumeSet = false
+    /// Stoke's extra set waves, permille accumulated per ride.
+    private var setBonus = 0
 
     /// Commit this far ahead of the arrival when nobody taps (arcade), ms.
     public static let autoCommitLeadMs = 1300
@@ -169,13 +171,32 @@ public struct CatchLineup {
     /// The ride is over (or the app moved on): back to the lineup after the recovery time. `setNext` brings a set wave
     /// (Free Surf every Nth streak wave).
     public mutating func rideEnded(wiped: Bool, setNext: Bool = false) {
-        resumeSet = setNext
+        // Stoke brings extra set waves (owner 2026-12-09: Stoke is no longer a paddling stat). Ordinary set timing is
+        // untouched, so a low-Stoke surfer still gets the stream's own sets.
+        setBonus += stoke * (cfg.stoke.setBonusPermillePerRank ?? 0)
+        var bonus = false
+        if setBonus >= 1000 { setBonus -= 1000; bonus = true }
+        resumeSet = setNext || bonus
         enter(.away)
         let K = stokeK(cfg, rank: stoke)
         let wait = Double(wiped ? cfg.session.free.afterWipeMs : cfg.session.free.afterRideMs) * K.recover
         // The lineup clock jumps over the ride; the next wave shows a moment after the surfer is back.
         ms += Int(wait)
         resume()
+    }
+
+    /// The takeoff cutscene (owner 2026-12-09): no lineup to play. The next wave in the stream is the one the surfer
+    /// paddles into; the lineup clock moves to its arrival and the lineup waits for `rideEnded`, as after a pop-up.
+    public mutating func takeNext() -> IncomingWave {
+        let w = stream.waves[stream.next(after: ms)]
+        if w.arriveMs > ms {
+            tick = Int((Double(w.arriveMs) * Double(cfg.tickHz) / 1000).rounded(.up))
+            ms = msAt(tick)
+            _ = stream.next(after: ms)
+        }
+        target = w; live = nil; outcome = nil
+        enter(.standing)
+        return w
     }
 
     private mutating func resume() {

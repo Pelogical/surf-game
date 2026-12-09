@@ -517,5 +517,27 @@
     "sagRate": 1,
     "stillSteer": 12,
     "hollowHoldMm": 40000
+  },
+  "pocketDrive": {
+    "note": "Pocket drive (Operation One More Wave 1.5/1.6, 2026-12-09). Forward speed comes from the wave: each tick the board eases toward the along-line speed that keeps it leadMmByWaveMm ahead of the white water at the current peel speed (target = peel + (lead - gap)/tauMs, clamped to peel-backMmps .. peel+aheadMmps), with acceleration capped at maxAccMmps2/maxDecMmps2 and scaled by the wave's power and the trough's share (waveLife). Assistance relaxes to inMoveQ10 during maneuvers and the return after them and to 0 in a cutback (heading cos below cutbackCos) or the barrel, at relaxRate per tick, and comes back at restoreRate per tick. Pumping may run ahead of the target. Replaces the near/far assist, except ahead of a hollow section (waveLife hollowHoldMm), where lining up for the barrel is the player's line and the reference assist holds; assistance then restores from 0. A thumb held still no longer sags the line; a released thumb still does, so a hands-off ride trims for a while and then ends naturally. Only with wave life on. Provisional numbers.",
+    "leadMmByWaveMm": [[1200, 6500], [3700, 9000]],
+    "tauMs": 1500,
+    "backMmps": 2500,
+    "aheadMmps": 3000,
+    "gainQ10": 2048,
+    "maxAccMmps2": 3500,
+    "maxDecMmps2": 2500,
+    "inMoveQ10": 0,
+    "cutbackCos": 300,
+    "relaxRate": 64,
+    "restoreRate": 24,
+    "passiveTubeSteer": 12,
+    "passiveTubeDriveMmps": 1000,
+    "tubePaceRelaxQ10": 150,
+    "unchosenEntryAng": 100,
+    "unchosenBeforeTicks": 270,
+    "unchosenEntryNote": "A rider whose heading is more than unchosenEntryAng (100 = 35 degrees) off the line when the lip comes over swung into the barrel mid-carve rather than lining it up: treated like a barrel nobody chose (held, spat out, unscored). Composed-wave harness: carver/ripper fell in every hollow section at 6-12 ft; bench at 5-11 ft: carver tube falls 15 -> 1, ripper 15 -> 5; barreler unchanged. Covered within unchosenBeforeTicks (4.5 s, about the first section) of the ride's start (a barrel at the takeoff: composed barrel_first waves cover carvers at 3-4 s) is not chosen either.",
+    "tubePaceNote": "With the drive the board follows the barrel's pace about three times faster than tube.paceRelaxQ10 (50). At 9-11 ft the pull-in slowed a rider on the sweet line so far that the lag carried them into the foam ball even on a perfect line; now that line rides out (closed-loop barreler bot, 5-11 ft).",
+    "passiveTubeNote": "Barrel accessibility (2026-12-09): on bigger waves the barrel's sweet line rises to mid-face, so a player just trimming there was pulled into the tube and fell. Covered by the lip without steering beyond passiveTubeSteer (or a hand drag) since the lip came over, the wave holds the line (no drift up, no band falls) and carries the board out at least peel + exitDriftMmps + passiveTubeDriveMmps; nothing is banked. Any steering hands the barrel back to the player with its full risk and reward."
   }
 }
