@@ -366,7 +366,6 @@ public struct Onboarding: Equatable {
             if riding { hasControl = true }
         case .thumbDown:
             if state.metrics.firstInput == nil, riding { state.metrics.firstInput = now }
-            if riding { hasControl = true }
         case .thumbSwing(let up):
             if up { swungUp = true } else { swungDown = true }
             if swungUp && swungDown { complete(.move) }
