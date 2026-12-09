@@ -170,4 +170,38 @@ final class SnapshotTests: XCTestCase {
             }
         }
     }
+
+    /// Wave design (workstream 02): composed waves ridden by a carving bot through the real rules, drawn twice from the
+    /// same state: with the section looks (WaveShape) and without (the approved wave as it was). Names *_design / *_plain.
+    func testWaveDesignFrames() throws {
+        guard dir != nil else { throw XCTSkip("RIDE_SNAPSHOTS not set") }
+        let content = try SurfContent(dataDir: Self.repo.appendingPathComponent("data"))
+        let D = try WaveDesignConfig.load(Self.repo.appendingPathComponent("data/wave_design.json"))
+        for id in ["showcase_airs", "first_wave", "showcase_barrels", "compare_standard"] {
+            let wave = WaveDesign.curated(D, id)!
+            let sim = try FreeSim(content: content, wave: wave)
+            let scenes = [RideScene(), RideScene()]
+            for sc in scenes { try sc.loadBarrelPoses(Data(contentsOf: Self.repo.appendingPathComponent("tests/fixtures/ride/barrel_poses.json"))) }
+            scenes[0].world.shape = WaveShape(wave: wave, design: D)
+            XCTAssertNotNil(scenes[0].world.shape, id)
+            var ads = [RideAdapter(), RideAdapter()]
+            for t in 0..<(60 * 60) where sim.st.mode != .done {
+                let down = sim.st.ang < 0 ? sim.st.h > 250 : sim.st.h > 750
+                _ = sim.step(FreeInput(steer: down ? 70 : -70, thumb: 1))
+                guard t % 2 == 1 else { continue }
+                let span: (Int, Int)? = sim.barrelLength > 0 ? (0, unitsToMm(sim.barrelLength) + 3000) : sim.hollowAhead().map { (unitsToMm($0.distance), unitsToMm($0.distance) + 30000) }
+                for k in 0..<2 {
+                    ads[k].apply(sim.st, waveHeightMm: wave.heightMm, inBarrel: sim.st.inTube != 0, barrelAhead: sim.hollowAhead() != nil,
+                                 fell: false, fallT: 0, barrelSpanMm: span, to: scenes[k], dt: 2.0 / 60)
+                    scenes[k].frame(dt: 2.0 / 60, body: ads[k].body)
+                }
+                if (t / 2) % 75 == 0 {
+                    let fmm = unitsToMm(sim.st.foam)
+                    let sec = wave.sections.last { $0.startMm <= fmm }?.design ?? "-"
+                    let tag = String(format: "wd_%@_%04d_%@", id, t, sec)
+                    snap(scenes[0], tag + "_design"); snap(scenes[1], tag + "_plain")
+                }
+            }
+        }
+    }
 }
