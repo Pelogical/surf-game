@@ -14,6 +14,7 @@ public enum ScenarioKind: String, CaseIterable, Codable {
     case irregular                         // random holds and changes (seeded)
     case spam                              // flips every 2 ticks plus flick spam
     case pumpAndFlick = "pump-and-flick"   // pumping with an up flick every 2 s (airs and turns)
+    case pumpSmall = "pump-small"          // small quick pumps: +-18 sweeps, 0.3 s each (what PR 31 reads as a pump)
     case turnsBig = "turns-big"            // long holds to each side: bottom turn, top turn, cutback
 }
 
@@ -24,6 +25,9 @@ public struct ScenarioScript: Codable, Equatable {
 
     /// Ticks per pump cycle (0.8 s at 60 Hz): a full there-and-back of the thumb.
     public static let pumpPeriod = 48
+    /// Small pump: 0.3 s per sweep, 0.6 s there-and-back. pump-rhythm/pump-sustained sweep +-80, which rhythm pumping
+    /// (PR 31) reads as turning (its pump range tops out at 140 of travel), so they measure carving.
+    public static let smallPumpPeriod = 36
 
     public func input(at t: Int) -> FreeInput {
         switch kind {
@@ -52,6 +56,8 @@ public struct ScenarioScript: Codable, Equatable {
             var i = pump(t, thumbDownFrom: 0, t)
             if t % 120 == 100 { i.swipe = 1; i.thumb = 0 }   // a flick is a release, like ThumbInput
             return i
+        case .pumpSmall:
+            return FreeInput(steer: Self.wave(t, period: Self.smallPumpPeriod, amp: 18), thumb: 1)
         case .turnsBig:
             let phase = (t / 70) % 4    // down-the-line, bottom turn, top turn, cutback
             let steer = [0, -100, 100, -80][phase]
