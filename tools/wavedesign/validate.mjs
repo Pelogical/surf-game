@@ -14,6 +14,21 @@ const D = withBreaks(readJson('data/wave_design.json'), readJson('data/breaks.js
 const V = { minRideMs: 12000, maxRideMs: 56000, peelMmps: [2600, 12000], minFeatureMs: 2600, cameraAheadMm: 30000, lookAheadMs: 1800,
   earliestCloseoutMs: 11000, minBarrelPerBodyH: 0.5 };
 const SIZES = [1300, 1800, 2100, 2400, 2700, 3000, 3400];
+// Wave pacing (data/free.json pacing, SurfCore Pacing.swift): each section's intensity 0..1024 from size, power,
+// steepness and peel against the size's reference peel. Mirrors Pacing.intensity exactly (integer maths).
+const PACING = readJson('data/free.json').pacing;
+const TYPES = Object.fromEntries(readJson('data/section_types.json').sectionTypes.map(t => [t.id, t]));
+const idivJ = (a, b) => Math.trunc(a / b);
+const keysAtJ = (k, x) => { if (x <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (x <= k[i][0]) return k[i - 1][1] + idivJ((k[i][1] - k[i - 1][1]) * (x - k[i - 1][0]), k[i][0] - k[i - 1][0]); return k[k.length - 1][1]; };
+const rampJ = (v, r) => Math.max(0, Math.min(1024, idivJ((v - r[0]) * 1024, r[1] - r[0])));
+export function intensity(waveMm, sim, peelMmps) {
+  if (!PACING) return 0;
+  const P = PACING, t = TYPES[sim] || {}, ref = Math.max(1, keysAtJ(P.peelRefByWaveMm, waveMm));
+  const peelQ = idivJ(peelMmps * 1024, ref), peelI = Math.max(0, Math.min(1024, 512 + idivJ((peelQ - 1024) * 1024, Math.max(1, 2 * P.peelSpanQ10))));
+  const sum = rampJ(waveMm, P.sizeMm) * P.sizeWeight + rampJ(t.powerQ10 ?? 1024, P.powerQ10) * P.powerWeight
+    + rampJ(t.lipQ10 ?? 1024, P.lipQ10) * P.lipWeight + peelI * P.peelWeight;
+  return Math.max(0, Math.min(1024, idivJ(sum, 1024)));
+}
 
 export function metrics(w) {
   const secs = w.sections.map(s => ({ d: s.design, ms: sectionMs(s), s }));
@@ -46,6 +61,16 @@ export function metrics(w) {
   // the same feature four times in a row-ish: monotony (3 sections of identical look back to back counting open walls)
   let run = 1;
   for (let i = 1; i < secs.length; i++) { run = secs[i].d === secs[i - 1].d ? run + 1 : 1; if (run >= 3) { issues.push('monotone'); break; } }
+  // Intensity arc (pacing thread): a wave should build from its opening. Flag one that never rises above its opening
+  // section (flat_arc) or whose single most intense section, closings aside, is the first (peak_first). Lessons and
+  // barrel_first (an intended immediate barrel) are exempt.
+  const body = secs.filter(x => !['closeout', 'close_soft'].includes(x.d)).map(x => intensity(w.heightMm, x.s.type, x.s.peelMmps))
+  const lesson = (w.design.personality || '').startsWith('lesson');
+  if (body.length > 1 && !lesson && w.design.personality !== 'barrel_first') {
+    const rest = Math.max(...body.slice(1));
+    if (rest <= body[0] + 40) issues.push('flat_arc');
+    if (body[0] > rest) issues.push('peak_first');
+  }
   const firstFeature = secs.find(x => FEATURES.includes(x.d));
   return { ride, n: secs.length, seq: secs.map(x => x.d), hollows: hollows.length, aerials: secs.filter(x => x.d === 'aerial').length,
     features: secs.filter(x => FEATURES.includes(x.d)).length, firstFeatureMs: firstFeature ? firstFeature.at : null,
