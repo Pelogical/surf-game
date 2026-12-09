@@ -268,6 +268,11 @@ final class PumpTests: XCTestCase {
         let small = try FreeSim(content: content, wave: wave(type: "ramp", heightMm: 700)), big = try FreeSim(content: content, wave: wave(type: "ramp", heightMm: 1800))
         for s in [small, big] { s.st.pOn = 1; s.st.v = 6500; s.st.s = s.st.foam + mmToUnits(4000); s.st.hF = 520 * 64 }
         XCTAssertLessThan(small.strokeValue(R, half: 18, rail: 60).mmps, big.strokeValue(R, half: 18, rail: 60).mmps)
+        // 4-12 ft Newport (2026-12-09 revision): a 12 ft face pays a little more than a 6 ft one, never a runaway.
+        let six = try FreeSim(content: content, wave: wave(type: "ramp", heightMm: 1800)), twelve = try FreeSim(content: content, wave: wave(type: "ramp", heightMm: 3700))
+        for s in [six, twelve] { s.st.pOn = 1; s.st.v = 6500; s.st.s = s.st.foam + mmToUnits(4000); s.st.hF = 520 * 64 }
+        let p6 = six.strokeValue(R, half: 18, rail: 60).mmps, p12 = twelve.strokeValue(R, half: 18, rail: 60).mmps
+        XCTAssertGreaterThanOrEqual(p12, p6); XCTAssertLessThan(p12 * 4, p6 * 5)
         for (gap, h) in [(4000, 520), (15000, 520), (4000, 60), (4000, 960)] { print("pump value gap \(gap) mm h \(h): \(value(gapMm: gap, h: h)) mm/s") }
     }
 
