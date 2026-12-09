@@ -65,7 +65,6 @@ Latest simulator screenshots: branch `qa/screens/integration-rc` (refreshed by e
 Every defect, its owner and its state: `game/qa/POLISH-LOG.md`. What to try first on your phone:
 
 - Free Surf takeoff: tap to paddle, hold to pop up (PR 27). Try the timing first; it is provisional.
-- The ride HUD is not yet in the pixel font (D020, follow-up).
 - Feel, haptics, audio mix, heat and frame pacing have only been checked in the simulator.
 - All feel numbers (steering, takeoff timing, barrel) are provisional until you've played them.
 
