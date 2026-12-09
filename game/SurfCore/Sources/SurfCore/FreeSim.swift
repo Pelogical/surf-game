@@ -244,6 +244,13 @@ public final class FreeSim {
         st.foam += idiv(st.peelMmps * UNIT, 1000 * hz)
     }
 
+    /// Moves the white water this far along the line at once (the idle rule's catch-up). Not used by the reference
+    /// rules; the next step ends the ride on the foam if it has reached the surfer.
+    public func closeIn(byMm mm: Int) {
+        if st.mode == .done || mm <= 0 { return }
+        st.foam += mmToUnits(mm)
+    }
+
     func finish(_ ev: inout [FreeEvent], _ outcome: Int) {
         st.mode = .done; st.outcome = outcome
         ev.append(FreeEvent(type: "wave_finished", tick: st.tick, text: freeOutcomes[outcome], values: ["scoreMilli": st.score]))

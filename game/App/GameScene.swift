@@ -456,6 +456,7 @@ final class GameScene: SKScene {
         spray = Spray(tuning: content.presentation.spray)
         wipeLabel.text = ""
         haptics?.prepare()
+        session?.idleRuleOn = !capture.replaying
         if !capture.replaying, let s = session { capture.playerRideStarted(content: s.content, settings: settings, options: s.options) }
         animator?.startRide(popUp: true, from: fromLineup ? 0 : 2)
     }
@@ -855,6 +856,8 @@ final class GameScene: SKScene {
             let name = m.id.replacingOccurrences(of: "_", with: " ").uppercased()
             // The score card lists what scored; a finish (kick out, claim) only pops its name.
             if m.valueMilli > 0 { landed.append(LandedTrick(name: name.lowercased(), pointsMilli: m.valueMilli)) }
+            // D027: once the barrel is judged, the banking counter shows what it added, the same number as its popup.
+            if m.family(in: j.data) == "tube" { judgedTubeMilli = m.addedMilli }
             if m.family(in: j.data) == "bottom_turn" { continue }   // setups count, but the screen stays quiet
             let added = Double(m.addedMilli) / 1000
             // Shown to one decimal: a move that adds under 0.05 (a repeat the variety rule cut) says so instead of +0.0.

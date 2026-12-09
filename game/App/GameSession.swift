@@ -29,6 +29,8 @@ final class GameSession {
 
     private(set) var content: GameContent
     private(set) var sim: FreeSim
+    /// D026: a surfer who stops touching the screen is caught by the white water (data/free.json `idle`).
+    private var idle: IdleRule?
     private var previous: Pose
     private var accumulator = 0.0
     /// Game seconds per real second (slow motion). The rules still step in fixed 1/60 s ticks with one input each;
@@ -43,7 +45,12 @@ final class GameSession {
         self.options = options
         sim = try FreeSim(content: content.surf, wave: content.wave, options: options)
         previous = Pose(sim.st)
+        resetIdle()
     }
+
+    /// Off for capture replays, so a recorded tape plays back exactly as the reference rules ran it.
+    var idleRuleOn = true { didSet { resetIdle() } }
+    private func resetIdle() { idle = idleRuleOn ? content.surf.free.idle.map { IdleRule(cfg: $0, hz: sim.hz) } : nil }
 
     var finished: Bool { sim.st.mode == .done }
 
@@ -54,6 +61,7 @@ final class GameSession {
         if let o = nextOptions { options = o }
         sim = try FreeSim(content: content.surf, wave: content.wave, options: options)
         previous = Pose(sim.st)
+        resetIdle()
         accumulator = 0
         timeScale = 1
     }
@@ -69,6 +77,7 @@ final class GameSession {
             previous = Pose(sim.st)
             let sample = input()
             let stepped = sim.step(sample)
+            if var r = idle { sim.closeIn(byMm: r.step(sample, sim.st)); idle = r }
             observe(sample, stepped)
             events += stepped
             accumulator -= tick

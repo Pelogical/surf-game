@@ -440,5 +440,6 @@
   "limit": {
     "note": "Furthest the surfer can get ahead of the white water. Set far enough out to leave room for big carves and cutbacks.",
     "aheadMm": 11000
-  }
+  },
+  "idle": {"_comment": "Provisional (D026, 2026-12-09, for Jack): with no touch for afterMs the white water gains catchUpMmps on the surfer until it catches them. App only; the reference rules and fixtures ignore it.", "afterMs": 4000, "catchUpMmps": 4000}
 }
