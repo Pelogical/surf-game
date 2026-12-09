@@ -123,7 +123,8 @@ final class RideView: SKNode {
     /// Owner 2026-12-09: every wave starts with a takeoff cutscene on the ride's own wave. Set up from the session the
     /// rules will run (its wave record, where it starts the board and its heading) and the caught wave's catch record.
     func beginCutscene(session: GameSession, hollow: Double?) -> TakeoffCutscene? {
-        guard let (cfg, cams) = Self.cutsceneData else { return nil }
+        guard let data = Self.cutsceneData else { return nil }
+        let (cfg, cams) = data
         let wave = session.content.wave, st = session.sim.st
         var c = TakeoffCutscene(cfg: cfg, cams: cams, rideGapMm: wave.startSurferMm - wave.startFoamMm)
         c.rideS = min(1, max(0, 1 - Double(st.hF) / 65536))

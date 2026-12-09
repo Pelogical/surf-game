@@ -2,6 +2,7 @@ import SpriteKit
 import UIKit
 import SurfCore
 import SurfMeta
+import SurfRide
 
 /// The title screen, the ride with its speed meter and score, and the results. GameFlow says which is up.
 final class GameScene: SKScene {
