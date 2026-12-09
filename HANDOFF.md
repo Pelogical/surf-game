@@ -21,6 +21,7 @@ Launch arguments for testing (Product > Scheme > Edit Scheme > Arguments):
 - `-freshProfile YES`: play without loading or saving your profile
 - `-skipIntro YES`: skip the Created Good intro
 - `-oldRidingView YES`: switch back to the previous riding renderer, to compare it with the new v5 look
+- `-classicMenus YES`: the old text menus and results screen instead of front end v2
 
 Your profile is saved in the app's Application Support folder as `SurfExe/profile.json`, with a last-good copy in
 `profile.backup.json`.
@@ -42,7 +43,9 @@ known once you've played it.
 | Seeded capture mode, cross-system journeys, QA log | Tested | PR 18; `game/qa/POLISH-LOG.md` |
 | Privacy manifest check | Tested | PR 16 (`release-readiness` workflow) |
 | Release device build (unsigned, what an archive compiles) | Compiled | green on integration/rc 93bc760 after packages declared iOS 16 (ec35109) |
-| Ride view, takeoff/wave catching, front end v2 | In review | PRs 11, 12, 10 |
+| Front end v2: title, main menu, Free Surf loop (score card, next wave automatically), My Surfer, Shop, Career | Tested | PR 10; simulator journeys in CI |
+| New v5 riding view (lighter than the old one: ~135% vs ~157% sim CPU, 59 vs 63 MB) | Tested | PR 11 |
+| Takeoff and wave catching (lineup, judge, cues), 0-10 judged scale on popups and score card | Tested | PR 12 |
 
 Latest simulator screenshots: branch `qa/screens/integration-rc` (refreshed by every integration push).
 | Owner-approved | none yet | everything above waits on you playing it |
@@ -59,7 +62,13 @@ Latest simulator screenshots: branch `qa/screens/integration-rc` (refreshed by e
 
 ## 4. Known issues and what to look at first
 
-_Filled in from CI results and `game/qa/POLISH-LOG.md`._
+Every defect, its owner and its state: `game/qa/POLISH-LOG.md`. What to try first on your phone:
+
+- Free Surf still drops you straight onto the wave. Your tap-to-paddle / hold-to-pop-up takeoff is built in the rules
+  (PR 12) and is being wired into Free Surf as a small follow-up.
+- The ride HUD is not yet in the pixel font (D020, follow-up).
+- Feel, haptics, audio mix, heat and frame pacing have only been checked in the simulator.
+- All feel numbers (steering, takeoff timing, barrel) are provisional until you've played them.
 
 ## 5. Not done, on purpose
 
