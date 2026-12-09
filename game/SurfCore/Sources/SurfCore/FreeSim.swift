@@ -641,7 +641,7 @@ public final class FreeSim {
         if st.inTube == 0 {
             st.inTube = 1; st.tubeAcc = 0; st.tubeT = 0; st.tubeGrace = 0; st.tubeSide = 0; st.tubeActive = 0
             // Swung into the barrel mid-carve (heading far off the line): not a barrel the rider chose. Spat out, unscored.
-            st.tubeUnchosen = (drive.map { $0.unchosenEntryAng > 0 && abs(normAng(st.ang)) > $0.unchosenEntryAng } ?? false) ? 1 : 0
+            st.tubeUnchosen = (drive.map { ($0.unchosenEntryAng > 0 && abs(normAng(st.ang)) > $0.unchosenEntryAng) || st.tick < $0.unchosenBeforeTicks } ?? false) ? 1 : 0
             ev.append(FreeEvent(type: "tube_entered", tick: st.tick, text: "free",
                                 values: ["depthMm": unitsToMm(st.foam + barrel - st.s), "sweetHQ10": tubeSweet, "bandHalfHQ10": tubeBandHalf(0)]))
         } else {
