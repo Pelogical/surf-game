@@ -16,7 +16,25 @@ The owner's "beta" is SURF.EXE built and downloadable through the App Store, lik
 | Debug overlay, trace files, barrel bot and screenshot freeze are compiled out of Release | `#if DEBUG` in `App/` |
 | Checks for the above | `AppTests/ReleaseReadinessTests.swift` |
 
-## Each upload (home Mac, in `~/Projects/surf-game`)
+## Upload from CI (no Mac needed)
+
+`.github/workflows/testflight.yml` archives and uploads from a GitHub-hosted Mac. It runs only when a commit is
+pushed to `release/testflight`, and only if that commit already passed `ios-native`. Build number = the workflow's
+run number (always rising); version = `MARKETING_VERSION`.
+
+One-time setup, owner only:
+1. App Store Connect > Apps > + > New App: iOS, bundle ID `com.pelogical.surfexe` (register it under Certificates,
+   Identifiers & Profiles > Identifiers first if it isn't listed), SKU anything, name SURF.EXE or a variant if taken.
+2. App Store Connect > Users and Access > Integrations > App Store Connect API > Team Keys > +: role **Admin**
+   (needed for cloud-managed signing). Download the .p8 (only downloadable once); note the Key ID and Issuer ID.
+3. GitHub > repo Settings > Secrets and variables > Actions > New repository secret, three times:
+   `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (paste the whole .p8 file). Never paste these anywhere else.
+4. After the first build finishes processing: TestFlight > Internal Testing > add a group with yourself, then
+   install the TestFlight app on the iPhone.
+
+Each upload: `git push origin <green integration/rc commit>:release/testflight`.
+
+## Or upload from the home Mac, in `~/Projects/surf-game`)
 
 1. `git pull` on the branch to ship, then run the tests (`game/README.md`). Only ship a green build.
 2. Raise the build number. Every upload needs a new one; the version (`MARKETING_VERSION`, 0.1.0) only changes for a
