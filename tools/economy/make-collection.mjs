@@ -117,13 +117,10 @@ const cosmetics = base.items.map(i => ({
 }));
 
 // Additions: [id, name, category, slot, rarity, look, extra]
-// Art state of the additions (WS05, art/production/hero/hero.json on PR 8): every item has menu-avatar art; these
-// still need gameplay-rider frames.
-const ridePending = new Set(['feet-booties', 'feet-booties-split', 'feet-booties-high', 'acc-shell-necklace', 'acc-cord-necklace',
-  'acc-tooth-necklace', 'acc-puka-beads', 'acc-chain-gold', 'acc-pendant-pixel', 'acc-wristband', 'acc-watch', 'acc-watch-gold',
-  'leash-black', 'leash-coil', 'leash-bigwave', 'leash-glow', 'pad-black', 'pad-grid', 'pad-arch', 'pad-lava', 'head-bigwave-hood',
-  'top-impact-vest', 'contest-malibu', 'contest-lower_trestles', 'contest-snapper_rocks', 'contest-jeffreys_bay', 'contest-uluwatu',
-  'contest-pipeline', 'contest-teahupoo', 'contest-waimea', 'contest-jaws', 'contest-mavericks', 'legend-shorts-prism', 'legend-suit-void']);
+// Art state of the additions: every item has menu-avatar art (WS05 PR 8) and in-water rider frames
+// (WS05 PR 19, art/sprites/ride_cosmetics.json). Patterned contest/legendary items show main + accent colour in the
+// water (patterns don't read at rider size); legendaries palette-cycle. Add ids here if an item lacks ride frames.
+const ridePending = new Set([]);
 const R = { c: 'common', u: 'uncommon', r: 'rare', e: 'epic', l: 'legendary' };
 const add = [];
 function item(id, name, category, slot, r, look, extra = {}) {

@@ -4149,7 +4149,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "feet-booties-split",
@@ -4171,7 +4171,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "feet-booties-high",
@@ -4193,7 +4193,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "acc-shell-necklace",
@@ -4215,7 +4215,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "acc-cord-necklace",
@@ -4237,7 +4237,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "acc-tooth-necklace",
@@ -4259,7 +4259,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "acc-puka-beads",
@@ -4281,7 +4281,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "acc-chain-gold",
@@ -4303,7 +4303,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "acc-pendant-pixel",
@@ -4326,7 +4326,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "acc-sunnies",
@@ -4453,7 +4453,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "acc-watch",
@@ -4475,7 +4475,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "acc-watch-gold",
@@ -4497,7 +4497,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "leash-black",
@@ -4519,7 +4519,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "leash-coil",
@@ -4541,7 +4541,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "leash-bigwave",
@@ -4563,7 +4563,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "leash-glow",
@@ -4585,7 +4585,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "pad-black",
@@ -4607,7 +4607,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "pad-grid",
@@ -4630,7 +4630,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "pad-arch",
@@ -4652,7 +4652,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "pad-lava",
@@ -4675,7 +4675,7 @@
     "pack",
     "store"
    ],
-   "art": "menu"
+   "art": "drawn"
   },
   {
    "id": "head-bigwave-hood",
@@ -4696,7 +4696,7 @@
    "sources": [
     "level"
    ],
-   "art": "menu",
+   "art": "drawn",
    "set": "set-bigwave",
    "minLevel": 19
   },
@@ -4722,7 +4722,7 @@
    "sources": [
     "level"
    ],
-   "art": "menu",
+   "art": "drawn",
    "set": "set-bigwave",
    "minLevel": 19
   },
@@ -4770,7 +4770,7 @@
    "sources": [
     "contest"
    ],
-   "art": "menu",
+   "art": "drawn",
    "break": "malibu"
   },
   {
@@ -4796,7 +4796,7 @@
    "sources": [
     "contest"
    ],
-   "art": "menu",
+   "art": "drawn",
    "break": "lower_trestles"
   },
   {
@@ -4820,7 +4820,7 @@
    "sources": [
     "contest"
    ],
-   "art": "menu",
+   "art": "drawn",
    "break": "snapper_rocks"
   },
   {
@@ -4845,7 +4845,7 @@
    "sources": [
     "contest"
    ],
-   "art": "menu",
+   "art": "drawn",
    "break": "jeffreys_bay"
   },
   {
@@ -4869,7 +4869,7 @@
    "sources": [
     "contest"
    ],
-   "art": "menu",
+   "art": "drawn",
    "break": "uluwatu"
   },
   {
@@ -4895,7 +4895,7 @@
    "sources": [
     "contest"
    ],
-   "art": "menu",
+   "art": "drawn",
    "break": "pipeline"
   },
   {
@@ -4918,7 +4918,7 @@
    "sources": [
     "contest"
    ],
-   "art": "menu",
+   "art": "drawn",
    "break": "teahupoo"
   },
   {
@@ -4944,7 +4944,7 @@
    "sources": [
     "contest"
    ],
-   "art": "menu",
+   "art": "drawn",
    "break": "waimea"
   },
   {
@@ -4969,7 +4969,7 @@
    "sources": [
     "contest"
    ],
-   "art": "menu",
+   "art": "drawn",
    "break": "jaws"
   },
   {
@@ -4994,7 +4994,7 @@
    "sources": [
     "contest"
    ],
-   "art": "menu",
+   "art": "drawn",
    "break": "mavericks"
   },
   {
@@ -5018,7 +5018,7 @@
    "sources": [
     "legend"
    ],
-   "art": "menu",
+   "art": "drawn",
    "minLevel": 25
   },
   {
@@ -5043,7 +5043,7 @@
    "sources": [
     "legend"
    ],
-   "art": "menu",
+   "art": "drawn",
    "minLevel": 25
   },
   {
