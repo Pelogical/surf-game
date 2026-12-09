@@ -130,6 +130,7 @@ final class CaptureDirector {
                                 waveFile: w.file, waveId: w.id, stance: settings.stance.rawValue, direction: settings.wave.rawValue,
                                 surfer: options.surfer.map { [$0.skill, $0.speed, $0.style] }, turnLoadout: options.turnLoadout,
                                 tailSeconds: 1.0, expect: nil, inputs: [])
+        recording?.gameRules = (try? FreeSim(content: content.surf, wave: content.wave, options: options))?.rulesStamp
     }
 
     /// Every rules tick, with the input the rules saw.

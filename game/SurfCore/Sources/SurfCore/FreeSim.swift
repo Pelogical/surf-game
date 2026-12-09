@@ -61,10 +61,13 @@ public struct FreeOptions {
     public var assistQ10 = 1024
     /// Launch speed off the takeoff (mm/s); nil = data/free.json startMmps. For the takeoff and Stoke.
     public var startMmps: Int? = nil
+    /// Wave-dependent pacing (Pacing.swift, data/free.json `pacing`): the pocket drive and the board's acceleration
+    /// follow the intensity of the section that is breaking. Only with the pocket drive. Off = the rules as before.
+    public var pacing = false
     public init(surfer: SurferStats? = nil, turnLoadout: [String]? = nil, rhythmPump: Bool = true, waveLife: Bool = true,
-                pocketDrive: Bool = true, assistQ10: Int = 1024, startMmps: Int? = nil) {
+                pocketDrive: Bool = true, assistQ10: Int = 1024, startMmps: Int? = nil, pacing: Bool = false) {
         self.surfer = surfer; self.turnLoadout = turnLoadout; self.rhythmPump = rhythmPump; self.waveLife = waveLife
-        self.pocketDrive = pocketDrive; self.assistQ10 = assistQ10; self.startMmps = startMmps
+        self.pocketDrive = pocketDrive; self.assistQ10 = assistQ10; self.startMmps = startMmps; self.pacing = pacing
     }
 }
 
@@ -72,6 +75,8 @@ public enum FreeSimError: Error { case unknownSectionType(String), unknownAnimat
 
 public struct FreeState {
     public init() {}
+    /// Wave pacing: the ride's intensity now (Q10), eased toward the breaking section's (0 without pacing).
+    public var paceI = 0
     public var tick = 0, s = 0, hF = 36000, h = 562, z = 0, vz = 0, rot = 0, ang = 0, v = 0
     public var foam = 0, fSec = 0, peelMmps = 0
     public var mode = Mode.ride
@@ -110,6 +115,8 @@ struct Section {
     let barrel: Int
     let isFinal: Bool
     var power = Q10
+    /// Wave pacing: this section's intensity (Q10).
+    var intensity = 0
 }
 
 struct Anim {
@@ -151,8 +158,17 @@ public final class FreeSim {
     let life: FreeData.WaveLife?
     let drive: FreeData.PocketDrive?
     let driveLead: Int, assistQ: Int
+    /// Wave pacing (nil = off): the data, and the ease step per tick (Q10).
+    let pacing: FreeData.Pacing?
+    let paceStep: Int, openTicks: Int
     /// The pocket drive carries this ride (judges stop paying for plain trim).
     public var pocketDriveOn: Bool { drive != nil }
+    /// Which rule set this ride plays: the shipping game rules when every game option is on, otherwise the reference
+    /// rules version with the options that are off.
+    public var rulesStamp: String {
+        if rhythmOn && life != nil && drive != nil, let g = F.gameRulesVersion { return g + (pacing != nil ? " +pacing" : "") }
+        return F.rulesVersion + (rhythmOn ? "" : " -rhythm") + (life != nil ? "" : " -life") + (drive != nil ? "" : " -drive")
+    }
     public let sagAng: Int
 
     public init(content: SurfContent, wave: Wave, options: FreeOptions = FreeOptions()) throws {
@@ -168,6 +184,10 @@ public final class FreeSim {
             secs.append(Section(start: mmToUnits(sec.startMm), len: mmToUnits(sec.lengthMm), end: mmToUnits(sec.startMm + sec.lengthMm),
                                 peelMmps: sec.peelMmps, pace: sec.pace, barrel: t.barrel ? mmToUnits(sec.barrelMm ?? 0) : 0, isFinal: t.isFinal,
                                 power: t.powerQ10 ?? Q10))
+            if options.pacing && options.waveLife && options.pocketDrive, let P = F.pacing {
+                secs[secs.count - 1].intensity = Pacing.intensity(P, waveMm: wave.heightMm, powerQ10: t.powerQ10 ?? Q10, lipQ10: t.lipQ10 ?? Q10,
+                                                             peelMmps: sec.peelMmps)
+            }
         }
         sections = secs
         waveEnd = mmToUnits(wave.lengthMm)
@@ -216,11 +236,18 @@ public final class FreeSim {
         assistQ = aq
         driveLead = drive.map { idiv(keysAt($0.leadMmByWaveMm, wave.heightMm) * aq, Q10) } ?? 0
         sagAng = life.map { idiv(keysAt($0.sagAngByWaveMm, wave.heightMm) * Q10, aq) } ?? 0
+        pacing = drive != nil && options.pacing ? F.pacing : nil
+        paceStep = pacing.map { max(1, idiv(Q10 * 1000, max(1, $0.easeMs * content.sim.tickHz))) } ?? 0
+        openTicks = pacing.map { rdiv($0.openMs * content.sim.tickHz, 1000) } ?? 0
 
         st.s = mmToUnits(wave.startSurferMm)
         st.foam = mmToUnits(wave.startFoamMm)
         st.peelMmps = wave.sections[0].peelMmps
-        st.v = options.startMmps ?? F.startMmps
+        if let P = pacing { st.paceI = min(sections[0].intensity, P.openCapQ10) }
+        // Stoke: a faster launch off the takeoff for a surfer with more Speed (only with the game's drive, and only for a
+        // real surfer, so the reference rules and stat-less tests keep data/free.json startMmps).
+        let launch = F.startMmps + (options.surfer != nil ? (su.speed - 1) * (drive?.launchMmpsPerSpeed ?? 0) : 0)
+        st.v = options.startMmps ?? launch
         st.carry = st.v
         if rhythmOn, let M = F.momentum { st.mom = M.startQ10 * 64; st.vAvg = st.v }
     }
@@ -322,6 +349,12 @@ public final class FreeSim {
         let p = clampi(idiv((st.foam - sec.start) * Q10, sec.len), 0, Q10)
         st.peelMmps = idiv(sec.peelMmps * keysAt(sec.pace, p), Q10)
         st.foam += idiv(st.peelMmps * UNIT, 1000 * hz)
+        if let P = pacing {
+            // The ride opens relaxed, then the intensity follows the breaking section, eased so the drive never snaps.
+            var want = sec.intensity
+            if st.tick < openTicks { want = min(want, P.openCapQ10) }
+            st.paceI += clampi(want - st.paceI, -paceStep, paceStep)
+        }
     }
 
     func finish(_ ev: inout [FreeEvent], _ outcome: Int) {
@@ -401,7 +434,8 @@ public final class FreeSim {
             // dropping gains speed, climbing spends it (climbGravityQ10 below 1024 spends less than the drop gave)
             // Wave life: the lift that makes climbing cheaper than dropping comes from water running up the face, so it fades in the trough.
             let climbG = life.map { L in Q10 - idiv((Q10 - F.climbGravityQ10) * keysAt(L.pushByFaceHQ10, idiv(st.hF, 64)), Q10) } ?? F.climbGravityQ10
-            dv -= idiv((sn > 0 ? idiv(F.gravityFaceMmps2 * climbG, Q10) : F.gravityFaceMmps2) * sn, Q10 * hz)
+            let gFace = pacing.map { idiv(F.gravityFaceMmps2 * keysAt($0.boardAccQ10ByIntensity, st.paceI), Q10) } ?? F.gravityFaceMmps2
+            dv -= idiv((sn > 0 ? idiv(gFace * climbG, Q10) : gFace) * sn, Q10 * hz)
             var push = keysAt(F.pushByFoamDistanceMm, unitsToMm(st.s - st.foam))
             if life != nil { push = idiv(idiv(push * wavePower, Q10) * trimShare(sn), Q10) }
             dv += idiv(push * (410 + idiv((cs > 0 ? cs : 0) * 614, Q10)) * pushQ, Q10 * Q10 * hz)
@@ -450,11 +484,16 @@ public final class FreeSim {
         if cs < D.cutbackCos || st.inTube != 0 { want = 0 }
         st.assistW += clampi(want - st.assistW, -D.relaxRate, D.restoreRate)
         if st.assistW <= 0 || cs <= 0 { return 0 }
-        let along = clampi(st.peelMmps + idiv((driveLead - gapMm) * 1000, D.tauMs), st.peelMmps - D.backMmps, st.peelMmps + D.aheadMmps)
+        var lead = driveLead, tau = D.tauMs, accCap = D.maxAccMmps2
+        if let P = pacing {
+            lead = idiv(keysAt(P.leadMmByIntensity, st.paceI) * assistQ, Q10)
+            tau = keysAt(P.tauMsByIntensity, st.paceI); accCap = keysAt(P.maxAccMmps2ByIntensity, st.paceI)
+        }
+        let along = clampi(st.peelMmps + idiv((lead - gapMm) * 1000, tau), st.peelMmps - D.backMmps, st.peelMmps + D.aheadMmps)
         let vT = idiv(along * Q10, max(cs, 300))
         var e = vT - st.v
         if e < 0 && (st.flowN > 0 || st.pOn != 0) { e = 0 }     // pumping may run ahead of the pocket
-        let maxAcc = idiv(D.maxAccMmps2 * assistQ, Q10)
+        let maxAcc = idiv(accCap * assistQ, Q10)
         var acc = clampi(idiv(e * D.gainQ10, Q10), -D.maxDecMmps2, maxAcc)   // mm/s per s
         acc = idiv(idiv(idiv(acc * st.assistW, Q10) * trimShare(sn), Q10) * wavePower, Q10)
         return idiv(acc, hz)

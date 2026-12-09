@@ -511,6 +511,9 @@ final class GameScene: SKScene {
         wipeLabel.text = ""
         haptics?.prepare()
         if !capture.replaying, let s = session { capture.playerRideStarted(content: s.content, settings: settings, options: s.options) }
+        #if DEBUG
+        if let s = session { debug.rulesVersion = s.sim.rulesStamp }
+        #endif
         animator?.startRide(popUp: true, from: fromLineup ? 0 : 2)
     }
 

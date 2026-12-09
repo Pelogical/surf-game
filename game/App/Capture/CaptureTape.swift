@@ -21,6 +21,9 @@ struct CaptureTape: Codable, Equatable {
     var source: String?
     /// The rules version the tape was made with. A different one may ride differently.
     var rulesVersion: String
+    /// The rule set a recording was played with (FreeSim.rulesStamp: the game rules version, or the reference rules
+    /// with the options that were off). Absent on older tapes.
+    var gameRules: String? = nil
     /// A bundled practice wave file (GameContent.practiceWaves) ...
     var waveFile: String?
     /// ... or the id of a lineup wave the player caught ...
