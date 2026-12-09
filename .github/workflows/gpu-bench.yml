@@ -66,6 +66,7 @@ jobs:
           path: bench
       - name: Videos and stills
         run: |
+          command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core >/dev/null; }
           mkdir -p review
           [ -d bench ] && python3 tools/gpu/assemble.py bench review || true
           cp bench/bench-log.txt review/ 2>/dev/null || true

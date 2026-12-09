@@ -1,0 +1,34 @@
+name: gpu-assemble
+# Rebuilds the WS05 comparison videos from an earlier gpu-bench run's frames without using a Mac: push a branch
+# gpu-assemble/<anything> whose tools/gpu/assemble-run.txt holds the gpu-bench run id. Publishes to qa/gpu/assemble-<run>.
+on:
+  push:
+    branches: ['gpu-assemble/**']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Which run
+        run: echo "RUN=$(tr -d ' \n' < tools/gpu/assemble-run.txt)" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: gpu-bench-*
+          merge-multiple: true
+          path: bench
+          run-id: ${{ env.RUN }}
+          github-token: ${{ github.token }}
+      - name: Videos and stills
+        run: |
+          command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core >/dev/null; }
+          mkdir -p review
+          python3 tools/gpu/assemble.py bench review
+          cp bench/bench-log.txt review/bench-log.md 2>/dev/null || true
+      - name: Publish
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: game/ci/publish-screens.sh review "qa/gpu/assemble-${RUN}"
