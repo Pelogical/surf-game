@@ -186,9 +186,10 @@ public final class FreeSim {
 
         life = options.waveLife ? F.waveLife : nil
         drive = options.waveLife && options.pocketDrive ? F.pocketDrive : nil
-        assistQ = max(256, options.assistQ10)
-        driveLead = drive.map { idiv(keysAt($0.leadMmByWaveMm, wave.heightMm) * assistQ, Q10) } ?? 0
-        sagAng = life.map { idiv(keysAt($0.sagAngByWaveMm, wave.heightMm) * Q10, assistQ) } ?? 0
+        let aq = max(256, options.assistQ10)
+        assistQ = aq
+        driveLead = drive.map { idiv(keysAt($0.leadMmByWaveMm, wave.heightMm) * aq, Q10) } ?? 0
+        sagAng = life.map { idiv(keysAt($0.sagAngByWaveMm, wave.heightMm) * Q10, aq) } ?? 0
 
         st.s = mmToUnits(wave.startSurferMm)
         st.foam = mmToUnits(wave.startFoamMm)
