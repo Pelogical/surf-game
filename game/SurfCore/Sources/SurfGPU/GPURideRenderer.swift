@@ -253,6 +253,22 @@ public final class GPURideRenderer {
     /// With `wait`, blocks until the GPU is done and fills `lastTiming.gpuMs`.
     @discardableResult
     public func render(_ s: RenderSnapshot, world: World, wait: Bool = true) -> Timing {
+        guard let cb = queue.makeCommandBuffer() else { return Timing() }
+        var tm = encode(s, world: world, into: cb)
+        cb.commit()
+        if wait {
+            cb.waitUntilCompleted()
+            tm.gpuMs = max(0, (cb.gpuEndTime - cb.gpuStartTime) * 1000)
+        }
+        lastTiming = tm
+        return tm
+    }
+
+    public var commandQueue: MTLCommandQueue { queue }
+
+    /// Builds the frame's geometry and encodes its passes into `cb` (an on-screen view adds its own present pass
+    /// after this and commits). `output` holds the frame once `cb` has run.
+    public func encode(_ s: RenderSnapshot, world: World, into cb: MTLCommandBuffer) -> Timing {
         var tm = Timing()
         let t0 = DispatchTime.now().uptimeNanoseconds
         buildWave(s, world: world); buildRider(s); buildParticles(s)
@@ -267,7 +283,6 @@ public final class GPURideRenderer {
         let t1 = DispatchTime.now().uptimeNanoseconds
         tm.buildMs = Double(t1 - t0) / 1e6
 
-        guard let cb = queue.makeCommandBuffer() else { return tm }
         let rp = MTLRenderPassDescriptor()
         rp.colorAttachments[0].texture = color; rp.colorAttachments[0].loadAction = .clear; rp.colorAttachments[0].storeAction = .store
         rp.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
@@ -319,12 +334,6 @@ public final class GPURideRenderer {
         let t2 = DispatchTime.now().uptimeNanoseconds
         tm.encodeMs = Double(t2 - t1) / 1e6
         tm.vertices = waveVerts.count + boardVerts.count; tm.instances = caps.count + parts.count
-        cb.commit()
-        if wait {
-            cb.waitUntilCompleted()
-            tm.gpuMs = max(0, (cb.gpuEndTime - cb.gpuStartTime) * 1000)
-        }
-        lastTiming = tm
         return tm
     }
 

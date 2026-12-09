@@ -162,6 +162,9 @@ targets:
       - package: SurfCore
       - package: SurfCore
         product: SurfRide
+      # Experimental Metal riding renderer (WS05 graphics evaluation); used only from the Graphics Lab.
+      - package: SurfCore
+        product: SurfGPU
       - package: SurfMeta
       - package: SurfFrontEnd
     settings:

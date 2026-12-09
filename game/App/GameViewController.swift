@@ -33,6 +33,10 @@ final class GameViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // WS05 graphics evaluation (experimental): a three-finger long press opens the Graphics Lab.
+        let lab = UILongPressGestureRecognizer(target: self, action: #selector(openGraphicsLab(_:)))
+        lab.numberOfTouchesRequired = 3; lab.minimumPressDuration = 1.2; lab.cancelsTouchesInView = false
+        view.addGestureRecognizer(lab)
         NotificationCenter.default.addObserver(self, selector: #selector(willResign), name: UIApplication.willResignActiveNotification, object: nil)
     }
 
@@ -47,6 +51,7 @@ final class GameViewController: UIViewController {
                 // A replayed capture tape (marketing footage, visual QA) plays the bare ride with no menus over it.
                 if !classicMenus && scene.capture.mode != .replay { installFrontEnd(over: scene) }
                 showStudioIntro()
+                applyGPURidingView()
             } catch {
                 showFailure(error)
             }
@@ -109,6 +114,40 @@ final class GameViewController: UIViewController {
         label.textColor = .white
         label.text = "Failed to load: \(error)"
         view.addSubview(label)
+    }
+
+    // MARK: Graphics Lab (WS05, experimental)
+
+    /// Puts the experimental Metal riding view under the SpriteKit view, or takes it away, to match the Graphics Lab
+    /// settings. Off by default: the CPU renderer draws the ride.
+    private func applyGPURidingView() {
+        let want = GPURideHost.wanted
+        if want {
+            if let h = GPURideHost.active, h.renderer.options.width == GPURideHost.resolution, h.renderer.options.enhanced == GPURideHost.enhanced { return }
+            GPURideHost.active?.view.removeFromSuperview(); GPURideHost.active = nil
+            guard let h = GPURideHost(frame: view.bounds) else { return }
+            view.insertSubview(h.view, belowSubview: skView)
+            GPURideHost.active = h
+            skView.allowsTransparency = true
+            skView.scene?.backgroundColor = .clear
+        } else if let h = GPURideHost.active {
+            h.view.removeFromSuperview(); GPURideHost.active = nil
+            skView.scene?.backgroundColor = .black
+        }
+    }
+
+    @objc private func openGraphicsLab(_ g: UILongPressGestureRecognizer) {
+        guard g.state == .began, presentedViewController == nil else { return }
+        game?.releaseAllTouches()
+        let wasPaused = skView.isPaused
+        skView.isPaused = true
+        let lab = GraphicsLabViewController()
+        lab.modalPresentationStyle = .fullScreen
+        lab.onClose = { [weak self] in
+            self?.skView.isPaused = wasPaused
+            self?.applyGPURidingView()
+        }
+        present(lab, animated: true)
     }
 
     // Nothing may stay held when the app loses focus.

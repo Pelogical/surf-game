@@ -21,7 +21,7 @@ let package = Package(
         // The renderer runs every frame on the CPU: build it optimised even in Debug, or a Debug build from Xcode on the
         // phone would be several times too slow.
         .target(name: "SurfRide", dependencies: ["SurfCore"], swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]),
-        .target(name: "SurfGPU", dependencies: ["SurfRide"], swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]),
+        .target(name: "SurfGPU", dependencies: ["SurfCore", "SurfRide"], swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]),
         .executableTarget(name: "SurfGPUBench", dependencies: ["SurfCore", "SurfRide", "SurfGPU"]),
         .testTarget(name: "SurfCoreTests", dependencies: ["SurfCore"]),
         .testTarget(name: "SurfRideTests", dependencies: ["SurfRide"]),

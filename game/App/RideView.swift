@@ -128,6 +128,8 @@ final class RideView: SKNode {
     }
 
     private func show() {
+        if let gpu = GPURideHost.active { gpu.draw(ride); sprite.isHidden = true; return }
+        sprite.isHidden = false
         let tex = SKTexture(data: Data(ride.world.buf), size: CGSize(width: World.W, height: World.H), flipped: true)
         tex.filteringMode = .nearest
         sprite.texture = tex
@@ -160,7 +162,8 @@ final class RideView: SKNode {
         adapter.apply(st, waveHeightMm: session.content.wave.heightMm, inBarrel: st.inTube != 0, barrelAhead: sim.hollowAhead() != nil,
                       fell: fell, fallT: fallT, barrelSpanMm: barrelSpan(sim), to: ride, dt: dt)
         if ride.ts.lipContact && fell && fallT == dt { ride.wipeoutBurst() }
-        ride.frame(dt: dt, body: adapter.body)
+        // The experimental Metal view (Graphics Lab) draws the same frame itself; the CPU then only updates the scene.
+        ride.frame(dt: dt, body: adapter.body, draw: GPURideHost.active == nil)
         show()
     }
 }
