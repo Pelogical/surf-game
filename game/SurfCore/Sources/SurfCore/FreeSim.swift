@@ -207,6 +207,11 @@ public final class FreeSim {
         if st.inTube != 0 { return true }
         return hollowAhead().map { $0.distance < mmToUnits(L.hollowHoldMm) } ?? false
     }
+    /// A barrel section within hollowHoldMm ahead of the white water (not counting being in the barrel).
+    var hollowNear: Bool {
+        guard let L = life else { return false }
+        return hollowAhead().map { $0.distance < mmToUnits(L.hollowHoldMm) } ?? false
+    }
     /// Wave life: the share of the wave's push a board gets at this height. Low in the trough while trimming; a board
     /// dropping down the face or driving up it is carving and takes the full push.
     func trimShare(_ sn: Int) -> Int {
@@ -372,7 +377,11 @@ public final class FreeSim {
         dv -= idiv(idiv(st.v * st.v * F.dragK, 1_000_000 * hz) * (onFace && sn > 0 ? F.climbDragQ10 : Q10), Q10)
         // Stay connected: too far out on the shoulder the board is eased back, too close to the foam it is driven clear.
         let gapMm = unitsToMm(st.s - st.foam), A = F.assist
-        if drive != nil {
+        // Lining up for a barrel is the player's line: ahead of a hollow section the drive hands over to the
+        // reference near/far assist the barrel lines were built on, and comes back gradually after it.
+        let useDrive = drive != nil && !hollowNear
+        if drive != nil && !useDrive { st.assistW = 0 }
+        if useDrive {
             dv += pocketDriveDv(sn: sn, cs: cs, gapMm: gapMm)
         } else if gapMm > A.farMm {
             dv -= idiv(idiv((gapMm - A.farMm) * A.farDecelMmps2PerM, 1000 * hz) * (st.flowN > 0 ? A.pumpingFarQ10 : Q10), Q10)   // pumping earns room to run
