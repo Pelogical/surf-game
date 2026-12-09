@@ -80,6 +80,8 @@ final class FrontEndScene: SKScene {
     private var sheetNode: SheetNode?
     private let hud: WaterHUD
     private var lastTime: TimeInterval?
+    /// Every frame, after the front end ticks (DEBUG persona driver).
+    var onFrame: ((Double) -> Void)?
     private var haptics: UISelectionFeedbackGenerator?
 
     init(fe: FrontEnd, size: CGSize) {
@@ -261,6 +263,16 @@ final class FrontEndScene: SKScene {
         let dt = lastTime.map { min(0.1, currentTime - $0) } ?? 0
         lastTime = currentTime
         if !ocean.node.isHidden { ocean.advance(dt) }
+        fe.tick(dt)
+        onFrame?(dt)
+        // The first five minutes: praise lands over the wave at once; a newly opened system waits for the gap
+        // between waves like any other card.
+        for n in fe.takeOnboardingNotes() {
+            switch n.kind {
+            case .success: if fe.nav.screen.inWater { hud.praise(n.title) } else { toast(n.title, color: UI.mint) }
+            case .reveal: fe.feed.post(.card, n.title, detail: n.detail)
+            }
+        }
         page?.tick(dt)
         sheetNode?.tick(dt)
         if !hud.isHidden { hud.tick(dt) }

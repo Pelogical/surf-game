@@ -63,8 +63,8 @@
     {
       "reveal": "attributes",
       "onEvent": "level",
-      "intro": "SKILL POINT EARNED",
-      "introDetail": "SPEND IT IN MY SURFER (PAUSE)"
+      "intro": "MY SURFER IS OPEN",
+      "introDetail": "SPEND SKILL POINTS ON TECHNIQUE, STOKE AND STYLE"
     },
     {
       "reveal": "menu",

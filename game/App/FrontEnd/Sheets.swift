@@ -98,8 +98,10 @@ final class SheetNode: Page {
         resume.name = "resume"
         addChild(resume)
         y -= 80
-        // Board class: switch instantly, applies to the next wave.
-        let classes = fe.port.boardClasses.filter(\.unlocked)
+        // Board class: switch instantly, applies to the next wave. A new player meets the quiver later (first five
+        // minutes); until then Pause is resume, settings, end, and a way to skip the tips.
+        let ob = fe.onboarding
+        let classes = ob.isRevealed(.quiver) ? fe.port.boardClasses.filter(\.unlocked) : []
         let cw = (w - CGFloat(max(0, classes.count - 1)) * 4) / CGFloat(max(1, classes.count))
         for (i, c) in classes.enumerated() {
             let chip = ChipButton(c.label, width: cw, height: 30) { fe.setRideClass(c.id) }
@@ -108,13 +110,15 @@ final class SheetNode: Page {
             chip.position = CGPoint(x: midX - w / 2 + cw / 2 + CGFloat(i) * (cw + 4), y: y - 15)
             addChild(chip)
         }
-        y -= 46
-        let rows: [(String, String, () -> Void)] = [
-            ("CHANGE BREAK", "changeBreak", { fe.present(.breakPicker) }),
-            ("MY SURFER", "pauseSurfer", { fe.leavePaused(to: .mySurfer(fe.prefs.surferTab)) }),
-            ("SETTINGS", "pauseSettings", { fe.leavePaused(to: .settings) }),
-            ("END SESSION", "endSession", { fe.endSession() }),
-        ]
+        if !classes.isEmpty { y -= 46 }
+        var rows: [(String, String, () -> Void)] = []
+        if ob.isRevealed(.menu) { rows.append(("CHANGE BREAK", "changeBreak", { fe.present(.breakPicker) })) }
+        if ob.isRevealed(.menu) || ob.isRevealed(.attributes) {
+            rows.append(("MY SURFER", "pauseSurfer", { fe.leavePaused(to: .mySurfer(ob.isRevealed(.menu) ? fe.prefs.surferTab : .attributes)) }))
+        }
+        rows.append(("SETTINGS", "pauseSettings", { fe.leavePaused(to: .settings) }))
+        if ob.active { rows.append(("SKIP TIPS", "skipTips", { fe.skipTips(); fe.resume() })) }
+        rows.append(("END SESSION", "endSession", { fe.endSession() }))
         for r in rows {
             let b = PixelButton(r.0, size: CGSize(width: w, height: 48), style: r.1 == "endSession" ? .dark : .secondary, scale: 2.5, action: r.2)
             b.position = CGPoint(x: midX, y: y - 24)

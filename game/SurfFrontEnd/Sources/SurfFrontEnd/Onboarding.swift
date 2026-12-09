@@ -152,7 +152,7 @@ public struct OnboardingConfig: Codable, Equatable {
             RevealRule(reveal: .waveScore, afterRides: 1),
             RevealRule(reveal: .payout, afterRides: 2),
             RevealRule(reveal: .streak, onEvent: "streak", intro: "STREAK X1.5", introDetail: "CLEAN WAVES OF 5.0+ GROW IT. A WIPEOUT RESETS IT"),
-            RevealRule(reveal: .attributes, onEvent: "level", intro: "SKILL POINT EARNED", introDetail: "SPEND IT IN MY SURFER (PAUSE)"),
+            RevealRule(reveal: .attributes, onEvent: "level", intro: "MY SURFER IS OPEN", introDetail: "SPEND SKILL POINTS ON TECHNIQUE, STOKE AND STYLE"),
             RevealRule(reveal: .menu, afterRides: 6, afterLesson: .energy, intro: "THE BEACH IS OPEN", introDetail: "PAUSE ANY TIME FOR CAREER, YOUR SURFER AND THE SHOP"),
             RevealRule(reveal: .quiver, afterRides: 6, afterLesson: .energy),
             RevealRule(reveal: .career, afterRides: 6, afterLesson: .energy),
@@ -458,6 +458,11 @@ public struct Onboarding: Equatable {
     public mutating func takeNotes() -> [OnboardingNote] {
         defer { notes = [] }
         return notes
+    }
+
+    /// Opens one system now (the player went there by themselves, e.g. ended the session to the beach).
+    public mutating func reveal(_ r: Reveal) {
+        if let rule = config.reveals.first(where: { $0.reveal == r }) { open(rule) } else { state.revealed.insert(r) }
     }
 
     /// Skip the tips (Pause > SKIP TIPS): everything opens, nothing more is taught.

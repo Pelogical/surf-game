@@ -179,7 +179,7 @@ final class OnboardingTests: XCTestCase {
         XCTAssertTrue(o.isRevealed(.attributes))
         let titles = o.takeNotes().map(\.title)
         XCTAssertTrue(titles.contains("STREAK X1.5"))
-        XCTAssertTrue(titles.contains("SKILL POINT EARNED"))
+        XCTAssertTrue(titles.contains("MY SURFER IS OPEN"))
         XCTAssertNotNil(o.state.metrics.firstReward)
     }
 

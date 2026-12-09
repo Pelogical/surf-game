@@ -18,7 +18,7 @@ final class TitlePage: Page {
         tap.size = size
         tap.position = CGPoint(x: midX, y: size.height / 2)
         // A brand-new player goes straight into the water: the first wave teaches the controls. The menu comes after.
-        tap.action = { if fe.isFirstTime { fe.surf(.freeSurf) } else { fe.go(.menu) } }
+        tap.action = { fe.titleTapped() }
         addChild(tap)
 
         let logo = SKNode()
@@ -99,7 +99,12 @@ final class MenuPage: Page {
 
         let careerH: CGFloat = 70, tourW: CGFloat = 64
         let careerW = w - tourW - 8
-        let career = PixelButton(m.careerHeadline, sub: m.careerDetail, size: CGSize(width: careerW, height: careerH), style: .gold, scale: 3) {
+        // First five minutes: Career and the Shop open after a few waves; until then the door says so.
+        let ob = fe.onboarding
+        let careerOpen = ob.isRevealed(.career), shopOpen = ob.isRevealed(.shop)
+        let career = PixelButton(careerOpen ? m.careerHeadline : "CAREER", sub: careerOpen ? m.careerDetail : "OPENS AFTER A FEW MORE WAVES",
+                                 size: CGSize(width: careerW, height: careerH), style: careerOpen ? .gold : .dark, scale: 3) { [weak self] in
+            guard careerOpen else { (self?.scene as? FrontEndScene)?.toast("SURF A FEW MORE WAVES", detail: "CAREER OPENS WHEN YOU KNOW THE BASICS"); return }
             switch fe.port.career.next {
             case .challenge(let b, _, _), .contest(let b, _): fe.surf(.career(breakId: b))
             case .waiting: fe.go(.career)
@@ -108,7 +113,8 @@ final class MenuPage: Page {
         career.position = CGPoint(x: 16 + careerW / 2, y: y + careerH / 2)
         career.name = "career"
         addChild(career)
-        let tour = PixelButton("TOUR", size: CGSize(width: tourW, height: careerH), style: .dark) { fe.go(.career) }
+        let tour = PixelButton("TOUR", size: CGSize(width: tourW, height: careerH), style: .dark) { if careerOpen { fe.go(.career) } }
+        tour.alpha = careerOpen ? 1 : 0.4
         tour.position = CGPoint(x: size.width - 16 - tourW / 2, y: y + careerH / 2)
         tour.name = "tour"
         addChild(tour)
@@ -124,7 +130,9 @@ final class MenuPage: Page {
             dot.position = CGPoint(x: surfer.position.x + halfW / 2 - 10, y: surfer.position.y + rowH / 2 - 8)
             addChild(dot)
         }
-        let shop = PixelButton("SHOP", sub: m.shopNew ? "NEW DROP" : "", size: CGSize(width: halfW, height: rowH), style: .secondary, scale: 2.5) {
+        let shop = PixelButton("SHOP", sub: !shopOpen ? "SOON" : m.shopNew ? "NEW DROP" : "", size: CGSize(width: halfW, height: rowH),
+                               style: shopOpen ? .secondary : .dark, scale: 2.5) { [weak self] in
+            guard shopOpen else { (self?.scene as? FrontEndScene)?.toast("THE SHOP OPENS SOON", detail: "COINS COME FROM SURFING. KEEP RIDING"); return }
             fe.go(.shop(.weekly))
         }
         shop.position = CGPoint(x: size.width - 16 - halfW / 2, y: y + rowH / 2)
@@ -202,7 +210,8 @@ final class WaterHUD: SKNode {
     private let pauseButton: PixelButton
     private let sessionLine = PixelLabel("", scale: 1.5, align: .right, shadow: UI.ink)
     private let objective = SKNode()
-    private let tutorial = ControlsTutorial()
+    private let tutorial = LessonPromptNode()
+    private let praiseNode = SKNode()
     private var card: SKNode?
     private var cardLeft = 0.0
     private(set) var cardShowing = false
@@ -215,6 +224,7 @@ final class WaterHUD: SKNode {
         addChild(pauseButton)
         addChild(sessionLine)
         addChild(objective)
+        addChild(praiseNode)
     }
 
     required init?(coder aDecoder: NSCoder) { fatalError("not used") }
@@ -248,23 +258,49 @@ final class WaterHUD: SKNode {
             if h.hasPriority { line += "  PRIORITY" }
             sessionLine.text = line
         } else {
-            // A x1 streak is no streak: say nothing until the first wave raises it.
-            let streak = fe.port.streakLabel.flatMap { $0.lowercased() == "x1" ? nil : "  " + $0 } ?? ""
-            sessionLine.text = l.count == 0 ? (streak.isEmpty ? "" : "STREAK" + streak)
-                : "SESSION \(Format.points(l.sessionScoreMilli))  BEST \(Format.score(l.bestWaveMilli))" + streak
+            // A x1 streak is no streak: say nothing until the first wave raises it. A new player sees no numbers up
+            // here until the score and the streak have been introduced (first five minutes).
+            let ob = fe.onboarding
+            let streak = ob.isRevealed(.streak) ? fe.port.streakLabel.flatMap { $0.lowercased() == "x1" ? nil : "  " + $0 } ?? "" : ""
+            let totals = ob.isRevealed(.waveScore) && l.count > 0
+            sessionLine.text = totals ? "SESSION \(Format.points(l.sessionScoreMilli))  BEST \(Format.score(l.bestWaveMilli))" + streak
+                : (streak.isEmpty ? "" : "STREAK" + streak)
         }
-        if !isHidden, l.count == 0, card == nil, fe.prefs.showHints, !fe.prefs.hasSeen(.ride), tutorial.parent == nil {
-            // The first ride: an animated thumb shows the three moves while the player surfs (never blocks the wave).
-            _ = fe.hint(.ride)
-            tutorial.start(width: size.width)
-            tutorial.position = CGPoint(x: size.width / 2, y: safe.bottom + 120)
-            addChild(tutorial)
-        }
-        if l.count > 0 || isHidden { tutorial.stop() }
+        updatePrompt()
         if !isHidden, case .surfing(.career(let b)) = fe.nav.screen, l.count == 0, objective.children.isEmpty {
             showObjective(b)
         }
         if isHidden { objective.removeAllChildren() }
+    }
+
+    /// The lesson line over the wave (first five minutes): shown when the onboarding says so, gone the moment the
+    /// player does it. Sits low, takes no touches, never covers the surfer's part of the screen.
+    private func updatePrompt() {
+        let p = isHidden || cardShowing || fe.nav.sheet != nil || !fe.prefs.showHints ? nil : fe.onboarding.prompt
+        if let p = p {
+            if tutorial.showing != p {
+                if tutorial.parent == nil { addChild(tutorial) }
+                tutorial.show(p, width: size.width)
+                tutorial.position = CGPoint(x: size.width / 2, y: safe.bottom + 110)
+            }
+        } else {
+            tutorial.stop()
+        }
+    }
+
+    /// A short success line over the wave ("FIRST TURN!"), a second and a half.
+    func praise(_ text: String) {
+        praiseNode.removeAllChildren()
+        praiseNode.removeAllActions()
+        let l = PixelLabel(text, scale: 3, color: UI.mint, shadow: UI.ink)
+        praiseNode.addChild(l)
+        praiseNode.position = CGPoint(x: size.width / 2, y: size.height * 0.70)
+        praiseNode.alpha = 0
+        praiseNode.setScale(0.8)
+        MenuAudio.shared.play(.medal)
+        updatePrompt()
+        praiseNode.run(.sequence([.group([.fadeIn(withDuration: 0.12), .scale(to: 1, duration: 0.12)]), .wait(forDuration: 1.4),
+                                  .fadeOut(withDuration: 0.3)]))
     }
 
     /// Career: the objective card floats over the water for 3 s, then fades.
@@ -304,17 +340,24 @@ final class WaterHUD: SKNode {
         let w = min(size.width - 48, 300)
         let back = UI.panelNode(CGSize(width: w, height: 150), fill: SKColor(white: 0, alpha: 0.55), border: SKColor(white: 1, alpha: 0.6), shadow: false)
         n.addChild(back)
-        let head: String
+        var head: String
         switch r.outcome {
         case .kickedOut: head = s.barrel ? "BARREL!" : "KICK OUT"
         case .closedOut: head = "CLOSED OUT"
         case .wipedOut: head = "WIPEOUT"
         case .caughtInside: head = "CAUGHT INSIDE"
         }
+        // First five minutes: the first wave's card has no score yet (a 0.0 is no welcome), just what they did.
+        let ob = fe.onboarding
+        let showScore = fe.cardShows(.waveScore)
+        if !showScore && !r.outcome.isWipeout { head = ob.config.firstWaveHeadline }
         let h = PixelLabel(head, scale: 2, color: r.outcome.isWipeout ? UI.coral : UI.mint, shadow: UI.ink)
         h.position = CGPoint(x: 0, y: 52)
         n.addChild(h)
-        let score = PixelLabel(Format.score(r.scoreMilli), scale: 7, color: .white, shadow: UI.ink)
+        let bigText = showScore ? Format.score(r.scoreMilli)
+            : ob.config.firstWaveLine.replacingOccurrences(of: "%S", with: String(Int(ob.rideClock.rounded())))
+        let score = PixelLabel(bigText, scale: showScore ? 7 : 2.5, color: .white, shadow: UI.ink)
+        score.maxWidth = w - 20
         score.position = CGPoint(x: 0, y: 14)
         n.addChild(score)
         let chain = r.tricks.isEmpty ? "" : r.tricks.prefix(4).map { Format.label($0) }.joined(separator: " · ") + (r.tricks.count > 4 ? " +\(r.tricks.count - 4)" : "")
@@ -322,8 +365,8 @@ final class WaterHUD: SKNode {
         c.maxWidth = w - 20
         c.position = CGPoint(x: 0, y: -24)
         n.addChild(c)
-        var pay = "+\(r.xp) XP  +\(r.coins) ©"
-        if r.multiplierPermille != 1000 || r.streak > 1 { pay += "  STREAK " + Format.multiplier(r.multiplierPermille) }
+        var pay = fe.cardShows(.payout) ? "+\(r.xp) XP  +\(r.coins) ©" : ""
+        if fe.cardShows(.streak), r.multiplierPermille != 1000 || r.streak > 1 { pay += (pay.isEmpty ? "" : "  ") + "STREAK " + Format.multiplier(r.multiplierPermille) }
         let p = PixelLabel(pay, scale: 2, color: UI.gold, shadow: UI.ink)
         p.position = CGPoint(x: 0, y: -50)
         n.addChild(p)
@@ -336,7 +379,7 @@ final class WaterHUD: SKNode {
         cardLeft = FrontEnd.scoreCardSeconds
         cardShowing = true
         refresh()
-        if let hint = fe.hint(.nextWave) { (scene as? FrontEndScene)?.coach(hint) }
+        if fe.ledger.count >= 1, let hint = fe.hint(.nextWave) { (scene as? FrontEndScene)?.coach(hint) }
     }
 
     func tick(_ dt: Double) {
@@ -461,20 +504,14 @@ final class SessionEndPage: Page {
 }
 
 
-// MARK: - The first-ride controls lesson
+// MARK: - The lesson line (first five minutes)
 
-/// Three looping steps drawn with a pixel thumb: drag up and down to climb and drop, flick for a trick, sweep side to
-/// side to pump. Sits low on the screen, takes no touches, and goes away after the first wave.
-final class ControlsTutorial: SKNode {
-    private let steps: [(String, String)] = [
-        ("DRAG UP TO CLIMB, DOWN TO DROP", "drag"),
-        ("FLICK AT THE LIP FOR A TRICK", "flick"),
-        ("SWEEP BACK AND FORTH TO PUMP", "pump"),
-    ]
-    private var index = 0
+/// One lesson at a time, drawn low over the wave with a pixel thumb that shows the gesture: a slow side-to-side
+/// swing (MOVE), a climb then a quick flick (TURN), small quick sweeps (BUILD ENERGY). Takes no touches.
+final class LessonPromptNode: SKNode {
+    private(set) var showing: LessonPrompt?
     private let label = PixelLabel("", scale: 1.75, color: UI.ink)
     private let thumb = SKSpriteNode()
-    private let trail = SKShapeNode()
 
     override init() {
         super.init()
@@ -484,54 +521,48 @@ final class ControlsTutorial: SKNode {
 
     required init?(coder aDecoder: NSCoder) { fatalError("not used") }
 
-    func start(width: CGFloat) {
+    func show(_ p: LessonPrompt, width: CGFloat) {
+        removeAction(forKey: "out")
+        let fresh = showing == nil || parent == nil
+        showing = p
         removeAllChildren()
-        removeAllActions()
         let w = min(width - 40, 320)
-        let back = UI.panelNode(CGSize(width: w, height: 112), fill: UI.gold, border: UI.ink, highlight: SKColor(hex: 0xFFE59A))
-        back.alpha = 0.95
+        let demo = p.demo != "none"
+        let back = UI.panelNode(CGSize(width: w, height: demo ? 84 : 52), fill: UI.gold, border: UI.ink, highlight: SKColor(hex: 0xFFE59A))
+        back.alpha = 0.92
         addChild(back)
-        let head = PixelLabel("YOUR FIRST WAVE", scale: 1.5, color: UI.ink)
-        head.position = CGPoint(x: 0, y: 40)
-        addChild(head)
+        label.text = p.text
         label.maxWidth = w - 24
-        label.position = CGPoint(x: 0, y: 20)
+        label.position = CGPoint(x: 0, y: demo ? 18 : 0)
         addChild(label)
-        thumb.texture = Self.thumbTexture
-        thumb.size = CGSize(width: 24, height: 30)
-        addChild(thumb)
-        alpha = 0
-        run(.fadeIn(withDuration: 0.3))
-        index = 0
-        show()
+        if demo {
+            thumb.texture = Self.thumbTexture
+            thumb.size = CGSize(width: 24, height: 30)
+            thumb.position = CGPoint(x: 0, y: -20)
+            thumb.removeAllActions()
+            addChild(thumb)
+            let move: SKAction
+            switch p.demo {
+            case "swing":
+                move = .sequence([.moveBy(x: -40, y: 0, duration: 0.7), .moveBy(x: 80, y: 0, duration: 1.2), .moveBy(x: -40, y: 0, duration: 0.7)])
+            case "flick":
+                move = .sequence([.moveBy(x: -36, y: 0, duration: 0.6), .wait(forDuration: 0.2), .moveBy(x: 56, y: 0, duration: 0.1),
+                                  .wait(forDuration: 0.4), .move(to: CGPoint(x: 0, y: -20), duration: 0.4)])
+            default:   // "pump": small, steady, about a quarter second a sweep
+                move = .sequence([.moveBy(x: -14, y: 0, duration: 0.25), .moveBy(x: 28, y: 0, duration: 0.25), .moveBy(x: -14, y: 0, duration: 0.25)])
+            }
+            thumb.run(.repeatForever(move))
+        }
+        if fresh {
+            alpha = 0
+            run(.fadeIn(withDuration: 0.25))
+        }
     }
 
     func stop() {
         guard parent != nil, action(forKey: "out") == nil else { return }
-        run(.sequence([.fadeOut(withDuration: 0.3), .removeFromParent()]), withKey: "out")
-    }
-
-    private func show() {
-        let (text, kind) = steps[index % steps.count]
-        label.text = text
-        thumb.removeAllActions()
-        thumb.position = CGPoint(x: 0, y: -22)
-        let move: SKAction
-        switch kind {
-        case "drag":
-            move = .sequence([.moveBy(x: 0, y: 14, duration: 0.5), .moveBy(x: 0, y: -28, duration: 0.8), .moveBy(x: 0, y: 14, duration: 0.5)])
-        case "flick":
-            move = .sequence([.moveBy(x: -20, y: 0, duration: 0.4), .moveBy(x: 30, y: 16, duration: 0.12), .wait(forDuration: 0.3),
-                              .move(to: CGPoint(x: 0, y: -22), duration: 0.3)])
-        default:
-            move = .sequence([.moveBy(x: -34, y: 0, duration: 0.45), .moveBy(x: 68, y: 0, duration: 0.6), .moveBy(x: -34, y: 0, duration: 0.45)])
-        }
-        thumb.run(.repeatForever(move))
-        run(.sequence([.wait(forDuration: 3.2), .run { [weak self] in
-            guard let self = self else { return }
-            self.index += 1
-            self.show()
-        }]), withKey: "step")
+        showing = nil
+        run(.sequence([.fadeOut(withDuration: 0.25), .removeFromParent()]), withKey: "out")
     }
 
     /// A small pixel thumb pointing up (drawn in code, 8x10).
