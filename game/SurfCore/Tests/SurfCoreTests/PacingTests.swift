@@ -155,13 +155,17 @@ final class PacingTests: XCTestCase {
         }
     }
 
+    /// Section seams ease the drive: the largest one-tick speed change while trimming is no bigger with pacing than
+    /// on the same wave without it (big waves already have steps from the barrel's pace; those are not pacing's).
     func testTheDriveNeverSnapsAcrossSections() throws {
-        let P = content.free.pacing!
-        let cap = P.maxAccMmps2ByIntensity.map { $0[1] }.max()! / 60 + content.free.gravityFaceMmps2 * 1120 / 1024 / 60 + 60
         for ft in Self.sizesFt {
             for seed in Self.seeds {
-                let r = try ride(repeel(gen(ft, seed)), board: "shortboard", options: Self.paced, bot: RideBots.named("beginner"))
-                XCTAssertLessThanOrEqual(r.maxStep, cap, "\(ft) ft seed \(seed)")
+                let w = repeel(gen(ft, seed))
+                for bn in ["thumb-still", "beginner", "carver"] {
+                    let a = try ride(w, board: "shortboard", options: Self.game, bot: RideBots.named(bn))
+                    let b = try ride(w, board: "shortboard", options: Self.paced, bot: RideBots.named(bn))
+                    XCTAssertLessThanOrEqual(b.maxStep, a.maxStep + 40, "\(ft) ft seed \(seed) \(bn): paced \(b.maxStep) vs \(a.maxStep) mm/s per tick")
+                }
             }
         }
     }
