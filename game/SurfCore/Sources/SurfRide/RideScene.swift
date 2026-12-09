@@ -21,6 +21,8 @@ public struct BodyCommand: Equatable {
     public var tube = false
     public var drag = false
     public var airTuck = 0.0, armsUp = 0.0
+    /// The pump cycle (rules: FreeState pW, pPhase): weight 0..1 and phase 0..1, 0 = top of the pump, 0.5 = bottom.
+    public var pump = 0.0, pumpPhase = 0.0
     public init() {}
 }
 
@@ -39,6 +41,8 @@ public struct RiderState {
     public internal(set) var tube = 0.0, headH = 1.5
     public var exitFlash = 0.0, spit = 0.0
     public internal(set) var camInHollow = false
+    /// The momentum reserve 0..1 (rules: st.mom). The camera eases back as it builds, never per pump.
+    public var momentum = 0.0
     var reset = true
     public init() {}
 }
@@ -89,6 +93,8 @@ public final class RideScene {
     public static let RIG_K = 2.8              // world units per rig unit: the surfer is ~1.55 m tall in a surf stance
     var wparts: [Particle] = [], trail: [(x: Double, y: Double, z: Double, t: Double, v: Double)] = []
     var emitAcc = 0.0
+    /// Extra spray from the rail as each pump drives the board down and through the rail change (0..1).
+    var pumpSpray = 0.0
     var rng: UInt64 = 12345
     // the pose's smoothed targets
     var BP: (P: V3, sp: V3, hf: V3, hb: V3, lk: V3, kb: V3, kf: V3)? = nil
@@ -98,6 +104,8 @@ public final class RideScene {
         var cand: V3? = nil, candBack: Double? = nil, candDy = 0.0, candDz = 0.0, searchT = 0.0
         var want = false, exitClamp = 0.0, exitX: Double? = nil
         var initialised = false
+        /// Board speed averaged over about a second, and the smoothed pull-back it and momentum ask for (world units / sz).
+        var vSlow = 6.0, pull = 0.0
     }
     var camS = CamS()
     var tintCache: [Int: RGB] = [:]
@@ -169,7 +177,8 @@ public final class RideScene {
     func buildPose(_ B: BoardBasis, _ c: BodyCommand, _ dt: Double) -> RigPose {
         let st = style0, fs = isFS, D = Rig.D
         let rate = rs.psiRate, inside = rate >= 0 ? rs.Y : rs.Y * -1
-        let turnAcc = abs(rate) * D * rs.v
+        // While pumping the board swings quickly but the body rides through it: far less lean into each swing.
+        let turnAcc = abs(rate) * D * rs.v * (1 - 0.7 * min(1, c.pump))
         let UPW = V3(0, 1, 0)
         let upEff = rs.air ? UPW : norm(UPW * 9.8 + inside * min(8.5, turnAcc))
         let up = toRig(B, upEff), rail = abs(rs.rail)
@@ -242,7 +251,45 @@ public final class RideScene {
         var pose = RigPose()
         pose.P = bp.P; pose.hy = hy2; pose.sp = norm(bp.sp); pose.sw = sw2; pose.st = clamp(rs.roll / 300, -0.12, 0.12)
         pose.hf = bp.hf; pose.hb = bp.hb; pose.lk = norm(bp.lk); pose.fa = fa; pose.ba = ba; pose.kf = bp.kf; pose.kb = bp.kb
+        if c.pump > 0.001 && !rs.air && !c.tube { pumpPose(&pose, c, fs: fs) }
         return pose
+    }
+
+    /// The pump cycle laid over the riding pose, after smoothing so it stays crisp and locked to the board's swing.
+    /// Shortboard pumping (coaching sources in briefs/pumping-biomechanics.md): the speed comes from the legs. Climbing,
+    /// the surfer compresses (knees and hips fold, rear knee drives in toward the front foot) to unweight the board and
+    /// let it come up; at the top they are most compressed and the board turns down; dropping, they extend through
+    /// the legs and press the front foot, loading the rail and driving the board down and forward; through the bottom
+    /// they start folding again into the next rail. Weight sits forward all the while (the back foot creeps up). The
+    /// upper body stays quiet: a little counter-rotation, the front hand low and leading down the line, the back arm
+    /// relaxed and countering, the head level and looking ahead to the section. Backside hinges more at the hips and
+    /// drops lower; frontside keeps the chest open to the wall. The riding style sets how big and how laid back.
+    func pumpPose(_ pose: inout RigPose, _ c: BodyCommand, fs: Bool) {
+        let st = style0, w = min(1, c.pump), amp = st.pumpBody * w
+        let lag = 0.05 * (st.pumpT - 1)                            // laid-back styles move a touch behind the board
+        let ph = c.pumpPhase - lag, tau = 2 * Double.pi
+        let fold = 0.5 + 0.5 * cos(tau * (ph + 0.03))                // 1 just before the top, 0 just before the bottom
+        let drive = max(0, sin(tau * ph))                            // the down-pump: extension and front-foot pressure
+        let bs = fs ? 0.0 : 1.0
+        let dComp = (fold - 0.45) * (0.15 + 0.04 * bs) * amp         // compression change, about -0.07..+0.1
+        // hips down and back as the legs fold, up and over the front foot as they extend
+        pose.P = pose.P + V3(0.025 * drive * amp - 0.012 * fold * amp - 0.008 * bs * w, 0, -0.27 * dComp)
+        pose.ba = (pose.ba ?? V3(-0.27, 0, 0.035)) + V3(0.025 * w, 0, 0)
+        // rear knee in toward the front foot while loading; front knee forward with the extension
+        if let kb = pose.kb { pose.kb = norm(mix3(kb, V3(0.55, 0.85, -0.2), min(1, (0.15 + 0.35 * fold) * amp))) }
+        if let kf = pose.kf { pose.kf = norm(kf + V3(0.15 * drive * amp, 0, -0.06 * fold * amp)) }
+        // spine: a fold forward with the legs (more backside), tall through the drive
+        pose.sp = norm(pose.sp + V3((0.06 + 0.04 * bs) * fold * amp - 0.03 * drive * amp, 0, 0))
+        // subtle rotation: shoulders lead the board's swing, hips follow
+        let swing = sin(tau * (ph + 0.1))
+        pose.sw += (4 + 1.5 * bs) * swing * amp * (fs ? 1 : -1) - (fs ? 2 : 0) * w
+        pose.hy += 2 * sin(tau * ph) * amp * (fs ? 1 : -1)
+        // arms: front hand low and leading on the fold, back arm countering; both kept compact
+        let a = st.armAct
+        pose.hf = pose.hf + V3((0.05 + 0.04 * fold) * a * w, -0.04 * w, (-0.07 * fold + 0.03 * drive) * a * w)
+        pose.hb = pose.hb + V3(-0.04 * drive * a * w, -0.05 * w, (0.04 * (1 - fold) - 0.03) * a * w)
+        // the head stays level and looks ahead to the section, not at each swing of the board
+        pose.lk = norm(mix3(pose.lk, norm(V3(1, pose.lk.y * 0.4, -0.12)), 0.5 * w))
     }
 
     /// Compression follows the command at the style's pace; extension speed is the style's explosiveness.
@@ -418,7 +465,10 @@ public final class RideScene {
         var dist = 10.6 * sz, hgt = 4.5 * sz
         let side = 4.4 * sz, ahead = 4.5 * sz * (0.5 + 0.5 * along)
         var aimY = 0.3 * H0
-        dist += clamp((rs.v / PEEL - 1.05) * 3.5, 0, 2.2) * sz
+        // Pull back as speed and momentum build: from slow averages, so a single pump or carve never zooms the shot.
+        camS.vSlow += (rs.v - camS.vSlow) * (1 - exp(-dt / 1.1))
+        camS.pull += (clamp((camS.vSlow / PEEL - 1.05) * 2.2 + rs.momentum * 1.1, 0, 2.2) - camS.pull) * (1 - exp(-dt / 1.6))
+        dist += camS.pull * sz; hgt += camS.pull * 0.18 * sz
         if rs.lowTurn { hgt -= 0.7 * sz; aimY += 0.25 * H0 }
         if rs.air { dist += 2.2 * sz; hgt += 0.8 * sz; aimY += 0.3 * H0 }
         if rs.wipe > 0 { dist += 1.5 * sz; hgt += 1.2 * sz }
@@ -498,7 +548,7 @@ public final class RideScene {
     func emitSpray(_ dt: Double) {
         if rs.air { return }
         let rail = abs(rs.rail), turn = min(1, abs(rs.omega) / 300)
-        emitAcc += dt * (rs.v * rs.v * 0.5 + rail * turn * rs.v * 40 + (rs.omega < -300 ? 40 : 0))
+        emitAcc += dt * (rs.v * rs.v * 0.5 + rail * turn * rs.v * 40 + (rs.omega < -300 ? 40 : 0) + pumpSpray * rs.v * 14)
         let n = Int(emitAcc.rounded(.down)); emitAcc -= Double(n)
         let outward = rs.omega >= 0 ? rs.Y * -1 : rs.Y
         for _ in 0..<n {
@@ -674,6 +724,7 @@ public final class RideScene {
         W.newFrame()
         updateTube(dt: dt)
         if dt > 0 { settleCompression(c, dt: dt) }
+        pumpSpray = c.pump * pow(max(0, cos(2 * Double.pi * (c.pumpPhase - 0.42))), 6)
         let B = boardFrame(), pose = buildPose(B, c, dt > 0 ? dt : 0.016)
         lastPose = pose
         camera(dt > 0 ? dt : 0.016)

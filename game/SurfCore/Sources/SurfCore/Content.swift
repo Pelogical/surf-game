@@ -27,7 +27,9 @@ public struct SectionType: Codable {
     public let id: String
     public let barrel: Bool
     public let isFinal: Bool
-    enum CodingKeys: String, CodingKey { case id, barrel; case isFinal = "final" }
+    /// How much push the section has (1024 = a plain ramp). Rhythm pumping reads it.
+    public let powerQ10: Int?
+    enum CodingKeys: String, CodingKey { case id, barrel, powerQ10; case isFinal = "final" }
 }
 struct SectionTypesFile: Codable { let sectionTypes: [SectionType] }
 
@@ -100,6 +102,26 @@ public struct FreeData: Codable {
         public let durationMs, regatherMs, boostMmps, distanceMm, reachMm, apexQ10, minWaveHeightMm, baseMilli, speedKeepQ10: Int
     }
     public struct Animations: Codable { public let turn: [Animation]; public let endDropQ10, boostMs, takeoverSteer, driveTurnRate, keepLineWithin: Int }
+    /// Rhythm pumping (FreeOptions.rhythmPump). See the note in data/free.json "rhythm" and Rhythm.swift.
+    public struct Rhythm: Codable {
+        public let minSteerSwing, maxSteerSwing, minHalfTicks, maxHalfTicks, tolQ10, holdTolQ10, tolQ10PerSkill, warmupHalves, missesToStop: Int
+        public let exitHalfQ10, exitMinTicks, periodFollowQ10, phaseLockQ10, fadeInPerTick, fadeOutPerTick, warmupWeightQ10: Int
+        public let strokeMmps, warmupPayQ10, releaseQ10, q10PerSkill, resumeHalves, resumeTicks: Int
+        public let railBySwing, cadenceByHalfTicks, faceByHQ10, powerByFoamDistanceMm, powerBySectionQ10, powerByWaveMm, gainBySpeedQ10: [[Int]]
+        /// Speed scrubbed per second while frantic spam is live, and the speed it stops at (optional keys).
+        public let franticScrubPerS, scrubFloorMmps: Int?
+    }
+    /// The momentum reserve (FreeOptions.rhythmPump). See the note in data/free.json "momentum" and Rhythm.swift.
+    public struct Momentum: Codable {
+        public let startQ10, releaseQ10, perStrokeQ10, avgTicks, bandMmps, fromSpeedPerS, lossPerS, decayPerS, retainTicks, pumpRetainTicks: Int
+        public let gainByMomQ10, speedByMomQ10: [[Int]]
+        public let landGain: [Int]
+        public let trickCost, sustainPerS, keepQ10, driveQ10, carryLeadMmps: Int
+        public let stallMmps, stallLoss, flatsLoss, foamNearMm, foamLoss, franticLoss, dragLossPerS: Int
+        /// Share of the stall/flats loss when the thumb is relaxed (optional; Q10).
+        public let relaxedLossQ10: Int?
+        public let chargeQ10, tubeExitGain, tubeFallLoss: Int
+    }
     public struct Floater: Codable { public let code, enterHQ10, minPush, minAng, minMmps, dwellTicks, rideTicks, dropTicks, riseTicks, rideHQ10, dropAng, dragQ10, endSteer, baseMilli: Int }
 
     public let rulesVersion: String
@@ -131,6 +153,9 @@ public struct FreeData: Codable {
     public let air: Air
     public let tricks: [String: Trick]
     public let animations: Animations
+    /// Optional so data without them still loads; FreeSim falls back to the flow block.
+    public let rhythm: Rhythm?
+    public let momentum: Momentum?
 }
 
 public struct SurfContent {

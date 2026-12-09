@@ -6,35 +6,35 @@
     {
       "id": "shortboard", "name": "Shortboard",
       "ride": { "turnQ10": 1024, "steerQ10": 1024, "glideQ10": 1024, "topSpeedQ10": 1024, "driveQ10": 1024, "pumpQ10": 1024,
-                "radiusQ10": 1024, "railQ10": 1024, "airQ10": 1024, "stabilityHQ10": 0 },
+                "radiusQ10": 1024, "railQ10": 1024, "airQ10": 1024, "stabilityHQ10": 0, "pumpCadenceQ10": 1024 },
       "fitByWaveMm": [[0, 1024]],
       "paddle": { "strokeQ10": 1024, "vmaxQ10": 1024, "pickupQ10": 1024, "lateQ10": 1024 }
     },
     {
       "id": "fish", "name": "Fish",
       "ride": { "turnQ10": 1000, "steerQ10": 1080, "glideQ10": 1140, "topSpeedQ10": 980, "driveQ10": 1060, "pumpQ10": 1300,
-                "radiusQ10": 1150, "railQ10": 900, "airQ10": 990, "stabilityHQ10": 0 },
+                "radiusQ10": 1150, "railQ10": 900, "airQ10": 990, "stabilityHQ10": 0, "pumpCadenceQ10": 900 },
       "fitByWaveMm": [[600, 1120], [1400, 1080], [2200, 960], [3200, 820], [4600, 660]],
       "paddle": { "strokeQ10": 1100, "vmaxQ10": 1060, "pickupQ10": 940, "lateQ10": 880 }
     },
     {
       "id": "midlength", "name": "Midlength",
       "ride": { "turnQ10": 800, "steerQ10": 900, "glideQ10": 1200, "topSpeedQ10": 1040, "driveQ10": 1060, "pumpQ10": 800,
-                "radiusQ10": 1320, "railQ10": 1080, "airQ10": 760, "stabilityHQ10": 20 },
+                "radiusQ10": 1320, "railQ10": 1080, "airQ10": 760, "stabilityHQ10": 20, "pumpCadenceQ10": 1160 },
       "fitByWaveMm": [[600, 1060], [1400, 1060], [2200, 1024], [3200, 940], [4600, 840]],
       "paddle": { "strokeQ10": 1220, "vmaxQ10": 1150, "pickupQ10": 860, "lateQ10": 1080 }
     },
     {
       "id": "longboard", "name": "Longboard",
       "ride": { "turnQ10": 600, "steerQ10": 760, "glideQ10": 1320, "topSpeedQ10": 930, "driveQ10": 1100, "pumpQ10": 560,
-                "radiusQ10": 1650, "railQ10": 760, "airQ10": 460, "stabilityHQ10": 40 },
+                "radiusQ10": 1650, "railQ10": 760, "airQ10": 460, "stabilityHQ10": 40, "pumpCadenceQ10": 1360 },
       "fitByWaveMm": [[600, 1160], [1400, 1100], [2200, 960], [3200, 800], [4600, 620]],
       "paddle": { "strokeQ10": 1400, "vmaxQ10": 1300, "pickupQ10": 740, "lateQ10": 760 }
     },
     {
       "id": "gun", "name": "Gun",
       "ride": { "turnQ10": 700, "steerQ10": 820, "glideQ10": 1080, "topSpeedQ10": 1200, "driveQ10": 960, "pumpQ10": 640,
-                "radiusQ10": 1450, "railQ10": 1260, "airQ10": 620, "stabilityHQ10": 30 },
+                "radiusQ10": 1450, "railQ10": 1260, "airQ10": 620, "stabilityHQ10": 30, "pumpCadenceQ10": 1240 },
       "fitByWaveMm": [[600, 700], [1400, 800], [2200, 940], [3200, 1100], [4600, 1220]],
       "paddle": { "strokeQ10": 1260, "vmaxQ10": 1220, "pickupQ10": 800, "lateQ10": 1280 }
     }
