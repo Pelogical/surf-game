@@ -118,6 +118,7 @@ final class WaveDesignTests: XCTestCase {
                         let r = try ride(w, board: b, bot: bot)
                         XCTAssertNotEqual(r.outcome, "riding", "\(h) \(b) \(name) seed \(w.seed ?? 0): the ride ends")
                         n[r.outcome, default: 0] += 1; secs += r.seconds; tubes += r.tubes
+                        if r.outcome == "fall_tube" { print("HARNESSW| \(h) \(b) \(name) seed \(w.seed ?? 0) \(w.design?.personality ?? "-") \(w.design?.tier ?? "-") fell at \(String(format: "%.1f", r.seconds))s hollow at \(w.sections.filter { $0.design == "hollow" }.map { "\($0.startMm / 1000)m" })") }
                         if let f = r.foamSection, name != "hands-off" { foamBy[f, default: 0] += 1 }
                     }
                     let cols = ["completed", "closeout", "foam", "fall_lip", "fall_tube"].map { String(n[$0] ?? 0).padding(toLength: 8, withPad: " ", startingAt: 0) }.joined(separator: " ")
