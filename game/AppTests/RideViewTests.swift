@@ -9,7 +9,7 @@ final class RideViewTests: XCTestCase {
     func testRideViewDrawCost() throws {
         let content = try GameContent(bundle: .main)
         let ride = try RecordedRides.all().first { $0.name == "cutback_carve" }!
-        let session = try GameSession(content: content.riding(wave: ride.wave))
+        let session = try GameSession(content: content.riding(wave: ride.wave), options: ride.options)
         let view = RideView()
         var k = 0
         let t0 = CACurrentMediaTime()
