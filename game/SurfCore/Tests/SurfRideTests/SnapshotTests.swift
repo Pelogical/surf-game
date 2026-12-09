@@ -146,8 +146,8 @@ final class SnapshotTests: XCTestCase {
         guard dir != nil else { throw XCTSkip("RIDE_SNAPSHOTS not set") }
         let content = try SurfContent(dataDir: Self.repo.appendingPathComponent("data"))
         let wave = try SurfContent.loadWave(Self.repo.appendingPathComponent("data/waves/newport_rep.json"))
-        for (tag, goofy, ticks) in [("fs", false, 60 + 300 + 60), ("bs", true, 60 + 240)] {
-            let sim = try FreeSim(content: content, wave: wave)
+        for (tag, goofy, ticks, rhythm) in [("fs", false, 60 + 300 + 60, true), ("bs", true, 60 + 240, true), ("fs_before", false, 60 + 300 + 60, false)] {
+            let sim = try FreeSim(content: content, wave: wave, options: FreeOptions(rhythmPump: rhythm))
             let sc = RideScene()
             sc.stance = goofy ? .goofy : .regular
             var ad = RideAdapter()

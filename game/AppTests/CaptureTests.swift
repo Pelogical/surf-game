@@ -17,7 +17,10 @@ final class CaptureTests: XCTestCase {
             let sim = try FreeSim(content: c.surf, wave: c.wave, options: tape.options)
             var t = 0
             while sim.st.mode != .done && t < 20_000 { _ = sim.step(tape.input(at: t)); t += 1 }
-            let e = try XCTUnwrap(tape.expect)
+            guard let e = tape.expect else {
+                XCTAssertNotEqual(tape.pumping, "flow", "\(name): a tape from the recorded rides says how it ends")
+                continue                                   // scripted rhythm tapes: SurfCore CaptureTapeRulesTests checks them
+            }
             XCTAssertEqual(sim.st.tick, e.ticks, name)
             XCTAssertEqual(sim.outcome, e.outcome, name)
             XCTAssertEqual(sim.st.score, e.scoreMilli, name)
