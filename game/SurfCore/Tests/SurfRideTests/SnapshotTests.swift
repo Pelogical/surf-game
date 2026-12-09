@@ -170,4 +170,17 @@ final class SnapshotTests: XCTestCase {
             }
         }
     }
+
+    /// The takeoff cutscene into the first seconds of the ride, frontside and backside, on standard and set waves.
+    func testCutsceneFrames() throws {
+        guard dir != nil else { throw XCTSkip("RIDE_SNAPSHOTS not set") }
+        for (ft, goofy) in [(5.0, false), (7.0, false), (7.0, true), (10.0, false), (11.5, true)] {
+            var n = 0
+            let tag = String(format: "cutscene_%02dft_%@", Int(ft), goofy ? "bs" : "fs")
+            try TakeoffTests.cutsceneThenRide(ft: ft, goofy: goofy, rideSeconds: 1.6) { sc, t, inCut in
+                if n % 4 == 0 { snap(sc, String(format: "%@_%03d_%@", tag, n, inCut ? "cut" : "ride")) }
+                n += 1
+            }
+        }
+    }
 }

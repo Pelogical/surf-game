@@ -117,4 +117,43 @@ final class CatchLineupTests: XCTestCase {
         print("lineup: popped \(popped) other \(other) closeouts \(closeouts)")
         XCTAssertGreaterThan(popped, 45)
     }
+
+    /// Owner 2026-12-09: the takeoff is a cutscene. Each wave is the stream's next, ridden on its own record, and the
+    /// sizes land in the owner's targets (small 4-6, standard 6-8, sets 8-12 ft).
+    func testCutsceneTakesTheNextWaveEachRide() {
+        var l = CatchLineup(cfg: cfg, place: place, seed: 5)
+        var seen = Set<Int>(), ordinary: [Double] = [], sets: [Double] = []
+        for _ in 0..<400 {
+            let w = l.takeNext()
+            XCTAssertEqual(l.phase, .standing)
+            XCTAssertEqual(l.target, w)
+            XCTAssertFalse(seen.contains(w.rideSeed), "a wave is ridden once")
+            seen.insert(w.rideSeed)
+            let ft = Double(l.rideWave(w).heightMm) / 304.8
+            if w.wave.set { sets.append(ft) } else { ordinary.append(ft) }
+            l.rideEnded(wiped: false)
+            XCTAssertEqual(l.phase, .watching)
+        }
+        func share(_ a: [Double], _ lo: Double, _ hi: Double) -> Double { Double(a.filter { $0 >= lo && $0 < hi }.count) / Double(max(1, a.count)) }
+        print("cutscene sizes: ordinary \(ordinary.count) 4-6 \(share(ordinary, 3.9, 6)) 6-8 \(share(ordinary, 6, 8.1)); sets \(sets.count) 8-10 \(share(sets, 8, 10)) 10-12 \(share(sets, 10, 12.2))")
+        XCTAssertGreaterThan(ordinary.min()!, 3.9)
+        XCTAssertLessThan(sets.max()!, 12.2)
+        XCTAssertGreaterThan(share(ordinary, 6, 8.1), 0.35, "standard waves are 6-8 ft about half the time")
+        XCTAssertGreaterThan(share(sets, 8, 12.2), 0.7, "sets are mostly 8-12 ft")
+        XCTAssertGreaterThan(Double(sets.count) / 400, 0.15)
+    }
+
+    /// Stoke brings extra set waves; rank 0 still gets the stream's own sets.
+    func testStokeBringsMoreSets() {
+        func setShare(_ rank: Int) -> Double {
+            var l = CatchLineup(cfg: cfg, place: place, seed: 8, stoke: rank)
+            var n = 0
+            for _ in 0..<300 { if l.takeNext().wave.set { n += 1 }; l.rideEnded(wiped: false) }
+            return Double(n) / 300
+        }
+        let r0 = setShare(0), r10 = setShare(10)
+        print("sets: stoke 0 \(r0), stoke 10 \(r10)")
+        XCTAssertGreaterThan(r0, 0.15)
+        XCTAssertGreaterThan(r10, r0 + 0.1)
+    }
 }
