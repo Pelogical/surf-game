@@ -120,6 +120,8 @@ public struct FreeData: Codable {
         public let stallMmps, stallLoss, flatsLoss, foamNearMm, foamLoss, franticLoss, dragLossPerS: Int
         /// Share of the stall/flats loss when the thumb is relaxed (optional; Q10).
         public let relaxedLossQ10: Int?
+        /// A thumb within this of its touch point counts as relaxed for the losses above (optional).
+        public let stillSteer: Int?
         public let chargeQ10, tubeExitGain, tubeFallLoss: Int
     }
     public struct Floater: Codable { public let code, enterHQ10, minPush, minAng, minMmps, dwellTicks, rideTicks, dropTicks, riseTicks, rideHQ10, dropAng, dragQ10, endSteer, baseMilli: Int }
