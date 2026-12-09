@@ -53,11 +53,12 @@ extension FreeSim {
                 }
             } else if (sv - st.pExtS) * st.pDir > 0 {
                 st.pExtS = sv; st.pExtT = st.tick                          // still going the same way
-                // Sweeping much further than a pump: a turn has started. Hand over now, not at the next extreme.
-                if st.pOn != 0 && abs(sv - st.pPrevExtS) > R.maxSteerSwing { st.pCount = 0; pumpOff(&ev, "turn") }
             } else if (st.pExtS - sv) * st.pDir >= R.minSteerSwing {
                 extreme(&ev, R, sv)                                        // turned back: the last furthest point was an extreme
             }
+            // This half sweeps much further than a pump (a jump or a slide alike): a turn has started.
+            // Hand over now, not at the next extreme.
+            if st.pOn != 0 && st.pDir != 0 && abs(st.pExtS - st.pPrevExtS) > R.maxSteerSwing { st.pCount = 0; pumpOff(&ev, "turn") }
             // The rhythm stopped: no extreme for a couple of strokes.
             let half = max(1, st.pHalfQ4 >> 4)
             if st.pOn != 0 && st.pLastT > max(R.exitMinTicks, idiv(half * R.exitHalfQ10, Q10)) { pumpOff(&ev, "stopped") }
