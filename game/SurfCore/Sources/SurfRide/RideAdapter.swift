@@ -16,10 +16,12 @@ public struct RideAdapter {
     var lastPhi: Double? = nil
     var omegaS = 0.0
     var waveMm = -1
+    /// The drawn pump phase (0..1, wrapping) and weight, eased toward the rules' each frame.
+    var pumpPh = 0.0, pumpW = 0.0
     public private(set) var body = BodyCommand()
     public init() {}
 
-    public mutating func reset() { lastPhi = nil; omegaS = 0; body = BodyCommand() }
+    public mutating func reset() { lastPhi = nil; omegaS = 0; body = BodyCommand(); pumpPh = 0; pumpW = 0 }
 
     /// - Parameters:
     ///   - inBarrel: the rules have the surfer covered (st.inTube).
@@ -71,6 +73,7 @@ public struct RideAdapter {
         rs.barrelIntent = barrelAhead || inBarrel
         rs.rulesTube = inBarrel
         rs.wipe = fell ? max(0.001, fallT) : 0
+        rs.momentum = Double(st.mom) / 65536
         sc.rs = rs
         if !air { sc.placeOnFace() }
 
@@ -86,6 +89,20 @@ public struct RideAdapter {
             c.w = low && omegaS > 0 ? 0 : omegaS < -30 ? 0.35 : 0.1
             c.look = max(-30, min(45, omegaS * 0.25))
             c.snapArms = !low && omegaS < -200
+        }
+        // The pump cycle: the rules' phase runs at the player's cadence; here it only eases between ticks, never jumps.
+        if dt > 0 {
+            let target = Double(st.pPhase) / 65536
+            var d = target - pumpPh
+            d -= d.rounded()                                         // the short way round the cycle
+            pumpPh += d * min(1, dt * 24); pumpPh -= pumpPh.rounded(.down)
+            pumpW += (Double(st.pW) / 1024 - pumpW) * min(1, dt * 20)
+        }
+        if pumpW > 0.001 && !rs.air && !(inBarrel || sc.ts.covered) {
+            c.pump = pumpW; c.pumpPhase = pumpPh
+            c.look *= 1 - 0.8 * pumpW                                  // eyes on the section ahead, not on each swing
+            c.w += 0.15 * pumpW                                         // weight forward while pumping
+            c.snapArms = c.snapArms && pumpW < 0.5
         }
         body = c
     }

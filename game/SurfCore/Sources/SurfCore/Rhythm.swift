@@ -91,6 +91,10 @@ extension FreeSim {
             if st.pOn != 0 { st.pMiss += 1 }
             momentumLose(&ev, F.momentum!.franticLoss, "frantic")
             ev.append(FreeEvent(type: "pump_frantic", tick: st.tick, values: ["halfTicks": half]))
+        } else if amp > R.maxSteerSwing {
+            // A big sweep of the thumb is a turn, not a pump: pumping hands over to it at once.
+            st.pCount = 0
+            if st.pOn != 0 { pumpOff(&ev, "turn") }
         } else if half > R.maxHalfTicks || amp < R.minSteerSwing {
             // Ordinary steering. This extreme can start a new chain.
             st.pCount = 1; st.pHalfQ4 = halfQ4
@@ -110,7 +114,8 @@ extension FreeSim {
                 st.pCount = 1; st.pHalfQ4 = halfQ4                         // a new cadence: start counting again
             }
         }
-        if st.pOn == 0 && st.pCount >= R.warmupHalves {
+        // Back into a rhythm soon after a turn, the intent is already known: fewer halves to pick it up again.
+        if st.pOn == 0 && st.pCount >= (st.pSince <= R.resumeTicks ? R.resumeHalves : R.warmupHalves) {
             st.pOn = 1
             ev.append(FreeEvent(type: "pump_on", tick: st.tick, values: ["halfTicks": st.pHalfQ4 >> 4]))
         }
@@ -130,6 +135,7 @@ extension FreeSim {
 
     /// What one linked half stroke is worth here and now, in mm/s, and where it goes.
     func strokeValue(_ R: FreeData.Rhythm, half: Int, rail: Int) -> (mmps: Int, quality: Int) {
+        if st.hF < 0 { return (0, 0) }                                // nothing to push against on the flats
         let hQ = idiv(st.hF, 64), gapMm = unitsToMm(st.s - st.foam)
         let sec = sections[sectionAt(st.s, st.fSec)]
         // quality: what the player controls (rhythm and rail); the rest is where and on what they are pumping
@@ -152,7 +158,7 @@ extension FreeSim {
     }
 
     func pumpOff(_ ev: inout [FreeEvent], _ reason: String) {
-        st.pOn = 0; st.pCount = 0; st.pMiss = 0
+        st.pOn = 0; st.pCount = 0; st.pMiss = 0; st.pSince = 0
         st.momRetain = max(st.momRetain, F.momentum!.pumpRetainTicks)
         ev.append(FreeEvent(type: "pump_off", tick: st.tick, text: reason, values: ["strokes": st.pStrokes]))
     }
@@ -169,6 +175,12 @@ extension FreeSim {
     func momentumStep(_ ev: inout [FreeEvent], _ inp: FreeInput, _ h0: Int) {
         let M = F.momentum!
         if st.mode == .air && st.pOn != 0 { pumpOff(&ev, "maneuver") }
+        if st.pOn == 0 && st.pSince < 100_000 { st.pSince += 1 }
+        // The barrel: covered, the reserve is held; a clean exit adds to it, a fall in there costs it.
+        for e in ev {
+            if e.type == "tube_exited" { st.momPend += M.tubeExitGain; st.momRetain = max(st.momRetain, M.retainTicks) }
+            if e.type == "tube_fall" { momentumLose(&ev, M.tubeFallLoss, "barrel") }
+        }
         // Gains arrive gradually, and count for less as the reserve fills.
         if st.momPend > 0 {
             let r = min(st.momPend, max(1, idiv(st.momPend * M.releaseQ10, Q10)))
@@ -192,7 +204,7 @@ extension FreeSim {
             }
         }
         if st.momRetain > 0 { st.momRetain -= 1 }
-        else if st.pOn == 0 { st.mom -= idiv(M.decayPerS, hz) }
+        else if st.pOn == 0 && st.inTube == 0 { st.mom -= idiv(M.decayPerS, hz) }
         if st.dragging != 0 { st.mom -= idiv(M.dragLossPerS, hz) }
         st.mom = clampi(st.mom, 0, MOM_MAX)
         // Mistakes, each once until it is put right.
@@ -223,6 +235,9 @@ extension FreeSim {
     func momentumDrive(_ boost: Int) -> Int {
         boost + idiv(idiv(boost * momentumQ10, Q10) * F.momentum!.driveQ10, Q10)
     }
+
+    /// Bottom-turn drive: a turn up the face from low on it pulls more out of the wave with momentum behind it.
+    func momentumCharge(_ dv: Int) -> Int { dv + idiv(idiv(dv * momentumQ10, Q10) * F.momentum!.chargeQ10, Q10) }
 
     /// A landed maneuver: momentum carries through and is held for a moment.
     func momentumLanded(_ tier: Int) {

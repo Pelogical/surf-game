@@ -93,9 +93,9 @@ public struct FreeData: Codable {
     public struct Animations: Codable { public let turn: [Animation]; public let endDropQ10, boostMs, takeoverSteer, driveTurnRate, keepLineWithin: Int }
     /// Rhythm pumping (FreeOptions.rhythmPump). See the note in data/free.json "rhythm" and Rhythm.swift.
     public struct Rhythm: Codable {
-        public let minSteerSwing, minHalfTicks, maxHalfTicks, tolQ10, holdTolQ10, tolQ10PerSkill, warmupHalves, missesToStop: Int
+        public let minSteerSwing, maxSteerSwing, minHalfTicks, maxHalfTicks, tolQ10, holdTolQ10, tolQ10PerSkill, warmupHalves, missesToStop: Int
         public let exitHalfQ10, exitMinTicks, periodFollowQ10, phaseLockQ10, fadeInPerTick, fadeOutPerTick, warmupWeightQ10: Int
-        public let strokeMmps, warmupPayQ10, releaseQ10, q10PerSkill: Int
+        public let strokeMmps, warmupPayQ10, releaseQ10, q10PerSkill, resumeHalves, resumeTicks: Int
         public let railBySwing, cadenceByHalfTicks, faceByHQ10, powerByFoamDistanceMm, powerBySectionQ10, powerByWaveMm, gainBySpeedQ10: [[Int]]
     }
     /// The momentum reserve (FreeOptions.rhythmPump). See the note in data/free.json "momentum" and Rhythm.swift.
@@ -105,6 +105,7 @@ public struct FreeData: Codable {
         public let landGain: [Int]
         public let trickCost, sustainPerS, keepQ10, driveQ10, carryLeadMmps: Int
         public let stallMmps, stallLoss, flatsLoss, foamNearMm, foamLoss, franticLoss, dragLossPerS: Int
+        public let chargeQ10, tubeExitGain, tubeFallLoss: Int
     }
     public struct Floater: Codable { public let code, enterHQ10, minPush, minAng, minMmps, dwellTicks, rideTicks, dropTicks, riseTicks, rideHQ10, dropAng, dragQ10, endSteer, baseMilli: Int }
 

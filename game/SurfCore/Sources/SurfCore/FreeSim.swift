@@ -85,6 +85,8 @@ public struct FreeState {
     // Momentum reserve 0..65536 (mom), gains waiting to be released (momPend), retention hold ticks (momRetain), the
     // board speed averaged (vAvg), and which edge-triggered mistakes are armed (momArm bits: 1 stall, 2 flats, 4 foam).
     public var mom = 0, momPend = 0, momRetain = 0, vAvg = 0, momArm = 7
+    /// Ticks since pumping last turned off (picking the rhythm back up after a turn needs fewer strokes).
+    public var pSince = 100_000
 }
 
 struct Section {
@@ -206,7 +208,7 @@ public final class FreeSim {
         }
         if rhythmOn {
             for v in [st.pOn, st.pCount, st.pMiss, st.pDir, st.pExtS, st.pExtT, st.pPrevExtS, st.pPrevExtT, st.pHalfQ4, st.pAngLo, st.pAngHi,
-                      st.pPhase, st.pW, st.pDrive, st.pLastT, st.pStrokes, st.pFrantic, st.mom, st.momPend, st.momRetain, st.vAvg, st.momArm] {
+                      st.pPhase, st.pW, st.pDrive, st.pLastT, st.pStrokes, st.pFrantic, st.mom, st.momPend, st.momRetain, st.vAvg, st.momArm, st.pSince] {
                 h = hashInt(h, v)
             }
         }
@@ -338,7 +340,7 @@ public final class FreeSim {
         // Bottom-turn charge: carving from pointing down toward pointing up, low on the face, builds speed.
         let turned = st.ang - ang0, C = F.charge
         if onFace && turned > 0 && idiv(st.hF, 64) < C.maxHQ10 && normAng(st.ang) > -256 && normAng(st.ang) < 200 {
-            dv += min(turned, C.wideCap) * C.perUnitMmps
+            dv += rhythmOn ? momentumCharge(min(turned, C.wideCap) * C.perUnitMmps) : min(turned, C.wideCap) * C.perUnitMmps
         }
         if onFace {
             // dropping gains speed, climbing spends it (climbGravityQ10 below 1024 spends less than the drop gave)

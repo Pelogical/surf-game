@@ -442,8 +442,9 @@
     "aheadMm": 11000
   },
   "rhythm": {
-    "note": "Rhythm pumping (owner brief 2026-12-09; FreeOptions.rhythmPump, replaces the flow block when on). Read from the thumb itself: every time the steering turns back by minSteerSwing from its furthest point is an extreme. The time between two extremes is a half stroke. A half stroke shorter than minHalfTicks is frantic (it pays nothing and breaks the chain); one longer than maxHalfTicks is ordinary steering. In between, a half stroke within tolQ10 of the running cadence links the chain; warmupHalves links (two whole back-and-forth cycles) turn pumping on. While on, a half stroke within holdTolQ10 keeps it on; missesToStop off-rhythm halves, no extreme for exitHalfQ10 x the cadence (at least exitMinTicks), a lifted thumb or any maneuver turn it off. Each linked half stroke pays strokeMmps x the product of: railBySwing (heading swung through, rail engagement), cadenceByHalfTicks, faceByHQ10 (height on the face), powerByFoamDistanceMm (the pocket), powerBySectionQ10 (the section type's power), powerByWaveMm, gainBySpeedQ10 (diminishing returns toward vCapMmps, Q10 of it), the surfer's stoke (stats.pumpQ10PerSpeed) and technique (q10PerSkill); before pumping is on only warmupPayQ10 of it. The speed is released into the board at releaseQ10 of what is pending per tick, never as a jump. Technique also widens the tolerances by tolQ10PerSkill. The animation phase (pPhase, 65536 a cycle) runs at the cadence and is pulled toward each extreme by phaseLockQ10; its weight fades in at fadeInPerTick and out at fadeOutPerTick.",
+    "note": "Rhythm pumping (owner brief 2026-12-09; FreeOptions.rhythmPump, replaces the flow block when on). Read from the thumb itself: every time the steering turns back by minSteerSwing from its furthest point is an extreme; a sweep of more than maxSteerSwing between extremes is a turn and ends pumping. The time between two extremes is a half stroke. A half stroke shorter than minHalfTicks is frantic (it pays nothing and breaks the chain); one longer than maxHalfTicks is ordinary steering. In between, a half stroke within tolQ10 of the running cadence links the chain; warmupHalves links (two whole back-and-forth cycles) turn pumping on. While on, a half stroke within holdTolQ10 keeps it on; missesToStop off-rhythm halves, no extreme for exitHalfQ10 x the cadence (at least exitMinTicks), a lifted thumb or any maneuver turn it off. Each linked half stroke pays strokeMmps x the product of: railBySwing (heading swung through, rail engagement), cadenceByHalfTicks, faceByHQ10 (height on the face), powerByFoamDistanceMm (the pocket), powerBySectionQ10 (the section type's power), powerByWaveMm, gainBySpeedQ10 (diminishing returns toward vCapMmps, Q10 of it), the surfer's stoke (stats.pumpQ10PerSpeed) and technique (q10PerSkill); before pumping is on only warmupPayQ10 of it. The speed is released into the board at releaseQ10 of what is pending per tick, never as a jump. Technique also widens the tolerances by tolQ10PerSkill. The animation phase (pPhase, 65536 a cycle) runs at the cadence and is pulled toward each extreme by phaseLockQ10; its weight fades in at fadeInPerTick and out at fadeOutPerTick. Within resumeTicks of pumping turning off (a turn in between), resumeHalves linked halves pick it back up.",
     "minSteerSwing": 8,
+    "maxSteerSwing": 140,
     "minHalfTicks": 8,
     "maxHalfTicks": 50,
     "tolQ10": 440,
@@ -462,6 +463,8 @@
     "warmupPayQ10": 300,
     "releaseQ10": 90,
     "q10PerSkill": 25,
+    "resumeHalves": 2,
+    "resumeTicks": 90,
     "railBySwing": [[0, 250], [12, 620], [30, 920], [48, 1024], [110, 1024], [170, 760], [260, 420]],
     "cadenceByHalfTicks": [[8, 520], [12, 860], [16, 1024], [32, 1024], [42, 820], [50, 560]],
     "faceByHQ10": [[-64, 0], [0, 300], [160, 700], [320, 1024], [760, 1024], [880, 640], [1024, 420]],
@@ -471,7 +474,7 @@
     "gainBySpeedQ10": [[0, 1024], [560, 1024], [700, 760], [820, 380], [920, 120], [1000, 0]]
   },
   "momentum": {
-    "note": "The momentum reserve (owner brief 2026-12-09): accumulated energy, separate from the board's instantaneous speed st.v, 0..65536 (st.mom). It is what the speed bar shows. Gains go through a pending pool released at releaseQ10 per tick, scaled by gainByMomQ10 (diminishing returns near full). Pumping adds perStrokeQ10 / 1024 of each stroke's mm/s x 8; riding faster than the speed the reserve stands for (speedByMomQ10, on vAvg, the board speed averaged over about avgTicks) adds fromSpeedPerS per second per m/s over, outside a bandMmps dead zone (hysteresis); riding slower loses lossPerS per second per m/s under, but not during a retention hold. A landed maneuver adds landGain[tier] and holds the reserve for retainTicks; a stopped rhythm holds it for pumpRetainTicks. With no rhythm and no hold it fades at decayPerS. The reserve feeds back into the ride: below its speed on a trim line (heading -256..64) inside the assist's far edge, the board is held up at sustainPerS (permille of the gap per second); a maneuver keeps keepQ10 / 1024 of the speed it would lose, x the reserve, its drive out is up to driveQ10 / 1024 stronger, and the speed the trick tier is judged on is lifted toward the reserve's speed by at most carryLeadMmps. Mistakes cost: a stall below stallMmps, running onto the flats, letting the white water within foamNearMm, each frantic half stroke and a hand drag (per second). startQ10 is the reserve at the takeoff.",
+    "note": "The momentum reserve (owner brief 2026-12-09): accumulated energy, separate from the board's instantaneous speed st.v, 0..65536 (st.mom). It is what the speed bar shows. Gains go through a pending pool released at releaseQ10 per tick, scaled by gainByMomQ10 (diminishing returns near full). Pumping adds perStrokeQ10 / 1024 of each stroke's mm/s x 8; riding faster than the speed the reserve stands for (speedByMomQ10, on vAvg, the board speed averaged over about avgTicks) adds fromSpeedPerS per second per m/s over, outside a bandMmps dead zone (hysteresis); riding slower loses lossPerS per second per m/s under, but not during a retention hold. A landed maneuver adds landGain[tier] and holds the reserve for retainTicks; a stopped rhythm holds it for pumpRetainTicks. With no rhythm and no hold it fades at decayPerS. The reserve feeds back into the ride: below its speed on a trim line (heading -256..64) inside the assist's far edge, the board is held up at sustainPerS (permille of the gap per second); a maneuver keeps keepQ10 / 1024 of the speed it would lose, x the reserve, its drive out is up to driveQ10 / 1024 stronger, and the speed the trick tier is judged on is lifted toward the reserve's speed by at most carryLeadMmps. Mistakes cost: a stall below stallMmps, running onto the flats, letting the white water within foamNearMm, each frantic half stroke and a hand drag (per second). startQ10 is the reserve at the takeoff. A bottom turn draws up to chargeQ10 / 1024 more drive with a full reserve. In the barrel the reserve is held; a clean exit adds tubeExitGain, a fall costs tubeFallLoss.",
     "startQ10": 300,
     "releaseQ10": 40,
     "gainByMomQ10": [[0, 1024], [640, 1024], [860, 560], [960, 200], [1024, 0]],
@@ -489,13 +492,16 @@
     "sustainPerS": 220,
     "keepQ10": 380,
     "driveQ10": 300,
-    "carryLeadMmps": 1800,
+    "carryLeadMmps": 3000,
     "stallMmps": 3600,
     "stallLoss": 11000,
     "flatsLoss": 7000,
     "foamNearMm": 1400,
     "foamLoss": 12000,
     "franticLoss": 900,
-    "dragLossPerS": 1500
+    "dragLossPerS": 1500,
+    "chargeQ10": 350,
+    "tubeExitGain": 3000,
+    "tubeFallLoss": 14000
   }
 }

@@ -276,8 +276,8 @@ export function validateFree(F) {
   less(0, F.flow.warmupReversals, 'flow.warmupReversals must be at least 1');
   if (F.rhythm !== undefined || F.momentum !== undefined) {   // rhythm pumping and the momentum reserve (Swift Rhythm.swift)
     const R = F.rhythm, M = F.momentum;
-    need('$.rhythm', R, 'minSteerSwing minHalfTicks maxHalfTicks tolQ10 holdTolQ10 tolQ10PerSkill warmupHalves missesToStop exitHalfQ10 exitMinTicks periodFollowQ10 phaseLockQ10 fadeInPerTick fadeOutPerTick warmupWeightQ10 strokeMmps warmupPayQ10 releaseQ10 q10PerSkill');
-    need('$.momentum', M, 'startQ10 releaseQ10 perStrokeQ10 avgTicks bandMmps fromSpeedPerS lossPerS decayPerS retainTicks pumpRetainTicks trickCost sustainPerS keepQ10 driveQ10 carryLeadMmps stallMmps stallLoss flatsLoss foamNearMm foamLoss franticLoss dragLossPerS');
+    need('$.rhythm', R, 'minSteerSwing maxSteerSwing minHalfTicks maxHalfTicks tolQ10 holdTolQ10 tolQ10PerSkill warmupHalves missesToStop exitHalfQ10 exitMinTicks periodFollowQ10 phaseLockQ10 fadeInPerTick fadeOutPerTick warmupWeightQ10 strokeMmps warmupPayQ10 releaseQ10 q10PerSkill resumeHalves resumeTicks');
+    need('$.momentum', M, 'startQ10 releaseQ10 perStrokeQ10 avgTicks bandMmps fromSpeedPerS lossPerS decayPerS retainTicks pumpRetainTicks trickCost sustainPerS keepQ10 driveQ10 carryLeadMmps stallMmps stallLoss flatsLoss foamNearMm foamLoss franticLoss dragLossPerS chargeQ10 tubeExitGain tubeFallLoss');
     if (obj(R) && obj(M)) {
       for (const k of ['railBySwing', 'cadenceByHalfTicks', 'faceByHQ10', 'powerByFoamDistanceMm', 'powerBySectionQ10', 'powerByWaveMm', 'gainBySpeedQ10']) keys('$.rhythm.' + k, R[k]);
       for (const k of ['gainByMomQ10', 'speedByMomQ10']) keys('$.momentum.' + k, M[k]);

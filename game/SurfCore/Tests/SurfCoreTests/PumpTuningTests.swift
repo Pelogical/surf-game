@@ -57,8 +57,21 @@ final class PumpTuningTests: XCTestCase {
             ("mom loss x2", [:], ["lossPerS": 1800]),
             ("mom band 300", [:], ["bandMmps": 300]),
         ]
-        print("| tune | variant | on after s | false on (of 4) | paid 6 s | v gain 6 s | mom 6 s % | kept 3 s later % | frantic paid | carve mom range % |")
-        print("| tune | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+        /// A human-ish thumb: each half stroke 18 ticks +-`jitter`, amplitude 16 +-30 %.
+        func sloppy(_ jitter: Double) -> (Int) -> Int {
+            var lcg: UInt64 = 11, ph = 0.0, half = 18.0, amp = 16.0
+            return { _ in
+                let before = Int(ph); ph += 1 / half
+                if Int(ph) != before {
+                    lcg = lcg &* 6364136223846793005 &+ 1442695040888963407
+                    let u = Double(lcg >> 33) / Double(1 << 31)
+                    half = 18 * (1 - jitter + 2 * jitter * u); amp = 16 * (0.7 + 0.6 * u)
+                }
+                return Int((amp * sin(Double.pi * ph)).rounded())
+            }
+        }
+        print("| tune | variant | on after s | false on (of 4) | paid 6 s | v gain 6 s | mom 6 s % | kept 3 s later % | frantic paid | carve mom range % | sloppy 25% on | sloppy 40% on | sloppy 40% offs |")
+        print("| tune | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
         for (name, r, m) in variants {
             let c = try variant(r, m)
             let p = try run(c, ticks: lead + 360 + 180) { t in t < 360 ? self.pump(t, 16, 18) : 0 }
@@ -71,10 +84,12 @@ final class PumpTuningTests: XCTestCase {
             let carve = try run(c, ticks: lead + 360) { t in self.pump(t, 70, 60) }
             let i6 = min(p.v.count - 1, lead + 360), iEnd = p.v.count - 1
             let cm = carve.mom[lead...]
-            print(String(format: "| tune | %@ | %@ | %d | %d | %d | %.0f | %.0f | %d | %.1f |", name as NSString,
-                         (p.on.map { String(format: "%.2f", Double($0) / 60) } ?? "-") as NSString, falseOn, p.paid,
+            let s25 = try run(c, ticks: lead + 360, sloppy(0.25)), s40 = try run(c, ticks: lead + 360, sloppy(0.4))
+            func on(_ x: Int?) -> NSString { (x.map { String(format: "%.2f", Double($0) / 60) } ?? "-") as NSString }
+            print(String(format: "| tune | %@ | %@ | %d | %d | %d | %.0f | %.0f | %d | %.1f | %@ | %@ | %d |", name as NSString,
+                         on(p.on), falseOn, p.paid,
                          p.v[i6] - p.v[lead], Double(p.mom[i6]) / 655.36, 100 * Double(p.mom[iEnd]) / Double(max(1, p.mom[i6])),
-                         fr.paid, Double(cm.max()! - cm.min()!) / 655.36))
+                         fr.paid, Double(cm.max()! - cm.min()!) / 655.36, on(s25.on), on(s40.on), max(0, s40.ons - 1)))
         }
         // Cadence: when does a given stroke speed count as pumping on the shipped numbers?
         print("| cadence | half stroke s | full cycle s | on after s | paid 6 s |")
