@@ -118,7 +118,7 @@ extension RideScene {
         }
         _ = popK
         lookAt(pos, look)
-        world.cam.F = F; world.cam.cy = Double(World.H) * 0.45
+        world.cam.F = F * World.pixelScale; world.cam.cy = Double(World.H) * 0.45; world.cam.cx = Double(World.W) / 2
         world.cam.basis()
     }
 }

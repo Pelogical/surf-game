@@ -1,0 +1,76 @@
+name: gpu-bench
+# WS05 graphics evaluation (experimental): builds the SurfGPU Metal prototype and SurfGPUBench on a hosted Mac, replays
+# recorded rides through the real rules, draws every frame with the current CPU renderer and the Metal prototype at
+# four internal resolutions, and publishes timings, comparison videos and stills to the orphan branch qa/gpu/BRANCH.
+# Mac numbers only (a CI virtual machine): never iPhone performance. Push to gpu/** or run by hand.
+on:
+  push:
+    branches: ['gpu/**']
+    paths: ['game/SurfCore/**', 'tools/gpu/**', '.github/workflows/gpu-bench.yml']
+  workflow_dispatch:
+    inputs:
+      quick:
+        description: Short smoke run (2 resolutions, 2 s per ride, no sustained test)
+        type: boolean
+        default: false
+concurrency:
+  group: gpu-bench-${{ github.ref_name }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: macos-15
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -n "$x" ] || x=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$x"; xcodebuild -version; sw_vers; sysctl -n machdep.cpu.brand_string
+          system_profiler SPDisplaysDataType | head -20 || true
+      - name: Build (release)
+        run: swift build -c release --package-path game/SurfCore --product SurfGPUBench 2>&1 | tail -80
+      - name: Bench
+        run: |
+          set -o pipefail
+          q=""; [ "${{ inputs.quick }}" = "true" ] && q="--quick"
+          [ "${{ contains(github.event.head_commit.message, '[quick]') }}" = "true" ] && q="--quick"
+          "$(swift build -c release --package-path game/SurfCore --show-bin-path)/SurfGPUBench" --repo . --out "$RUNNER_TEMP/bench" $q 2>&1 | tee "$RUNNER_TEMP/bench-log.txt"
+          cp "$RUNNER_TEMP/bench-log.txt" "$RUNNER_TEMP/bench/"
+          du -sh "$RUNNER_TEMP/bench"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gpu-bench-${{ github.run_number }}
+          path: ${{ runner.temp }}/bench
+          retention-days: 5
+  publish:
+    needs: bench
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            game/ci
+            tools/gpu
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: gpu-bench-${{ github.run_number }}
+          path: bench
+      - name: Videos and stills
+        run: |
+          mkdir -p review
+          [ -d bench ] && python3 tools/gpu/assemble.py bench review || true
+          cp bench/bench-log.txt review/ 2>/dev/null || true
+          mv review/bench-log.txt review/bench-log.md 2>/dev/null || true
+      - name: Publish to qa/gpu/BRANCH
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: game/ci/publish-screens.sh review "qa/gpu/${GITHUB_REF_NAME//\//-}"
