@@ -87,7 +87,7 @@ extension RideScene {
             rs.p = F.p; rs.U = F.U; rs.N = F.N; rs.s = s
         }
         // Paddling in mostly toward the beach, then the drop's heading, then the ride's.
-        let paddlePhi = -70.0, dropPhi = -60.0
+        let paddlePhi = -82.0, dropPhi = -60.0
         rs.phi = i.phase == .popping ? (dropPhi + (c.ridePhi - dropPhi) * run) : paddlePhi
         rs.psi = rs.phi
         rs.v = i.phase == .popping ? 1.2 + 2.4 * popK : 0.4 + i.speed * 2.2
@@ -107,17 +107,21 @@ extension RideScene {
         let key = c.cams.beach ?? c.cams.B      // data/wave_catching.json camera.beach; B only if it is missing
         let k = world.SZ, S = world.section(rs.X)
         let base = V3(rs.X, 0, S.fw)
-        var pos = base + mmV(key.posMm) * k, look = rs.p + mmV(key.lookMm) * k, F = fovF(key.fovDeg)
+        var pos = base + mmV(key.posMm) * k, look = rs.p + mmV(key.lookMm) * k, F = fovF(key.fovDeg), cy = 0.45
         if t >= c.popAt {
             camera(dt > 0 ? dt : 0.016)
             let cK = sstep((t - c.popAt) / c.blend)
             let arc = V3(0, Double(c.cams.C.arcUpMm ?? 0), Double(c.cams.C.arcShoreMm ?? 0)) / 609.6 * (4 * cK * (1 - cK)) * k
             pos = mix3(pos, camS.p, cK) + arc; look = mix3(look, camS.t, cK); F = F + (camS.F - F) * cK
+            cy = lerp(cy, RideScene.RIDE_CY, cK)
         } else {
             camS = CamS(); camS.p = pos; camS.t = look; camS.F = F; camS.initialised = true
         }
         lookAt(pos, look)
-        world.cam.F = F; world.cam.cy = Double(World.H) * 0.45
+        world.cam.F = F; world.cam.cy = Double(World.H) * cy
         world.cam.basis()
     }
+
+    /// The riding camera's horizon height (RideScene.camera, out of the barrel), so the blend ends on it.
+    static let RIDE_CY = 0.40
 }

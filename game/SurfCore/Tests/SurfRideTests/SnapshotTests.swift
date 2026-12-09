@@ -78,6 +78,8 @@ final class SnapshotTests: XCTestCase {
     /// not be reachable; the log is), for tools/ride-snapshots/pull.py to rebuild.
     func snap(_ sc: RideScene, _ name: String) {
         guard let dir else { return }
+        // A manual run can ask for only some frames (swift-core input `snapshots`): printing every frame takes minutes.
+        if let only = ProcessInfo.processInfo.environment["RIDE_SNAPSHOTS_ONLY"], !only.isEmpty, !name.contains(only) { return }
         let w = World.W, h = World.H
         let buf = sc.world.buf
         var pal: [UInt32: UInt8] = [:], plte: [UInt8] = [], idx = [UInt8](repeating: 0, count: w * h)
