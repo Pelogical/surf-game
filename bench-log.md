@@ -1,0 +1,18 @@
+Metal device: Apple Paravirtual device unified: true thermal: 0
+turns chase 130x282: frames 120 | update 0.02 | CPU render 4.77 (p95 5.05) upload 0.10 | GPU build 0.15 enc 0.21 gpu 2.38 (p95 1.18) | GPU+ build 0.66 enc 0.81 gpu 2.33 (p95 1.99) | verts 17010/99774 | mem peak 16 MB
+turns chase 390x846: frames 120 | update 0.03 | CPU render 32.55 (p95 36.70) upload 0.51 | GPU build 0.16 enc 0.32 gpu 2.03 (p95 1.77) | GPU+ build 0.74 enc 1.23 gpu 2.73 (p95 2.59) | verts 17010/99774 | mem peak 38 MB
+bigwave chase 130x282: frames 120 | update 0.03 | CPU render 5.38 (p95 5.92) upload 0.12 | GPU build 0.16 enc 0.31 gpu 1.74 (p95 1.21) | GPU+ build 0.68 enc 1.14 gpu 2.41 (p95 2.00) | verts 17010/99774 | mem peak 22 MB
+bigwave chase 390x846: frames 120 | update 0.03 | CPU render 33.08 (p95 34.37) upload 0.47 | GPU build 0.15 enc 0.31 gpu 1.95 (p95 1.39) | GPU+ build 0.68 enc 1.14 gpu 2.63 (p95 2.17) | verts 17010/99774 | mem peak 32 MB
+bigwave beach 130x282: frames 120 | update 0.03 | CPU render 2.74 (p95 2.89) upload 0.11 | GPU build 0.45 enc 0.74 gpu 1.97 (p95 1.63) | GPU+ build 1.59 enc 3.13 gpu 3.77 (p95 3.40) | verts 56412/251838 | mem peak 36 MB
+bigwave beach 390x846: frames 120 | update 0.03 | CPU render 17.92 (p95 21.65) upload 0.56 | GPU build 0.48 enc 0.80 gpu 2.39 (p95 1.99) | GPU+ build 1.66 enc 3.19 gpu 4.14 (p95 3.90) | verts 56412/251838 | mem peak 40 MB
+barrel chase 130x282: frames 120 | update 0.03 | CPU render 4.75 (p95 5.24) upload 0.12 | GPU build 0.16 enc 0.33 gpu 1.66 (p95 1.25) | GPU+ build 0.67 enc 1.50 gpu 2.38 (p95 2.04) | verts 17010/99774 | mem peak 16 MB
+barrel chase 390x846: frames 120 | update 0.03 | CPU render 30.91 (p95 33.04) upload 0.47 | GPU build 0.16 enc 0.31 gpu 2.05 (p95 1.72) | GPU+ build 0.71 enc 1.07 gpu 2.71 (p95 2.64) | verts 17010/99774 | mem peak 35 MB
+barrel beach 130x282: frames 120 | update 0.03 | CPU render 3.96 (p95 7.16) upload 0.14 | GPU build 0.50 enc 0.84 gpu 2.48 (p95 2.45) | GPU+ build 1.73 enc 3.05 gpu 4.31 (p95 5.35) | verts 56412/251838 | mem peak 29 MB
+barrel beach 390x846: frames 120 | update 0.03 | CPU render 24.60 (p95 28.70) upload 0.56 | GPU build 0.49 enc 0.82 gpu 2.53 (p95 2.15) | GPU+ build 1.69 enc 3.27 gpu 4.22 (p95 4.06) | verts 56412/251838 | mem peak 45 MB
+barrel tube 130x282: frames 120 | update 0.03 | CPU render 4.82 (p95 4.96) upload 0.11 | GPU build 0.16 enc 0.26 gpu 1.68 (p95 1.20) | GPU+ build 0.69 enc 1.03 gpu 2.58 (p95 2.05) | verts 17010/99774 | mem peak 24 MB
+barrel tube 390x846: frames 120 | update 0.03 | CPU render 31.07 (p95 33.50) upload 0.49 | GPU build 0.15 enc 0.30 gpu 2.08 (p95 1.66) | GPU+ build 0.71 enc 1.12 gpu 2.96 (p95 2.77) | verts 17010/99774 | mem peak 40 MB
+pump chase 130x282: frames 120 | update 0.03 | CPU render 4.77 (p95 5.02) upload 0.13 | GPU build 0.15 enc 0.31 gpu 1.71 (p95 1.38) | GPU+ build 0.72 enc 1.30 gpu 2.65 (p95 2.09) | verts 17010/99774 | mem peak 28 MB
+pump chase 390x846: frames 120 | update 0.03 | CPU render 31.23 (p95 33.24) upload 0.48 | GPU build 0.16 enc 0.30 gpu 2.07 (p95 1.71) | GPU+ build 0.72 enc 1.06 gpu 2.84 (p95 2.52) | verts 17010/99774 | mem peak 44 MB
+airs chase 130x282: frames 120 | update 0.03 | CPU render 4.74 (p95 5.02) upload 0.13 | GPU build 0.15 enc 0.32 gpu 1.83 (p95 1.28) | GPU+ build 0.66 enc 1.30 gpu 2.80 (p95 2.10) | verts 17010/99774 | mem peak 29 MB
+airs chase 390x846: frames 120 | update 0.04 | CPU render 36.77 (p95 54.93) upload 0.61 | GPU build 0.17 enc 0.40 gpu 2.15 (p95 2.14) | GPU+ build 0.85 enc 1.70 gpu 3.15 (p95 3.54) | verts 17010/99774 | mem peak 48 MB
+wrote /Users/runner/work/_temp/bench/bench.json

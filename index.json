@@ -1,0 +1,88 @@
+[
+ {
+  "video": "videos/airs_chase_compare.mp4",
+  "title": "airs_chase: current CPU renderer vs Metal at 130x282, and Metal+ at 2x and 3x",
+  "frames": 60,
+  "panels": [
+   "CPU (current) 130x282",
+   "Metal (port) 130x282",
+   "Metal+ (enhanced) 390x846"
+  ]
+ },
+ {
+  "video": "videos/barrel_beach_compare.mp4",
+  "title": "barrel_beach: current CPU renderer vs Metal at 130x282, and Metal+ at 2x and 3x",
+  "frames": 60,
+  "panels": [
+   "CPU (current) 130x282",
+   "Metal+ (enhanced) 390x846"
+  ]
+ },
+ {
+  "video": "videos/barrel_chase_compare.mp4",
+  "title": "barrel_chase: current CPU renderer vs Metal at 130x282, and Metal+ at 2x and 3x",
+  "frames": 60,
+  "panels": [
+   "CPU (current) 130x282",
+   "Metal (port) 130x282",
+   "Metal+ (enhanced) 390x846"
+  ]
+ },
+ {
+  "video": "videos/barrel_tube_compare.mp4",
+  "title": "barrel_tube: current CPU renderer vs Metal at 130x282, and Metal+ at 2x and 3x",
+  "frames": 60,
+  "panels": [
+   "CPU (current) 130x282",
+   "Metal+ (enhanced) 390x846"
+  ]
+ },
+ {
+  "video": "videos/bigwave_beach_compare.mp4",
+  "title": "bigwave_beach: current CPU renderer vs Metal at 130x282, and Metal+ at 2x and 3x",
+  "frames": 60,
+  "panels": [
+   "CPU (current) 130x282",
+   "Metal+ (enhanced) 390x846"
+  ]
+ },
+ {
+  "video": "videos/bigwave_chase_compare.mp4",
+  "title": "bigwave_chase: current CPU renderer vs Metal at 130x282, and Metal+ at 2x and 3x",
+  "frames": 60,
+  "panels": [
+   "CPU (current) 130x282",
+   "Metal (port) 130x282",
+   "Metal+ (enhanced) 390x846"
+  ]
+ },
+ {
+  "video": "videos/pump_chase_compare.mp4",
+  "title": "pump_chase: current CPU renderer vs Metal at 130x282, and Metal+ at 2x and 3x",
+  "frames": 60,
+  "panels": [
+   "CPU (current) 130x282",
+   "Metal (port) 130x282",
+   "Metal+ (enhanced) 390x846"
+  ]
+ },
+ {
+  "video": "videos/turns_chase_compare.mp4",
+  "title": "turns_chase: current CPU renderer vs Metal at 130x282, and Metal+ at 2x and 3x",
+  "frames": 60,
+  "panels": [
+   "CPU (current) 130x282",
+   "Metal (port) 130x282",
+   "Metal+ (enhanced) 390x846"
+  ]
+ },
+ {
+  "video": "videos/turns_chase_cpu_resolutions.mp4",
+  "title": "turns_chase: the current CPU renderer at the four internal resolutions",
+  "frames": 60,
+  "panels": [
+   "CPU (current) 130x282",
+   "CPU (current) 390x846"
+  ]
+ }
+]
