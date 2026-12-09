@@ -1,0 +1,16 @@
+{
+ "format": 1,
+ "name": "scn-wd-runner-turns",
+ "note": "Composed exceptional runner at sunset (showcase_runner)",
+ "source": "SurfCore/Scenarios.swift turns-big seed 1",
+ "rulesVersion": "any",
+ "designWave": "showcase_runner",
+ "stance": "regular",
+ "direction": "left",
+ "tailSeconds": 1.5,
+ "inputs": [],
+ "script": {
+  "kind": "turns-big",
+  "seed": 1
+ }
+}

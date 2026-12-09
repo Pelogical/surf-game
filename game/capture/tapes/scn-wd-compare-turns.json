@@ -1,0 +1,16 @@
+{
+ "format": 1,
+ "name": "scn-wd-compare-turns",
+ "note": "AFTER: the same turns on a composed ordinary 7 ft wave (compare_standard)",
+ "source": "SurfCore/Scenarios.swift turns-big seed 1",
+ "rulesVersion": "any",
+ "designWave": "compare_standard",
+ "stance": "regular",
+ "direction": "left",
+ "tailSeconds": 1.5,
+ "inputs": [],
+ "script": {
+  "kind": "turns-big",
+  "seed": 1
+ }
+}

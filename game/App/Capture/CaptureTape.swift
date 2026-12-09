@@ -23,8 +23,10 @@ struct CaptureTape: Codable, Equatable {
     var rulesVersion: String
     /// A bundled practice wave file (GameContent.practiceWaves) ...
     var waveFile: String?
-    /// ... or the id of a lineup wave the player caught.
+    /// ... or the id of a lineup wave the player caught ...
     var waveId: String?
+    /// ... or a curated composed wave (data/wave_design.json curated id), for before/after films of the wave design.
+    var designWave: String? = nil
     /// "regular" or "goofy", and the way the wave runs, "left" or "right". Presentation only.
     var stance: String
     var direction: String
@@ -91,6 +93,10 @@ struct CaptureTape: Codable, Equatable {
 extension GameContent {
     /// This content riding the tape's wave, or nil if the app does not carry it.
     func riding(tape: CaptureTape) -> GameContent? {
+        if let id = tape.designWave {
+            guard let D = RideView.waveDesign, let w = WaveDesign.curated(D, id) else { return nil }
+            return riding(wave: w)
+        }
         if let f = tape.waveFile, practiceWaves[f] != nil { return riding(practice: f) }
         if let id = tape.waveId {
             if let f = practiceWaves.first(where: { $0.value.id == id })?.key { return riding(practice: f) }
