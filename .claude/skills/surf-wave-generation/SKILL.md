@@ -75,3 +75,7 @@ playable break.
 
 - 2026-12-09: Harness found every bot falls in the tube at 6-12 ft on current rules: tube pull-in draws a mid-face
   trim line into the barrel because the sweet spot rises with size. Owned by the core lead (barrel accessibility).
+- 2026-12-09: Procedural waves live in data/wave_design.json + SurfCore WaveDesign.swift, mirrored by the JS reference
+  tools/wavedesign/ (weighted picks walk JSON keys SORTED; regenerate tests/fixtures/wavedesign/cases.json after any
+  data change). With forward drive (PR 36) the harness uses the shared RideBots; a barrel right at the takeoff made
+  carvers fall at 6 ft, so ordinary waves may not open with a hollow section (tier `firstAllowed`).

@@ -70,7 +70,7 @@
     "runner":       { "name": "Long smooth runner", "tiers": ["ordinary", "set", "exceptional"], "slots": ["open_wall", "performance", "open_wall", { "pick": { "fast": 1, "performance": 1 } }, { "pick": { "open_wall": 1 }, "opt": 600 }, "performance", "shoulder", { "pick": { "performance": 2, "aerial": 1 }, "opt": 500 }, "@close"] },
     "carver":       { "name": "Open-faced carver", "tiers": ["ordinary", "set"], "slots": ["open_wall", { "pick": { "shoulder": 2, "crumble": 1 } }, "performance", { "pick": { "open_wall": 2, "fast": 1 } }, "shoulder", { "pick": { "performance": 3, "aerial": 1 } }, "@close"] },
     "air_show":     { "name": "Steep takeoff, air sections", "tiers": ["ordinary", "set", "exceptional"], "slots": [{ "pick": { "performance": 1, "fast": 1 } }, "open_wall", "aerial", "crumble", { "pick": { "open_wall": 1 }, "opt": 700 }, "aerial", { "pick": { "shoulder": 1, "aerial": 1 }, "opt": 500 }, "@close"] },
-    "barrel_first": { "name": "Immediate barrel into a performance wall", "tiers": ["set", "exceptional"], "minHeightMm": 1800, "slots": ["hollow", { "pick": { "performance": 2, "fast": 1 } }, "open_wall", { "pick": { "aerial": 1, "performance": 1 } }, { "pick": { "shoulder": 2, "crumble": 1 } }, { "pick": { "performance": 2, "aerial": 1 } }, "@close"] },
+    "barrel_first": { "name": "Immediate barrel into a performance wall", "tiers": ["set", "exceptional"], "minHeightMm": 2400, "slots": ["hollow", { "pick": { "performance": 2, "fast": 1 } }, "open_wall", { "pick": { "aerial": 1, "performance": 1 } }, { "pick": { "shoulder": 2, "crumble": 1 } }, { "pick": { "performance": 2, "aerial": 1 } }, "@close"] },
     "fast_hollow":  { "name": "Fast hollow wall, dramatic closeout", "tiers": ["ordinary", "set"], "minHeightMm": 1500, "slots": ["open_wall", "fast", "hollow", "fast", { "pick": { "performance": 1 }, "opt": 500 }, "closeout"] },
     "building_set": { "name": "Progressively building set wave", "tiers": ["set", "exceptional"], "minHeightMm": 1800, "slots": ["open_wall", { "pick": { "open_wall": 2, "fast": 1 } }, "performance", { "pick": { "aerial": 2, "performance": 1 } }, { "pick": { "open_wall": 2, "fast": 1 } }, "hollow", { "pick": { "performance": 2, "aerial": 1 } }, "@close"] },
     "double_barrel":{ "name": "Two barrel sections", "tiers": ["exceptional"], "minHeightMm": 2100, "slots": ["open_wall", "hollow", "performance", "open_wall", "fast", "hollow", "performance", "@close"] },
@@ -81,7 +81,7 @@
   },
   "closings": { "closeout": 3, "close_soft": 2 },
   "tiers": {
-    "ordinary":    { "rideMs": [16000, 30000], "heightPermille": 1000, "lengthPermille": 1000, "maxHollow": 1, "hollowPermille": 600, "personalities": { "mixed": 6, "runner": 2, "carver": 2, "air_show": 2, "fast_hollow": 1 } },
+    "ordinary":    { "rideMs": [16000, 30000], "heightPermille": 1000, "lengthPermille": 1000, "maxHollow": 1, "hollowPermille": 600, "firstAllowed": ["open_wall", "performance", "fast"], "personalities": { "mixed": 6, "runner": 2, "carver": 2, "air_show": 2, "fast_hollow": 1 } },
     "set":         { "rideMs": [22000, 38000], "heightPermille": 1000, "lengthPermille": 1100, "maxHollow": 2, "personalities": { "mixed": 3, "runner": 3, "carver": 1, "air_show": 2, "fast_hollow": 1, "barrel_first": 2, "building_set": 3 } },
     "exceptional": { "rideMs": [32000, 52000], "heightPermille": 1080, "lengthPermille": 1200, "maxHollow": 3, "closeSoftPermille": 600, "personalities": { "runner": 3, "air_show": 2, "barrel_first": 3, "building_set": 3, "double_barrel": 3 } }
   },

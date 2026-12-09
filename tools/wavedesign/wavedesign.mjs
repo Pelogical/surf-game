@@ -93,7 +93,7 @@ function repair(D, types, T, C, heightMm) {
     if (i === last) break;                                       // the closing stays
     let t = out[i];
     if (t === 'hollow' && (heightMm < hollowMin(D, C) || hollows >= T.maxHollow)) t = D.replace.hollow;
-    if (i === 0 && !D.firstAllowed.includes(t)) t = 'open_wall';
+    if (i === 0 && !(T.firstAllowed || D.firstAllowed).includes(t)) t = 'open_wall';   // tier may narrow it
     if (i > 0) {
       const p = out[i - 1];
       for (const [a, b] of D.forbid) if (p === a && t === b) t = D.replace[b];
