@@ -36,7 +36,7 @@ final class FixtureTests: XCTestCase {
         for name in cases {
             let fx = try json("tests/fixtures/free/\(name).json")
             let wave = try SurfContent.loadWave(Self.repo.appendingPathComponent(fx["wave"] as! String))
-            var options = FreeOptions()
+            var options = FreeOptions(waveLife: false)   // the JS reference has no wave life
             let opts = fx["opts"] as? [String: Any] ?? [:]
             if let s = opts["surfer"] as? [String: Any] { options.surfer = SurferStats(skill: int(s["skill"]), speed: int(s["speed"]), style: int(s["style"])) }
             if let l = opts["loadout"] as? [String: Any] { options.turnLoadout = l["turn"] as? [String] }

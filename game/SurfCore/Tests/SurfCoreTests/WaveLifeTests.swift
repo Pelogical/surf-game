@@ -1,0 +1,126 @@
+// Wave life (Jack 2026-12-09): no inactivity timer and no forced wipeout. A surfer who stops surfing trims for a while,
+// then sags into the trough, loses speed and is run down by the white water or reaches the end of the wave; a surfer
+// who keeps surfing is not punished. These tests pin that down and print the tuning tables for the PR.
+import XCTest
+import Foundation
+@testable import SurfCore
+
+final class WaveLifeTests: XCTestCase {
+    static let repo = FixtureTests.repo
+    lazy var content = try! SurfContent(dataDir: Self.repo.appendingPathComponent("data"))
+    lazy var boards = try! BoardClasses.load(Self.repo.appendingPathComponent("data/board_classes.json"))
+    lazy var judgeData = try! JudgeData.load(Self.repo.appendingPathComponent("data/trick_scoring.json"))
+
+    typealias Bot = (FreeSim, Int) -> FreeInput
+    /// Players, from none to keen. Steer is the thumb's offset: negative aims up the face, positive down.
+    static let bots: [(String, Bot)] = [
+        ("hands-off", { _, _ in FreeInput() }),
+        ("thumb-still", { _, _ in FreeInput(steer: 0, thumb: 1) }),
+        // A beginner who only notices every 3 s that they are low and nudges up for half a second.
+        ("lazy-beginner", { sim, t in
+            let nudge = t % 180 < 30 && sim.st.h < 520
+            return FreeInput(steer: nudge ? -60 : 0, thumb: 1)
+        }),
+        // A beginner holding a line: aims back toward the middle of the face, reacting four times a second.
+        ("beginner", { sim, t in
+            let e = sim.st.h - 600
+            return FreeInput(steer: max(-70, min(70, e / 4)), thumb: 1)
+        }),
+        ("carver", { _, t in FreeInput(steer: (t / 60) % 2 == 0 ? 70 : -70, thumb: 1) }),
+        ("pumper", { _, t in FreeInput(steer: Int(100 * sin(Double(t) / 25)), thumb: 1) }),
+    ]
+
+    struct Run { let outcome: String; let seconds: Double; let raw: Int; let judged: Int; let behindAt: Double? }
+
+    func ride(_ wave: Wave, board: String, life: Bool, bot: Bot, maxSeconds: Int = 90) throws -> Run {
+        let b = boards[board]!
+        let ridden = try content.riding(b, wave: wave)
+        let sim = try FreeSim(content: ridden, wave: wave, options: FreeOptions(waveLife: life))
+        let judge = RideJudge(data: judgeData, wave: wave, boardClass: board, tierSpeeds: ridden.free.tierSpeedMmps)
+        var behind: Double? = nil
+        for t in 0..<(maxSeconds * sim.hz) where sim.st.mode != .done {
+            judge.observe(sim.st, sim.step(bot(sim, t)))
+            // "Behind the pocket": closer to the white water than the grace, the moment the foam starts to win.
+            if behind == nil && sim.st.mode != .done && sim.st.s - sim.st.foam < mmToUnits(2500) && t > 2 * sim.hz { behind = Double(t) / Double(sim.hz) }
+        }
+        return Run(outcome: sim.outcome, seconds: Double(sim.st.tick) / Double(sim.hz), raw: sim.st.score, judged: judge.scoreMilli, behindAt: behind)
+    }
+
+    func wave(_ path: String) throws -> Wave { try SurfContent.loadWave(Self.repo.appendingPathComponent(path)) }
+    static let waves = ["data/waves/newport_rep.json", "data/waves/generated/newport-s1001.json", "data/waves/generated/newport-s1002.json",
+                        "data/waves/generated/newport-s1003.json", "data/waves/big_wave_test.json"]
+
+    /// The defect: hands off, the reference rules ride the face to the end of the wave. With wave life the same
+    /// surfer is out of the pocket well before that, on every board, without a timer.
+    func testAHandsOffSurferDoesNotRideForever() throws {
+        for path in Self.waves {
+            let w = try wave(path)
+            for b in boards.classes.map(\.id) {
+                let before = try ride(w, board: b, life: false, bot: Self.bots[0].1)
+                let after = try ride(w, board: b, life: true, bot: Self.bots[0].1)
+                XCTAssertEqual(after.outcome == "riding", false, "\(path) \(b): the ride ends")
+                XCTAssertLessThan(after.seconds, before.seconds, "\(path) \(b): hands off ends sooner than before")
+                XCTAssertGreaterThanOrEqual(after.seconds, 3, "\(path) \(b): a short natural trim first")
+            }
+        }
+    }
+
+    /// Accessibility: a beginner who just keeps a line on the face, and a keen surfer, still ride the wave out.
+    func testSurfersWhoSurfStillRideTheWave() throws {
+        for path in Self.waves {
+            let w = try wave(path)
+            for b in boards.classes.map(\.id) {
+                for name in ["beginner", "carver", "pumper"] {
+                    let bot = Self.bots.first { $0.0 == name }!.1
+                    let before = try ride(w, board: b, life: false, bot: bot), after = try ride(w, board: b, life: true, bot: bot)
+                    if ["completed", "closeout"].contains(before.outcome) {
+                        XCTAssertTrue(["completed", "closeout"].contains(after.outcome), "\(path) \(b) \(name): \(before.outcome) -> \(after.outcome)")
+                    }
+                }
+            }
+        }
+    }
+
+    /// The tuning table for the PR: every bot on every wave and board, reference rules vs wave life.
+    func testPrintTuningTable() throws {
+        print("WL| wave | board | player | before: outcome s judged | after: outcome s judged | behind pocket at")
+        for path in Self.waves {
+            let w = try wave(path)
+            let name = (path as NSString).lastPathComponent.replacingOccurrences(of: ".json", with: "")
+            for b in boards.classes.map(\.id) {
+                for (bn, bot) in Self.bots {
+                    let x = try ride(w, board: b, life: false, bot: bot), y = try ride(w, board: b, life: true, bot: bot)
+                    print(String(format: "WL| %@ %.1fft | %@ | %@ | %@ %.1f %.2f | %@ %.1f %.2f | %@", name, Double(w.heightMm) / 304.8, b, bn,
+                                 x.outcome, x.seconds, Double(x.judged) / 1000, y.outcome, y.seconds, Double(y.judged) / 1000,
+                                 y.behindAt.map { String(format: "%.1f", $0) } ?? "-"))
+                }
+            }
+        }
+    }
+
+    /// The recorded rides (tests/fixtures/free), replayed under wave life: scores and outcomes, before and after.
+    func testPrintRecordedRides() throws {
+        let index = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.repo.appendingPathComponent("tests/fixtures/free/index.json"))) as! [String: Any]
+        func int(_ v: Any?) -> Int { (v as? NSNumber)?.intValue ?? 0 }
+        for name in index["cases"] as! [String] {
+            let fx = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.repo.appendingPathComponent("tests/fixtures/free/\(name).json"))) as! [String: Any]
+            let w = try wave(fx["wave"] as! String)
+            var out: [String] = []
+            for life in [false, true] {
+                var o = FreeOptions(waveLife: life)
+                let opts = fx["opts"] as? [String: Any] ?? [:]
+                if let s = opts["surfer"] as? [String: Any] { o.surfer = SurferStats(skill: int(s["skill"]), speed: int(s["speed"]), style: int(s["style"])) }
+                if let l = opts["loadout"] as? [String: Any] { o.turnLoadout = l["turn"] as? [String] }
+                let sim = try FreeSim(content: content, wave: w, options: o)
+                let judge = RideJudge(data: judgeData, wave: w, tierSpeeds: content.free.tierSpeedMmps)
+                for rec in fx["inputs"] as! [[Any]] where sim.st.mode != .done {
+                    let inp = FreeInput(lean: int(rec[0]), steer: rec[1] is NSNull ? nil : int(rec[1]), tap: int(rec[2]), swipe: int(rec[3]),
+                                        drag: int(rec[4]), hold: int(rec[5]), thumb: int(rec[6]))
+                    judge.observe(sim.st, sim.step(inp))
+                }
+                out.append(String(format: "%@ %.1f %.2f", sim.outcome, Double(sim.st.tick) / 60, Double(judge.scoreMilli) / 1000))
+            }
+            print("WLREC| \(name) | \(out[0]) | \(out[1])")
+        }
+    }
+}
