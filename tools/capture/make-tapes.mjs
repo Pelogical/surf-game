@@ -45,6 +45,7 @@ for (const [name, fixture, stance, direction, note] of picks) {
     turnLoadout: fx.opts?.loadout?.turn ?? null,
     tailSeconds: 1.0,
     expect: { ticks: fx.final.tick, outcome: fx.final.outcome, scoreMilli: fx.final.score },
+    pumping: 'flow',   // recorded by the JavaScript rules, which pump the older way (FreeOptions.rhythmPump off)
     inputs: fx.inputs,
   };
   fs.writeFileSync(path.join(out, name + '.json'), JSON.stringify(tape) + '\n');

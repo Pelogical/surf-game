@@ -51,7 +51,7 @@ final class BoardClassTests: XCTestCase {
             XCTAssertEqual(F.lipFallQ10, int(ap["lipFallQ10"]), name)
             XCTAssertEqual(F.animations.turn.map { [$0.distanceMm, $0.reachMm, $0.speedKeepQ10, $0.boostMmps] }, ints(ap["turn"]), name)
 
-            let sim = try FreeSim(content: ridden, wave: wave)
+            let sim = try FreeSim(content: ridden, wave: wave, options: FreeOptions(rhythmPump: false))   // recorded with flow pumping
             let inputs = fx["inputs"] as! [[Any]], sums = fx["checksums"] as! [NSNumber]
             var events: [String] = []
             for (t, rec) in inputs.enumerated() {

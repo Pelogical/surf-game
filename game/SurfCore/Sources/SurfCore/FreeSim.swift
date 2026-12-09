@@ -47,7 +47,12 @@ public struct SurferStats {
 public struct FreeOptions {
     public var surfer: SurferStats? = nil
     public var turnLoadout: [String]? = nil
-    public init(surfer: SurferStats? = nil, turnLoadout: [String]? = nil) { self.surfer = surfer; self.turnLoadout = turnLoadout }
+    /// Rhythm pumping and the momentum reserve (Rhythm.swift, data/free.json "rhythm" and "momentum"). Off replays the
+    /// older flow pumping exactly, which is what the JavaScript-recorded goldens in tests/fixtures/free were made with.
+    public var rhythmPump = true
+    public init(surfer: SurferStats? = nil, turnLoadout: [String]? = nil, rhythmPump: Bool = true) {
+        self.surfer = surfer; self.turnLoadout = turnLoadout; self.rhythmPump = rhythmPump
+    }
 }
 
 public enum FreeSimError: Error { case unknownSectionType(String), unknownAnimation(String) }
@@ -70,6 +75,16 @@ public struct FreeState {
     public var dA = 0, dH = 0, trSwing = 0, trM0 = 0, trM0H = 0, trBoost = 0, driveT = 0, driveV = 0, driveTurn = 0, driveAng = 0
     public var floatT = 0, floatDwell = 0, floatReady = 1
     public var speedQ = 0
+    // Rhythm pumping (Rhythm.swift). pOn: pumping recognised. pCount: linked half strokes. pDir: the thumb's current
+    // direction (+1 steering further down the face). pExtS/pExtT: furthest steer this half and its tick; pPrevExtS/T the
+    // last extreme. pHalfQ4: running half-stroke length in 1/16 ticks. pAngLo/Hi: heading range this half (rail).
+    // pPhase: animation phase, 65536 a cycle, 0 = top of the pump, 32768 = bottom. pW: animation weight 0..1024.
+    // pDrive: speed still to be released (mm/s). pLastT: ticks since the last extreme was recognised.
+    public var pOn = 0, pCount = 0, pMiss = 0, pDir = 0, pExtS = 0, pExtT = 0, pPrevExtS = 0, pPrevExtT = 0, pHalfQ4 = 0
+    public var pAngLo = 0, pAngHi = 0, pPhase = 0, pW = 0, pDrive = 0, pLastT = 0, pStrokes = 0, pFrantic = 0, pQ = 0
+    // Momentum reserve 0..65536 (mom), gains waiting to be released (momPend), retention hold ticks (momRetain), the
+    // board speed averaged (vAvg), and which edge-triggered mistakes are armed (momArm bits: 1 stall, 2 flats, 4 foam).
+    public var mom = 0, momPend = 0, momRetain = 0, vAvg = 0, momArm = 7
 }
 
 struct Section {
@@ -77,6 +92,7 @@ struct Section {
     let pace: [[Int]]
     let barrel: Int
     let isFinal: Bool
+    var power = Q10
 }
 
 struct Anim {
@@ -97,7 +113,7 @@ public final class FreeSim {
     public let waveEnd: Int
     public let faceLen: Int
     public let surfer: SurferStats
-    public private(set) var st = FreeState()
+    public internal(set) var st = FreeState()
 
     let trig: [Int]
     let sections: [Section]
@@ -107,6 +123,9 @@ public final class FreeSim {
     let animIndex: [String: Int]
     let loadoutTurn: [String]
     let distQ: Int, pushQ: Int, pumpQ: Int, lipFall: Int
+    /// Rhythm pumping and the momentum reserve are on (FreeOptions.rhythmPump and the data has both blocks).
+    public let rhythmOn: Bool
+    let techQ: Int, tolBonus: Int
     let peak: [[Int]]
     /// The barrel's sweet spot for this wave, its pot size factor, and its timers in ticks.
     public let tubeSweet: Int
@@ -123,7 +142,8 @@ public final class FreeSim {
         for sec in wave.sections {
             guard let t = typeById[sec.type] else { throw FreeSimError.unknownSectionType(sec.type) }
             secs.append(Section(start: mmToUnits(sec.startMm), len: mmToUnits(sec.lengthMm), end: mmToUnits(sec.startMm + sec.lengthMm),
-                                peelMmps: sec.peelMmps, pace: sec.pace, barrel: t.barrel ? mmToUnits(sec.barrelMm ?? 0) : 0, isFinal: t.isFinal))
+                                peelMmps: sec.peelMmps, pace: sec.pace, barrel: t.barrel ? mmToUnits(sec.barrelMm ?? 0) : 0, isFinal: t.isFinal,
+                                power: t.powerQ10 ?? Q10))
         }
         sections = secs
         waveEnd = mmToUnits(wave.lengthMm)
@@ -144,6 +164,9 @@ public final class FreeSim {
         pushQ = Q10 + (su.speed - 5) * X.pushQ10PerSpeed
         pumpQ = Q10 + (su.speed - 5) * X.pumpQ10PerSpeed
         lipFall = F.lipFallQ10 + (su.style - 5) * X.lipFallPerStyle
+        rhythmOn = options.rhythmPump && F.rhythm != nil && F.momentum != nil
+        techQ = Q10 + (su.skill - 5) * (F.rhythm?.q10PerSkill ?? 0)
+        tolBonus = (su.skill - 5) * (F.rhythm?.tolQ10PerSkill ?? 0)
 
         var list: [Anim] = [], idx: [String: Int] = [:]
         for a in F.animations.turn {
@@ -168,6 +191,7 @@ public final class FreeSim {
         st.peelMmps = wave.sections[0].peelMmps
         st.v = F.startMmps
         st.carry = F.startMmps
+        if rhythmOn, let M = F.momentum { st.mom = M.startQ10 * 64; st.vAvg = F.startMmps }
     }
 
     // MARK: - Read-outs
@@ -179,6 +203,12 @@ public final class FreeSim {
         var h = hashInit()
         for v in [st.tick, st.s, st.hF, st.z, st.vz, st.rot, st.ang, st.v, st.carry, st.ret, st.foam, st.mode.rawValue, st.outcome, st.score, st.nTricks, st.nPumps, st.tubeAcc, st.tubeT, st.tubeGrace, st.tubeSide, st.tubeSpent, st.flowSide, st.flowN, st.flowT, st.flowDir, st.flowExt, st.flowFrom, st.flowLo, st.flowHi, st.relT, st.low, st.bufSwipe, st.bufT, st.airWait, st.dA, st.dH, st.trSwing, st.driveT, st.driveTurn, st.driveAng, st.floatT, st.floatDwell, st.floatReady] {
             h = hashInt(h, v)
+        }
+        if rhythmOn {
+            for v in [st.pOn, st.pCount, st.pMiss, st.pDir, st.pExtS, st.pExtT, st.pPrevExtS, st.pPrevExtT, st.pHalfQ4, st.pAngLo, st.pAngHi,
+                      st.pPhase, st.pW, st.pDrive, st.pLastT, st.pStrokes, st.pFrantic, st.mom, st.momPend, st.momRetain, st.vAvg, st.momArm] {
+                h = hashInt(h, v)
+            }
         }
         return h
     }
@@ -255,6 +285,7 @@ public final class FreeSim {
         if st.armed == 0 { pts = idiv(pts * F.unarmedQ10, Q10) }          // no bottom turn since the last trick
         if st.lastTrick == kind * 10 + tier { pts = idiv(pts * F.repeatQ10, Q10) }
         st.lastTrick = kind * 10 + tier; st.armed = 0; st.score += pts; st.nTricks += 1
+        if rhythmOn { momentumLanded(tier) }
         ev.append(FreeEvent(type: "trick_scored", tick: st.tick, name: name, tier: tier, pointsMilli: pts))
     }
 
@@ -320,7 +351,7 @@ public final class FreeSim {
         // Stay connected: too far out on the shoulder the board is eased back, too close to the foam it is driven clear.
         let gapMm = unitsToMm(st.s - st.foam), A = F.assist
         if gapMm > A.farMm {
-            dv -= idiv(idiv((gapMm - A.farMm) * A.farDecelMmps2PerM, 1000 * hz) * (st.flowN > 0 ? A.pumpingFarQ10 : Q10), Q10)   // pumping earns room to run
+            dv -= idiv(idiv((gapMm - A.farMm) * A.farDecelMmps2PerM, 1000 * hz) * (st.flowN > 0 || st.pOn != 0 ? A.pumpingFarQ10 : Q10), Q10)   // pumping earns room to run
         } else if drag == 0 && gapMm < A.nearMm && cs > 0 {
             dv += idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * hz)
         }
@@ -384,6 +415,7 @@ public final class FreeSim {
             st.trM0H = along(st.dH * st.trApexT, st.trReach)
         }
         st.trName = name
+        if rhythmOn { keep = momentumKeep(keep); momentumSpend() }
         st.v = idiv(st.v * keep, Q10)
         ev.append(FreeEvent(type: "trick_started", tick: st.tick, name: name, tier: tier, text: def.key, values: ["ticks": st.trDur, "hQ10": idiv(st.hF, 64)]))
     }
@@ -441,7 +473,7 @@ public final class FreeSim {
         if st.trT >= st.trDur {
             st.mode = .ride
             if abs(normAng(st.ang)) <= F.animations.keepLineWithin { st.driveTurn = 0 }     // facing forward enough: hold the line
-            if st.trBoost > 0 { st.driveT = rdiv(F.animations.boostMs * hz, 1000); st.driveV = st.trBoost }
+            if st.trBoost > 0 { st.driveT = rdiv(F.animations.boostMs * hz, 1000); st.driveV = rhythmOn ? momentumDrive(st.trBoost) : st.trBoost }
             else { st.ret = F.slot.returnTicks }
         }
     }
@@ -685,7 +717,9 @@ public final class FreeSim {
             // Pumping: going back and forth. Every time the heading swings back by minSwing is a stroke; a stroke
             // that follows the last one in rhythm adds speed, and a longer chain makes each one worth more.
             let FL = F.flow
-            if st.mode == .ride && st.floatT == 0 && inp.thumb != 0 {
+            if rhythmOn {
+                rhythmStep(&ev, inp)
+            } else if st.mode == .ride && st.floatT == 0 && inp.thumb != 0 {
                 st.flowT += 1
                 if st.flowT > FL.windowTicks { st.flowN = 0; st.flowSide = 0 }
                 let sv = inp.steer ?? 0                                      // what the thumb itself did since the last reversal
@@ -722,6 +756,7 @@ public final class FreeSim {
         // Forward limit: the surfer cannot outrun the wave past this distance ahead of the white water.
         if st.mode != .done && st.s > st.foam + mmToUnits(F.limit.aheadMm) { st.s = st.foam + mmToUnits(F.limit.aheadMm) }
         st.carry = max(st.v, st.carry - F.carryFadeMmpsPerTick)
+        if rhythmOn && st.mode != .done { momentumStep(&ev, inp, h0) }
         st.dA = normAng(st.ang - ang0); st.dH = st.hF - h0
         st.h = idiv(st.hF, 64); st.speedQ = idiv(st.v * 25600, F.vCapMmps)
         if st.mode != .done {

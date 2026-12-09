@@ -274,6 +274,27 @@ export function validateFree(F) {
   less(F.assist.farMm, F.limit.aheadMm, 'limit.aheadMm must be beyond assist.farMm');
   less(F.flow.minTicks, F.flow.windowTicks, 'flow.minTicks must be below flow.windowTicks');
   less(0, F.flow.warmupReversals, 'flow.warmupReversals must be at least 1');
+  if (F.rhythm !== undefined || F.momentum !== undefined) {   // rhythm pumping and the momentum reserve (Swift Rhythm.swift)
+    const R = F.rhythm, M = F.momentum;
+    need('$.rhythm', R, 'minSteerSwing minHalfTicks maxHalfTicks tolQ10 holdTolQ10 tolQ10PerSkill warmupHalves missesToStop exitHalfQ10 exitMinTicks periodFollowQ10 phaseLockQ10 fadeInPerTick fadeOutPerTick warmupWeightQ10 strokeMmps warmupPayQ10 releaseQ10 q10PerSkill');
+    need('$.momentum', M, 'startQ10 releaseQ10 perStrokeQ10 avgTicks bandMmps fromSpeedPerS lossPerS decayPerS retainTicks pumpRetainTicks trickCost sustainPerS keepQ10 driveQ10 carryLeadMmps stallMmps stallLoss flatsLoss foamNearMm foamLoss franticLoss dragLossPerS');
+    if (obj(R) && obj(M)) {
+      for (const k of ['railBySwing', 'cadenceByHalfTicks', 'faceByHQ10', 'powerByFoamDistanceMm', 'powerBySectionQ10', 'powerByWaveMm', 'gainBySpeedQ10']) keys('$.rhythm.' + k, R[k]);
+      for (const k of ['gainByMomQ10', 'speedByMomQ10']) keys('$.momentum.' + k, M[k]);
+      ints('$.momentum.landGain', M.landGain, 4);
+      less(0, R.minHalfTicks, 'rhythm.minHalfTicks must be positive');
+      less(R.minHalfTicks, R.maxHalfTicks, 'rhythm.minHalfTicks must be below maxHalfTicks');
+      atMost(R.tolQ10, R.holdTolQ10, 'rhythm.holdTolQ10 must be at least tolQ10 (it is easier to stay pumping than to start)');
+      less(1, R.warmupHalves, 'rhythm.warmupHalves must be at least 2');
+      less(0, R.missesToStop, 'rhythm.missesToStop must be at least 1');
+      for (const k of ['releaseQ10', 'phaseLockQ10', 'periodFollowQ10']) { less(0, R[k], `rhythm.${k} must be positive`); atMost(R[k], 1024, `rhythm.${k} must be at most 1024`); }
+      less(0, M.releaseQ10, 'momentum.releaseQ10 must be positive');
+      less(0, M.avgTicks, 'momentum.avgTicks must be positive');
+      atMost(M.startQ10, 1024, 'momentum.startQ10 must be at most 1024');
+      if (M.gainByMomQ10.at(-1)[0] !== 1024 || M.gainByMomQ10.at(-1)[1] !== 0) out.push('momentum.gainByMomQ10 must reach 0 at 1024 (a full reserve takes nothing more)');
+      atMost(M.speedByMomQ10.at(-1)[1], F.vCapMmps, 'momentum.speedByMomQ10 must stay at or under vCapMmps');
+    }
+  }
   less(0, F.input.rangePt, 'input.rangePt must be positive');
   less(1, F.input.flickTicks, 'input.flickTicks must be at least 2');
   less(0, F.input.flickPt, 'input.flickPt must be positive');
