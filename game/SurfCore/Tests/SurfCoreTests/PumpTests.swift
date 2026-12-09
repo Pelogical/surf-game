@@ -155,6 +155,8 @@ final class PumpTests: XCTestCase {
         XCTAssertGreaterThan(frantic.count("pump_frantic"), 10)
         XCTAssertEqual(frantic.paid(), 0, "frantic strokes pay nothing")
         XCTAssertLessThan(frantic.mom.last!, calm.mom.last!, "and they cost momentum")
+        let mean = { (r: [Int]) in r.reduce(0, +) / max(1, r.count) }
+        XCTAssertLessThan(mean(frantic.v), mean(calm.v), "and thrashing is slower than pumping")
         XCTAssertLessThan(irregular.paid() * 3, calm.paid(), "an irregular rhythm pays far less than a steady one")
     }
 

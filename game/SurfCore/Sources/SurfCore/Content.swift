@@ -97,6 +97,8 @@ public struct FreeData: Codable {
         public let exitHalfQ10, exitMinTicks, periodFollowQ10, phaseLockQ10, fadeInPerTick, fadeOutPerTick, warmupWeightQ10: Int
         public let strokeMmps, warmupPayQ10, releaseQ10, q10PerSkill, resumeHalves, resumeTicks: Int
         public let railBySwing, cadenceByHalfTicks, faceByHQ10, powerByFoamDistanceMm, powerBySectionQ10, powerByWaveMm, gainBySpeedQ10: [[Int]]
+        /// Speed scrubbed per second while frantic spam is live, and the speed it stops at (optional keys).
+        public let franticScrubPerS, scrubFloorMmps: Int?
     }
     /// The momentum reserve (FreeOptions.rhythmPump). See the note in data/free.json "momentum" and Rhythm.swift.
     public struct Momentum: Codable {

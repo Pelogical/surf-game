@@ -80,6 +80,12 @@ extension FreeSim {
                 st.v = clampi(st.v + r, 0, F.vCapMmps)
             }
         }
+        // Thrashing the board side to side scrubs speed instead of making it (brief 1.8: no reward for spam).
+        // Only while a frantic streak is live, and never below scrubFloorMmps, so it reads as a stall, not a stop.
+        if let scrub = R.franticScrubPerS, st.pFrantic >= 3, st.pLastT <= R.minHalfTicks, st.mode != .air {
+            let floor = R.scrubFloorMmps ?? 5000
+            if st.v > floor { st.v = max(floor, st.v - max(1, scrub / 60)) }
+        }
     }
 
     /// The thumb turned back: (pExtS, pExtT) was the furthest point of this half stroke.
