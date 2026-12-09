@@ -918,8 +918,19 @@ extension GameScene: GameHost {
         var s = settings
         s.stance = Settings.Stance(rawValue: config.stance) ?? s.stance
         s.wave = Settings.Direction(rawValue: config.waveDirection) ?? s.wave
-        let lineupMode = config.mode == .fullSession
-        // Until the arcade takeoff lands, Arcade, Practice and Career start on the wave; Full Session uses the lineup.
+        // Takeoff (owner decision): Free Surf's default auto-paddles and the player holds to pop up; Full Session and
+        // Career contests paddle by hand (tap to commit, tap to paddle, hold to pop); Practice starts on the wave.
+        // DEBUG `-skipTakeoff YES` starts every wave on its face, for UI tests that never touch the screen.
+        let auto: Bool
+        switch config.mode {
+        case .arcade: auto = true
+        default: auto = false
+        }
+        var lineupMode = config.mode != .practice
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "skipTakeoff") { lineupMode = false }
+        #endif
+        if auto != autoPaddle { autoPaddle = auto; catchLineup = nil }
         s.practice = !lineupMode
         settings = s
         settings.save()
@@ -945,6 +956,7 @@ extension GameScene: GameHost {
         releaseAllTouches()
         flow.park()
         lineup = nil
+        catchLineup = nil       // the next session paddles out to a fresh lineup
         view?.isPaused = true
     }
 

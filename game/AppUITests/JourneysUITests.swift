@@ -64,7 +64,7 @@ final class JourneysUITests: XCTestCase {
 
     private func launch(_ profile: String, _ extra: [String] = []) -> (XCUIApplication, XCUIElement, XCUIElement) {
         let app = XCUIApplication()
-        app.launchArguments = ["-skipIntro", "YES", "-qaProfile", profile] + extra
+        app.launchArguments = ["-skipIntro", "YES", "-skipTakeoff", "YES", "-qaProfile", profile] + extra
         app.launch()
         let fe = app.otherElements["frontEnd"]
         XCTAssertTrue(fe.waitForExistence(timeout: 25))
