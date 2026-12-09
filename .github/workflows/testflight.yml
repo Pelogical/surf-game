@@ -1,7 +1,7 @@
 name: testflight
 # Archives SURF.EXE and uploads it to App Store Connect for TestFlight. Runs ONLY when a commit is pushed to the
 # branch release/testflight (a deliberate act: `git push origin integration/rc:release/testflight`), and only if
-# that exact commit already passed ios-native. Never runs on pull requests.
+# its app code (game/, data/, art/) is identical to a commit that passed ios-native. Never runs on pull requests.
 #
 # Needs three repository secrets that only the owner can create (game/SHIPPING.md, "Upload from CI"):
 #   ASC_KEY_ID      App Store Connect API key id
@@ -30,17 +30,28 @@ jobs:
       BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
 
-      - name: Only ship a commit that passed ios-native
+      # The commit itself passed ios-native, or the app's files (game/, data/, art/, minus *.md) are identical to a
+      # recent commit that did (a docs- or workflow-only commit on top of a green build).
+      - name: Only ship app code that passed ios-native
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ok=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${GITHUB_SHA}&status=success&per_page=50" \
-                 --jq '[.workflow_runs[] | select(.name=="ios-native")] | length')
-          if [ "${ok:-0}" -lt 1 ]; then
-            echo "::error::ios-native has not passed on ${GITHUB_SHA}. Push a green integration/rc commit."
-            exit 1
-          fi
+          green() {
+            gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=$1&status=success&per_page=50" \
+              --jq '[.workflow_runs[] | select(.name=="ios-native")] | length'
+          }
+          for c in $(git rev-list --first-parent -n 30 HEAD); do
+            if git diff --quiet "$c" HEAD -- game data art ':(exclude)*.md' && [ "$(green "$c")" -ge 1 ]; then
+              echo "App code matches $c, which passed ios-native."
+              echo "Shipping app code verified on \`$c\`." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "::error::No commit with the same app code has passed ios-native. Push a green integration/rc commit."
+          exit 1
 
       - name: Check the App Store Connect secrets
         env:
