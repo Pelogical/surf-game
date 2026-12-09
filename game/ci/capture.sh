@@ -43,6 +43,27 @@ for t in "${TAPES[@]}"; do
   [ "$warn" = "0" ] || echo "::warning::$t rode differently from its tape ($marks)"
   ok=$((ok + 1))
 done
+# Menu screens (SCREENS="menu shop ..."): a returning player with 30 waves of progress, one screenshot each.
+# "freeSurf" films 20 s from the menu's Free Surf button with no touches (lineup, paddle, missed or auto takeoff).
+if [ -n "${SCREENS:-}" ]; then
+  mkdir -p "$OUT/stills/screens" "$OUT/full"
+  for s in $SCREENS; do
+    xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+    # The first screen seeds the save with 30 waves; the rest reuse it, so every screen shows the same player (D030).
+    seed=(); if [ "$s" = "${SCREENS%% *}" ]; then seed=(-qaReset YES -qaRides 30); fi
+    xcrun simctl launch "$UDID" "$BUNDLE" -skipIntro YES -returningPlayer YES -qaProfile preview ${seed[@]+"${seed[@]}"} \
+      -frontEndScreen "$s" >/dev/null || true
+    if [ "$s" = "freeSurf" ]; then
+      xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/full/lineup-freesurf.mp4" >/dev/null 2>&1 &
+      rec=$!
+      for t in 3 8 13 18; do sleep 5; xcrun simctl io "$UDID" screenshot "$OUT/stills/screens/freeSurf-${t}s.png" >/dev/null 2>&1 || true; done
+      kill -INT "$rec" 2>/dev/null || true; wait "$rec" 2>/dev/null || true
+      continue
+    fi
+    sleep 6
+    xcrun simctl io "$UDID" screenshot "$OUT/stills/screens/$s.png" >/dev/null 2>&1 || echo "::warning::no screenshot for $s"
+  done
+fi
 {
   echo "## Capture"
   echo "Clips: $ok of ${#TAPES[@]}. Full frame in full/, 9:16 1080x1920 in 9x16/, raw recordings and marks in raw/."

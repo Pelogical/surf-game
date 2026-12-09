@@ -224,8 +224,11 @@ final class SurferPage: Page {
         let selected = quiverClass ?? fe.port.rideClass
         // The rack: one chip per class, locked ones say how they are earned.
         let chipW = (size.width - 32 - CGFloat(classes.count - 1) * 4) / CGFloat(max(1, classes.count))
+        // Five chips share one row: short names, one text size for all (QA D024).
+        let short = ["shortboard": "SHORT", "midlength": "MID", "longboard": "LONG"]
+        var chips: [ChipButton] = []
         for (i, c) in classes.enumerated() {
-            let chip = ChipButton((c.unlocked ? "" : "🔒") + c.label, width: chipW, height: 30) { [weak self] in
+            let chip = ChipButton((c.unlocked ? "" : "🔒") + (short[c.id] ?? c.label), width: chipW, height: 30) { [weak self] in
                 self?.quiverClass = c.id
                 if c.unlocked { fe.setRideClass(c.id) } else { self?.rebuild() }
             }
@@ -235,7 +238,9 @@ final class SurferPage: Page {
             chip.position = CGPoint(x: 16 + chipW / 2 + CGFloat(i) * (chipW + 4), y: stageTop - 16)
             chip.name = "class-\(c.id)"
             addChild(chip)
+            chips.append(chip)
         }
+        if let common = chips.map({ $0.label.scale }).min() { chips.forEach { $0.label.scale = common } }
         let info = classes.first { $0.id == selected }
         let blurb = PixelLabel(info.map { $0.unlocked ? $0.blurb : ($0.unlockHint ?? "LOCKED") } ?? "", scale: 1.5, color: info?.unlocked == false ? UI.gold : UI.foam)
         blurb.maxWidth = size.width - 140
