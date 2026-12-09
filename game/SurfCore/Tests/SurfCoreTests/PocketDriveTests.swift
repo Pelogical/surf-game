@@ -133,6 +133,30 @@ final class PocketDriveTests: XCTestCase {
         XCTAssertEqual(try FreeSim(content: content, wave: w, options: Self.game).st.v, content.free.startMmps)
     }
 
+    /// Stoke: more Speed launches faster off the takeoff; the lowest still gets the full base start. Only under the
+    /// game's drive, so the reference rules keep data/free.json startMmps.
+    func testStokeLaunchesFaster() throws {
+        let w = try wave(Self.waves[0]), base = content.free.startMmps, per = content.free.pocketDrive!.launchMmpsPerSpeed!
+        func v(_ speed: Int, _ o: FreeOptions) throws -> Int {
+            var o = o; o.surfer = SurferStats(skill: 5, speed: speed, style: 5)
+            return try FreeSim(content: content, wave: w, options: o).st.v
+        }
+        XCTAssertEqual(try v(1, Self.game), base, "low Stoke keeps the full start")
+        XCTAssertEqual(try v(10, Self.game), base + 9 * per)
+        XCTAssertLessThanOrEqual(9 * per * 100, base * 20, "top Stoke is a lift, not a different game (at most +20%)")
+        XCTAssertEqual(try v(10, Self.reference), base, "reference rules unchanged")
+        XCTAssertEqual(try v(10, Self.lifeOnly), base)
+    }
+
+    /// The rule-set stamp: the game rules version with every game option on, the reference version otherwise.
+    func testRulesStamp() throws {
+        let w = try wave(Self.waves[0]), F = content.free
+        XCTAssertEqual(try FreeSim(content: content, wave: w, options: Self.game).rulesStamp, F.gameRulesVersion)
+        XCTAssertEqual(try FreeSim(content: content, wave: w, options: FreeOptions(rhythmPump: false, waveLife: false)).rulesStamp,
+                       F.rulesVersion + " -rhythm -life -drive")
+        XCTAssertEqual(try FreeSim(content: content, wave: w, options: Self.lifeOnly).rulesStamp, F.rulesVersion + " -drive")
+    }
+
     func cell(_ r: Run) -> String { String(format: "%@ %.1f %.2f", r.outcome, r.seconds, Double(r.judged) / 1000) }
 
     /// The comparison table for the PR: every bot on every wave and board under the three rule sets.

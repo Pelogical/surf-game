@@ -1,5 +1,7 @@
 {
   "rulesVersion": "free-0.15.0",
+  "gameRulesVersion": "game-1.0.0",
+  "gameRulesNote": "The shipping rule set (rhythm pumping + wave life + pocket drive on). Shown on the debug overlay and stamped on recorded tapes. Bump when default play changes; rulesVersion is the reference rules the JS fixtures replay.",
   "note": "Free-carve control experiment requested by the project owner on 2026-12-04. Lean to steer, swipe for tricks, tap to pump. Every number is a first guess.",
   "faceLenQ10": 5120,
   "startMmps": 6500,
@@ -538,6 +540,8 @@
     "tubePaceRelaxQ10": 150,
     "unchosenEntryAng": 100,
     "unchosenBeforeTicks": 270,
+    "launchMmpsPerSpeed": 110,
+    "launchNote": "Stoke (the Speed stat, 1-10): launch speed off the takeoff = startMmps + (speed - 1) x launchMmpsPerSpeed. Speed 1 keeps the full 6.5 m/s start (low Stoke is never a dull start); speed 10 launches about 15% faster.",
     "unchosenEntryNote": "A rider whose heading is more than unchosenEntryAng (100 = 35 degrees) off the line when the lip comes over swung into the barrel mid-carve rather than lining it up: treated like a barrel nobody chose (held, spat out, unscored). Composed-wave harness: carver/ripper fell in every hollow section at 6-12 ft; bench at 5-11 ft: carver tube falls 15 -> 1, ripper 15 -> 5; barreler unchanged. Covered within unchosenBeforeTicks (4.5 s, about the first section) of the ride's start (a barrel at the takeoff: composed barrel_first waves cover carvers at 3-4 s) is not chosen either.",
     "tubePaceNote": "With the drive the board follows the barrel's pace about three times faster than tube.paceRelaxQ10 (50). At 9-11 ft the pull-in slowed a rider on the sweet line so far that the lag carried them into the foam ball even on a perfect line; now that line rides out (closed-loop barreler bot, 5-11 ft).",
     "passiveTubeNote": "Barrel accessibility (2026-12-09): on bigger waves the barrel's sweet line rises to mid-face, so a player just trimming there was pulled into the tube and fell. Covered by the lip without steering beyond passiveTubeSteer (or a hand drag) since the lip came over, the wave holds the line (no drift up, no band falls) and carries the board out at least peel + exitDriftMmps + passiveTubeDriveMmps; nothing is banked. Any steering hands the barrel back to the player with its full risk and reward."
