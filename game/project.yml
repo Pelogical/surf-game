@@ -40,6 +40,9 @@ targets:
         buildPhase: resources
       - path: ../data/trick_scoring.json
         buildPhase: resources
+      # Wave design (workstream 02): section types, personalities, Newport conditions, curated waves (SurfCore WaveDesign).
+      - path: ../data/wave_design.json
+        buildPhase: resources
       - path: ../data/presentation.json
         buildPhase: resources
       - path: ../data/trig_q10.json
