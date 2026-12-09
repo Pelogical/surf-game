@@ -71,6 +71,7 @@ final class GameViewController: UIViewController {
         // Ride sounds and haptics through the shared audio service (settings, buses, haptics switch).
         scene.cueSink = MenuAudio.shared
         scene.onRideFinished = { [weak fe] summary, payout in fe?.rideFinished(summary, payout: payout) }
+        scene.onRideEvent = { [weak fe] e in fe?.rideEvent(e) }
         let menus = FrontEndScene(fe: fe, size: skView.bounds.size)
         frontEndView.frame = skView.bounds
         frontEndView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
