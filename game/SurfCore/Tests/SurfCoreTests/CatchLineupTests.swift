@@ -156,4 +156,24 @@ final class CatchLineupTests: XCTestCase {
         XCTAssertGreaterThan(r0, 0.15)
         XCTAssertGreaterThan(r10, r0 + 0.1)
     }
+
+    /// Wave design: with a plan the ride is composed (same seed and catch record, same wave); without one it is WaveGen's.
+    func testRideWaveComposesWithAPlan() throws {
+        let D = try WaveDesignConfig.load(Self.repo.appendingPathComponent("data/wave_design.json"))
+        let content = try SurfContent(dataDir: Self.repo.appendingPathComponent("data"))
+        var l = CatchLineup(cfg: cfg, place: place, seed: 17)
+        var dir = WaveDirector(cfg: D, seed: 17)
+        for _ in 0..<12 {
+            let w = l.takeNext()
+            let plan = dir.plan(isSet: w.wave.set, streakSet: false)
+            let a = l.rideWave(w, design: D, plan: plan), b = l.rideWave(w, design: D, plan: plan)
+            XCTAssertEqual(a.design?.tier, plan.tier)
+            XCTAssertEqual(a.design?.condition, plan.condition)
+            XCTAssertEqual(a.lengthMm, b.lengthMm)
+            XCTAssertTrue(a.sections.last!.design == "closeout" || a.sections.last!.design == "close_soft")
+            XCTAssertNil(l.rideWave(w).design)
+            _ = try FreeSim(content: content, wave: a)
+            l.rideEnded(wiped: false)
+        }
+    }
 }
