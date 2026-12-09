@@ -63,6 +63,13 @@ date. Report any disagreement; do not silently resolve it.
   case-specific code.
 - Bots submit ordinary inputs only.
 
+## Skills and specialist agents
+
+Project skills live in `.claude/skills/` (index and how cloud threads load them: `.claude/README.md`). Check out
+`integration/rc` (or a branch from it) before registering the repository so they load. When you learn something
+durable (a technique that worked, a defect seen twice, a tool fact, a decision of Jack's that changes how something is
+built), add a dated field note to the matching skill, as `.claude/skills/surf-skill-upkeep/SKILL.md` describes.
+
 ## Layout
 
 | Path | Purpose |
