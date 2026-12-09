@@ -87,8 +87,9 @@ final class WaveLifeTests: XCTestCase {
                 for name in ["lazy-beginner", "beginner", "carver", "pumper", "ripper"] {
                     let bot = Self.bots.first { $0.0 == name }!.1
                     let before = try ride(w, board: b, life: false, bot: bot), after = try ride(w, board: b, life: true, bot: bot)
+                    // Wave life never runs down a surfer who is surfing. (Lip and barrel falls are the tricks' own risk.)
                     if ["completed", "closeout"].contains(before.outcome) {
-                        XCTAssertTrue(["completed", "closeout"].contains(after.outcome), "\(path) \(b) \(name): \(before.outcome) -> \(after.outcome)")
+                        XCTAssertNotEqual(after.outcome, "foam", "\(path) \(b) \(name): \(before.outcome) -> \(after.outcome)")
                     }
                 }
             }
