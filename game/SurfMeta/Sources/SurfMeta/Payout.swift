@@ -140,9 +140,10 @@ extension PlayerProfile {
         let step = context.mode == .free ? context.streakStep : 0
         let (xpBonus, coinMult) = bonuses(streakStep: step, rules: rules)
         let tier = context.breakTier
-        let baseXp = (r.xpBase[ride.outcome] ?? r.xpBase["default"] ?? 0) * 1000 + score * r.xpPerScorePoint
+        let paid = r.paidOutcome(ride.outcome, scoreMilli: ride.scoreMilli)
+        let baseXp = (r.xpBase[paid] ?? r.xpBase["default"] ?? 0) * 1000 + score * r.xpPerScorePoint
         var xp = baseXp * (1000 + xpBonus) / 1000 * rules.breakTierPayPermille.xp(tier: tier) / 1000 / 1000
-        let baseCoins = (r.coinsBase[ride.outcome] ?? r.coinsBase["default"] ?? 0) * 1000 + score * r.coinsPerScorePoint
+        let baseCoins = (r.coinsBase[paid] ?? r.coinsBase["default"] ?? 0) * 1000 + score * r.coinsPerScorePoint
         var coins = baseCoins * coinMult / 1000 * rules.breakTierPayPermille.coins(tier: tier) / 1000 / 1000
         if let cap = r.coinsPerWaveCap { coins = min(coins, cap) }
         if context.mode == .practice, let p = r.practicePayPermille { xp = xp * p / 1000; coins = coins * p / 1000 }
