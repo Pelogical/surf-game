@@ -444,8 +444,8 @@
   "waveLife": {
     "note": "Wave life (Jack 2026-12-09: no inactivity timer, no forced wipeout). The wave's push fades as the white water runs down the line (powerByProgressQ10, keyed on Q10 of the wave's length) and is weak in the trough (pushByFaceHQ10, keyed on height up the face). A line nobody is holding sags: the board's heading eases down to sagAngByWaveMm (1024 = full turn) at sagRate per tick, and a thumb held still aims that much lower too. Board classes divide the sag by glide and by fit for the wave size. A surfer who stops surfing trims for a while, slides down into the trough, loses speed and is run down by the white water or reaches the end of the wave. Provisional numbers for Jack.",
     "powerByProgressQ10": [[0, 1024], [500, 1024], [800, 880], [1024, 700]],
-    "pushByFaceHQ10": [[0, 420], [250, 760], [500, 1024], [1024, 1024]],
-    "sagAngByWaveMm": [[600, 9], [1400, 11], [2200, 13], [4600, 15]],
+    "pushByFaceHQ10": [[0, 150], [200, 600], [450, 1024], [1024, 1024]],
+    "sagAngByWaveMm": [[600, 12], [1400, 15], [2200, 17], [4600, 19]],
     "sagRate": 1
   }
 }

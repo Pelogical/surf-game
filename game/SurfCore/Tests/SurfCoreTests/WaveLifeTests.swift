@@ -26,8 +26,16 @@ final class WaveLifeTests: XCTestCase {
             let e = sim.st.h - 600
             return FreeInput(steer: max(-70, min(70, e / 4)), thumb: 1)
         }),
-        ("carver", { _, t in FreeInput(steer: (t / 60) % 2 == 0 ? 70 : -70, thumb: 1) }),
-        ("pumper", { _, t in FreeInput(steer: Int(100 * sin(Double(t) / 25)), thumb: 1) }),
+        // Carves between the bottom and the top of the face, turning on height like a player watching the wave.
+        ("carver", { sim, _ in
+            let down = sim.st.ang < 0 ? sim.st.h > 250 : sim.st.h > 750
+            return FreeInput(steer: down ? 70 : -70, thumb: 1)
+        }),
+        // Pumps: a quick swing around a held line in the middle of the face.
+        ("pumper", { sim, t in FreeInput(steer: max(-90, min(90, (sim.st.h - 600) / 4 + Int(45 * sin(Double(t) / 20)))), thumb: 1) }),
+        // Blind swings that ignore the wave and keep dropping into the flats: the reference rules carried these along.
+        ("naive-swing", { _, t in FreeInput(steer: (t / 60) % 2 == 0 ? 70 : -70, thumb: 1) }),
+        ("naive-sine", { _, t in FreeInput(steer: Int(100 * sin(Double(t) / 25)), thumb: 1) }),
     ]
 
     struct Run { let outcome: String; let seconds: Double; let raw: Int; let judged: Int; let behindAt: Double? }
