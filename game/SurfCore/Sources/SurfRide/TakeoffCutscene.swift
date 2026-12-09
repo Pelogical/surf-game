@@ -102,7 +102,7 @@ extension RideScene {
 
     /// The beach camera, blending into the riding camera from the pop-up on (along camera C's arc).
     func beachCamera(_ t: Double, _ c: TakeoffCutscene, dt: Double) {
-        let key = c.cams.beach ?? WaveCatchConfig.CameraKey(fovDeg: 60, blendMs: nil, posMm: [-2400, 1200, 6600], lookMm: [1500, 600, -1500], arcUpMm: nil, arcShoreMm: nil)
+        let key = c.cams.beach ?? c.cams.B      // data/wave_catching.json camera.beach; B only if it is missing
         let k = world.SZ, S = world.section(rs.X)
         let base = V3(rs.X, 0, S.fw)
         var pos = base + mmV(key.posMm) * k, look = rs.p + mmV(key.lookMm) * k, F = fovF(key.fovDeg)
