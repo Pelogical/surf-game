@@ -122,7 +122,9 @@ public struct ScenarioMetrics: Codable {
             m.vMeanMmps = Int(mean.rounded())
             m.vMinMmps = vs.min()!
             m.vMaxMmps = vs.max()!
-            m.vStdMmps = Int(sqrt(vs.map { (Double($0) - mean) * (Double($0) - mean) }.reduce(0, +) / Double(vs.count)).rounded())
+            var sq = 0.0
+            for v in vs { let d = Double(v) - mean; sq += d * d }
+            m.vStdMmps = Int(sqrt(sq / Double(vs.count)).rounded())
             m.vGain2sMmps = vs[min(vs.count - 1, 120)] - vs[0]
             m.vGain6sMmps = vs[min(vs.count - 1, 360)] - vs[0]
         }
