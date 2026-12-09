@@ -114,16 +114,17 @@ final class TakeoffTests: XCTestCase {
                 frames += 1
                 XCTAssertTrue(sc.riderPx.x > 0 && sc.riderPx.x < Double(World.W) && sc.riderPx.y > 0 && sc.riderPx.y < Double(World.H),
                               "\(ft) ft: rider on screen at \(String(format: "%.2f", t)) s (\(sc.riderPx))")
-                let cam = V3(sc.world.cam.x, sc.world.cam.y, sc.world.cam.z)
+                // The camera relative to the surfer (the hand-off moves the world along X, as RideView does): no cut.
+                let cam = V3(sc.world.cam.x, sc.world.cam.y, sc.world.cam.z) - sc.rs.p
                 if let l = last { maxJump = max(maxJump, len(cam - l)) }
-                // the board relative to the camera: no pop on screen at the hand-off
-                let rel = sc.rs.p - cam
-                if let lx = lastX { maxBoardJump = max(maxBoardJump, abs(rel.x - lx)) }
-                last = cam; lastX = rel.x
+                // and the board does not pop on screen
+                let px = sc.riderPx.x
+                if let lx = lastX { maxBoardJump = max(maxBoardJump, abs(px - lx)) }
+                last = cam; lastX = px
             }
-            print("cutscene \(ft) ft: \(frames) frames, largest camera step \(String(format: "%.2f", maxJump)) wu, board step \(String(format: "%.2f", maxBoardJump)) wu")
+            print("cutscene \(ft) ft: \(frames) frames, largest camera step \(String(format: "%.2f", maxJump)) wu, board step \(String(format: "%.1f", maxBoardJump)) px")
             XCTAssertLessThan(maxJump, 1.6, "\(ft) ft: no cut from the beach camera into the riding camera")
-            XCTAssertLessThan(maxBoardJump, 1.6, "\(ft) ft: the board does not jump at the hand-off")
+            XCTAssertLessThan(maxBoardJump, 12, "\(ft) ft: the board does not jump across the screen (art pixels per frame)")
         }
     }
 

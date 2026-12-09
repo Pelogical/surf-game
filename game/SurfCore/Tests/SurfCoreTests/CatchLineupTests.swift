@@ -42,7 +42,7 @@ final class CatchLineupTests: XCTestCase {
         let a = l.rideWave(w), b = l.rideWave(w)
         XCTAssertEqual(a.heightMm, b.heightMm)
         XCTAssertEqual(a.sections.map(\.startMm), b.sections.map(\.startMm))
-        XCTAssertTrue((900...1700).contains(a.heightMm))
+        XCTAssertTrue((1200...3700).contains(a.heightMm), "Newport ride heights (data/breaks.json)")
         XCTAssertEqual(a.sections.last?.type, "closeout")
         XCTAssertEqual(a.lengthMm, a.sections.last!.startMm + a.sections.last!.lengthMm)
         // Commit to standing in the spec's 3 to 6 s.

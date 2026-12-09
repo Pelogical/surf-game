@@ -107,7 +107,7 @@ extension RideScene {
         let key = c.cams.beach ?? c.cams.B      // data/wave_catching.json camera.beach; B only if it is missing
         let k = world.SZ, S = world.section(rs.X)
         let base = V3(rs.X, 0, S.fw)
-        var pos = base + mmV(key.posMm) * k, look = rs.p + mmV(key.lookMm) * k, F = fovF(key.fovDeg), cy = 0.45
+        var pos = base + mmV(key.posMm) * k, look = rs.p + mmV(key.lookMm) * k, F = fovF(key.fovDeg), cy = 0.36   // horizon a third down: more wave, less sky
         if t >= c.popAt {
             camera(dt > 0 ? dt : 0.016)
             let cK = sstep((t - c.popAt) / c.blend)
