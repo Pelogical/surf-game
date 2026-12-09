@@ -443,7 +443,8 @@
   },
   "rhythm": {
     "note": "Rhythm pumping (owner brief 2026-12-09; FreeOptions.rhythmPump, replaces the flow block when on). Read from the thumb itself: every time the steering turns back by minSteerSwing from its furthest point is an extreme; a sweep of more than maxSteerSwing between extremes is a turn and ends pumping. The time between two extremes is a half stroke. A half stroke shorter than minHalfTicks is frantic (it pays nothing and breaks the chain); one longer than maxHalfTicks is ordinary steering. In between, a half stroke within tolQ10 of the running cadence links the chain; warmupHalves links (two whole back-and-forth cycles) turn pumping on. While on, a half stroke within holdTolQ10 keeps it on; missesToStop off-rhythm halves, no extreme for exitHalfQ10 x the cadence (at least exitMinTicks), a lifted thumb or any maneuver turn it off. Each linked half stroke pays strokeMmps x the product of: railBySwing (heading swung through, rail engagement), cadenceByHalfTicks, faceByHQ10 (height on the face), powerByFoamDistanceMm (the pocket), powerBySectionQ10 (the section type's power), powerByWaveMm, gainBySpeedQ10 (diminishing returns toward vCapMmps, Q10 of it), the surfer's stoke (stats.pumpQ10PerSpeed) and technique (q10PerSkill); before pumping is on only warmupPayQ10 of it. The speed is released into the board at releaseQ10 of what is pending per tick, never as a jump. Technique also widens the tolerances by tolQ10PerSkill. The animation phase (pPhase, 65536 a cycle) runs at the cadence and is pulled toward each extreme by phaseLockQ10; its weight fades in at fadeInPerTick and out at fadeOutPerTick. Within resumeTicks of pumping turning off (a turn in between), resumeHalves linked halves pick it back up.",
-    "minSteerSwing": 11,
+    "minSteerSwing": 8,
+    "minPumpSwing": 11,
     "maxSteerSwing": 140,
     "minHalfTicks": 11,
     "maxHalfTicks": 50,

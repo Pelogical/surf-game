@@ -110,6 +110,8 @@ public struct FreeData: Codable {
         public let railBySwing, cadenceByHalfTicks, faceByHQ10, powerByFoamDistanceMm, powerBySectionQ10, powerByWaveMm, gainBySpeedQ10: [[Int]]
         /// Speed scrubbed per second while frantic spam is live, and the speed it stops at (optional keys).
         public let franticScrubPerS, scrubFloorMmps: Int?
+        /// Smallest thumb sweep that counts as a pump stroke (smaller ones are steering); detection still turns on minSteerSwing.
+        public let minPumpSwing: Int?
     }
     /// The momentum reserve (FreeOptions.rhythmPump). See the note in data/free.json "momentum" and Rhythm.swift.
     public struct Momentum: Codable {

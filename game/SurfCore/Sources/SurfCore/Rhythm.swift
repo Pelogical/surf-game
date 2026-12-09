@@ -108,7 +108,7 @@ extension FreeSim {
             // A big sweep of the thumb is a turn, not a pump: pumping hands over to it at once.
             st.pCount = 0
             if st.pOn != 0 { pumpOff(&ev, "turn") }
-        } else if half > R.maxHalfTicks || amp < R.minSteerSwing {
+        } else if half > R.maxHalfTicks || amp < (R.minPumpSwing ?? R.minSteerSwing) {
             // Ordinary steering. This extreme can start a new chain.
             st.pFrantic = 0
             st.pCount = 1; st.pHalfQ4 = halfQ4
