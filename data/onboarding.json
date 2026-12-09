@@ -1,0 +1,119 @@
+{
+  "_comment": "First five minutes (Operation One More Wave, new-player lead: thread 'Design the first five minutes'). Read by game/SurfFrontEnd Onboarding.swift (OnboardingConfig); a missing or broken file falls back to the built-in standard there, which this file mirrors. Lessons teach one thing per ride, only when the player has not already shown it, and stop after maxAttempts rides. Reveals open the game's systems one at a time (afterRides OR afterLesson, or the first time an event happens). curatedWaves name wave-design ids (data/wave_design.json, WaveDesign.curated) for rides 1-3. All provisional; tuned from the persona runs and Jack's playtest.",
+  "version": 1,
+  "lessons": [
+    {
+      "lesson": "move",
+      "fromRide": 1,
+      "delayS": 1.2,
+      "maxAttempts": 3,
+      "text": "SLIDE YOUR THUMB LEFT AND RIGHT TO CLIMB AND DROP",
+      "demo": "swing",
+      "success": "THAT'S YOUR LINE"
+    },
+    {
+      "lesson": "turn",
+      "fromRide": 2,
+      "delayS": 2.5,
+      "maxAttempts": 3,
+      "text": "CLIMB TO THE LIP, THEN FLICK RIGHT TO TURN",
+      "demo": "flick",
+      "success": "FIRST TURN!"
+    },
+    {
+      "lesson": "energy",
+      "fromRide": 3,
+      "delayS": 3.0,
+      "maxAttempts": 3,
+      "text": "SMALL STEADY SWEEPS TO PUMP FOR SPEED",
+      "demo": "pump",
+      "success": "PUMPING. ENERGY BUILDS"
+    },
+    {
+      "lesson": "express",
+      "fromRide": 4,
+      "delayS": 4.0,
+      "maxAttempts": 4,
+      "text": "USE YOUR SPEED: HIT THE LIP HARD",
+      "demo": "none",
+      "success": "NOW YOU'RE SURFING",
+      "variants": [
+        "USE YOUR SPEED: HIT THE LIP HARD",
+        "FLICK UP OFF THE LIP FOR AN AIR",
+        "STAY LOW UNDER A PITCHING LIP TO GET BARRELED",
+        "CLEAN WAVES OF 5.0+ GROW YOUR STREAK"
+      ]
+    }
+  ],
+  "reveals": [
+    {
+      "reveal": "waveScore",
+      "afterRides": 1
+    },
+    {
+      "reveal": "payout",
+      "afterRides": 2
+    },
+    {
+      "reveal": "streak",
+      "onEvent": "streak",
+      "intro": "STREAK X1.5",
+      "introDetail": "CLEAN WAVES OF 5.0+ GROW IT. A WIPEOUT RESETS IT"
+    },
+    {
+      "reveal": "attributes",
+      "onEvent": "level",
+      "intro": "SKILL POINT EARNED",
+      "introDetail": "SPEND IT IN MY SURFER (PAUSE)"
+    },
+    {
+      "reveal": "menu",
+      "afterRides": 6,
+      "afterLesson": "energy",
+      "intro": "THE BEACH IS OPEN",
+      "introDetail": "PAUSE ANY TIME FOR CAREER, YOUR SURFER AND THE SHOP"
+    },
+    {
+      "reveal": "quiver",
+      "afterRides": 6,
+      "afterLesson": "energy"
+    },
+    {
+      "reveal": "career",
+      "afterRides": 6,
+      "afterLesson": "energy"
+    },
+    {
+      "reveal": "shop",
+      "afterRides": 8
+    }
+  ],
+  "swingPt": 28,
+  "turnPrefixes": [
+    "snap",
+    "top_turn",
+    "carve",
+    "cutback",
+    "roundhouse",
+    "rebound",
+    "gouge",
+    "power",
+    "turn",
+    "reentry",
+    "re-entry",
+    "hack",
+    "layback",
+    "tail"
+  ],
+  "expressTier": 2,
+  "expressScoreMilli": 6000,
+  "firstWaveHeadline": "YOUR FIRST WAVE",
+  "firstWaveLine": "%S SECONDS ON THE FACE",
+  "curatedWaves": {
+    "1": "first_wave",
+    "2": "second_wave_turns",
+    "3": "third_wave_pump"
+  },
+  "firstRideAssistQ10": 1536,
+  "firstRideUnskippable": true
+}
