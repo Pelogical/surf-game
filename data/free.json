@@ -502,6 +502,7 @@
     "foamLoss": 12000,
     "franticLoss": 900,
     "dragLossPerS": 1500,
+    "relaxedLossQ10": 250,
     "chargeQ10": 350,
     "tubeExitGain": 3000,
     "tubeFallLoss": 14000

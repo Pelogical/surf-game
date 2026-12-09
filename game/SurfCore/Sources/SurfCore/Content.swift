@@ -118,6 +118,8 @@ public struct FreeData: Codable {
         public let landGain: [Int]
         public let trickCost, sustainPerS, keepQ10, driveQ10, carryLeadMmps: Int
         public let stallMmps, stallLoss, flatsLoss, foamNearMm, foamLoss, franticLoss, dragLossPerS: Int
+        /// Share of the stall/flats loss when the thumb is relaxed (optional; Q10).
+        public let relaxedLossQ10: Int?
         public let chargeQ10, tubeExitGain, tubeFallLoss: Int
     }
     public struct Floater: Codable { public let code, enterHQ10, minPush, minAng, minMmps, dwellTicks, rideTicks, dropTicks, riseTicks, rideHQ10, dropAng, dragQ10, endSteer, baseMilli: Int }

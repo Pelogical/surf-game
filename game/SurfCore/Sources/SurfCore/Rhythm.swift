@@ -38,7 +38,7 @@ extension FreeSim {
         if !riding {
             if st.pOn != 0 { pumpOff(&ev, st.mode == .move || st.mode == .air || st.floatT > 0 ? "maneuver" : st.inTube != 0 ? "barrel" : "lifted") }
             st.pCount = 0; st.pMiss = 0; st.pDir = 0; st.pExtS = sv; st.pExtT = st.tick; st.pPrevExtS = sv; st.pPrevExtT = st.tick
-            st.pAngLo = st.ang; st.pAngHi = st.ang; st.pLastT = 0
+            st.pAngLo = st.ang; st.pAngHi = st.ang; st.pLastT = 0; st.pFrantic = 0
         } else {
             st.pLastT += 1
             if st.ang < st.pAngLo { st.pAngLo = st.ang }
@@ -223,12 +223,16 @@ extension FreeSim {
         else if st.pOn == 0 && st.inTube == 0 { st.mom -= idiv(M.decayPerS, hz) }
         if st.dragging != 0 { st.mom -= idiv(M.dragLossPerS, hz) }
         st.mom = clampi(st.mom, 0, MOM_MAX)
-        // Mistakes, each once until it is put right.
+        // Mistakes, each once until it is put right. Stalling or running onto the flats with the thumb relaxed (resting
+        // still or lifted) is the wave's doing, not a committed mistake: it costs relaxedLossQ10 of the full amount
+        // (Jack 2026-12-09: don't punish briefly releasing the thumb; wave life decides when the ride is over).
+        let committed = inp.thumb != 0 && abs(inp.steer ?? 0) > (F.waveLife?.stillSteer ?? 12)
+        let lossQ10 = committed ? Q10 : (M.relaxedLossQ10 ?? Q10)
         if riding && onFace && st.v < M.stallMmps {
-            if st.momArm & 1 != 0 { st.momArm &= ~1; momentumLose(&ev, M.stallLoss, "stall") }
+            if st.momArm & 1 != 0 { st.momArm &= ~1; momentumLose(&ev, idiv(M.stallLoss * lossQ10, Q10), "stall") }
         } else if st.v > M.stallMmps + 1500 { st.momArm |= 1 }
         if st.mode != .air && st.hF < 0 && h0 >= 0 {
-            if st.momArm & 2 != 0 { st.momArm &= ~2; momentumLose(&ev, M.flatsLoss, "flats") }
+            if st.momArm & 2 != 0 { st.momArm &= ~2; momentumLose(&ev, idiv(M.flatsLoss * lossQ10, Q10), "flats") }
         } else if st.hF > 64 * 160 { st.momArm |= 2 }
         let gap = unitsToMm(st.s - st.foam)
         if st.mode != .air && gap < M.foamNearMm {
