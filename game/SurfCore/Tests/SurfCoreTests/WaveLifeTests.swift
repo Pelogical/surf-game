@@ -58,7 +58,7 @@ final class WaveLifeTests: XCTestCase {
         for path in Self.waves {
             let w = try wave(path)
             for b in boards.classes.map(\.id) {
-                for name in ["lazy-beginner", "beginner", "carver", "pumper", "ripper"] {
+                for name in ["lazy-beginner", "beginner", "carver", "pumper", "rhythm-pumper", "ripper"] {
                     let bot = Self.bots.first { $0.0 == name }!.1
                     let before = try ride(w, board: b, life: false, bot: bot), after = try ride(w, board: b, life: true, bot: bot)
                     // Wave life never runs down a surfer who is surfing. (Lip and barrel falls are the tricks' own risk.)

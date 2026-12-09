@@ -68,7 +68,7 @@ final class PocketDriveTests: XCTestCase {
         for path in Self.waves {
             let w = try wave(path)
             for b in boards.classes.map(\.id) {
-                for name in ["carver", "pumper", "ripper"] {
+                for name in ["carver", "pumper", "rhythm-pumper", "ripper"] {
                     let r = try ride(w, board: b, options: Self.game, bot: RideBots.named(name))
                     XCTAssertNotEqual(r.outcome, "foam", "\(path) \(b) \(name)")
                 }

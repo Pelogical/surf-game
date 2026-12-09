@@ -32,6 +32,11 @@ enum RideBots {
         }),
         // Pumps: a quick swing around a held line in the middle of the face.
         ("pumper", { sim, t in FreeInput(steer: max(-90, min(90, (sim.st.h - 600) / 4 + Int(45 * sin(Double(t) / 20)))), thumb: 1) }),
+        // Pumps at the rhythm the game recognises (Thumb.pump amp 16, 18 ticks a half stroke, inside rhythm.maxHalfTicks)
+        // around a held line in the middle of the face: the pumping thread's rhythm pumping with wave life and the drive.
+        ("rhythm-pumper", { sim, t in
+            FreeInput(steer: max(-90, min(90, (sim.st.h - 600) / 4 + Thumb.pump(t, amp: 16, halfTicks: 18))), thumb: 1)
+        }),
         // Carves and hits a top turn whenever it arrives high on the face, at most every 1.5 s: tricks for the score.
         ("ripper", { sim, t in
             let down = sim.st.ang < 0 ? sim.st.h > 250 : sim.st.h > 700
