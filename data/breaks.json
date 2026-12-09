@@ -5,7 +5,7 @@
       "id": "newport", "name": "Newport", "status": "playable",
       "forgiveness": { "airFalls": true, "airCleanTolBonusDdeg": 150, "tubeClipFalls": false },
       "generator": {
-        "heightMm": [900, 1700], "groupCorrelationQ10": 614,
+        "heightMm": [1200, 3700], "groupCorrelationQ10": 614,
         "peelMmps": [6000, 7000], "closeoutPeelMmps": 12000,
         "sectionCount": [5, 7], "sectionLengthMm": [26000, 40000],
         "typeWeights": { "open_wall": 4, "bowl": 3, "ramp": 2, "crumble": 2, "hollow": 1 },

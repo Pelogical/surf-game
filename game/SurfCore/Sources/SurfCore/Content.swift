@@ -78,6 +78,22 @@ public struct FreeData: Codable {
         public let trimDownSinQ10, trimUpSinQ10: Int   // the face share applies to a board trimming between these headings (sin, Q10)
         public let hollowHoldMm: Int             // a barrel section this close ahead of the white water stands the face up: no sag
     }
+    /// Pocket drive (Operation One More Wave 1.5/1.6): forward speed is set by the wave, not by the player. Each tick the
+    /// board's speed eases toward the along-line speed that holds it `lead` ahead of the white water at this peel speed.
+    public struct PocketDrive: Codable {
+        public let leadMmByWaveMm: [[Int]]       // comfortable distance ahead of the white water, by wave height
+        public let tauMs: Int                    // how long the drive takes to close a gap (larger = softer, no leash feel)
+        public let backMmps, aheadMmps: Int      // the target along-line speed stays within peel-back .. peel+ahead
+        public let gainQ10, maxAccMmps2, maxDecMmps2: Int
+        public let inMoveQ10: Int                // assistance weight during a maneuver or the return after it
+        public let cutbackCos: Int               // heading cos (Q10) below which the board is turning back: no drive
+        public let relaxRate, restoreRate: Int   // per tick, how fast assistance lets go and comes back (Q10)
+        public let passiveTubeSteer: Int          // covered without steering beyond this: the barrel spits you out (0 = off)
+        public let passiveTubeDriveMmps: Int     // how much faster than the peel the spit carries the board
+        public let tubePaceRelaxQ10: Int
+        public let unchosenBeforeTicks: Int      // covered this soon after the hand-off from the takeoff: not chosen either
+        public let unchosenEntryAng: Int         // covered while heading further off the line than this (1024 = turn): spat out (0 = off)         // the board follows the barrel's pace this fast (tube.paceRelaxQ10 without the drive)
+    }
     public struct Air: Codable {
         public let minHQ10, flickFromHQ10, flickWaitTicks, minAng, vzQ10, minVzMmps, gravityMmps2, landSpeedQ10: Int
         public let tierVzBonusMmps, spins, baseMilli: [Int]
@@ -153,6 +169,7 @@ public struct FreeData: Codable {
     public let combo: Combo
     public let limit: Limit
     public let waveLife: WaveLife?
+    public let pocketDrive: PocketDrive?
     public let floater: Floater
     public let air: Air
     public let tricks: [String: Trick]

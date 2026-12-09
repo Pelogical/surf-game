@@ -41,6 +41,8 @@ public struct WaveCatchConfig: Codable, Equatable {
     }
     public struct Stoke: Codable, Equatable {
         public let strokePermillePerRank, vmaxPermillePerRank, assistPermillePerRank, latePermillePerRank, recoverPermillePerRank: Int
+        /// Extra set waves per rank (permille of a wave per ride): rank 10 at 25 brings one extra set every 4 waves.
+        public let setBonusPermillePerRank: Int?
     }
     public struct Session: Codable, Equatable {
         public struct Free: Codable, Equatable { public let afterRideMs, afterWipeMs: Int; public let streakMultPermille: [Int]; public let wipeResetsStreak: Bool }
@@ -56,7 +58,26 @@ public struct WaveCatchConfig: Codable, Equatable {
         public let arcUpMm: Int?
         public let arcShoreMm: Int?
     }
-    public struct Cameras: Codable, Equatable { public let A, B, C: CameraKey }
+    public struct Cameras: Codable, Equatable {
+        public let A, B, C: CameraKey
+        /// The takeoff cutscene's shot: from the beach, a little wider than the riding camera. Offsets are mm from the
+        /// surfer at a 6 ft wave and scale with the riding camera's size factor.
+        public let beach: CameraKey?
+    }
+    /// The takeoff cutscene that starts every wave (owner 2026-12-09): paddle in, the wave lifts the board, pop-up and
+    /// drop, then the camera blends into the riding camera. Not interactive. Times in ms; face places in permille of the
+    /// face (0 lip, 1000 trough).
+    public struct Cutscene: Codable, Equatable {
+        public let paddleMs, liftMs, popMs, blendMs, strokeMs: Int
+        public let liftSPermille, dropSPermille: Int
+        /// A tap skips to the hand-off once this much has played.
+        public let skipAfterMs: Int
+        /// Where the peak sits relative to the surfer for the drop, permille of the pitching lip's length (negative:
+        /// the surfer is that far ahead of where the lip lands). Default -600; the data uses -200 so the lip is pitching over the drop.
+        public let peakPhasePermille: Int?
+        /// Consecutive rides start this far in (a shorter paddle); the first wave of a session plays it whole.
+        public let repeatStartMs: Int?
+    }
 
     public struct BreakCatch: Codable, Equatable { public let kind: WaveKind; public let swellFtPermille: Int }
     public let version: Int
@@ -70,6 +91,7 @@ public struct WaveCatchConfig: Codable, Equatable {
     public let stoke: Stoke
     public let session: Session
     public let camera: Cameras
+    public let cutscene: Cutscene?
 
     public static func load(_ url: URL) throws -> WaveCatchConfig {
         try JSONDecoder().decode(WaveCatchConfig.self, from: Data(contentsOf: url))

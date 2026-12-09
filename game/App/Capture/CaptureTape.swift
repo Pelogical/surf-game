@@ -38,6 +38,9 @@ struct CaptureTape: Codable, Equatable {
     var pumping: String?
     /// One entry per tick: lean, steer (nil = no steer), tap, swipe, drag, hold, thumb (the fixture format).
     var inputs: [[Int?]]
+    /// A QA scenario (SurfCore/Scenarios.swift) that makes the inputs tick by tick instead of `inputs`. Scenario tapes
+    /// carry no `expect` and ride whatever the current rules do, so the same tape films a before and an after build.
+    var script: ScenarioScript? = nil
 
     var options: FreeOptions {
         FreeOptions(surfer: surfer.flatMap { $0.count == 3 ? SurferStats(skill: $0[0], speed: $0[1], style: $0[2]) : nil },
@@ -51,7 +54,10 @@ struct CaptureTape: Codable, Equatable {
 
     static func row(_ i: FreeInput) -> [Int?] { [i.lean, i.steer, i.tap, i.swipe, i.drag, i.hold, i.thumb] }
 
-    func input(at tick: Int) -> FreeInput { tick < inputs.count ? Self.input(inputs[tick]) : FreeInput() }
+    func input(at tick: Int) -> FreeInput {
+        if let script, inputs.isEmpty { return script.input(at: tick) }
+        return tick < inputs.count ? Self.input(inputs[tick]) : FreeInput()
+    }
 
     // MARK: files
 

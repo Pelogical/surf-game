@@ -17,6 +17,10 @@ on:
         description: Front-end screens to screenshot (-frontEndScreen names; freeSurf films the lineup). Empty = none
         type: string
         default: 'title menu career freeSurf'
+      freesurf_seconds:
+        description: Length of the freeSurf film in seconds (longer shows consecutive waves)
+        type: string
+        default: '20'
       publish_screens:
         description: Also push stills and 540p clips to qa/screens/SOURCE (readable with git, no artifact download)
         type: boolean
@@ -72,6 +76,7 @@ jobs:
           # A push films a review set; a manual run films the tapes asked for (empty = all).
           TAPES: ${{ github.event_name == 'push' && 'barrel-newport-fs barrel-newport-bs airs-fs turns-bs floater-air pump-line' || inputs.tapes }}
           SCREENS: ${{ github.event_name == 'push' && 'title menu character quiver style skills shop preview career breaks settings profile compare freeSurf' || inputs.screens }}
+          FREESURF_SECONDS: ${{ inputs.freesurf_seconds || '20' }}
           CAPTURE_LIFE: ${{ inputs.wave_life || 'off' }}
         run: game/ci/capture.sh "$UDID" "$OUT" $TAPES
       - name: Stills for review

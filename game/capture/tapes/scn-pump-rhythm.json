@@ -1,0 +1,16 @@
+{
+ "format": 1,
+ "name": "scn-pump-rhythm",
+ "note": "QA: two pump cycles, then trim",
+ "source": "SurfCore/Scenarios.swift pump-rhythm seed 1",
+ "rulesVersion": "any",
+ "waveFile": "newport_rep.json",
+ "stance": "regular",
+ "direction": "left",
+ "tailSeconds": 1.5,
+ "inputs": [],
+ "script": {
+  "kind": "pump-rhythm",
+  "seed": 1
+ }
+}
