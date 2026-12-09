@@ -26,9 +26,10 @@ final class FrontEndUITests: XCTestCase {
         add(shot)
     }
 
-    private func launch(_ extra: [String] = []) -> (XCUIApplication, XCUIElement, XCUIElement) {
+    /// `takeoff: false` starts every wave on its face (-skipTakeoff), for tests that never touch the screen.
+    private func launch(_ extra: [String] = [], takeoff: Bool = false) -> (XCUIApplication, XCUIElement, XCUIElement) {
         let app = XCUIApplication()
-        app.launchArguments = ["-skipIntro", "YES", "-freshProfile", "YES"] + extra
+        app.launchArguments = ["-skipIntro", "YES", "-freshProfile", "YES"] + (takeoff ? [] : ["-skipTakeoff", "YES"]) + extra
         app.launch()
         let fe = app.otherElements["frontEnd"]
         XCTAssertTrue(fe.waitForExistence(timeout: 20))
@@ -96,5 +97,22 @@ final class FrontEndUITests: XCTestCase {
             attach("screen-" + name)
             app.terminate()
         }
+    }
+
+    /// Free Surf's real takeoff: the surfer waits in the lineup, auto-paddles, and a held thumb pops up into the ride.
+    func testFreeSurfAutoPaddlesAndAHoldPopsUp() {
+        let (app, fe, game) = launch(["-frontEndScreen", "menu", "-returningPlayer", "YES"], takeoff: true)
+        waitFor(fe, "screen", "menu")
+        Thread.sleep(forTimeInterval: 0.6)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 1.0)).withOffset(CGVector(dx: 0, dy: -100)).tap()
+        waitFor(fe, "screen", "surfing.freeSurf")
+        let inLineup = NSPredicate { _, _ in self.state(game)["screen"] == "lineup" }
+        wait(for: [expectation(for: inLineup, evaluatedWith: nil)], timeout: 20)
+        attach("takeoff-1-lineup")
+        // Hold in the middle of the wave until the pop-up lands: auto-paddle does the strokes.
+        let mid = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+        for _ in 0..<30 where state(game)["screen"] != "riding" { mid.press(forDuration: 2.0) }
+        XCTAssertEqual(state(game)["screen"], "riding", "a held thumb pops up on an auto-paddled wave")
+        attach("takeoff-2-riding")
     }
 }
