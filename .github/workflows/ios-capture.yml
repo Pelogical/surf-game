@@ -8,6 +8,15 @@ on:
         description: Tape names separated by spaces (empty = all)
         type: string
         default: ''
+      wave_life:
+        description: 'Wave life in replays: off (the reference rules the tapes were recorded on), on, or both (NAME and NAME-life, same inputs)'
+        type: choice
+        options: ['off', 'on', 'both']
+        default: 'off'
+      screens:
+        description: Front-end screens to screenshot (-frontEndScreen names; freeSurf films the lineup). Empty = none
+        type: string
+        default: 'title menu career freeSurf'
       publish_screens:
         description: Also push stills and 540p clips to qa/screens/SOURCE (readable with git, no artifact download)
         type: boolean
@@ -60,7 +69,10 @@ jobs:
           xcrun simctl install "$UDID" "$app"
       - name: Film the tapes
         env:
-          TAPES: ${{ inputs.tapes }}
+          # A push films a review set; a manual run films the tapes asked for (empty = all).
+          TAPES: ${{ github.event_name == 'push' && 'barrel-newport-fs barrel-newport-bs airs-fs turns-bs floater-air pump-line' || inputs.tapes }}
+          SCREENS: ${{ github.event_name == 'push' && 'title menu character quiver style skills shop preview career breaks settings profile compare freeSurf' || inputs.screens }}
+          CAPTURE_LIFE: ${{ inputs.wave_life || 'off' }}
         run: game/ci/capture.sh "$UDID" "$OUT" $TAPES
       - name: Stills for review
         if: always()
@@ -80,6 +92,10 @@ jobs:
           for f in "$OUT"/9x16/*.mp4; do
             [ -f "$f" ] || continue
             ffmpeg -loglevel error -y -i "$f" -vf "scale=540:960:flags=neighbor" -c:v libx264 -crf 30 -an "$OUT/review/9x16/$(basename "$f")"
+          done
+          for f in "$OUT"/full/lineup-*.mp4; do
+            [ -f "$f" ] || continue
+            ffmpeg -loglevel error -y -i "$f" -vf "scale=540:-2:flags=neighbor" -c:v libx264 -crf 30 -an "$OUT/review/$(basename "$f")"
           done
       - uses: actions/upload-artifact@v4
         if: always()
@@ -106,10 +122,13 @@ jobs:
         with:
           sparse-checkout: game/ci
       - uses: actions/download-artifact@v4
+        id: review
+        continue-on-error: true      # the Mac job can fail before it makes a review set (QA D012)
         with:
           name: capture-review-${{ github.run_number }}
           path: review
       - name: Publish to qa/screens/SOURCE
+        if: steps.review.outcome == 'success'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: game/ci/publish-screens.sh review "qa/screens/${GITHUB_REF_NAME//\//-}"

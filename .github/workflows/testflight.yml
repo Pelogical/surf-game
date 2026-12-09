@@ -22,8 +22,10 @@ permissions:
 
 jobs:
   upload:
-    runs-on: ${{ vars.IOS_RUNNER || 'macos-15' }}
-    timeout-minutes: 60
+    # Intel Mac image (same Xcode 26 as macos-15): the arm64 pool repeatedly failed to hand out a runner on
+    # 2026-12-09 ("job was not acquired"), which cancelled two upload attempts. Override with TESTFLIGHT_RUNNER.
+    runs-on: ${{ vars.TESTFLIGHT_RUNNER || 'macos-15-intel' }}
+    timeout-minutes: 90
     env:
       ARCHIVE: ${{ github.workspace }}/build/SurfExe.xcarchive
       # Build number: unique and rising for every upload. Version stays MARKETING_VERSION from project.yml.
@@ -72,7 +74,7 @@ jobs:
       - name: Select Xcode
         run: |
           x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
-          [ -n "$x" ] || x=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          [ -n "$x" ] || { echo "::error::No Xcode 26 on this runner (uploads need the iOS 26 SDK)"; ls -d /Applications/Xcode*.app; exit 1; }
           sudo xcode-select -s "$x"
           xcodebuild -version
 

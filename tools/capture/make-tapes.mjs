@@ -21,6 +21,7 @@ const picks = [
   ['smooth-air', 'smooth_line_air', 'regular', 'right', 'Smooth line into an air'],
   ['floater-air', 'floater_flick_air', 'goofy', 'right', 'Floater into a flick air'],
   ['pump-line', 'pump_back_and_forth', 'regular', 'left', 'Pumping for speed (shows the control)'],
+  ['hands-off', 'idle', 'regular', 'left', 'No input after the pop-up (wave life: trims, sags, is run down)'],
   ['big-loadout', 'small_wave_big_loadout', 'goofy', 'left', 'Gouges and massive turns on a small wave'],
 ];
 

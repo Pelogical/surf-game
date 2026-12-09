@@ -87,7 +87,7 @@ final class CameraTests: XCTestCase {
         let size = CGSize(width: 390, height: 844)
         var frames = 0
         for ride in try RecordedRides.all() {
-            let session = try GameSession(content: content.riding(wave: ride.wave))
+            let session = try GameSession(content: content.riding(wave: ride.wave), options: ride.options)
             let r = try renderer(content, size)
             r.paints = false
             var k = 0, wipeout: Wipeout?
@@ -157,7 +157,7 @@ final class CameraTests: XCTestCase {
         let options = XCTMeasureOptions()
         options.iterationCount = 2
         measure(options: options) {
-            let session = try! GameSession(content: content.riding(wave: ride.wave))
+            let session = try! GameSession(content: content.riding(wave: ride.wave), options: ride.options)
             let renderer = try! self.renderer(content, CGSize(width: 390, height: 844))
             var k = 0
             for f in 0..<600 {

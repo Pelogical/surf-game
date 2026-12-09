@@ -29,7 +29,11 @@ final class PumpTests: XCTestCase {
         }
     }
 
-    func ride(_ content: SurfContent? = nil, wave: Wave? = nil, options: FreeOptions = FreeOptions(), ticks: Int,
+    /// Pumping and the reserve on their own: wave life (PR 30, the core lead's sag and trough rules) off. The
+    /// combination is checked in testWaveLifeDoesNotPunishARelaxedThumb.
+    static let isolated = FreeOptions(waveLife: false)
+
+    func ride(_ content: SurfContent? = nil, wave: Wave? = nil, options: FreeOptions = PumpTests.isolated, ticks: Int,
               _ script: (Int, FreeSim) -> FreeInput) throws -> (FreeSim, Run) {
         let sim = try FreeSim(content: content ?? self.content, wave: wave ?? newport, options: options)
         var r = Run()
@@ -82,7 +86,7 @@ final class PumpTests: XCTestCase {
 
     func testTwoRhythmicCyclesStartPumpingWithoutDelayingTheBoard() throws {
         let (_, r) = try ride(ticks: 300, pumping())
-        let (_, off) = try ride(options: FreeOptions(rhythmPump: false), ticks: 300, pumping())
+        let (_, off) = try ride(options: FreeOptions(rhythmPump: false, waveLife: false), ticks: 300, pumping())
         describe("two cycles", r)
         let on = try XCTUnwrap(r.first("pump_on"), "pumping was recognised")
         let after = Double(on.tick - Self.lead) / 60
@@ -155,6 +159,8 @@ final class PumpTests: XCTestCase {
         XCTAssertGreaterThan(frantic.count("pump_frantic"), 10)
         XCTAssertEqual(frantic.paid(), 0, "frantic strokes pay nothing")
         XCTAssertLessThan(frantic.mom.last!, calm.mom.last!, "and they cost momentum")
+        let mean = { (r: [Int]) in r.reduce(0, +) / max(1, r.count) }
+        XCTAssertLessThan(mean(frantic.v), mean(calm.v), "and thrashing is slower than pumping")
         XCTAssertLessThan(irregular.paid() * 3, calm.paid(), "an irregular rhythm pays far less than a steady one")
     }
 
@@ -211,6 +217,18 @@ final class PumpTests: XCTestCase {
         // The board itself is back near the wave's pace (the wave eases a surfer who has run out ahead), but the energy is
         // still there for the next maneuver: the power it would be judged on stays above the trim tier.
         XCTAssertGreaterThanOrEqual(sim.tier, 1, "the stored momentum still powers the next turn")
+    }
+
+    func testWaveLifeDoesNotPunishARelaxedThumb() throws {
+        // Both systems on, as in the game: pump, then let go of the steering (thumb resting, then lifted). Wave life may
+        // let the line sag and the wave end the ride, but a relaxed thumb is not a mistake: the reserve only bleeds.
+        let stop = Self.lead + 360
+        let (_, r) = try ride(options: FreeOptions(), ticks: stop + 180) { t, s in
+            t < stop ? self.pumping()(t, s) : FreeInput(steer: 0, thumb: t < stop + 90 ? 1 : 0)
+        }
+        describe("wave life, relaxed after pumping", r)
+        let peak = r.mom[stop], end = r.mom[min(r.mom.count - 1, stop + 179)]
+        XCTAssertGreaterThan(end, peak * 70 / 100, "a relaxed thumb keeps most of the reserve")
     }
 
     // MARK: 8. Board classes

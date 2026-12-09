@@ -12,6 +12,37 @@ Plan and backlog: `briefs/native-production-plan.md`. Native CI: `game/ci/README
 - `production` and `main` are not touched. Merging `integration/rc` into `production`, and any TestFlight or App Store
   Connect upload, waits for Jack's explicit approval.
 
+## Operation One More Wave (from 2026-12-09): leads, shared-system owners, integration order
+
+Brief: Jack's "Operation One More Wave" (decisions brief section 0a). Four leads plus supporting threads; WS06
+(this thread) integrates. The file table below still applies for anything not named here.
+
+| Shared system | Owner (thread) | Others |
+| --- | --- | --- |
+| Input interpretation, steering, movement physics, forward drive, pocket assist, scoring, gameplay events (`FreeSim`, `ThumbInput`, `RideAdapter`, scoring) | **Core gameplay lead**: "Automate forward drive and pocket assist" | everyone else proposes changes through it |
+| Pump detection, momentum reserve (`Rhythm.swift`, momentum fields in `FreeSim`, `data/free.json` keys `pump*`/`momentum*`) | "Refine pumping and momentum" | rebases on the core lead's FreeSim changes |
+| Takeoff cutscene; lineup removal from Free Surf and Career (`GameScene` takeoff/lineup paths, `Ride/Takeoff*`) | "Replace lineup with takeoff cutscene" | |
+| Wave geometry, wave sizes, procedural sections (`Wave*`, `data/waves/**`, `data/section_types.json`, `data/breaks.json`) | **Wave lead**: "Design procedural Newport waves" | wave-life physics stays with the core lead |
+| Onboarding state, first session, contextual hints (`game/App/FrontEnd/**` onboarding, hint text) | **New-player lead**: "Design the first five minutes" | |
+| Animation state, camera, VFX/spray, audio, haptics, HUD look (`RiderAnimator`, `RideView`, camera, `Effects`, `Feedback`, `MenuAudio`, `RideCues`) | **Game-feel lead**: "Direct game feel, animation and audio" | gameplay emits events; feel consumes them |
+| CI, TestFlight, `project.yml`, specs, integration | WS06 | |
+
+Rules for hot files: `FreeSim.swift`, `data/free.json`, `GameScene.swift`, `RideView`/camera, `MenuAudio`.
+- One open PR per hot file at a time where possible; the next one rebases on `integration/rc` after the merge.
+- `data/free.json`: add keys, do not rename or retune another owner's keys in the same PR.
+- New behaviour behind a `data/` flag or option first (like `FreeOptions.waveLife`) so it can be compared and reverted.
+- Before/after: film the same capture tapes (`game/capture/tapes`, `ios-capture` workflow) on `integration/rc` and on
+  the branch; link both `qa/screens/...` branches in the PR.
+
+Integration order (each merges when green, then the next rebases):
+1. PR 30 wave life (core) -> 2. PR 31 pumping and momentum -> 3. lineup removal + cinematic takeoff ->
+4. forward drive + pocket assist + lateral controls (core) -> 5. bigger waves + procedural sections ->
+6. first five minutes -> 7. feel/animation/camera/audio passes (continuous, small PRs, after 3).
+Independent work (wave generation tools, onboarding copy, audio assets, capture tapes) proceeds in parallel.
+
+CI budget: PRs run compile + unit tests; add the `ui-tests` label only when a PR changes the ride or menus. Batch
+integration pushes. Internal TestFlight uploads happen after a coherent green batch (push to `release/testflight`).
+
 ## File ownership (edit only your own; anything else goes through the owner)
 | Area | Owner |
 | --- | --- |

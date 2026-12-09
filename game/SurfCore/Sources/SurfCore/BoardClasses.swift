@@ -103,6 +103,11 @@ extension FreeData {
             var air = F["air"] as! [String: Any]
             air["vzQ10"] = q10(try num(air["vzQ10"]), r.airQ10); F["air"] = air
             F["lipFallQ10"] = (try num(F["lipFallQ10"])) + r.stabilityHQ10
+            // Wave life: glide holds a trim line, and a board out of its size range holds it worse.
+            if var life = F["waveLife"] as? [String: Any] {
+                life["sagAngByWaveMm"] = try scaleKeys(life["sagAngByWaveMm"]) { rdiv(rdiv($0 * Q10, r.glideQ10) * Q10, max(1, fit)) }
+                F["waveLife"] = life
+            }
         }
     }
 }

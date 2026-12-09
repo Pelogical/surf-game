@@ -24,7 +24,7 @@ final class PumpTuningTests: XCTestCase {
     }
 
     func run(_ c: SurfContent, ticks: Int, _ steer: (Int) -> Int) throws -> (on: Int?, paid: Int, v: [Int], mom: [Int], ons: Int) {
-        let sim = try FreeSim(content: c, wave: newport)
+        let sim = try FreeSim(content: c, wave: newport, options: FreeOptions(waveLife: false))   // pumping on its own
         var on: Int? = nil, paid = 0, v: [Int] = [], mom: [Int] = [], ons = 0
         for t in 0..<ticks where sim.st.mode != .done {
             for e in sim.step(FreeInput(steer: t < lead ? 0 : steer(t - lead), thumb: 1)) {

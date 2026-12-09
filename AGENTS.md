@@ -39,6 +39,12 @@ date. Report any disagreement; do not silently resolve it.
 - One-thumb free carving: the touch point is neutral, dragging steers, flicks are tricks
   (decisions brief, section 4). A second finger is the hand drag today.
 - It should not feel automatic, and the surfer can fall. A soft assist keeps them connected to the wave.
+- **Operation One More Wave (owner, 2026-12-09)**: "Easy to surf. Difficult to rip." No interactive lineup or wave
+  catching; every ride starts with a short cinematic takeoff on the real wave; one-thumb lateral control; automatic
+  forward drive and pocket assistance; momentum is a reserve separate from velocity; rhythm pumping after ~two cycles;
+  bigger waves (6-8 ft standard). Decisions brief section 0a. Where old fixtures enforce behaviour this changes, set
+  new native baselines instead of preserving the old behaviour.
+- Internal TestFlight uploads are approved (`.github/workflows/testflight.yml`); public App Store submission is not.
 - Five board classes (owner, 2026-12-08): shortboard, fish, midlength, longboard, gun. Only the class changes how a
   board rides. Starters: shortboard, fish, longboard; midlength and gun are earned. See decisions brief section 0.
 - Newport is the starting destination.
@@ -56,6 +62,13 @@ date. Report any disagreement; do not silently resolve it.
 - Gameplay parameters live in `/data`, not in code. New moves must not need new
   case-specific code.
 - Bots submit ordinary inputs only.
+
+## Skills and specialist agents
+
+Project skills live in `.claude/skills/` (index and how cloud threads load them: `.claude/README.md`). Check out
+`integration/rc` (or a branch from it) before registering the repository so they load. When you learn something
+durable (a technique that worked, a defect seen twice, a tool fact, a decision of Jack's that changes how something is
+built), add a dated field note to the matching skill, as `.claude/skills/surf-skill-upkeep/SKILL.md` describes.
 
 ## Layout
 
