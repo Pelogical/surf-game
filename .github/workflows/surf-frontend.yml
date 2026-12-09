@@ -1,0 +1,19 @@
+name: surf-frontend
+# Builds and tests the front end's state package (navigation, saved picks, reward tiers, session totals, shop clock).
+on:
+  push:
+    branches: [production, 'ui/**']
+    paths: ['game/SurfFrontEnd/**', '.github/workflows/surf-frontend.yml']
+  pull_request:
+    paths: ['game/SurfFrontEnd/**', '.github/workflows/surf-frontend.yml']
+  workflow_dispatch:
+concurrency:
+  group: surf-frontend-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: swift:6.0
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path game/SurfFrontEnd

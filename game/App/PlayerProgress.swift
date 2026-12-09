@@ -29,10 +29,112 @@ final class PlayerProgress {
     static func bundled(_ bundle: Bundle = .main, defaults: UserDefaults = .standard) -> PlayerProgress? {
         guard let url = bundle.url(forResource: "progression", withExtension: "json"),
               let rules = try? ProgressionRules.load(url) else { return nil }
-        let store = defaults.bool(forKey: "freshProfile") ? nil : try? ProfileStore.standard()
+        // QA journeys may point the save elsewhere (game/App/Capture/QALaunch.swift, DEBUG only).
+        let store = QALaunch.store(defaults, bundle: bundle) ?? (defaults.bool(forKey: "freshProfile") ? nil : try? ProfileStore.standard())
         let packs = bundle.url(forResource: "packs", withExtension: "json").flatMap { try? PackRules.load($0) }
         let campaign = bundle.url(forResource: "campaign", withExtension: "json").flatMap { try? CampaignRules.load($0) }
-        return PlayerProgress(rules: rules, packRules: packs, campaign: campaign, store: store)
+        let p = PlayerProgress(rules: rules, packRules: packs, campaign: campaign, store: store)
+        if let c = bundle.url(forResource: "campaign", withExtension: "json"),
+           let k = bundle.url(forResource: "contests", withExtension: "json") {
+            p.career = try? CareerRules.load(campaign: c, contests: k)
+        }
+        p.storeRules = bundle.url(forResource: "store", withExtension: "json").flatMap { try? StoreRules.load($0) }
+        p.catalog = bundle.url(forResource: "collection", withExtension: "json").flatMap { try? CollectionCatalog.load($0) }
+        return p
+    }
+
+    // MARK: merged systems (WS03 career, WS04 economy). Nil when their data is missing: the front end falls back.
+
+    /// Career stops, contests and challenges (data/campaign.json + data/contests.json).
+    var career: CareerRules?
+    /// Shop shelves, prices and riding style packages (data/store.json).
+    var storeRules: StoreRules?
+    /// Every board design and wearable (data/collection.json).
+    var catalog: CollectionCatalog?
+
+    /// The Free Surf session in progress: streak, session score and totals. Nil between sessions.
+    private(set) var session: FreeSurfSession?
+    /// What the last wave did in the session (for the score card).
+    private(set) var lastWave: FreeSurfSession.WaveResult?
+
+    func startSession(at breakId: String, practice: Bool) {
+        session = FreeSurfSession.start(at: breakId, profile: profile, campaign: campaign, practice: practice)
+        lastWave = nil
+    }
+
+    @discardableResult
+    func endSession() -> FreeSurfSession.Summary? {
+        guard var s = session else { return nil }
+        let summary = s.end(profile: &profile)
+        profile.endSession()
+        session = nil
+        save()
+        return summary
+    }
+
+    // MARK: Career heats (WS03 Heat)
+
+    /// The contest in progress. Nil outside one.
+    private(set) var heat: Heat?
+    private var heatTime = 0.0
+    /// The judged score of the player's last heat wave.
+    private(set) var lastHeatWave: JudgedWave?
+
+    func startHeat(at breakId: String) -> Bool {
+        guard let k = career, let h = profile.makeHeat(at: breakId, career: k) else { return false }
+        heat = h
+        heatTime = 0
+        session = nil
+        lastHeatWave = nil
+        return true
+    }
+
+    /// Runs the heat clock. Once the player has no waves left the rest of the heat plays out at once.
+    func advanceHeat(_ dt: Double) -> [Heat.Event] {
+        guard var h = heat, !h.isOver else { return [] }
+        heatTime += dt
+        let to = h.playerWavesLeft == 0 ? h.seconds : Int(heatTime)
+        let events = h.advance(to: to)
+        heat = h
+        return events
+    }
+
+    func endHeat() -> HeatOutcome? {
+        guard var h = heat, let k = career else { heat = nil; return nil }
+        h.advance(to: h.seconds)
+        let out = profile.finishHeat(h, career: k, rules: rules, day: DailyGoals.dayNumber(Date()))
+        profile.endSession()
+        heat = h
+        save()
+        return out
+    }
+
+    func clearHeat() { heat = nil; lastHeatWave = nil }
+
+    /// Any SurfMeta change to the profile, saved afterwards.
+    @discardableResult
+    func update<T>(_ change: (inout PlayerProfile) throws -> T) rethrows -> T {
+        let r = try change(&profile)
+        save()
+        return r
+    }
+
+    /// Quitting mid-wave: the streak resets (the session carries on if the player comes back).
+    func quitMidWave() { session?.quitMidWave() }
+
+    /// The streak label for the HUD (x1 ... x5), or nil outside a session.
+    var streakLabel: String? { session.map { $0.label(rules) } }
+
+    static func report(_ r: RideResult, waveMilli: Int, boardClass: String, style: String?) -> RideReport {
+        var families: [String: Int] = [:]
+        for t in r.tricks {
+            let n = t.name.lowercased()
+            let f = n.contains("air") ? "air" : (n.contains("tube") || n.contains("barrel")) ? "barrel"
+                : n.contains("floater") ? "floater" : "turn"
+            families[f, default: 0] += 1
+        }
+        return RideReport(outcome: r.outcome, scoreMilli: waveMilli, maneuvers: families,
+                          barrels: families["barrel"] ?? 0, boardClass: boardClass, ridingStyle: style)
     }
 
     /// The rules' default turn per speed tier (data/free.json loadout.turn). The scene sets it from the content.
@@ -62,7 +164,30 @@ final class PlayerProgress {
 
     /// Pays out a finished ride once. `result.scoreMilli` is the gameplay rules' raw points.
     func finish(_ result: RideResult, at breakId: String = "") {
-        let wave = waveMilli(result.scoreMilli)
+        // Convert the rules' raw points to the 0-10 wave score once; everything below pays and judges from it.
+        let wave = result.judgedMilli ?? waveMilli(result.scoreMilli)
+        if var h = heat, let k = career {
+            // A contest wave: judged into the heat; the heat pays when it ends.
+            lastHeatWave = h.recordPlayerWave(rawMilli: wave, rules: k.contests)
+            heat = h
+            lastWave = nil
+            lastAward = nil
+            lastPerfect = campaign.map { profile.recordScore(wave, at: breakId, campaign: $0) } ?? false
+            save()
+            return
+        }
+        if var s = session {
+            let style = storeRules.map { profile.activeStyle($0) }
+            let w = s.finish(Self.report(result, waveMilli: wave, boardClass: profile.rideClass, style: style),
+                                profile: &profile, rules: rules, career: career, packs: packRules)
+            session = s
+            lastWave = w
+            lastAward = nil
+            lastPerfect = campaign.map { profile.recordScore(wave, at: breakId, campaign: $0) } ?? false
+            save()
+            return
+        }
+        lastWave = nil
         lastAward = profile.award(outcome: result.outcome, scoreMilli: wave, rules: rules)
         lastPerfect = campaign.map { profile.recordScore(wave, at: breakId, campaign: $0) } ?? false
         save()
@@ -77,6 +202,13 @@ final class PlayerProgress {
         save()
     }
     func nextRideClass() { profile.nextRideClass(rules); save() }
+
+    /// Rides `cls` next, if the rules know it.
+    func setRideClass(_ cls: String) {
+        guard rules.boardClasses.contains(cls), profile.rideClass != cls else { return }
+        profile.rideClass = cls
+        save()
+    }
 
     private func save() { try? store?.save(profile) }
 
@@ -103,6 +235,29 @@ final class PlayerProgress {
     }
 
     func clearPack() { lastPack = [] }
+
+    /// Buys and opens a pack for the front end's reveal. Nil if it cannot (not enough coins, unknown pack).
+    func openPackDrops(_ id: String) -> [PackDrop]? {
+        guard let rules = packRules, let drops = try? profile.openPack(id, rules: rules) else { return nil }
+        save()
+        return drops
+    }
+
+    /// Spends earned coins (the front end's provisional shop until the economy store lands). False if short.
+    @discardableResult
+    func spend(coins: Int) -> Bool {
+        guard coins >= 0, profile.coins >= coins else { return false }
+        profile.coins -= coins
+        save()
+        return true
+    }
+
+    /// Adds a bought wearable to the inventory.
+    func addCosmetic(_ id: String, rarity: Rarity, source: String) {
+        guard !profile.ownsCosmetic(id) else { return }
+        profile.add(cosmetic: id, rarity: rarity, source: source)
+        save()
+    }
 
     static func line(_ d: PackDrop) -> String {
         switch d {

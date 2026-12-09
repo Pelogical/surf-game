@@ -10,6 +10,8 @@ packages:
     path: SurfCore
   SurfMeta:
     path: SurfMeta
+  SurfFrontEnd:
+    path: SurfFrontEnd
 settings:
   base:
     DEVELOPMENT_TEAM: 3V8DT3XBH6
@@ -161,6 +163,7 @@ targets:
       - package: SurfCore
         product: SurfRide
       - package: SurfMeta
+      - package: SurfFrontEnd
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pelogical.surfexe
@@ -195,6 +198,7 @@ targets:
       - target: SURF.EXE
       - package: SurfCore
       - package: SurfMeta
+      - package: SurfFrontEnd
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pelogical.surfexe.tests

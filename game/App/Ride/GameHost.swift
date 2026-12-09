@@ -1,0 +1,71 @@
+// The interface between the front end (WS02, game/App/FrontEnd) and the ride (WS01, GameScene).
+// Written by WS02 as a shim on 2026-12-08; WS01 owns this file from here and fills in the real behaviour behind it.
+// Names here are not changed without telling WS02.
+import Foundation
+
+/// How waves are caught in a session.
+enum SessionMode: Equatable {
+    /// Free Surf default: auto-paddle, hold to pop up, next wave arrives by itself.
+    case arcade
+    /// Free Surf setting: sit in the lineup, pick a wave, paddle and pop up.
+    case fullSession
+    /// Start already riding.
+    case practice
+    /// A Career challenge or contest at a break.
+    case career(breakId: String)
+}
+
+/// Everything a session starts from. The front end fills it from the saved picks.
+struct SessionConfig: Equatable {
+    var breakId: String
+    var boardClass: String
+    /// The equipped design's owned-item id, for the board art (looks only).
+    var boardDesignId: String?
+    /// "regular" or "goofy".
+    var stance: String
+    /// "left" or "right".
+    var waveDirection: String
+    var mode: SessionMode
+    /// Conditions picked in the break sheet: "dawn" / "midday" / "golden", "offshore" / "bumpy". Looks only for now.
+    var timeOfDay: String = "midday"
+    var wind: String = "offshore"
+}
+
+/// One finished wave, as the ride reports it.
+struct RideSummary: Equatable {
+    enum Outcome: String, Equatable { case kickedOut, wipeout, caughtInside, closeout }
+    var scoreMilli: Int
+    var outcome: Outcome
+    /// Trick names in the order they landed.
+    var tricks: [String]
+    var barrel: Bool
+    var barrelSeconds: Double
+    /// Why the surfer fell, if they did (the ride's own outcome id).
+    var wipeoutReason: String?
+    var boardClass: String
+}
+
+/// What a finished wave paid (filled by the meta game: PlayerProgress today, WS03's FreeSurfSession later).
+struct RidePayout: Equatable {
+    var xp: Int
+    var coins: Int
+    var levelsGained: Int
+    var newLevel: Int
+    /// Streak after this wave (1 = none) and its multiplier in permille.
+    var streak: Int = 1
+    var multiplierPermille: Int = 1000
+    var perfectTen = false
+}
+
+protocol GameHost: AnyObject {
+    /// Starts a session, or, when one is running, the next wave of it.
+    func start(_ config: SessionConfig)
+    func pause()
+    func resume()
+    /// Stops riding and parks the scene behind the menus.
+    func end()
+    /// Once per wave, after the payout.
+    var onRideFinished: ((RideSummary, RidePayout?) -> Void)? { get set }
+    /// True while the front end drives the flow: the old title/results overlay stays hidden and ignores taps.
+    var frontEndDriven: Bool { get set }
+}
