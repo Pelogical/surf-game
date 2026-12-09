@@ -50,10 +50,46 @@
       "seconds": 29.6
     },
     {
+      "name": "hands-off",
+      "note": "No input after the pop-up (wave life: trims, sags, is run down)",
+      "ticks": 1805,
+      "seconds": 30.1
+    },
+    {
       "name": "big-loadout",
       "note": "Gouges and massive turns on a small wave",
       "ticks": 1811,
       "seconds": 30.2
+    },
+    {
+      "name": "loop-before-fs",
+      "note": "BEFORE: pump, bottom turn, top turn, pump again (older flow pumping), frontside",
+      "ticks": 1805,
+      "seconds": 30.1
+    },
+    {
+      "name": "loop-after-fs",
+      "note": "AFTER: same thumb with rhythm pumping and momentum, frontside",
+      "ticks": 1805,
+      "seconds": 30.1
+    },
+    {
+      "name": "loop-before-bs",
+      "note": "BEFORE: same thumb, older flow pumping, backside",
+      "ticks": 1805,
+      "seconds": 30.1
+    },
+    {
+      "name": "loop-after-bs",
+      "note": "AFTER: same thumb with rhythm pumping and momentum, backside",
+      "ticks": 1805,
+      "seconds": 30.1
+    },
+    {
+      "name": "pump-line-after",
+      "note": "AFTER: the recorded pump-line thumb with rhythm pumping (compare pump-line)",
+      "ticks": 1796,
+      "seconds": 29.9
     }
   ]
 }

@@ -58,13 +58,14 @@ final class DebugOverlay: SKNode {
         }
         for e in events {
             if e.type == "flow" { lastSwing = e.values["swing"] ?? 0; lastGain = e.values["gainMmps"] ?? 0; links = e.values["links"] ?? 0 }
+            if e.type == "pump_stroke" { lastSwing = e.values["rail"] ?? 0; lastGain = e.values["gainMmps"] ?? 0; links = e.values["links"] ?? 0 }
             if ["swipe_missed", "air_queued", "trick_buffered", "trick_started", "trick_extended", "air_started"].contains(e.type) {
                 let smooth = e.values["smooth"] == 1 ? " (smooth)" : ""
                 notes.append("\(e.type) \(e.name)\(smooth) t\(e.tick)")
                 if notes.count > 3 { notes.removeFirst() }
             }
         }
-        if st.flowN == 0 { links = 0 }
+        if st.flowN == 0 && st.pCount == 0 { links = 0 }
         guard file != nil else { return }
         let p = thumb.thumbPosition
         let names = events.map { $0.type }.joined(separator: " ")
@@ -98,7 +99,7 @@ final class DebugOverlay: SKNode {
             String(format: "heading %4d (%4.0f deg)  steer %4d", heading, Double(heading) * 360 / 1024, input.steer ?? 0),
             String(format: "speed %5.1f m/s  carry %5.1f  tier %d", Double(st.v) / 1000, Double(st.carry) / 1000, sim.tier),
             "height \(st.h)/1024  mode \(st.mode)  hold \(st.relT)",
-            "pump \(st.nPumps)  chain \(links)  last +\(lastGain) swing \(lastSwing)",
+            "pump \(st.nPumps)  chain \(links)  last +\(lastGain) swing \(lastSwing)" + (sim.rhythmOn ? String(format: "  %@ %d t  mom %.0f%%", st.pOn != 0 ? "ON" : "--", st.pHalfQ4 >> 4, Double(st.mom) / 655.36) : ""),
             String(format: "thumb travel %4.0f,%4.0f  (flick %d)", thumb.travel.dx, thumb.travel.dy, thumb.tuning.flickPt),
             "flicks: " + (flicks.last ?? "none"),
             riderLine,
