@@ -86,7 +86,7 @@ public struct FreeState {
     public var floatT = 0, floatDwell = 0, floatReady = 1
     public var speedQ = 0
     public var assistW = 1024   // pocket drive weight now (Q10): relaxed in maneuvers, cutbacks and the barrel
-    public var steerNow = 0, dragNow = 0, tubeActive = 0   // this tick's thumb; steered since entering the barrel
+    public var steerNow = 0, dragNow = 0, tubeActive = 0, tubeUnchosen = 0   // this tick's thumb; steered since entering the barrel
 }
 
 struct Section {
@@ -608,6 +608,7 @@ public final class FreeSim {
     /// barrel back to the player, with its full risk and reward.
     var tubePassive: Bool {
         guard let D = drive, D.passiveTubeSteer > 0, st.inTube != 0 else { return false }
+        if st.tubeUnchosen != 0 { return true }
         if abs(st.steerNow) > D.passiveTubeSteer || st.dragNow != 0 { st.tubeActive = 1 }
         return st.tubeActive == 0
     }
@@ -629,7 +630,7 @@ public final class FreeSim {
         if st.inTube != 0 && st.s - st.foam <= ball { tubeFall(&ev, "foam"); return }
         if !covered {
             if st.inTube != 0 {
-                let spitOut = drive.map { $0.passiveTubeSteer > 0 } == true && st.tubeActive == 0   // a barrel nobody rode
+                let spitOut = drive.map { $0.passiveTubeSteer > 0 } == true && (st.tubeActive == 0 || st.tubeUnchosen != 0)   // a barrel nobody rode
                 st.inTube = 0; st.tubeSpent = 1
                 let pts = tubePot
                 st.score += pts
@@ -639,6 +640,8 @@ public final class FreeSim {
         }
         if st.inTube == 0 {
             st.inTube = 1; st.tubeAcc = 0; st.tubeT = 0; st.tubeGrace = 0; st.tubeSide = 0; st.tubeActive = 0
+            // Swung into the barrel mid-carve (heading far off the line): not a barrel the rider chose. Spat out, unscored.
+            st.tubeUnchosen = (drive.map { $0.unchosenEntryAng > 0 && abs(normAng(st.ang)) > $0.unchosenEntryAng } ?? false) ? 1 : 0
             ev.append(FreeEvent(type: "tube_entered", tick: st.tick, text: "free",
                                 values: ["depthMm": unitsToMm(st.foam + barrel - st.s), "sweetHQ10": tubeSweet, "bandHalfHQ10": tubeBandHalf(0)]))
         } else {
