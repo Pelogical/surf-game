@@ -11,45 +11,19 @@ final class WaveLifeTests: XCTestCase {
     lazy var boards = try! BoardClasses.load(Self.repo.appendingPathComponent("data/board_classes.json"))
     lazy var judgeData = try! JudgeData.load(Self.repo.appendingPathComponent("data/trick_scoring.json"))
 
-    typealias Bot = (FreeSim, Int) -> FreeInput
-    /// Players, from none to keen. Steer is the thumb's offset: negative aims up the face, positive down.
-    static let bots: [(String, Bot)] = [
-        ("hands-off", { _, _ in FreeInput() }),
-        ("thumb-still", { _, _ in FreeInput(steer: 0, thumb: 1) }),
-        // A beginner who only notices every 3 s that they are low and nudges up for half a second.
-        ("lazy-beginner", { sim, t in
-            let nudge = t % 180 < 30 && sim.st.h < 520
-            return FreeInput(steer: nudge ? -60 : 0, thumb: 1)
-        }),
-        // A beginner holding a line: aims back toward the middle of the face, reacting four times a second.
-        ("beginner", { sim, t in
-            let e = sim.st.h - 600
-            return FreeInput(steer: max(-70, min(70, e / 4)), thumb: 1)
-        }),
-        // Carves between the bottom and the top of the face, turning on height like a player watching the wave.
-        ("carver", { sim, _ in
-            let down = sim.st.ang < 0 ? sim.st.h > 250 : sim.st.h > 750
-            return FreeInput(steer: down ? 70 : -70, thumb: 1)
-        }),
-        // Pumps: a quick swing around a held line in the middle of the face.
-        ("pumper", { sim, t in FreeInput(steer: max(-90, min(90, (sim.st.h - 600) / 4 + Int(45 * sin(Double(t) / 20)))), thumb: 1) }),
-        // Carves and hits a top turn whenever it arrives high on the face, at most every 1.5 s: tricks for the score.
-        ("ripper", { sim, t in
-            let down = sim.st.ang < 0 ? sim.st.h > 250 : sim.st.h > 700
-            let hit = !down && sim.st.h > 600 && sim.st.ang > 100 && t % 90 < 3
-            return FreeInput(steer: down ? 70 : -100, swipe: hit ? 2 : 0, thumb: 1)
-        }),
-        // Blind swings that ignore the wave and keep dropping into the flats: the reference rules carried these along.
-        ("naive-swing", { _, t in FreeInput(steer: (t / 60) % 2 == 0 ? 70 : -70, thumb: 1) }),
-        ("naive-sine", { _, t in FreeInput(steer: Int(100 * sin(Double(t) / 25)), thumb: 1) }),
-    ]
+    typealias Bot = RideBots.Bot
+    static let bots = RideBots.all
 
     struct Run { let outcome: String; let seconds: Double; let raw: Int; let judged: Int; let behindAt: Double? }
 
     func ride(_ wave: Wave, board: String, life: Bool, bot: Bot, maxSeconds: Int = 90) throws -> Run {
+        try ride(wave, board: board, options: FreeOptions(waveLife: life), bot: bot, maxSeconds: maxSeconds)
+    }
+
+    func ride(_ wave: Wave, board: String, options: FreeOptions, bot: Bot, maxSeconds: Int = 90) throws -> Run {
         let b = boards[board]!
         let ridden = try content.riding(b, wave: wave)
-        let sim = try FreeSim(content: ridden, wave: wave, options: FreeOptions(waveLife: life))
+        let sim = try FreeSim(content: ridden, wave: wave, options: options)
         let judge = RideJudge(data: judgeData, wave: wave, boardClass: board, tierSpeeds: ridden.free.tierSpeedMmps)
         var behind: Double? = nil
         for t in 0..<(maxSeconds * sim.hz) where sim.st.mode != .done {

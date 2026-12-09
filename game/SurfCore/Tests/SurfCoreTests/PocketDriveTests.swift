@@ -1,0 +1,142 @@
+// Pocket drive (Operation One More Wave 1.5, 1.6, 1.15): forward speed comes from the wave. A player who holds a line,
+// rests the thumb or lifts it for a moment rides the wave out; a player who lets go entirely trims for a while and the
+// ride then ends naturally (no timer). These tests pin that down and print the comparison tables for the PR:
+// reference rules, wave life alone (PR 30), and wave life with the pocket drive (the game's default).
+import XCTest
+import Foundation
+@testable import SurfCore
+
+final class PocketDriveTests: XCTestCase {
+    static let repo = FixtureTests.repo
+    lazy var content = try! SurfContent(dataDir: Self.repo.appendingPathComponent("data"))
+    lazy var boards = try! BoardClasses.load(Self.repo.appendingPathComponent("data/board_classes.json"))
+    lazy var judgeData = try! JudgeData.load(Self.repo.appendingPathComponent("data/trick_scoring.json"))
+
+    static let reference = FreeOptions(waveLife: false)
+    static let lifeOnly = FreeOptions(waveLife: true, pocketDrive: false)
+    static let game = FreeOptions()
+
+    struct Run { let outcome: String; let seconds: Double; let judged: Int; let maxStepMmps: Int; let minGapMm: Int }
+
+    func ride(_ wave: Wave, board: String, options: FreeOptions, bot: RideBots.Bot, maxSeconds: Int = 90) throws -> Run {
+        let ridden = try content.riding(boards[board]!, wave: wave)
+        let sim = try FreeSim(content: ridden, wave: wave, options: options)
+        let judge = RideJudge(data: judgeData, wave: wave, boardClass: board, tierSpeeds: ridden.free.tierSpeedMmps)
+        var maxStep = 0, minGap = Int.max
+        for t in 0..<(maxSeconds * sim.hz) where sim.st.mode != .done {
+            let v0 = sim.st.v, trimming = sim.st.mode == .ride && sim.st.inTube == 0
+            judge.observe(sim.st, sim.step(bot(sim, t)))
+            if trimming && sim.st.mode == .ride && t > sim.hz { maxStep = max(maxStep, abs(sim.st.v - v0)) }
+            if sim.st.mode != .done && t > 2 * sim.hz { minGap = min(minGap, unitsToMm(sim.st.s - sim.st.foam)) }
+        }
+        return Run(outcome: sim.outcome, seconds: Double(sim.st.tick) / Double(sim.hz), judged: judge.scoreMilli, maxStepMmps: maxStep, minGapMm: minGap)
+    }
+
+    func wave(_ path: String) throws -> Wave { try SurfContent.loadWave(Self.repo.appendingPathComponent(path)) }
+    static let waves = WaveLifeTests.waves
+    static let relaxed = ["thumb-still", "lazy-beginner", "beginner", "releaser"]
+
+    /// Staying on the board is easy: holding a line, resting the thumb, or lifting it for a moment rides the wave out
+    /// on every board. (1.5, 1.16: no board is frustrating because its forward drive is too weak.)
+    func testRelaxedPlayersRideTheWaveOnEveryBoard() throws {
+        for path in Self.waves {
+            let w = try wave(path)
+            for b in boards.classes.map(\.id) {
+                for name in Self.relaxed {
+                    let r = try ride(w, board: b, options: Self.game, bot: RideBots.named(name))
+                    XCTAssertTrue(["completed", "closeout"].contains(r.outcome), "\(path) \(b) \(name): \(r.outcome) at \(r.seconds) s")
+                }
+            }
+        }
+    }
+
+    /// Hands off: a limited trim, then the ride ends on its own (1.15). Never forever, never instantly.
+    func testHandsOffTrimsThenTheRideEnds() throws {
+        for path in Self.waves {
+            let w = try wave(path)
+            for b in boards.classes.map(\.id) {
+                let r = try ride(w, board: b, options: Self.game, bot: RideBots.named("hands-off"))
+                XCTAssertNotEqual(r.outcome, "riding", "\(path) \(b)")
+                XCTAssertNotEqual(r.outcome, "completed", "\(path) \(b): hands off does not ride the wave out")
+                XCTAssertGreaterThanOrEqual(r.seconds, 6, "\(path) \(b): a real trim first")
+            }
+        }
+    }
+
+    /// Players who surf are never run down by the white water because of the drive.
+    func testSurfersAreNeverRunDown() throws {
+        for path in Self.waves {
+            let w = try wave(path)
+            for b in boards.classes.map(\.id) {
+                for name in ["carver", "pumper", "ripper"] {
+                    let r = try ride(w, board: b, options: Self.game, bot: RideBots.named(name))
+                    XCTAssertNotEqual(r.outcome, "foam", "\(path) \(b) \(name)")
+                }
+            }
+        }
+    }
+
+    /// No snapping: while trimming, the drive never changes speed faster than its acceleration cap allows (plus the
+    /// wave's own gravity and push, which were already there).
+    func testTheDriveNeverSnaps() throws {
+        let F = content.free, D = F.pocketDrive!
+        let w = try wave(Self.waves[0])
+        let drift = try ride(w, board: "shortboard", options: Self.reference, bot: RideBots.named("beginner")).maxStepMmps
+        let r = try ride(w, board: "shortboard", options: Self.game, bot: RideBots.named("beginner"))
+        XCTAssertLessThanOrEqual(r.maxStepMmps, drift + D.maxAccMmps2 / 60 + 1, "largest speed change per tick")
+    }
+
+    /// The knobs other threads use: a stronger assist for the first wave, and the launch speed for the takeoff/Stoke.
+    func testAssistAndLaunchKnobs() throws {
+        let w = try wave(Self.waves[0])
+        var strong = Self.game; strong.assistQ10 = 1536
+        for b in boards.classes.map(\.id) {
+            let normal = try ride(w, board: b, options: Self.game, bot: RideBots.named("hands-off"))
+            let helped = try ride(w, board: b, options: strong, bot: RideBots.named("hands-off"))
+            XCTAssertGreaterThanOrEqual(helped.seconds, normal.seconds, "\(b): more assist trims at least as long")
+        }
+        var fast = Self.game; fast.startMmps = content.free.startMmps + 1500
+        let sim = try FreeSim(content: content, wave: w, options: fast)
+        XCTAssertEqual(sim.st.v, content.free.startMmps + 1500)
+        XCTAssertEqual(try FreeSim(content: content, wave: w, options: Self.game).st.v, content.free.startMmps)
+    }
+
+    func cell(_ r: Run) -> String { String(format: "%@ %.1f %.2f", r.outcome, r.seconds, Double(r.judged) / 1000) }
+
+    /// The comparison table for the PR: every bot on every wave and board under the three rule sets.
+    func testPrintComparison() throws {
+        print("DRV| wave | board | player | reference | wave life | pocket drive (outcome s judged) | drive min gap mm")
+        for path in Self.waves {
+            let w = try wave(path)
+            let name = (path as NSString).lastPathComponent.replacingOccurrences(of: ".json", with: "")
+            for b in boards.classes.map(\.id) {
+                for (bn, bot) in RideBots.all {
+                    let x = try ride(w, board: b, options: Self.reference, bot: bot)
+                    let y = try ride(w, board: b, options: Self.lifeOnly, bot: bot)
+                    let z = try ride(w, board: b, options: Self.game, bot: bot)
+                    print(String(format: "DRV| %@ %.1fft | %@ | %@ | %@ | %@ | %@ | %d", name, Double(w.heightMm) / 304.8, b, bn, cell(x), cell(y), cell(z), z.minGapMm))
+                }
+            }
+        }
+    }
+
+    /// The same at Jack's new sizes (4-6 / 6-8 / 8-10 / 10-12 ft) on generated Newport waves.
+    func testPrintSizeSweep() throws {
+        let brk = try WaveGen.loadBreaks(Self.repo.appendingPathComponent("data/breaks.json")).first { $0.id == "newport" }!
+        print("DRVSIZE| ft | board | player | seeds: reference -> pocket drive (outcome s)")
+        for ft in [5, 7, 9, 11] {
+            let mm = ft * 3048 / 10
+            for b in boards.classes.map(\.id) {
+                for (bn, bot) in RideBots.all where !bn.hasPrefix("naive") {
+                    var cells: [String] = []
+                    for seed in [2001, 2002, 2003] {
+                        let w = WaveGen.generate(breakId: "newport", gen: brk.generator, sectionTypes: content.sectionTypes, seed: seed, heightMm: mm)
+                        let x = try ride(w, board: b, options: Self.reference, bot: bot), z = try ride(w, board: b, options: Self.game, bot: bot)
+                        cells.append(String(format: "%@ %.1f -> %@ %.1f", x.outcome, x.seconds, z.outcome, z.seconds))
+                    }
+                    print("DRVSIZE| \(ft) | \(b) | \(bn) | " + cells.joined(separator: " ; "))
+                }
+            }
+        }
+    }
+}
