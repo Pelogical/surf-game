@@ -8,6 +8,11 @@ on:
         description: Tape names separated by spaces (empty = all)
         type: string
         default: ''
+      wave_life:
+        description: 'Wave life in replays: off (the reference rules the tapes were recorded on), on, or both (NAME and NAME-life, same inputs)'
+        type: choice
+        options: ['off', 'on', 'both']
+        default: 'off'
       publish_screens:
         description: Also push stills and 540p clips to qa/screens/SOURCE (readable with git, no artifact download)
         type: boolean
@@ -61,6 +66,7 @@ jobs:
       - name: Film the tapes
         env:
           TAPES: ${{ inputs.tapes }}
+          CAPTURE_LIFE: ${{ inputs.wave_life || 'off' }}
         run: game/ci/capture.sh "$UDID" "$OUT" $TAPES
       - name: Stills for review
         if: always()

@@ -397,7 +397,9 @@ final class GameScene: SKScene {
             settings.stance = Settings.Stance(rawValue: t.stance) ?? .regular
             settings.wave = Settings.Direction(rawValue: t.direction) ?? .left
             startRide(content: content.riding(tape: t))
-            try? session?.restart(options: t.options)
+            var o = t.options
+            o.waveLife = capture.waveLife
+            try? session?.restart(options: o)
         default: break
         }
     }
