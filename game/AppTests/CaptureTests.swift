@@ -27,7 +27,7 @@ final class CaptureTests: XCTestCase {
     func testARecordedTapeReplaysTheSameRide() throws {
         // Record a ride the way the scene does (observe each tick's input), write it, read it back, replay it.
         let content = try GameContent(bundle: .main).riding(practice: "newport_rep.json")
-        let a = try FreeSim(content: content.surf, wave: content.wave, options: FreeOptions())
+        let a = try FreeSim(content: content.surf, wave: content.wave, options: FreeOptions(waveLife: false))   // tapes replay the reference rules
         var rows: [[Int?]] = []
         var t = 0
         while a.st.mode != .done && t < 5_000 {

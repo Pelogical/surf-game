@@ -8,6 +8,11 @@ on:
         description: Tape names separated by spaces (empty = all)
         type: string
         default: ''
+      wave_life:
+        description: 'Wave life in replays: off (the reference rules the tapes were recorded on), on, or both (NAME and NAME-life, same inputs)'
+        type: choice
+        options: ['off', 'on', 'both']
+        default: 'off'
       screens:
         description: Front-end screens to screenshot (-frontEndScreen names; freeSurf films the lineup). Empty = none
         type: string
@@ -67,6 +72,7 @@ jobs:
           # A push films a review set; a manual run films the tapes asked for (empty = all).
           TAPES: ${{ github.event_name == 'push' && 'barrel-newport-fs barrel-newport-bs airs-fs turns-bs floater-air pump-line' || inputs.tapes }}
           SCREENS: ${{ github.event_name == 'push' && 'title menu character quiver style skills shop preview career breaks settings profile compare freeSurf' || inputs.screens }}
+          CAPTURE_LIFE: ${{ inputs.wave_life || 'off' }}
         run: game/ci/capture.sh "$UDID" "$OUT" $TAPES
       - name: Stills for review
         if: always()

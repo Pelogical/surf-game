@@ -13,7 +13,7 @@ final class RideJudgeTests: XCTestCase {
     func replay(_ name: String, board: String = "shortboard") throws -> RideJudge {
         let fx = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.repo.appendingPathComponent("tests/fixtures/free/\(name).json"))) as! [String: Any]
         let wave = try SurfContent.loadWave(Self.repo.appendingPathComponent(fx["wave"] as! String))
-        var options = FreeOptions()
+        var options = FreeOptions(waveLife: false)   // replays the JS reference fixtures
         let opts = fx["opts"] as? [String: Any] ?? [:]
         if let s = opts["surfer"] as? [String: Any] { options.surfer = SurferStats(skill: int(s["skill"]), speed: int(s["speed"]), style: int(s["style"])) }
         if let l = opts["loadout"] as? [String: Any] { options.turnLoadout = l["turn"] as? [String] }
