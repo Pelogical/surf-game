@@ -27,10 +27,11 @@ permissions:
 
 jobs:
   ios:
-    # macos-15 carries Xcode 26 and has more capacity than macos-26 (arm64 queues were timing out on 2026-12-08).
-    # Override with the repository variable IOS_RUNNER (for example macos-26).
+    # arm64 macos-15 (Xcode 26). Tried macos-15-intel on 2026-12-09: picked up fast, but simulator boot took 18 min,
+    # compile 25 min and the unit-test run never started a test in 46 min. Intel stays for TestFlight archives and
+    # ios-capture only. If arm runners are "not acquired", re-run later. Override with the variable IOS_RUNNER.
     runs-on: ${{ vars.IOS_RUNNER || 'macos-15' }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       DD: ${{ github.workspace }}/build/DerivedData
       OUT: ${{ github.workspace }}/ci-out
