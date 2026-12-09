@@ -35,7 +35,10 @@ final class SheetNode: Page {
         holds = []
         listScroller = nil
         let fe = self.fe
-        let dim = SKSpriteNode(color: SKColor(white: 0, alpha: 0.6), size: size)
+        // A pack opening gets the stage to itself; other sheets keep the page faintly visible.
+        let dimAlpha: CGFloat
+        if case .packOpening = sheet { dimAlpha = 0.85 } else { dimAlpha = 0.6 }
+        let dim = SKSpriteNode(color: SKColor(white: 0, alpha: dimAlpha), size: size)
         dim.anchorPoint = .zero
         addChild(dim)
         dismissTap.size = size
