@@ -73,7 +73,7 @@ public struct WaveCatchConfig: Codable, Equatable {
         /// A tap skips to the hand-off once this much has played.
         public let skipAfterMs: Int
         /// Where the peak sits relative to the surfer for the drop, permille of the pitching lip's length (negative:
-        /// the surfer is that far ahead of where the lip lands). Default -600.
+        /// the surfer is that far ahead of where the lip lands). Default -600; the data uses -200 so the lip is pitching over the drop.
         public let peakPhasePermille: Int?
         /// Consecutive rides start this far in (a shorter paddle); the first wave of a session plays it whole.
         public let repeatStartMs: Int?
