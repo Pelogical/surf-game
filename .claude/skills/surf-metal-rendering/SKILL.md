@@ -72,3 +72,6 @@ GPU renderer", branch `gpu/metal-prototype`). SpriteKit stays the production pla
 
 - 2026-12-09: Evaluation landed as additive targets; World grid size became settable for the resolution experiment
   (default 130 x 282 unchanged, so the approved pixels are unchanged).
+- 2026-12-09: Full gpu-bench (run 48371867039, Mac VM): Metal port matches the CPU look at 130x282 in chase cam; in
+  tube/beach cams the Metal rider is smoother and the board reads larger than CPU (parity gap to fix before a default
+  switch). Beach cam uploads ~251k verts/frame in enhanced mode; move wave generation to the GPU before shipping it.
