@@ -44,7 +44,8 @@ for t in "${TAPES[@]}"; do
   ok=$((ok + 1))
 done
 # Menu screens (SCREENS="menu shop ..."): a returning player with 30 waves of progress, one screenshot each.
-# "freeSurf" films 20 s from the menu's Free Surf button with no touches (lineup, paddle, missed or auto takeoff).
+# "freeSurf" films FREESURF_SECONDS (20) from the menu's Free Surf button with no touches: the takeoff cutscene, the
+# hands-off ride and, if long enough, the next waves.
 if [ -n "${SCREENS:-}" ]; then
   mkdir -p "$OUT/stills/screens" "$OUT/full"
   for s in $SCREENS; do
@@ -56,7 +57,10 @@ if [ -n "${SCREENS:-}" ]; then
     if [ "$s" = "freeSurf" ]; then
       xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/full/lineup-freesurf.mp4" >/dev/null 2>&1 &
       rec=$!
-      for t in 3 8 13 18; do sleep 5; xcrun simctl io "$UDID" screenshot "$OUT/stills/screens/freeSurf-${t}s.png" >/dev/null 2>&1 || true; done
+      # FREESURF_SECONDS (default 20) sets the film's length: longer shows consecutive waves (takeoff cutscene each time).
+      # Stills at 1 s steps for the first 4 s (the takeoff), then every 5 s.
+      for t in 1 2 3 4; do sleep 1; xcrun simctl io "$UDID" screenshot "$OUT/stills/screens/freeSurf-${t}s.png" >/dev/null 2>&1 || true; done
+      t=4; while [ $t -lt "${FREESURF_SECONDS:-20}" ]; do sleep 5; t=$((t + 5)); xcrun simctl io "$UDID" screenshot "$OUT/stills/screens/freeSurf-${t}s.png" >/dev/null 2>&1 || true; done
       kill -INT "$rec" 2>/dev/null || true; wait "$rec" 2>/dev/null || true
       continue
     fi
