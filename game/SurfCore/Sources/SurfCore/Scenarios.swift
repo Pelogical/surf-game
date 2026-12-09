@@ -11,6 +11,7 @@ public enum ScenarioKind: String, CaseIterable, Codable {
     case smallAdjust = "small-adjust"      // little corrections around the middle
     case pumpRhythm = "pump-rhythm"        // two full pump cycles, then trim (rhythm recognition)
     case pumpSustained = "pump-sustained"  // steady pumping for the whole ride
+    case pumpSmall = "pump-small"          // scratch: +/-18 sweeps, 0.3 s per sweep
     case irregular                         // random holds and changes (seeded)
     case spam                              // flips every 2 ticks plus flick spam
     case pumpAndFlick = "pump-and-flick"   // pumping with an up flick every 2 s (airs and turns)
@@ -40,6 +41,8 @@ public struct ScenarioScript: Codable, Equatable {
             return FreeInput(steer: 0, thumb: 1)
         case .pumpSustained:
             return pump(t, thumbDownFrom: 0, t)
+        case .pumpSmall:
+            return FreeInput(steer: Self.wave(t, period: 36, amp: 18), thumb: 1)
         case .irregular:
             var r = Rand(seed &+ UInt64(t / 7))
             let hold = 5 + Int(r.next() % 36)
