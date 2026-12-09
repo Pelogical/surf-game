@@ -122,7 +122,9 @@ final class JourneysUITests: XCTestCase {
         XCTAssertGreaterThan(int(fe, "coins") ?? 0, coinsAfterFirst, "the earlier coins were kept and more were earned")
         if let level = int(fe, "level") { XCTAssertGreaterThanOrEqual(level, 3, "30 waves reach level 3") }
 
-        // The level-3 pack waits on the menu.
+        // The level-3 pack waits on the menu (Free Surf waves can roll more packs, so count them).
+        let packsBefore = int(fe, "packs") ?? 1
+        XCTAssertGreaterThan(packsBefore, 0, "a pack waits on the menu")
         tap(app, fe, "packStack")
         waitFor("pack opening") { self.state(fe)["sheet"] == "packOpening" }
         attach("j4-07-pack-closed")
@@ -134,7 +136,8 @@ final class JourneysUITests: XCTestCase {
         }
         tap(app, fe, "packDone")
         waitFor("pack closed") { self.state(fe)["sheet"] == "none" }
-        XCTAssertNil(hits(fe)["packStack"], "the opened pack has left the menu")
+        XCTAssertEqual(int(fe, "packs"), packsBefore - 1, "opening one pack takes one off the stack")
+        if packsBefore == 1 { XCTAssertNil(hits(fe)["packStack"], "the last pack has left the menu") }
 
         // Spend a skill point.
         tap(app, fe, "mySurfer")
@@ -177,8 +180,19 @@ final class JourneysUITests: XCTestCase {
         toMenu(app, fe)
         let coins = int(fe, "coins") ?? 0
         XCTAssertGreaterThan(coins, 300)
+        attach("j5-00-menu")
         tap(app, fe, "shop")
-        waitFor("shop") { (self.state(fe)["screen"] ?? "").hasPrefix("shop") }
+        let inShop = { (self.state(fe)["screen"] ?? "").hasPrefix("shop") }
+        let deadline = Date().addingTimeInterval(5)
+        while !inShop() && Date() < deadline { Thread.sleep(forTimeInterval: 0.25) }
+        if !inShop() {
+            // Record what was on screen when the tap did not open the shop, then try once more.
+            attach("j5-00b-shop-tap-ignored")
+            XCTContext.runActivity(named: "state after shop tap: \(state(fe))") { _ in }
+            if state(fe)["sheet"] != "none" { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap() }
+            tap(app, fe, "shop")
+        }
+        waitFor("shop") { inShop() }
         attach("j5-01-shop")
         // Try the shop's cards top to bottom until one is affordable (the weekly drop usually costs more than 80 waves pay).
         let h = app.windows.firstMatch.frame.height
