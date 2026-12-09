@@ -157,4 +157,25 @@ final class WaveLifeTests: XCTestCase {
             print(String(format: "WLREC| %@ | %@ %.1f %.2f | %@ %.1f %.2f", name, a.outcome, a.seconds, Double(a.judged) / 1000, b.outcome, b.seconds, Double(b.judged) / 1000))
         }
     }
+
+    /// Jack 2026-12-09: Newport waves go up to 4-6 / 6-8 / 8-10 / 10-12 ft faces. The same bots on generated Newport
+    /// waves at those sizes, so wave life can be tuned for them before the new size range lands.
+    func testPrintSizeSweep() throws {
+        let brk = try WaveGen.loadBreaks(Self.repo.appendingPathComponent("data/breaks.json")).first { $0.id == "newport" }!
+        print("WLSIZE| ft | board | player | seeds: outcome s (reference -> wave life)")
+        for ft in [5, 7, 9, 11] {
+            let mm = ft * 3048 / 10
+            for b in boards.classes.map(\.id) {
+                for (bn, bot) in Self.bots where !bn.hasPrefix("naive") {
+                    var cells: [String] = []
+                    for seed in [2001, 2002, 2003] {
+                        let w = WaveGen.generate(breakId: "newport", gen: brk.generator, sectionTypes: content.sectionTypes, seed: seed, heightMm: mm)
+                        let x = try ride(w, board: b, life: false, bot: bot), y = try ride(w, board: b, life: true, bot: bot)
+                        cells.append(String(format: "%@ %.1f -> %@ %.1f", x.outcome, x.seconds, y.outcome, y.seconds))
+                    }
+                    print("WLSIZE| \(ft) | \(b) | \(bn) | " + cells.joined(separator: " ; "))
+                }
+            }
+        }
+    }
 }
