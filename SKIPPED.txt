@@ -1,0 +1,6 @@
+./videos/turns_chase_cpu_resolutions.mp4
+./videos/bigwave_chase_gpu_resolutions.mp4
+./videos/bigwave_chase_compare.mp4
+./videos/pump_chase_compare.mp4
+./videos/turns_chase_compare.mp4
+./videos/airs_chase_compare.mp4
