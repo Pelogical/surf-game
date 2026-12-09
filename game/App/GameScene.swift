@@ -25,7 +25,7 @@ final class GameScene: SKScene {
     private var barrelHaptics: BarrelHaptics?
     private var barrelsThisSession = 0
     private var tellTicks = 0
-    private let potLabel = SKLabelNode(fontNamed: "Courier-Bold"), potStrike = SKShapeNode()
+    private let potLabel = HUDLabel(), potStrike = SKShapeNode()
     private let lineupView = LineupRenderer()
     private var lineup: Lineup?
     private var lineupPose: LineupPose?
@@ -33,8 +33,8 @@ final class GameScene: SKScene {
     /// Seconds left of the camera moving from the lineup into the riding view; the rules wait until it ends.
     private var takeoffHold = 0.0
     private var takeoffTotal = 1.0
-    private let turnButton = SKShapeNode(), turnLabel = SKLabelNode(fontNamed: "Courier-Bold")
-    private let lineupHint = SKLabelNode(fontNamed: "Courier-Bold")
+    private let turnButton = SKShapeNode(), turnLabel = HUDLabel()
+    private let lineupHint = HUDLabel()
     private let strokeBack = SKShapeNode(), strokeFill = SKShapeNode()
     private let menus = MenuScreens()
     // GameHost (game/App/Ride/GameHost.swift): set by the front end.
@@ -52,9 +52,9 @@ final class GameScene: SKScene {
     private var animator: RiderAnimator?
     private var riderFrame: RiderFrame?
 
-    private let scoreLabel = SKLabelNode(fontNamed: "Courier-Bold")
-    private let speedLabel = SKLabelNode(fontNamed: "Courier-Bold")
-    private let popLabel = SKLabelNode(fontNamed: "Courier-Bold")
+    private let scoreLabel = HUDLabel()
+    private let speedLabel = HUDLabel()
+    private let popLabel = HUDLabel()
     private let errorLabel = SKLabelNode(fontNamed: "Courier-Bold")
     private let meterBack = SKShapeNode(), meterFill = SKShapeNode(), meterTiers = SKShapeNode(), meterCarry = SKShapeNode()
 
@@ -94,7 +94,7 @@ final class GameScene: SKScene {
     private var haptics: Haptics?
     private var wipeout: Wipeout?
     private var spray: Spray
-    private let wipeLabel = SKLabelNode(fontNamed: "Courier-Bold")
+    private let wipeLabel = HUDLabel()
 
     #if DEBUG
     // Test hooks for the barrel screenshots (BarrelScreenshotUITests): a bot that submits ordinary steer inputs in
@@ -193,7 +193,11 @@ final class GameScene: SKScene {
             node.zPosition = 10
             addChild(node)
         }
-        for (label, size) in [(scoreLabel, 30.0), (speedLabel, 13), (popLabel, 22), (errorLabel, 14), (wipeLabel, 24), (potLabel, 40)] {
+        errorLabel.fontSize = 14
+        errorLabel.fontColor = .white
+        errorLabel.zPosition = 11
+        addChild(errorLabel)
+        for (label, size) in [(scoreLabel, 30.0), (speedLabel, 13), (popLabel, 22), (wipeLabel, 24), (potLabel, 40)] {
             label.fontSize = size
             label.fontColor = .white
             label.zPosition = 11
