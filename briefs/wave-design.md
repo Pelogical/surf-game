@@ -116,5 +116,6 @@ are caught by the white water on 4 of 800 rides. **Finding for the core lead:** 
 - Base peel rises with wave size (5.8 -> 8.0 m/s).
 - Exceptional waves come by wave 4 for a new player and at least every 12 waves.
 - Barrel sections ease the drawn look back to neutral inside the rules' barrel span, so tube room is the rules' own.
-- Ordinary waves never open with a barrel at the takeoff (tier `firstAllowed`); set and exceptional waves may. Harness
+- Ordinary waves never open with a barrel at the takeoff (tier `firstAllowed`); set and exceptional waves may, from 8 ft
+  (barrel_first minHeightMm 2400). Harness
   with forward drive (PR 36) found carvers and rippers carving straight into a takeoff barrel at 6 ft.
