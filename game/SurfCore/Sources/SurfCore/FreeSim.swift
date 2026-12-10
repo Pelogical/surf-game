@@ -472,10 +472,9 @@ public final class FreeSim {
         if acc > 0 || D.brakeFull != 1 { acc = idiv(idiv(acc * trimShare(sn), Q10) * wavePower, Q10) }
         // Far past the lead the shoulder goes flat: a brake that grows with the distance, whatever the rider is doing
         // (the wave's own push and gravity can be stronger than the drive's capped brake), so nobody sits on the
-        // forward limit. Pumping inside its allowance is spared.
+        // forward limit. Pumping is not spared: past the pocket its surplus is the shoulder's.
         if let rate = D.farDecelMmps2PerM, cs > 0, gapMm > driveLead + (D.farFromLeadMm ?? 0) {
-            let pumpingRoom = (st.flowN > 0 || st.pOn != 0) && gapMm < min(driveLead + (D.pumpAheadMm ?? 0), F.limit.aheadMm - 1500)
-            if !pumpingRoom { acc -= idiv((gapMm - driveLead - (D.farFromLeadMm ?? 0)) * rate, 1000) }
+            acc -= idiv((gapMm - driveLead - (D.farFromLeadMm ?? 0)) * rate, 1000)
         }
         return idiv(acc, hz)
     }
