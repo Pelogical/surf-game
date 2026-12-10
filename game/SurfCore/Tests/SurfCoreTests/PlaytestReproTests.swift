@@ -218,6 +218,17 @@ extension PlaytestReproTests {
             for i in 1...12 { g.pointerMove(1, to: ThumbPoint(200 + dx, 650 + 90 * Double(i) / 12)); _ = g.sample() }
             XCTAssertGreaterThan(g.sample().brake, 90, "a pull down after the flick still brakes")
         }
+        // Re-review of 7060a9a: a brake pulled straight after a level flick (cutback, then stall) is not swallowed.
+        for (wait, pull, ticks) in [(0, 80.0, 8), (4, 80.0, 8), (4, 100.0, 15), (10, 100.0, 15)] {
+            var q = ThumbGesture(tuning: content.free.input)
+            q.pointerDown(1, at: ThumbPoint(200, 600)); _ = q.sample()
+            for i in 1...4 { q.pointerMove(1, to: ThumbPoint(200 + 150 * Double(i) / 4, 600)); _ = q.sample() }
+            for _ in 0..<wait { _ = q.sample() }
+            for i in 1...ticks { q.pointerMove(1, to: ThumbPoint(350, 600 + pull * Double(i) / Double(ticks))); _ = q.sample() }
+            var least = 127
+            for _ in 0..<60 { least = min(least, q.sample().brake) }
+            XCTAssertGreaterThan(least, pull >= 100 ? 90 : 55, "\(pull) pt pulled \(wait) ticks after a flick, held 1 s")
+        }
         var g = ThumbGesture(tuning: content.free.input)
         g.pointerDown(1, at: ThumbPoint(200, 500)); _ = g.sample()
         for i in 1...12 { g.pointerMove(1, to: ThumbPoint(200, 500 + 100 * Double(i) / 12)); _ = g.sample() }

@@ -28,6 +28,7 @@ public struct ThumbGesture {
         var lastX = 0.0                 // x at the previous tick
         var restY = 0.0                 // the brake's neutral: where the thumb rests (an up flick never moves it)
         var settle = 0                  // ticks after a sideways flick in which its vertical arc carries restY along
+        var settleRoom = 0.0            // how much more of that arc may still be carried (a new pull down is not arc)
         var lastY = 0.0                 // y at the previous tick
         var leftY = 0.0                 // y where that left swipe began
         let order: Int
@@ -76,7 +77,7 @@ public struct ThumbGesture {
         // A sideways flick resets the steering neutral, which takes the brake's arc allowance with it. The wrist arc
         // drawn during the flick (and while it finishes) is not a pull down, so the rest point moves by it; a brake
         // already held before the flick keeps its offset.
-        if swipe != 1 && tuning.brakeDeadPt != nil { thumb.restY += swipe == 4 ? thumb.position.y - thumb.leftY : fy; thumb.settle = tuning.flickCooldownTicks }
+        if swipe != 1 && tuning.brakeDeadPt != nil { thumb.restY += swipe == 4 ? thumb.position.y - thumb.leftY : fy; thumb.settle = tuning.flickCooldownTicks; thumb.settleRoom = Double(tuning.brakeDeadPt ?? 0) / 2 }
     }
 
     public mutating func pointerDown(_ id: AnyHashable, at p: ThumbPoint) {
@@ -155,7 +156,13 @@ public struct ThumbGesture {
             // thumb rests, not from a flick's new neutral (an up flick and the return to rest is not a pull down). The
             // dead zone widens with sideways travel, so the arc a wrist draws while steering is not a brake, and the
             // rest point follows slow drift while the thumb is inside half the dead zone (a slow deliberate pull escapes it). Never during an up flick's follow.
-            if thumb.settle > 0 { thumb.settle -= 1; thumb.restY += thumb.position.y - thumb.lastY }
+            if thumb.settle > 0 {
+                // Only the tail of the flick's own arc is carried: at most half the dead zone, so a brake pulled
+                // straight after the flick (cutback, then stall) still reads.
+                thumb.settle -= 1
+                let carry = max(-thumb.settleRoom, min(thumb.settleRoom, thumb.position.y - thumb.lastY))
+                thumb.restY += carry; thumb.settleRoom -= abs(carry)
+            }
             thumb.lastY = thumb.position.y
             if let dead = tuning.brakeDeadPt, let range = tuning.brakeRangePt, range > 0, thumb.follow == 0 {
                 let off = thumb.position.y - thumb.restY
