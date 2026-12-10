@@ -1,7 +1,7 @@
 {
   "_comment": "Wave design (Operation One More Wave, workstream 02, 2026-12-09). The wave is the level: each ride is composed from readable sections (open wall, performance, aerial, hollow, crumble, fast, slow shoulder, closing) arranged by a personality, shaped by the session's Newport condition and the wave's tier (ordinary, set, exceptional). Section lengths are designed in seconds of peel so ride pacing is set here, not by accident of distance. FreeSim still rides plain WaveRecords: each design section maps onto an existing rules type (sim) and only start, length, peel, pace, barrel and final reach the rules; liftQ10 and powerQ10 are optional hints for the core gameplay thread. Generator: tools/wavedesign/wavedesign.mjs (reference) and game/SurfCore WaveDesign.swift (port, golden cases in tests/fixtures/wavedesign). All numbers provisional.",
   "version": "wavedesign-1.0.0",
-  "enabled": false,
+  "enabled": true,
   "_enabled": "Data flag (WS06 merge order: bigger waves land after takeoff and forward drive). false: the game keeps WaveGen for Free Surf and Career rides; curated waves (onboarding) are available either way.",
   "_heightMm": "Wave size is not set here: the catch generator (data/breaks.json newport generator.heightMm, data/wave_catching.json) decides each wave's face height, and the composer clamps its condition/tier scaling to that same breaks.json range (one source of truth, agreed with the takeoff thread 2026-12-09).",
   "startSurferMm": 10000,
