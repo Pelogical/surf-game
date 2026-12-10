@@ -15,6 +15,10 @@ func hsh(_ a: Double, _ b: Double) -> Double {
 }
 @inline(__always) func hsh(_ a: Int, _ b: Int) -> Double { hsh(Double(a), Double(b)) }
 @inline(__always) func sstep(_ t: Double) -> Double { t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t) }
+@inline(__always) func bez3(_ a: V2, _ b: V2, _ c: V2, _ d: V2, _ t: Double) -> V2 {
+    let u = 1 - t
+    return a * (u * u * u) + b * (3 * u * u * t) + c * (3 * u * t * t) + d * (t * t * t)
+}
 @inline(__always) func lerp(_ a: Double, _ b: Double, _ t: Double) -> Double { a + (b - a) * t }
 @inline(__always) func clamp(_ v: Double, _ a: Double, _ b: Double) -> Double { max(a, min(b, v)) }
 /// Smooth 1D value noise.
@@ -132,6 +136,10 @@ public final class World {
     var silBuf = [Bool](repeating: false, count: World.W * World.H)
     static let BAYER: [Double] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map { ($0 + 0.5) / 16 }
     static let SHOW_PH = 1.35
+    /// Points along the lip's outer surface and along its underside (the old look had 6 and 5: a faceted roof).
+    static let LIP_N = 10, UNDER_N = 12
+    /// The curling lip (barrel overhaul, 2026-12-10). false = the build 5 roof, for before/after films.
+    public static var curlLip = true
     /// How far a barrel section (hollowAt) is pitched at least, as a phase: 0.6 = thrown out and open, tip still high.
     static let hollowPitch = 0.6
     static let FOAM: UInt8 = 5
@@ -181,19 +189,41 @@ public final class World {
         P.reserveCapacity(34)
         P.append((-40 * H0, 0, 1)); P.append((-12 * H0, 0, 1)); P.append((-2.4 * h, 0, 1)); P.append((-1.3 * h, 0.35 * h, 1)); P.append((-0.55 * h, 0.82 * h, 1))
         P.append((crest.x, crest.y, 3))
-        for i in 1...6 {
-            let t = Double(i) / 6, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t
-            P.append((a * crest.x + b * tz * 0.85 + c * tz, a * crest.y + b * (h * 1.08) + c * ty, 3))
-        }
-        P.append((tz + thick * 0.3, ty - thick, 3))
-        for i in 1...5 {
-            let t = Double(i) / 5, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t, sz = tz - thick * 0.2, sy = ty - thick
-            P.append((a * sz + b * (sz * 0.55 + FT.x * 0.45) + c * FT.x, a * sy + b * (sy * 0.2 + FT.y * 0.75) + c * FT.y, q > 0.02 ? 4 : 2))
+        if World.curlLip {
+            // Barrel overhaul (owner 2026-12-10): the lip is one curling sheet, not a roof. Outer surface: a cubic thrown
+            // forward and up off the crest, falling onto the tip. Inner surface: from the tip up the curtain, along a
+            // vaulted ceiling and down into the face at FT with the face's own slope, so the inner wall, ceiling and
+            // curtain are one continuous curve around a real chamber. The face (FT to fw) is untouched: it is where the
+            // rules put the surfer (RideScene.faceFrame).
+            let u = sstep(min(1, q * 2.2)), lift = h * (0.06 + 0.10 * hl) * u, drop = h - ty
+            let T = V2(tz + 0.25 * thick, ty)
+            let P1 = V2(crest.x + 0.45 * tz, h + lift * 1.6), P2 = V2(T.x + 0.05 * tz, T.y + 0.7 * drop + lift)
+            for i in 1...World.LIP_N { let b = bez3(crest, P1, P2, T, Double(i) / Double(World.LIP_N)); P.append((b.x, b.y, 3)) }
+            P.append((T.x - 0.15 * thick, T.y - 0.6 * thick, 3))
+            let S = V2(T.x - thick * 0.9, T.y - 0.3 * thick)
+            var dz = fw - FT.x, dy = -2 * FT.y
+            let dl = max(1e-6, hypot(dz, dy)); dz /= dl; dy /= dl
+            let k2 = 0.38 * h * u + 0.12 * h
+            let Q1 = V2(S.x + 0.02 * tz, S.y + 0.62 * drop + lift - thick * 2.2), Q2 = V2(FT.x - dz * k2, FT.y - dy * k2)
+            for i in 1...World.UNDER_N {
+                let b = bez3(S, Q1, Q2, FT, Double(i) / Double(World.UNDER_N))
+                P.append((b.x, b.y, q > 0.02 ? 4 : 2))
+            }
+        } else {
+            for i in 1...World.LIP_N {
+                let t = Double(i) / Double(World.LIP_N), a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t
+                P.append((a * crest.x + b * tz * 0.85 + c * tz, a * crest.y + b * (h * 1.08) + c * ty, 3))
+            }
+            P.append((tz + thick * 0.3, ty - thick, 3))
+            for i in 1...World.UNDER_N {
+                let t = Double(i) / Double(World.UNDER_N), a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t, sz = tz - thick * 0.2, sy = ty - thick
+                P.append((a * sz + b * (sz * 0.55 + FT.x * 0.45) + c * FT.x, a * sy + b * (sy * 0.2 + FT.y * 0.75) + c * FT.y, q > 0.02 ? 4 : 2))
+            }
         }
         for i in 1...9 { let s = Double(i) / 9; P.append((FT.x + (fw - FT.x) * s, FT.y * (1 - s) * (1 - s), 2)) }
         P.append((fw + 0.5 * h, -0.035 * h, 2)); P.append((fw + 1.2 * h, -0.05 * h, 2)); P.append((fw + 2.4 * h, -0.025 * h, 0)); P.append((fw + 4.5 * h, 0, 0))
         P.append((fw + 9 * H0, 0, 0)); P.append((fw + 20 * H0, 0, 0)); P.append((fw + 45 * H0, 0, 0))
-        let tipI = 12
+        let tipI = 6 + World.LIP_N
         var w = Array(repeating: 0.0, count: P.count)
         for i in (tipI + 1)..<P.count { w[i] = w[i - 1] + hypot(P[i].0 - P[i - 1].0, P[i].1 - P[i - 1].1) }
         for i in stride(from: tipI - 1, through: 0, by: -1) { w[i] = w[i + 1] + hypot(P[i].0 - P[i + 1].0, P[i].1 - P[i + 1].1) }
@@ -210,6 +240,44 @@ public final class World {
             out.append(Section.Pt(z: P[i].0, y: P[i].1, reg: P[i].2, w: w[i], ny: ny, nz: nz))
         }
         return Section(pts: out, ph: ph, raw: rawPhase(X), h: h, fw: fw, q: q, tz: tz, ty: ty, FT: FT)
+    }
+
+    /// The tube at X for cameras and checks (read-only, from the same section the renderer draws), or nil where the
+    /// lip isn't thrown. The chamber is approximated by the ellipse between the back wall (the face top, FT) and the
+    /// inside of the curtain, from the water up to the ceiling's highest point. A point inside this ellipse shrunk by
+    /// about 15% is in air, not water.
+    public struct TubeShape: Equatable {
+        /// Ellipse centre (z across the wave, y up) and semi-axes: a across, b up (world units).
+        public let cz, cy, a, b: Double
+        /// The lip tip (where the curtain meets the water when it closes).
+        public let tipZ, tipY: Double
+        /// Clear height of the mouth under the tip, and the ceiling's highest point.
+        public let opening, ceiling: Double
+        /// 0..1: how far the lip has pitched (the section's q).
+        public let coverage: Double
+        /// Hollow enough to ride in: thrown, with room under the tip.
+        public let open: Bool
+    }
+
+    public func tube(_ X: Double) -> TubeShape? {
+        let S2 = section(X)
+        guard S2.q >= 0.08, let first = S2.pts.firstIndex(where: { $0.reg == 4 }) else { return nil }
+        let tip = S2.pts[first - 1]
+        var ceil = 0.0
+        for p in S2.pts[first...] where p.reg == 4 { ceil = max(ceil, p.y) }
+        let back = S2.FT.x, inner = max(back + 0.2, S2.pts[first].z)
+        let a = (inner - back) / 2, b = max(0.1, ceil / 2)
+        let opening = max(0, tip.y)
+        return TubeShape(cz: back + a, cy: b, a: a, b: b, tipZ: tip.z, tipY: tip.y, opening: opening, ceiling: ceil,
+                         coverage: min(1, S2.q), open: opening > 0.22 * S2.h && ceil > 0.45 * S2.h)
+    }
+
+    /// The X of the tube's mouth down the line from `fromX` (the first section ahead that isn't thrown), within 40 units.
+    public func tubeExit(fromX X0: Double) -> Double? {
+        guard tube(X0) != nil else { return nil }
+        var X = X0
+        while X < X0 + 40 { X += 0.25; if tube(X) == nil { return X } }
+        return nil
     }
 
     func FWX(_ X: Double) -> Double {
@@ -245,6 +313,15 @@ public final class World {
         if reg == 2 && z > fwh { v = 5.5 + lam * 0.6 - 2.0 * exp(-(z - fwh) / 2.6) + min(0, y) * 4 }
         if reg == 1 { v = 3.2 + lam * 1.4 - (z < -2 ? 0.5 : 0) }
         if reg == 4 { v = 0.4 + max(0, y) / H0 * 1.2 }
+        if World.curlLip && ph > 0 {
+            let th = sstep(min(1, ph) * 2)
+            // The thrown lip is a sheet of water lit from above, not a white slab: shade it by its normal, with the
+            // top of the curl brightest. The curtain near the tip glows (thin water, light through it). The face under
+            // the lip, the chamber's back wall, sits in the lip's shadow.
+            if reg == 3 { v = 2.4 + lam * 1.9 + max(0, y) / H0 * 1.5 }
+            if reg == 4 { v = 0.5 + max(0, y) / H0 * 0.8 + 2.6 * exp(-w / (0.22 * H0)) * th }
+            if reg == 2 && y > 0.05 { v -= 1.3 * th * min(1, y / (0.5 * H0)) }
+        }
         if reg == 2 || reg == 3 || reg == 4 {
             let laneF = X * 7, lane = laneF.rounded(.down), thin = laneF - lane < 0.36
             let spd = 0.8 + 0.5 * hsh(lane, 5), segL = 0.45 + max(0, y) * 0.14
@@ -271,12 +348,15 @@ public final class World {
             }
         }
         if reg == 3 {
-            let edge = ph < 0 ? sstep(1 + ph / 0.5) * 0.18 : 0.22 + 0.55 * min(1, ph) + 0.25 * vn(X * 1.4, 31)
+            // The curling lip keeps a thin feathered white edge at its tip; the build 5 roof had a broad foam sheet.
+            let edge = ph < 0 ? sstep(1 + ph / 0.5) * 0.18
+                : World.curlLip ? (0.10 + 0.16 * min(1, ph) + 0.12 * vn(X * 1.4, 31)) * H0 / 3
+                : 0.22 + 0.55 * min(1, ph) + 0.25 * vn(X * 1.4, 31)
             if w < edge {
                 let n = hsh((X * 6).rounded(.down), ((w + flowT * 0.6) * 9).rounded(.down))
                 if ph >= 0 || n > 0.55 { return (n > 0.5 ? p.foam[0] : p.foam[1], true) }
             }
-            if ph > 0.05 && w < edge + 0.35 {
+            if ph > 0.05 && w < edge + (World.curlLip ? 0.25 * H0 / 3 : 0.35) {
                 let n = hsh((X * 8).rounded(.down), ((w + flowT) * 7).rounded(.down))
                 if n > 0.7 { return (p.foam[2], true) }
             }
@@ -323,9 +403,14 @@ public final class World {
     public func drawWave() {
         for i in 0..<zbuf.count { zbuf[i] = 1e9 }
         for i in 0..<rbuf.count { rbuf[i] = 255 }
+        // Slices march away from the camera along X in the direction it looks; looking across the wave (a camera ahead
+        // of the surfer looking back into the tube) they march both ways, so the wave behind the camera X is there too.
+        let cx = cos(cam.yaw)
+        let dirs: [Double] = abs(cx) < 0.35 ? [1, -1] : [cx >= 0 ? 1 : -1]
+        for dir in dirs {
         var prev: [Vtx?]? = nil
-        for i in 0..<84 {
-            let X = cam.x + 0.6 + 0.05 * pow(Double(i), 1.74)
+        for i in 0..<(dirs.count > 1 ? 64 : 84) {
+            let X = cam.x + dir * (0.6 + 0.05 * pow(Double(i), 1.74))
             let S2 = section(X)
             let row: [Vtx?] = S2.pts.map { v in
                 guard let pr = cam.proj(X, v.y, v.z) else { return nil }
@@ -340,6 +425,7 @@ public final class World {
                 }
             }
             prev = row
+        }
         }
         let RR = pal.ramp
         // silhouette lines: a pixel on the near side of a depth break gets a dark line
