@@ -154,6 +154,41 @@
    "bus": "sfx",
    "use": "floater on the lip"
   },
+  "rail_engage": {
+   "file": "sfx/rail_engage.caf",
+   "seconds": 0.42,
+   "loop": false,
+   "bus": "sfx",
+   "use": "a turn loads the rail (gain by power)"
+  },
+  "landing_heavy": {
+   "file": "sfx/landing_heavy.caf",
+   "seconds": 1.1,
+   "loop": false,
+   "bus": "sfx",
+   "use": "big air landing"
+  },
+  "barrel_enter": {
+   "file": "sfx/barrel_enter.caf",
+   "seconds": 2.5,
+   "loop": false,
+   "bus": "sfx",
+   "use": "the lip folds over the rider"
+  },
+  "kick_out": {
+   "file": "sfx/kick_out.caf",
+   "seconds": 0.6,
+   "loop": false,
+   "bus": "sfx",
+   "use": "clean kick-out at the end of a ride"
+  },
+  "ocean_muffled_loop": {
+   "file": "sfx/ocean_muffled_loop.caf",
+   "seconds": 8.0,
+   "loop": true,
+   "bus": "ambience",
+   "use": "the ocean heard from inside the barrel (crossfades with ocean_ambience_loop)"
+  },
   "ui_tap": {
    "file": "sfx/ui_tap.caf",
    "seconds": 0.05,

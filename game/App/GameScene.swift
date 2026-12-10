@@ -92,6 +92,22 @@ final class GameScene: SKScene {
     weak var cueSink: CueSink?
     private lazy var catchConfig: WaveCatchConfig? = Bundle.main.url(forResource: "wave_catching", withExtension: "json").flatMap { try? WaveCatchConfig.load($0) }
     private lazy var judgeData: JudgeData? = Bundle.main.url(forResource: "trick_scoring", withExtension: "json").flatMap { try? JudgeData.load($0) }
+    /// Game feel (WS04): every ride event becomes one beat that drives the camera, spray, sound, haptic and HUD pop
+    /// together (SurfRide/Feel.swift, data/feel.json). Nil without the file: the older per-channel cues play instead.
+    private lazy var feel: FeelDirector? = {
+        guard let d = Bundle.main.url(forResource: "feel", withExtension: "json").flatMap({ try? Data(contentsOf: $0) }),
+              let t = try? FeelTuning.load(d) else { return nil }
+        var f = FeelDirector(tuning: t)
+        f.airIds = Set(self.content.surf.free.air.names)
+        return f
+    }()
+    /// What the ride HUD shows. The onboarding flow can hide parts for a new player's first rides.
+    struct HUDReveal { var score = true, momentumBar = true, pops = true }
+    var hudReveal = HUDReveal()
+    /// The barrel's sound cover 0 (open) ... 1 (covered), eased so the mix closes in and opens out over a moment.
+    private var cover = 0.0
+    /// The pop's rank (0 small, 1 normal, 2 big) and how long it stays.
+    private var popFade = 1.2
     /// Names and scores the ride 0-10 (the score on screen and in the results); FreeSim's own points stay raw.
     private var judge: RideJudge?
     private var judgedShown = 0
@@ -497,6 +513,9 @@ final class GameScene: SKScene {
         dressRider()
         airLanded = false
         kick = CameraKick()
+        feel?.reset()
+        cover = 0
+        if let t = feel?.tuning { rideView.ride.maxParticles = t.spray.maxParticles; rideView.ride.weakTurnLoad = t.spray.weakTurnLoad }
         wipeout = nil
         spray = Spray(tuning: content.presentation.spray)
         wipeLabel.text = ""
@@ -551,7 +570,18 @@ final class GameScene: SKScene {
         })
         for e in events { show(e) }
         showJudged()
-        cueSink?.setLoops(RideCues.loops(session.sim.st, riding: flow.screen == .riding && !session.finished, vCapMmps: session.sim.F.vCapMmps))
+        let ridingNow = flow.screen == .riding && !session.finished
+        cover += ((session.sim.st.inTube != 0 && ridingNow ? 1 : 0) - cover) * min(1, dt * (session.sim.st.inTube != 0 ? 7 : 3))
+        cueSink?.setLoops(RideCues.loops(session.sim.st, riding: ridingNow, vCapMmps: session.sim.F.vCapMmps, covered: cover))
+        cueSink?.setCover(cover)
+        let hapticsOn = cueSink?.hapticsOn ?? true
+        haptics?.enabled = hapticsOn
+        barrelHaptics?.enabled = hapticsOn
+        if var f = feel {
+            let beats = f.frame(momentum: Double(session.sim.st.mom) / 65536, riding: ridingNow && session.sim.rhythmOn, dtMs: dt * 1000)
+            feel = f
+            for b in beats { play(b) }
+        }
         kick.advance(dt)
         let st = session.sim.st
         updateBarrel(session, dt: dt, time: currentTime)
@@ -569,7 +599,8 @@ final class GameScene: SKScene {
             // A splash off the lip as they go over.
             if kind == .overTop { spray.burst(at: session.pose.s, tier: 2, power: 1) }
         }
-        for cue in wipeout?.advance(dt) ?? [] { haptics?.play(cue) }
+        // The wipeout's tumble taps stand in only without the pattern player (it already plays the wipeout pattern).
+        for cue in wipeout?.advance(dt) ?? [] where cueSink == nil { haptics?.play(cue) }
         if flow.screen == .riding {
             spray.follow(st, turnCode: content.surf.free.tricks["turn"]!.code, s: session.pose.s, floaterRideTicks: content.surf.free.floater.rideTicks)
         }
@@ -801,11 +832,16 @@ final class GameScene: SKScene {
         meterCarry.fillColor = tierColor
 
         popAge += dt
-        popLabel.alpha = CGFloat(max(0, 1 - popAge / 1.2))
+        popLabel.alpha = CGFloat(max(0, 1 - popAge / popFade))
+        // Pops sit high in the sky band, clear of the surfer; under the barrel's lip they go up beside the pot instead.
+        popLabel.position = CGPoint(x: size.width / 2, y: cover > 0.3 ? size.height - safeArea.top - 160 : size.height * 0.74)
 
         let riding = flow.screen == .riding && takeoffHold == 0
         wipeLabel.isHidden = !riding
         for node in [scoreLabel, speedLabel, popLabel, meterBack, meterFill, meterTiers, meterCarry, potLabel, potStrike] as [SKNode] { node.isHidden = !riding }
+        if !hudReveal.score { scoreLabel.isHidden = true }
+        if !hudReveal.pops { popLabel.isHidden = true }
+        if !hudReveal.momentumBar { for n in [speedLabel, meterBack, meterFill, meterTiers, meterCarry] as [SKNode] { n.isHidden = true } }
     }
 
     #if DEBUG
@@ -928,18 +964,57 @@ final class GameScene: SKScene {
             if m.family(in: j.data) == "tube" { judgedTubeMilli = m.addedMilli }
             if m.family(in: j.data) == "bottom_turn" { continue }   // setups count, but the screen stays quiet
             let added = Double(m.addedMilli) / 1000
+            if m.id == "kick_out" { play(FeelBeat(kind: .kickOut, power: 0.5)) }
             // Shown to one decimal: a move that adds under 0.05 (a repeat the variety rule cut) says so instead of +0.0.
             popLabel.text = added >= 0.05 ? name + "  +" + String(format: "%.1f", added) : m.valueMilli > 0 ? name + "  REPEAT" : name
             popAge = 0
+            // Ordinary moves pop small and quick; a big one is larger, gold and stays a little longer.
+            let rank = added < 0.05 ? 0 : feel?.popRank(addedMilli: m.addedMilli) ?? 1
+            let fades = feel?.tuning.pops.fadeMs ?? []
+            popFade = (rank < fades.count ? fades[rank] : 1200) / 1000
+            popLabel.fontSize = [16, 22, 28][rank]
+            popLabel.fontColor = rank == 2 ? SKColor(red: 0.99, green: 0.82, blue: 0.40, alpha: 1)
+                : added < 0.05 ? SKColor(white: 0.85, alpha: 1) : .white
+            popLabel.removeAction(forKey: "pop")
+            popLabel.setScale(rank == 2 ? 1.25 : 1.1)
+            popLabel.run(.scale(to: 1, duration: rank == 2 ? 0.18 : 0.1), withKey: "pop")
+            if rank == 2 { cueSink?.play(.sfx("score_pop", gain: 0.6)) }
         }
         judgedShown = j.moves.count
     }
 
+    /// One feel beat on every channel at once: sound, haptic, camera punch and spray (the riding view's own).
+    private func play(_ b: FeelBeat) {
+        guard var f = feel else { return }
+        let r = f.response(for: b)
+        feel = f
+        for snd in r.sounds { cueSink?.play(.sfx(snd.id, gain: snd.gain, rate: snd.rate)) }
+        if let h = r.haptic { cueSink?.play(.haptic(h.id, intensity: h.intensity)) }
+        if RideView.enabled {
+            if let c = r.camera { rideView.ride.punch(zoom: c.zoom, shake: c.shake, seconds: c.seconds) }
+            if let sp = r.spray {
+                let kind: RideScene.Burst = sp.kind == .fan ? .fan : sp.kind == .lip ? .lip : .landing
+                rideView.ride.sprayBurst(kind, count: sp.count, power: sp.power)
+            }
+        } else if let c = r.camera {
+            kick.hit(zoom: c.zoom, duration: c.seconds)
+        }
+    }
+
     private func show(_ e: FreeEvent) {
-        for c in RideCues.cues(for: e, air: airLanded) { cueSink?.play(c) }
+        if var f = feel {
+            let sim = session?.sim
+            let beats = f.beats(for: e, speedMmps: sim?.st.v ?? 0, vCapMmps: sim?.F.vCapMmps ?? 1,
+                                waveMm: session?.content.wave.heightMm ?? 0, momentum: Double(sim?.st.mom ?? 0) / 65536)
+            feel = f
+            for b in beats { play(b) }
+        } else {
+            for c in RideCues.cues(for: e, air: airLanded) { cueSink?.play(c) }
+        }
         if let cue = Feedback.cue(for: e, air: airLanded, tuning: content.presentation) {
             if cueSink == nil { haptics?.play(cue) }
-            kick.hit(zoom: cue.zoom, duration: Double(content.presentation.camera.durationMs) / 1000)
+            // The older riding view's zoom; the approved view gets its punch from the feel beat above.
+            if feel == nil || !RideView.enabled { kick.hit(zoom: cue.zoom, duration: Double(content.presentation.camera.durationMs) / 1000) }
         }
         let text: String?
         switch e.type {
@@ -982,6 +1057,7 @@ final class GameScene: SKScene {
         if let text = text {
             popLabel.text = text
             popAge = 0
+            popFade = 1.2; popLabel.fontSize = 22; popLabel.fontColor = .white; popLabel.setScale(1)
         }
     }
 }

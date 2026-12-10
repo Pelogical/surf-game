@@ -45,6 +45,8 @@ targets:
         buildPhase: resources
       - path: ../data/presentation.json
         buildPhase: resources
+      - path: ../data/feel.json
+        buildPhase: resources
       - path: ../data/trig_q10.json
         buildPhase: resources
       - path: ../data/waves/newport_rep.json
