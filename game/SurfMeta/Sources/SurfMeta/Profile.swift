@@ -61,6 +61,8 @@ public struct PlayerProfile: Codable, Equatable {
     public var progress: ProgressState?
     /// Collection log, store, riding styles, outfit and pack reveal (read through `econ`). Optional so older saves load.
     public var economy: EconomyState? = nil
+    /// Surf Style animation collection (SurfStyle.swift). Optional so older saves load.
+    public var surfStyle: SurfStyleState? = nil
 
     /// A new player: level 1, nothing spent, and one board in each starter class (shortboard, fish, longboard).
     public static func new(rules: ProgressionRules, now: Date = Date(), seed: UInt64 = UInt64.random(in: 0...UInt64.max),

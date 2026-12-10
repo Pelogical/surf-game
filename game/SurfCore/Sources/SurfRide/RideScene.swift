@@ -23,6 +23,8 @@ public struct BodyCommand: Equatable {
     public var airTuck = 0.0, armsUp = 0.0
     /// The pump cycle (rules: FreeState pW, pPhase): weight 0..1 and phase 0..1, 0 = top of the pump, 0.5 = bottom.
     public var pump = 0.0, pumpPhase = 0.0
+    /// The Surf Style slot playing now (RideAdapter.styleMoment); nil = no style overlay.
+    public var style: StyleMoment? = nil
     public init() {}
 }
 
@@ -75,6 +77,8 @@ public final class RideScene {
     public var stance = Stance.regular
     public var waveDir = WaveDirection.right
     public var style = RidingStyle.named("fundamentals")
+    /// The equipped Surf Style animations (SurfStyle.swift). Nil = the plain riding pose, pixel for pixel.
+    public var surfStyle: SurfStyleLoadout? = nil
     /// What the surfer wears (equipped wearables and the free appearance). The tint cache is per look.
     public var look = RigLook.rider { didSet { if look != oldValue { tintCache = [:] } } }
     public var rs = RiderState()
@@ -178,6 +182,11 @@ public final class RideScene {
     /// The rider's pose, built from the board's motion every frame and shaped by the riding style (surfer.js buildPose).
     func buildPose(_ B: BoardBasis, _ c: BodyCommand, _ dt: Double) -> RigPose {
         let st = style0, fs = isFS, D = Rig.D
+        // The equipped Surf Style move for what the rules are doing now, as an overlay at its phase.
+        var fx: StyleEffect? = nil, fxW = 0.0
+        if let m = c.style, let mv = surfStyle?.moves[m.slot], !mv.isDefault {
+            fx = mv.effect(m.u, fs: fs); fxW = m.weight * mv.envelope(m.u)
+        }
         let rate = rs.psiRate, inside = rate >= 0 ? rs.Y : rs.Y * -1
         // While pumping the board swings quickly but the body rides through it: far less lean into each swing.
         let turnAcc = abs(rate) * D * rs.v * (1 - 0.7 * min(1, c.pump))
@@ -185,8 +194,9 @@ public final class RideScene {
         let upEff = rs.air ? UPW : norm(UPW * 9.8 + inside * min(8.5, turnAcc))
         let up = toRig(B, upEff), rail = abs(rs.rail)
         let load = min(1, turnAcc / 9)
-        let comp = clamp(rs.comp + rs.land * 0.45 + load * 0.22 * st.turnComp, 0, 1)
-        let Wd = st.width, fa = V3(0.23 * Wd, 0, 0.035), ba = V3(-0.27 * Wd, 0, 0.035), mid = V3((fa.x + ba.x) / 2, 0, 0.035)
+        let comp = clamp(rs.comp + rs.land * 0.45 + load * 0.22 * st.turnComp + (fx?.comp ?? 0) * fxW, 0, 1)
+        let Wd = st.width
+        var fa = V3(0.23 * Wd, 0, 0.035), ba = V3(-0.27 * Wd, 0, 0.035), mid = V3((fa.x + ba.x) / 2, 0, 0.035)
         let wgt = clamp(c.w + st.hipFore * 0.5, -1, 1)
         let hipD = 0.44 - 0.27 * comp
         let dirHip = norm(up * 0.62 + V3(0, 0, 0.38))
@@ -195,7 +205,7 @@ public final class RideScene {
         var sp = norm(norm(up * 0.7 + V3(0, 0, 0.3)) + V3(0.12 * bend + wgt * 0.06, 0.5 * bend + 0.05, 0))
         let tuck = clamp((0.25 + rail * 0.9 + max(0, comp - 0.4)) * st.tuck, 0, 1.2)
         var kb = mix3(V3(-0.35, 1, 0.25), V3(0.6, 0.85, -0.12), min(1, tuck))
-        let kf = V3(0.35, 1, 0.25)
+        var kf = V3(0.35, 1, 0.25)
         let lead = clamp(-rate * 0.12 * (0.7 + st.armAct * 0.3), -65, 65)
         let sw = (fs ? -20.0 : -34.0) + lead, hy = (fs ? -8.0 : -14.0) + lead * 0.35
         let fut = (rs.phi + rs.omega * st.lead + c.look) * D
@@ -240,6 +250,24 @@ public final class RideScene {
             if let a = e.swDeg { sw2 = sw + (a - sw) * bw }
             if let a = e.hyDeg { hy2 = hy + (a - hy) * bw }
         }
+        if let e = fx, fxW > 0 {
+            if e.hipAbsW > 0 { P = mix3(P, e.hipAbs, min(1, e.hipAbsW * fxW)) }
+            if e.swAbsW > 0 { sw2 += (e.swAbs - sw2) * min(1, e.swAbsW * fxW) }
+            if e.hyAbsW > 0 { hy2 += (e.hyAbs - hy2) * min(1, e.hyAbsW * fxW) }
+            P = P + e.hip * fxW
+            if e.spineW > 0 { sp = norm(mix3(sp, norm(e.spine), min(1, e.spineW * fxW))) }
+            if e.kbW > 0 { kb = mix3(kb, e.kb, min(1, e.kbW * fxW)) }
+            if e.kfW > 0 { kf = mix3(kf, e.kf, min(1, e.kfW * fxW)) }
+            if e.hbW > 0 { hb = mix3(hb, e.hbDeck ? e.hb : P + e.hb, min(1, e.hbW * fxW)) }
+            if e.hfW > 0 { hf = mix3(hf, e.hfDeck ? e.hf : P + e.hf, min(1, e.hfW * fxW)) }
+            if e.lookW > 0 { lk = norm(mix3(lk, norm(e.look), min(1, e.lookW * fxW))) }
+            sw2 += e.sw * fxW; hy2 += e.hy * fxW
+            if e.feetW > 0 {
+                if let t = e.fa { fa = StyleDeck.clampFoot(mix3(fa, t, min(1, e.feetW * fxW))) }
+                if let t = e.ba { ba = StyleDeck.clampFoot(mix3(ba, t, min(1, e.feetW * fxW))) }
+            }
+            P = StyleDeck.keepReach(P, hyDeg: hy2, fa: fa, ba: ba)
+        }
         let k = min(1, dt * 16 / st.flow)
         if BP == nil || rs.reset { BP = (P, sp, hf, hb, lk, kb, kf); rs.reset = false }
         else {
@@ -251,7 +279,7 @@ public final class RideScene {
         let bp = BP!
         rs.headH = (bp.P.z + norm(bp.sp).z * 0.3 + 0.1 + 0.075) * RideScene.RIG_K
         var pose = RigPose()
-        pose.P = bp.P; pose.hy = hy2; pose.sp = norm(bp.sp); pose.sw = sw2; pose.st = clamp(rs.roll / 300, -0.12, 0.12)
+        pose.P = fx == nil ? bp.P : StyleDeck.keepReach(bp.P, hyDeg: hy2, fa: fa, ba: ba); pose.hy = hy2; pose.sp = norm(bp.sp); pose.sw = sw2; pose.st = clamp(rs.roll / 300, -0.12, 0.12)
         pose.hf = bp.hf; pose.hb = bp.hb; pose.lk = norm(bp.lk); pose.fa = fa; pose.ba = ba; pose.kf = bp.kf; pose.kb = bp.kb
         if c.pump > 0.001 && !rs.air && !c.tube { pumpPose(&pose, c, fs: fs) }
         return pose

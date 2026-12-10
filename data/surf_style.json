@@ -1,0 +1,3302 @@
+{
+ "_comment": "Surf Style animation library (owner brief 2026-12-10). Authored by tools/surf-style/library.py; do not edit by hand. Moves are cosmetic: the rules (FreeSim) never read this file, so no move changes speed, line, timing or score. Moves are earned through play, never sold.",
+ "version": 1,
+ "performanceIdentical": true,
+ "space": "rig stance space: x nose, y toes (toward the wave on frontside), z up off the deck; body heights",
+ "rarities": [
+  {
+   "id": "common",
+   "name": "Common",
+   "color": "#C9D1DB"
+  },
+  {
+   "id": "uncommon",
+   "name": "Uncommon",
+   "color": "#63D6C0"
+  },
+  {
+   "id": "rare",
+   "name": "Rare",
+   "color": "#4FA6DA"
+  },
+  {
+   "id": "epic",
+   "name": "Epic",
+   "color": "#9C6BF0"
+  },
+  {
+   "id": "legendary",
+   "name": "Legendary",
+   "color": "#FCD265"
+  }
+ ],
+ "slots": [
+  {
+   "id": "cruise",
+   "name": "Cruising",
+   "blurb": "Trimming between moves",
+   "status": "in_game"
+  },
+  {
+   "id": "pump",
+   "name": "Pumping",
+   "blurb": "Rhythm pumps down the line",
+   "status": "in_game"
+  },
+  {
+   "id": "bottom_turn",
+   "name": "Bottom turns",
+   "blurb": "The low turn that sets up everything",
+   "status": "in_game"
+  },
+  {
+   "id": "top_turn_fs",
+   "name": "Frontside top turns",
+   "blurb": "Snaps and hacks facing the wave",
+   "status": "in_game"
+  },
+  {
+   "id": "top_turn_bs",
+   "name": "Backside top turns",
+   "blurb": "Snaps and hacks with your back to the wave",
+   "status": "in_game"
+  },
+  {
+   "id": "carve",
+   "name": "Carves and cutbacks",
+   "blurb": "Roundhouses, cutbacks and rail carves",
+   "status": "in_game"
+  },
+  {
+   "id": "air",
+   "name": "Airs",
+   "blurb": "Grabs and tweaks while you fly",
+   "status": "in_game"
+  },
+  {
+   "id": "barrel_fs",
+   "name": "Frontside barrels",
+   "blurb": "Your stance inside the tube, facing the wall",
+   "status": "in_game"
+  },
+  {
+   "id": "barrel_bs",
+   "name": "Backside barrels",
+   "blurb": "Your stance inside the tube, back to the wall",
+   "status": "in_game"
+  },
+  {
+   "id": "longboard",
+   "name": "Longboard moves",
+   "blurb": "Cross-steps, nose rides and drop knees",
+   "status": "preview_only"
+  },
+  {
+   "id": "takeoff",
+   "name": "Takeoffs",
+   "blurb": "How you land the pop-up",
+   "status": "preview_only"
+  },
+  {
+   "id": "celebration",
+   "name": "Celebrations",
+   "blurb": "Claims after a great wave",
+   "status": "preview_only"
+  },
+  {
+   "id": "kickout",
+   "name": "Kickouts",
+   "blurb": "How you leave the wave",
+   "status": "preview_only"
+  },
+  {
+   "id": "wipeout",
+   "name": "Wipeouts",
+   "blurb": "When it all goes wrong",
+   "status": "in_game"
+  }
+ ],
+ "metrics": {
+  "rides": "waves ridden (any outcome)",
+  "completed": "rides finished without a fall",
+  "kickouts": "intentional exits",
+  "wipeouts": "falls",
+  "maneuvers.<family>": "maneuvers landed by family (RideReport.maneuvers keys)",
+  "barrels": "barrels ridden",
+  "board.<class>": "waves ridden on that board class",
+  "score": "one wave's score, milli (10.0 = 10000)",
+  "maneuversInRide": "maneuvers landed on one wave",
+  "barrelsInRide": "barrels on one wave",
+  "maneuverScore.<family>": "one wave's score when it had that family",
+  "longboardScore": "one wave's score on a longboard",
+  "streak": "Free Surf streak step reached",
+  "wipeoutsInSession": "falls in one session"
+ },
+ "moves": [
+  {
+   "id": "cruise_standard",
+   "slot": "cruise",
+   "name": "Easy Trim",
+   "rarity": "common",
+   "blurb": "The clean, balanced original.",
+   "status": "in_game",
+   "seconds": 2.4,
+   "unlock": {
+    "type": "start"
+   },
+   "keys": [],
+   "loop": true
+  },
+  {
+   "id": "cruise_soul_arch",
+   "slot": "cruise",
+   "name": "Soul Arch",
+   "rarity": "uncommon",
+   "blurb": "Tall and proud, chest out, back arched, arms loose at the hips.",
+   "status": "in_game",
+   "seconds": 2.8,
+   "unlock": {
+    "type": "count",
+    "metric": "rides",
+    "count": 5,
+    "label": "Ride 5 waves"
+   },
+   "keys": [
+    {
+     "u": 0.0,
+     "comp": -0.22,
+     "hipShift": [
+      0.02,
+      -0.03
+     ],
+     "spine": [
+      -0.05,
+      -0.32,
+      0.95
+     ],
+     "spineWeight": 0.9,
+     "hf": [
+      0.12,
+      0.18,
+      -0.22
+     ],
+     "hb": [
+      -0.16,
+      0.2,
+      -0.24
+     ],
+     "look": [
+      1,
+      0.1,
+      0.12
+     ]
+    },
+    {
+     "u": 0.5,
+     "comp": -0.26,
+     "hipShift": [
+      0.03,
+      -0.04
+     ],
+     "spine": [
+      -0.06,
+      -0.36,
+      0.94
+     ],
+     "spineWeight": 0.9,
+     "hf": [
+      0.13,
+      0.2,
+      -0.2
+     ],
+     "hb": [
+      -0.18,
+      0.22,
+      -0.22
+     ],
+     "look": [
+      1,
+      0.15,
+      0.16
+     ]
+    }
+   ],
+   "loop": true
+  },
+  {
+   "id": "cruise_stalk",
+   "slot": "cruise",
+   "name": "Low Stalk",
+   "rarity": "rare",
+   "blurb": "Crouched low like a cat, front hand hovering over the rail, eyes on the section.",
+   "status": "in_game",
+   "seconds": 2.0,
+   "unlock": {
+    "type": "count",
+    "metric": "maneuvers.bottom_turn",
+    "count": 15,
+    "label": "Land 15 bottom turns"
+   },
+   "keys": [
+    {
+     "u": 0.0,
+     "comp": 0.32,
+     "hipShift": [
+      0.04,
+      0.02
+     ],
+     "spine": [
+      0.18,
+      0.42,
+      0.89
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.34,
+      0.18,
+      -0.12
+     ],
+     "hb": [
+      -0.2,
+      0.22,
+      -0.16
+     ],
+     "kb": [
+      0.4,
+      0.9,
+      -0.1
+     ],
+     "kbWeight": 0.3,
+     "look": [
+      1,
+      0.05,
+      -0.05
+     ]
+    },
+    {
+     "u": 0.5,
+     "comp": 0.36,
+     "hipShift": [
+      0.05,
+      0.03
+     ],
+     "spine": [
+      0.2,
+      0.46,
+      0.87
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.36,
+      0.2,
+      -0.14
+     ],
+     "hb": [
+      -0.22,
+      0.24,
+      -0.14
+     ],
+     "kb": [
+      0.45,
+      0.88,
+      -0.12
+     ],
+     "kbWeight": 0.3,
+     "look": [
+      1,
+      0.0,
+      -0.08
+     ]
+    }
+   ],
+   "loop": true
+  },
+  {
+   "id": "cruise_hands_back",
+   "slot": "cruise",
+   "name": "Hands Behind",
+   "rarity": "epic",
+   "blurb": "Upright and unbothered, both hands clasped behind the back.",
+   "status": "in_game",
+   "seconds": 3.0,
+   "unlock": {
+    "type": "feat",
+    "metric": "score",
+    "atLeast": 8500,
+    "label": "Score 8.5 or better on a wave"
+   },
+   "keys": [
+    {
+     "u": 0.0,
+     "comp": -0.12,
+     "hipShift": [
+      -0.02,
+      -0.02
+     ],
+     "spine": [
+      0.02,
+      -0.12,
+      0.99
+     ],
+     "spineWeight": 1,
+     "hf": [
+      -0.06,
+      -0.12,
+      -0.02
+     ],
+     "hfWeight": 1,
+     "hb": [
+      -0.1,
+      -0.1,
+      -0.04
+     ],
+     "hbWeight": 1,
+     "swAdd": -10,
+     "look": [
+      1,
+      0.25,
+      0.08
+     ]
+    },
+    {
+     "u": 0.5,
+     "comp": -0.15,
+     "hipShift": [
+      -0.01,
+      -0.03
+     ],
+     "spine": [
+      0.0,
+      -0.15,
+      0.99
+     ],
+     "spineWeight": 1,
+     "hf": [
+      -0.06,
+      -0.12,
+      0.0
+     ],
+     "hfWeight": 1,
+     "hb": [
+      -0.1,
+      -0.1,
+      -0.02
+     ],
+     "hbWeight": 1,
+     "swAdd": -14,
+     "look": [
+      1,
+      0.35,
+      0.1
+     ]
+    }
+   ],
+   "loop": true
+  },
+  {
+   "id": "pump_standard",
+   "slot": "pump",
+   "name": "Leg Pump",
+   "rarity": "common",
+   "blurb": "The clean, balanced original.",
+   "status": "in_game",
+   "seconds": 0.8,
+   "unlock": {
+    "type": "start"
+   },
+   "keys": [],
+   "loop": true
+  },
+  {
+   "id": "pump_piston",
+   "slot": "pump",
+   "name": "Piston",
+   "rarity": "uncommon",
+   "blurb": "Big, compact leg strokes: everything below the waist, arms tucked tight.",
+   "status": "in_game",
+   "seconds": 0.8,
+   "unlock": {
+    "type": "count",
+    "metric": "rides",
+    "count": 15,
+    "label": "Ride 15 waves"
+   },
+   "keys": [
+    {
+     "u": 0.0,
+     "comp": 0.28,
+     "spine": [
+      0.15,
+      0.4,
+      0.9
+     ],
+     "hf": [
+      0.22,
+      0.1,
+      -0.08
+     ],
+     "hb": [
+      -0.12,
+      0.12,
+      -0.1
+     ]
+    },
+    {
+     "u": 0.5,
+     "comp": -0.18,
+     "spine": [
+      0.05,
+      0.15,
+      0.99
+     ],
+     "hf": [
+      0.24,
+      0.1,
+      -0.02
+     ],
+     "hb": [
+      -0.12,
+      0.12,
+      -0.06
+     ]
+    }
+   ],
+   "loop": true
+  },
+  {
+   "id": "pump_windmill",
+   "slot": "pump",
+   "name": "Windmill",
+   "rarity": "rare",
+   "blurb": "Arms swing in big counter-circles, hips rock across the stringer.",
+   "status": "in_game",
+   "seconds": 0.8,
+   "unlock": {
+    "type": "count",
+    "metric": "maneuvers.top_turn",
+    "count": 25,
+    "label": "Land 25 top turns"
+   },
+   "keys": [
+    {
+     "u": 0.0,
+     "comp": 0.12,
+     "hipShift": [
+      0.0,
+      0.05
+     ],
+     "spine": [
+      0.1,
+      0.35,
+      0.93
+     ],
+     "hf": [
+      0.3,
+      0.3,
+      0.2
+     ],
+     "hb": [
+      -0.3,
+      -0.05,
+      -0.1
+     ],
+     "swAdd": 18
+    },
+    {
+     "u": 0.5,
+     "comp": -0.08,
+     "hipShift": [
+      0.0,
+      -0.04
+     ],
+     "spine": [
+      0.0,
+      -0.1,
+      0.99
+     ],
+     "hf": [
+      0.35,
+      -0.05,
+      -0.12
+     ],
+     "hb": [
+      -0.25,
+      0.3,
+      0.18
+     ],
+     "swAdd": -18
+    }
+   ],
+   "loop": true
+  },
+  {
+   "id": "pump_glide",
+   "slot": "pump",
+   "name": "Long Glide",
+   "rarity": "epic",
+   "blurb": "Slow, long-limbed and smooth: the hips drift fore and aft, the hands barely move.",
+   "status": "in_game",
+   "seconds": 0.8,
+   "unlock": {
+    "type": "feat",
+    "metric": "maneuversInRide",
+    "atLeast": 6,
+    "label": "Link 6 maneuvers in one ride"
+   },
+   "keys": [
+    {
+     "u": 0.0,
+     "comp": 0.15,
+     "hipShift": [
+      -0.06,
+      0.02
+     ],
+     "spine": [
+      -0.08,
+      0.2,
+      0.97
+     ],
+     "hf": [
+      0.3,
+      0.2,
+      -0.16
+     ],
+     "hb": [
+      -0.3,
+      0.2,
+      -0.18
+     ]
+    },
+    {
+     "u": 0.5,
+     "comp": -0.1,
+     "hipShift": [
+      0.06,
+      0.0
+     ],
+     "spine": [
+      0.15,
+      0.1,
+      0.98
+     ],
+     "hf": [
+      0.32,
+      0.2,
+      -0.14
+     ],
+     "hb": [
+      -0.28,
+      0.2,
+      -0.16
+     ]
+    }
+   ],
+   "loop": true
+  },
+  {
+   "id": "bottom_turn_standard",
+   "slot": "bottom_turn",
+   "name": "Drawn Bottom Turn",
+   "rarity": "common",
+   "blurb": "The clean, balanced original.",
+   "status": "in_game",
+   "seconds": 0.8,
+   "unlock": {
+    "type": "start"
+   },
+   "keys": []
+  },
+  {
+   "id": "bt_drag",
+   "slot": "bottom_turn",
+   "name": "Hand Drag",
+   "rarity": "uncommon",
+   "blurb": "Down so low the inside hand trails through the water through the whole arc.",
+   "status": "in_game",
+   "seconds": 0.9,
+   "unlock": {
+    "type": "count",
+    "metric": "maneuvers.bottom_turn",
+    "count": 10,
+    "label": "Land 10 bottom turns"
+   },
+   "keys": [
+    {
+     "u": 0.2,
+     "comp": 0.3,
+     "hipShift": [
+      0.0,
+      0.06
+     ],
+     "spine": [
+      0.1,
+      0.55,
+      0.83
+     ],
+     "hb": [
+      -0.08,
+      0.36,
+      0.0
+     ],
+     "hbFrame": "deck",
+     "kb": [
+      0.5,
+      0.85,
+      -0.15
+     ],
+     "kbWeight": 0.7
+    },
+    {
+     "u": 0.65,
+     "comp": 0.36,
+     "hipShift": [
+      0.0,
+      0.08
+     ],
+     "spine": [
+      0.12,
+      0.6,
+      0.79
+     ],
+     "hb": [
+      -0.12,
+      0.4,
+      -0.04
+     ],
+     "hbFrame": "deck",
+     "kb": [
+      0.55,
+      0.82,
+      -0.18
+     ],
+     "kbWeight": 0.8,
+     "look": [
+      0.7,
+      0.4,
+      0.5
+     ]
+    }
+   ],
+   "easeIn": 0.15,
+   "easeOut": 0.25
+  },
+  {
+   "id": "bt_lay",
+   "slot": "bottom_turn",
+   "name": "Long Lean",
+   "rarity": "rare",
+   "blurb": "Tall legs, whole body inclined into the turn like a motorbike on its side.",
+   "status": "in_game",
+   "seconds": 1.0,
+   "unlock": {
+    "type": "feat",
+    "metric": "score",
+    "atLeast": 7000,
+    "label": "Score 7.0 or better on a wave"
+   },
+   "keys": [
+    {
+     "u": 0.3,
+     "comp": -0.08,
+     "hipShift": [
+      0.0,
+      0.1
+     ],
+     "spine": [
+      0.0,
+      0.6,
+      0.8
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.32,
+      0.36,
+      -0.02
+     ],
+     "hb": [
+      -0.3,
+      0.32,
+      -0.14
+     ],
+     "look": [
+      0.6,
+      0.6,
+      0.5
+     ]
+    },
+    {
+     "u": 0.7,
+     "comp": -0.05,
+     "hipShift": [
+      0.0,
+      0.12
+     ],
+     "spine": [
+      0.02,
+      0.64,
+      0.77
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.3,
+      0.4,
+      0.02
+     ],
+     "hb": [
+      -0.3,
+      0.34,
+      -0.12
+     ],
+     "look": [
+      0.4,
+      0.6,
+      0.7
+     ]
+    }
+   ],
+   "easeIn": 0.2,
+   "easeOut": 0.25
+  },
+  {
+   "id": "bt_coil",
+   "slot": "bottom_turn",
+   "name": "Coiled Spring",
+   "rarity": "epic",
+   "blurb": "Wound up tight with both arms forward, then exploding tall off the bottom.",
+   "status": "in_game",
+   "seconds": 0.8,
+   "unlock": {
+    "type": "feat",
+    "metric": "maneuversInRide",
+    "atLeast": 5,
+    "label": "Link 5 maneuvers in one ride"
+   },
+   "keys": [
+    {
+     "u": 0.15,
+     "comp": 0.4,
+     "hipShift": [
+      0.03,
+      0.03
+     ],
+     "spine": [
+      0.3,
+      0.4,
+      0.87
+     ],
+     "hf": [
+      0.4,
+      0.15,
+      -0.05
+     ],
+     "hb": [
+      0.18,
+      0.18,
+      -0.04
+     ],
+     "swAdd": -25,
+     "kb": [
+      0.5,
+      0.85,
+      -0.1
+     ],
+     "kbWeight": 0.6
+    },
+    {
+     "u": 0.6,
+     "comp": 0.45,
+     "hipShift": [
+      0.04,
+      0.05
+     ],
+     "spine": [
+      0.32,
+      0.45,
+      0.84
+     ],
+     "hf": [
+      0.42,
+      0.18,
+      -0.08
+     ],
+     "hb": [
+      0.2,
+      0.2,
+      -0.06
+     ],
+     "swAdd": -32,
+     "kb": [
+      0.55,
+      0.85,
+      -0.12
+     ],
+     "kbWeight": 0.7
+    },
+    {
+     "u": 0.9,
+     "comp": -0.15,
+     "hipShift": [
+      0.02,
+      0.0
+     ],
+     "spine": [
+      0.05,
+      0.1,
+      0.99
+     ],
+     "hf": [
+      0.3,
+      0.3,
+      0.25
+     ],
+     "hb": [
+      -0.32,
+      0.2,
+      0.12
+     ],
+     "swAdd": 20
+    }
+   ],
+   "easeIn": 0.1,
+   "easeOut": 0.12
+  },
+  {
+   "id": "top_turn_fs_standard",
+   "slot": "top_turn_fs",
+   "name": "Frontside Snap",
+   "rarity": "common",
+   "blurb": "The clean, balanced original.",
+   "status": "in_game",
+   "seconds": 0.6,
+   "unlock": {
+    "type": "start"
+   },
+   "keys": []
+  },
+  {
+   "id": "tt_fs_throw",
+   "slot": "top_turn_fs",
+   "name": "Arm Throw Hack",
+   "rarity": "uncommon",
+   "blurb": "Deep load, then the back arm thrown high as the tail sprays.",
+   "status": "in_game",
+   "seconds": 0.6,
+   "unlock": {
+    "type": "count",
+    "metric": "maneuvers.top_turn",
+    "count": 10,
+    "label": "Land 10 top turns"
+   },
+   "keys": [
+    {
+     "u": 0.25,
+     "comp": 0.3,
+     "spine": [
+      0.2,
+      0.45,
+      0.87
+     ],
+     "hf": [
+      0.3,
+      0.2,
+      -0.15
+     ],
+     "hb": [
+      -0.2,
+      0.25,
+      -0.1
+     ]
+    },
+    {
+     "u": 0.55,
+     "comp": 0.05,
+     "hipShift": [
+      -0.03,
+      -0.03
+     ],
+     "spine": [
+      0.0,
+      -0.1,
+      0.99
+     ],
+     "hf": [
+      0.3,
+      -0.05,
+      -0.18
+     ],
+     "hb": [
+      -0.25,
+      0.1,
+      0.42
+     ],
+     "swAdd": 30
+    },
+    {
+     "u": 0.85,
+     "comp": 0.15,
+     "spine": [
+      0.1,
+      0.2,
+      0.97
+     ],
+     "hb": [
+      -0.3,
+      0.2,
+      0.2
+     ]
+    }
+   ],
+   "mirrorBS": false
+  },
+  {
+   "id": "tt_fs_layback",
+   "slot": "top_turn_fs",
+   "name": "Layback Snap",
+   "rarity": "rare",
+   "blurb": "Lays right back onto the tail, back hand sweeping the water behind.",
+   "status": "in_game",
+   "seconds": 0.65,
+   "unlock": {
+    "type": "feat",
+    "metric": "score",
+    "atLeast": 7500,
+    "label": "Score 7.5 or better on a wave"
+   },
+   "keys": [
+    {
+     "u": 0.2,
+     "comp": 0.2,
+     "spine": [
+      0.15,
+      0.3,
+      0.94
+     ]
+    },
+    {
+     "u": 0.55,
+     "comp": 0.28,
+     "hipShift": [
+      -0.08,
+      -0.08
+     ],
+     "hipDrop": -0.05,
+     "spine": [
+      -0.35,
+      -0.55,
+      0.76
+     ],
+     "spineWeight": 1,
+     "hb": [
+      -0.3,
+      -0.28,
+      0.0
+     ],
+     "hbFrame": "deck",
+     "hf": [
+      0.2,
+      0.3,
+      0.25
+     ],
+     "look": [
+      0.4,
+      0.6,
+      0.7
+     ],
+     "swAdd": 25,
+     "kf": [
+      0.6,
+      0.6,
+      0.5
+     ],
+     "kfWeight": 0.6
+    },
+    {
+     "u": 0.85,
+     "comp": 0.3,
+     "hipShift": [
+      -0.02,
+      -0.02
+     ],
+     "spine": [
+      0.1,
+      0.2,
+      0.97
+     ],
+     "hf": [
+      0.32,
+      0.15,
+      -0.1
+     ]
+    }
+   ],
+   "mirrorBS": false,
+   "easeIn": 0.15,
+   "easeOut": 0.15
+  },
+  {
+   "id": "tt_fs_fins_free",
+   "slot": "top_turn_fs",
+   "name": "Fins-Free Whip",
+   "rarity": "epic",
+   "blurb": "Extends tall into the lip, whips the shoulders round and drops back over the board.",
+   "status": "in_game",
+   "seconds": 0.6,
+   "unlock": {
+    "type": "feat",
+    "metric": "maneuverScore.top_turn",
+    "atLeast": 8000,
+    "label": "Score 8.0+ on a wave with a top turn"
+   },
+   "keys": [
+    {
+     "u": 0.25,
+     "comp": -0.2,
+     "hipShift": [
+      0.02,
+      0.0
+     ],
+     "spine": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "hf": [
+      0.3,
+      0.3,
+      0.25
+     ],
+     "hb": [
+      -0.3,
+      0.3,
+      0.2
+     ],
+     "swAdd": -20
+    },
+    {
+     "u": 0.5,
+     "comp": 0.0,
+     "hipShift": [
+      -0.04,
+      -0.04
+     ],
+     "spine": [
+      -0.15,
+      -0.25,
+      0.96
+     ],
+     "hf": [
+      -0.05,
+      -0.3,
+      0.1
+     ],
+     "hb": [
+      -0.32,
+      0.25,
+      0.3
+     ],
+     "swAdd": 55,
+     "hyAdd": 20,
+     "look": [
+      -0.2,
+      0.9,
+      0.2
+     ]
+    },
+    {
+     "u": 0.85,
+     "comp": 0.35,
+     "spine": [
+      0.2,
+      0.45,
+      0.87
+     ],
+     "hf": [
+      0.3,
+      0.2,
+      -0.15
+     ],
+     "hb": [
+      -0.2,
+      0.3,
+      -0.15
+     ],
+     "swAdd": 10
+    }
+   ],
+   "mirrorBS": false,
+   "easeIn": 0.1,
+   "easeOut": 0.15
+  },
+  {
+   "id": "tt_fs_tail_check",
+   "slot": "top_turn_fs",
+   "name": "Quick Check",
+   "rarity": "common",
+   "blurb": "Small, tidy and fast: a flick of the hips, upper body barely moves.",
+   "status": "in_game",
+   "seconds": 0.45,
+   "unlock": {
+    "type": "count",
+    "metric": "rides",
+    "count": 3,
+    "label": "Ride 3 waves"
+   },
+   "keys": [
+    {
+     "u": 0.4,
+     "comp": 0.12,
+     "hipShift": [
+      -0.04,
+      -0.03
+     ],
+     "hyAdd": 18,
+     "spine": [
+      0.08,
+      0.25,
+      0.97
+     ]
+    }
+   ],
+   "mirrorBS": false
+  },
+  {
+   "id": "top_turn_bs_standard",
+   "slot": "top_turn_bs",
+   "name": "Backside Snap",
+   "rarity": "common",
+   "blurb": "The clean, balanced original.",
+   "status": "in_game",
+   "seconds": 0.6,
+   "unlock": {
+    "type": "start"
+   },
+   "keys": []
+  },
+  {
+   "id": "tt_bs_backhand",
+   "slot": "top_turn_bs",
+   "name": "Backhand Hack",
+   "rarity": "uncommon",
+   "blurb": "Shoulders open to the beach, back arm swung hard behind as the tail releases.",
+   "status": "in_game",
+   "seconds": 0.6,
+   "unlock": {
+    "type": "count",
+    "metric": "maneuvers.top_turn",
+    "count": 10,
+    "label": "Land 10 top turns"
+   },
+   "keys": [
+    {
+     "u": 0.25,
+     "comp": 0.32,
+     "hipShift": [
+      0,
+      -0.04
+     ],
+     "spine": [
+      0.25,
+      -0.4,
+      0.88
+     ],
+     "hf": [
+      0.32,
+      -0.15,
+      -0.1
+     ]
+    },
+    {
+     "u": 0.55,
+     "comp": 0.12,
+     "hipShift": [
+      -0.03,
+      0.02
+     ],
+     "spine": [
+      -0.05,
+      0.1,
+      0.99
+     ],
+     "hb": [
+      -0.32,
+      -0.3,
+      0.3
+     ],
+     "hf": [
+      0.3,
+      0.2,
+      0.1
+     ],
+     "swAdd": -40,
+     "look": [
+      0.3,
+      -0.9,
+      0.2
+     ]
+    },
+    {
+     "u": 0.85,
+     "comp": 0.25,
+     "spine": [
+      0.15,
+      -0.25,
+      0.95
+     ]
+    }
+   ],
+   "mirrorBS": false
+  },
+  {
+   "id": "tt_bs_crouch_snap",
+   "slot": "top_turn_bs",
+   "name": "Crouch Snap",
+   "rarity": "rare",
+   "blurb": "Stays folded low through the whole turn, head tucked to the knee.",
+   "status": "in_game",
+   "seconds": 0.55,
+   "unlock": {
+    "type": "feat",
+    "metric": "maneuversInRide",
+    "atLeast": 4,
+    "label": "Link 4 maneuvers in one ride"
+   },
+   "keys": [
+    {
+     "u": 0.3,
+     "comp": 0.45,
+     "hipShift": [
+      0.02,
+      -0.05
+     ],
+     "spine": [
+      0.4,
+      -0.45,
+      0.8
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.3,
+      -0.2,
+      -0.22
+     ],
+     "hb": [
+      -0.12,
+      -0.1,
+      -0.24
+     ],
+     "kb": [
+      0.55,
+      0.8,
+      -0.2
+     ],
+     "kbWeight": 0.8
+    },
+    {
+     "u": 0.7,
+     "comp": 0.42,
+     "hipShift": [
+      0.0,
+      -0.04
+     ],
+     "spine": [
+      0.35,
+      -0.4,
+      0.84
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.32,
+      -0.2,
+      -0.18
+     ],
+     "hb": [
+      -0.18,
+      0.05,
+      -0.2
+     ],
+     "swAdd": -20
+    }
+   ],
+   "mirrorBS": false
+  },
+  {
+   "id": "tt_bs_tail_lay",
+   "slot": "top_turn_bs",
+   "name": "Tail Lay",
+   "rarity": "epic",
+   "blurb": "Drives the tail out and sits back over it, free arm reaching up the face.",
+   "status": "in_game",
+   "seconds": 0.65,
+   "unlock": {
+    "type": "feat",
+    "metric": "maneuverScore.top_turn",
+    "atLeast": 8000,
+    "label": "Score 8.0+ on a wave with a top turn"
+   },
+   "keys": [
+    {
+     "u": 0.2,
+     "comp": 0.2
+    },
+    {
+     "u": 0.55,
+     "comp": 0.32,
+     "hipShift": [
+      -0.08,
+      0.06
+     ],
+     "hipDrop": -0.04,
+     "spine": [
+      -0.3,
+      0.45,
+      0.84
+     ],
+     "spineWeight": 1,
+     "hb": [
+      -0.32,
+      0.3,
+      0.02
+     ],
+     "hbFrame": "deck",
+     "hf": [
+      0.25,
+      -0.35,
+      0.3
+     ],
+     "swAdd": -30
+    },
+    {
+     "u": 0.85,
+     "comp": 0.28,
+     "spine": [
+      0.1,
+      -0.2,
+      0.97
+     ]
+    }
+   ],
+   "mirrorBS": false,
+   "easeIn": 0.15,
+   "easeOut": 0.15
+  },
+  {
+   "id": "carve_standard",
+   "slot": "carve",
+   "name": "Rail Carve",
+   "rarity": "common",
+   "blurb": "The clean, balanced original.",
+   "status": "in_game",
+   "seconds": 0.9,
+   "unlock": {
+    "type": "start"
+   },
+   "keys": []
+  },
+  {
+   "id": "carve_point",
+   "slot": "carve",
+   "name": "Point the Way",
+   "rarity": "uncommon",
+   "blurb": "Lead hand points through the arc, head turned back to the white water.",
+   "status": "in_game",
+   "seconds": 0.9,
+   "unlock": {
+    "type": "count",
+    "metric": "maneuvers.cutback",
+    "count": 8,
+    "label": "Land 8 cutbacks"
+   },
+   "keys": [
+    {
+     "u": 0.3,
+     "comp": 0.25,
+     "spine": [
+      0.15,
+      0.35,
+      0.92
+     ],
+     "hf": [
+      -0.1,
+      0.4,
+      0.2
+     ],
+     "swAdd": 30,
+     "look": [
+      -0.4,
+      0.8,
+      0.0
+     ]
+    },
+    {
+     "u": 0.7,
+     "comp": 0.3,
+     "spine": [
+      0.1,
+      0.4,
+      0.91
+     ],
+     "hf": [
+      -0.25,
+      0.35,
+      0.15
+     ],
+     "swAdd": 45,
+     "look": [
+      -0.7,
+      0.6,
+      -0.1
+     ],
+     "hipShift": [
+      -0.02,
+      0.04
+     ]
+    }
+   ],
+   "easeIn": 0.15,
+   "easeOut": 0.25
+  },
+  {
+   "id": "carve_rail_lay",
+   "slot": "carve",
+   "name": "Full Rail Lay",
+   "rarity": "rare",
+   "blurb": "Buried rail, hips dropped right inside, trailing hand on the face.",
+   "status": "in_game",
+   "seconds": 1.0,
+   "unlock": {
+    "type": "count",
+    "metric": "maneuvers.carve",
+    "count": 15,
+    "label": "Land 15 carves"
+   },
+   "keys": [
+    {
+     "u": 0.3,
+     "comp": 0.38,
+     "hipShift": [
+      0.0,
+      0.1
+     ],
+     "spine": [
+      0.05,
+      0.62,
+      0.78
+     ],
+     "spineWeight": 1,
+     "hb": [
+      -0.1,
+      0.38,
+      0.02
+     ],
+     "hbFrame": "deck",
+     "kb": [
+      0.5,
+      0.85,
+      -0.15
+     ],
+     "kbWeight": 0.6
+    },
+    {
+     "u": 0.7,
+     "comp": 0.42,
+     "hipShift": [
+      -0.02,
+      0.12
+     ],
+     "spine": [
+      0.0,
+      0.66,
+      0.75
+     ],
+     "spineWeight": 1,
+     "hb": [
+      -0.14,
+      0.42,
+      0.0
+     ],
+     "hbFrame": "deck",
+     "look": [
+      -0.2,
+      0.7,
+      0.6
+     ]
+    }
+   ],
+   "easeIn": 0.15,
+   "easeOut": 0.25
+  },
+  {
+   "id": "carve_figure_eight",
+   "slot": "carve",
+   "name": "Figure Eight",
+   "rarity": "epic",
+   "blurb": "Unwinds the whole body twice through the roundhouse, arms flowing like a dancer.",
+   "status": "in_game",
+   "seconds": 1.0,
+   "unlock": {
+    "type": "feat",
+    "metric": "maneuverScore.cutback",
+    "atLeast": 8000,
+    "label": "Score 8.0+ on a wave with a cutback"
+   },
+   "keys": [
+    {
+     "u": 0.2,
+     "comp": 0.15,
+     "hipShift": [
+      0.04,
+      0.04
+     ],
+     "spine": [
+      0.15,
+      0.3,
+      0.94
+     ],
+     "swAdd": -25,
+     "hyAdd": -10,
+     "hf": [
+      0.35,
+      0.3,
+      0.1
+     ],
+     "hb": [
+      -0.1,
+      0.35,
+      0.1
+     ]
+    },
+    {
+     "u": 0.5,
+     "comp": 0.35,
+     "hipShift": [
+      -0.04,
+      0.06
+     ],
+     "spine": [
+      -0.05,
+      0.5,
+      0.86
+     ],
+     "swAdd": 40,
+     "hyAdd": 18,
+     "hf": [
+      -0.15,
+      0.4,
+      0.18
+     ],
+     "hb": [
+      -0.32,
+      0.0,
+      0.0
+     ],
+     "look": [
+      -0.6,
+      0.7,
+      0.1
+     ]
+    },
+    {
+     "u": 0.8,
+     "comp": 0.2,
+     "hipShift": [
+      0.02,
+      0.0
+     ],
+     "spine": [
+      0.12,
+      0.2,
+      0.97
+     ],
+     "swAdd": -15,
+     "hf": [
+      0.35,
+      0.15,
+      0.1
+     ],
+     "hb": [
+      -0.25,
+      0.3,
+      0.05
+     ]
+    }
+   ],
+   "easeIn": 0.1,
+   "easeOut": 0.2
+  },
+  {
+   "id": "air_standard",
+   "slot": "air",
+   "name": "Straight Air",
+   "rarity": "common",
+   "blurb": "The clean, balanced original.",
+   "status": "in_game",
+   "seconds": 0.9,
+   "unlock": {
+    "type": "start"
+   },
+   "keys": []
+  },
+  {
+   "id": "air_indy",
+   "slot": "air",
+   "name": "Indy Tuck",
+   "rarity": "uncommon",
+   "blurb": "Knees to the chest, back hand on the toe rail between the feet.",
+   "status": "in_game",
+   "seconds": 0.9,
+   "unlock": {
+    "type": "count",
+    "metric": "maneuvers.air",
+    "count": 3,
+    "label": "Land 3 airs"
+   },
+   "keys": [
+    {
+     "u": 0.3,
+     "comp": 0.45,
+     "hipDrop": -0.06,
+     "spine": [
+      0.3,
+      0.5,
+      0.81
+     ],
+     "hb": [
+      0.0,
+      0.12,
+      0.08
+     ],
+     "hbFrame": "deck",
+     "hf": [
+      0.25,
+      0.25,
+      0.2
+     ],
+     "kb": [
+      0.5,
+      0.85,
+      0.0
+     ],
+     "kbWeight": 0.6
+    },
+    {
+     "u": 0.7,
+     "comp": 0.45,
+     "hipDrop": -0.06,
+     "spine": [
+      0.3,
+      0.5,
+      0.81
+     ],
+     "hb": [
+      0.0,
+      0.12,
+      0.08
+     ],
+     "hbFrame": "deck",
+     "hf": [
+      0.3,
+      0.2,
+      0.3
+     ]
+    }
+   ],
+   "easeIn": 0.2,
+   "easeOut": 0.3
+  },
+  {
+   "id": "air_stalefish",
+   "slot": "air",
+   "name": "Stalefish",
+   "rarity": "rare",
+   "blurb": "Back hand reaches behind the back leg to the heel rail, front arm up for balance.",
+   "status": "in_game",
+   "seconds": 0.9,
+   "unlock": {
+    "type": "count",
+    "metric": "maneuvers.air",
+    "count": 10,
+    "label": "Land 10 airs"
+   },
+   "keys": [
+    {
+     "u": 0.35,
+     "comp": 0.4,
+     "hipDrop": -0.04,
+     "hipShift": [
+      0.04,
+      0.05
+     ],
+     "spine": [
+      0.2,
+      0.35,
+      0.91
+     ],
+     "hb": [
+      -0.18,
+      -0.12,
+      0.06
+     ],
+     "hbFrame": "deck",
+     "hf": [
+      0.25,
+      0.1,
+      0.4
+     ],
+     "kb": [
+      0.2,
+      1.0,
+      0.1
+     ]
+    },
+    {
+     "u": 0.7,
+     "comp": 0.42,
+     "hipDrop": -0.04,
+     "hipShift": [
+      0.04,
+      0.05
+     ],
+     "spine": [
+      0.22,
+      0.38,
+      0.9
+     ],
+     "hb": [
+      -0.18,
+      -0.12,
+      0.06
+     ],
+     "hbFrame": "deck",
+     "hf": [
+      0.2,
+      0.05,
+      0.45
+     ]
+    }
+   ],
+   "easeIn": 0.2,
+   "easeOut": 0.3
+  },
+  {
+   "id": "air_method",
+   "slot": "air",
+   "name": "Tweaked Method",
+   "rarity": "epic",
+   "blurb": "Front hand on the heel rail, board kicked out behind, body arched over it.",
+   "status": "in_game",
+   "seconds": 0.9,
+   "unlock": {
+    "type": "feat",
+    "metric": "maneuverScore.air",
+    "atLeast": 8500,
+    "label": "Score 8.5+ on a wave with an air"
+   },
+   "keys": [
+    {
+     "u": 0.4,
+     "comp": 0.3,
+     "hipShift": [
+      0.08,
+      -0.06
+     ],
+     "spine": [
+      0.1,
+      -0.35,
+      0.93
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.12,
+      -0.12,
+      0.08
+     ],
+     "hfFrame": "deck",
+     "hb": [
+      -0.3,
+      0.3,
+      0.35
+     ],
+     "kb": [
+      -0.2,
+      -0.6,
+      0.5
+     ],
+     "kbWeight": 0.5,
+     "kf": [
+      0.5,
+      -0.6,
+      0.4
+     ],
+     "kfWeight": 0.5,
+     "swAdd": 25
+    },
+    {
+     "u": 0.65,
+     "comp": 0.3,
+     "hipShift": [
+      0.08,
+      -0.06
+     ],
+     "spine": [
+      0.08,
+      -0.4,
+      0.91
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.12,
+      -0.12,
+      0.08
+     ],
+     "hfFrame": "deck",
+     "hb": [
+      -0.35,
+      0.3,
+      0.38
+     ],
+     "swAdd": 30
+    }
+   ],
+   "easeIn": 0.2,
+   "easeOut": 0.25
+  },
+  {
+   "id": "air_lookback",
+   "slot": "air",
+   "name": "Look Back",
+   "rarity": "legendary",
+   "blurb": "Mid-flight, the head and shoulders turn back to the lip while the hips stay pointed down the line.",
+   "status": "in_game",
+   "seconds": 0.9,
+   "unlock": {
+    "type": "feat",
+    "metric": "score",
+    "atLeast": 10000,
+    "label": "Score a perfect 10"
+   },
+   "keys": [
+    {
+     "u": 0.45,
+     "comp": 0.25,
+     "spine": [
+      -0.1,
+      0.2,
+      0.97
+     ],
+     "swAdd": 70,
+     "hyAdd": -10,
+     "look": [
+      -0.8,
+      0.5,
+      0.3
+     ],
+     "hf": [
+      -0.15,
+      0.3,
+      0.3
+     ],
+     "hb": [
+      -0.25,
+      -0.3,
+      0.25
+     ],
+     "hipShift": [
+      -0.03,
+      0.03
+     ]
+    }
+   ],
+   "easeIn": 0.25,
+   "easeOut": 0.3
+  },
+  {
+   "id": "barrel_fs_standard",
+   "slot": "barrel_fs",
+   "name": "Frontside Crouch",
+   "rarity": "common",
+   "blurb": "The clean, balanced original.",
+   "status": "in_game",
+   "seconds": 2.0,
+   "unlock": {
+    "type": "start"
+   },
+   "keys": [],
+   "loop": true
+  },
+  {
+   "id": "barrel_fs_drag",
+   "slot": "barrel_fs",
+   "name": "Wall Drag",
+   "rarity": "uncommon",
+   "blurb": "Trailing hand buried in the face to stall deep, body folded toward the wall.",
+   "status": "in_game",
+   "seconds": 2.0,
+   "unlock": {
+    "type": "count",
+    "metric": "barrels",
+    "count": 3,
+    "label": "Get barreled 3 times"
+   },
+   "keys": [
+    {
+     "u": 0.0,
+     "comp": 0.08,
+     "hipShift": [
+      -0.02,
+      0.05
+     ],
+     "spine": [
+      0.1,
+      0.5,
+      0.86
+     ],
+     "hb": [
+      -0.25,
+      0.38,
+      0.1
+     ],
+     "hbFrame": "deck"
+    },
+    {
+     "u": 0.5,
+     "comp": 0.12,
+     "hipShift": [
+      -0.03,
+      0.06
+     ],
+     "spine": [
+      0.08,
+      0.55,
+      0.83
+     ],
+     "hb": [
+      -0.3,
+      0.4,
+      0.08
+     ],
+     "hbFrame": "deck"
+    }
+   ],
+   "loop": true,
+   "mirrorBS": false
+  },
+  {
+   "id": "barrel_fs_soul",
+   "slot": "barrel_fs",
+   "name": "Tall and Calm",
+   "rarity": "rare",
+   "blurb": "Standing as tall as the tube allows, hands low, looking straight out the door.",
+   "status": "in_game",
+   "seconds": 2.4,
+   "unlock": {
+    "type": "count",
+    "metric": "barrels",
+    "count": 10,
+    "label": "Get barreled 10 times"
+   },
+   "keys": [
+    {
+     "u": 0.0,
+     "comp": -0.12,
+     "spine": [
+      0.0,
+      0.05,
+      1.0
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.2,
+      0.18,
+      -0.2
+     ],
+     "hb": [
+      -0.15,
+      0.18,
+      -0.22
+     ],
+     "look": [
+      1,
+      0,
+      0.02
+     ]
+    },
+    {
+     "u": 0.5,
+     "comp": -0.1,
+     "spine": [
+      0.02,
+      0.08,
+      1.0
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.22,
+      0.18,
+      -0.18
+     ],
+     "hb": [
+      -0.16,
+      0.2,
+      -0.2
+     ],
+     "look": [
+      1,
+      0,
+      0.04
+     ]
+    }
+   ],
+   "loop": true,
+   "mirrorBS": false
+  },
+  {
+   "id": "barrel_fs_squat",
+   "slot": "barrel_fs",
+   "name": "Lock-In Squat",
+   "rarity": "epic",
+   "blurb": "Squats down tight, both hands out front like a skier, totally still.",
+   "status": "in_game",
+   "seconds": 2.0,
+   "unlock": {
+    "type": "feat",
+    "metric": "barrelsInRide",
+    "atLeast": 2,
+    "label": "Get barreled twice on one wave"
+   },
+   "keys": [
+    {
+     "u": 0.0,
+     "comp": 0.25,
+     "hipShift": [
+      0.03,
+      0.0
+     ],
+     "spine": [
+      0.35,
+      0.3,
+      0.89
+     ],
+     "hf": [
+      0.4,
+      0.15,
+      0.0
+     ],
+     "hb": [
+      0.2,
+      0.2,
+      0.0
+     ],
+     "swAdd": -25,
+     "kb": [
+      0.5,
+      0.85,
+      -0.15
+     ],
+     "kbWeight": 0.6
+    }
+   ],
+   "loop": true,
+   "mirrorBS": false
+  },
+  {
+   "id": "barrel_bs_standard",
+   "slot": "barrel_bs",
+   "name": "Pig Dog",
+   "rarity": "common",
+   "blurb": "The clean, balanced original.",
+   "status": "in_game",
+   "seconds": 2.0,
+   "unlock": {
+    "type": "start"
+   },
+   "keys": [],
+   "loop": true
+  },
+  {
+   "id": "barrel_bs_no_grab",
+   "slot": "barrel_bs",
+   "name": "No-Grab Crouch",
+   "rarity": "uncommon",
+   "blurb": "Backside without the rail grab: low and square, arms out like wings.",
+   "status": "in_game",
+   "seconds": 2.0,
+   "unlock": {
+    "type": "count",
+    "metric": "barrels",
+    "count": 3,
+    "label": "Get barreled 3 times"
+   },
+   "keys": [
+    {
+     "u": 0.0,
+     "comp": -0.05,
+     "hipShift": [
+      0.0,
+      -0.02
+     ],
+     "spine": [
+      0.3,
+      -0.1,
+      0.95
+     ],
+     "spineWeight": 1,
+     "hb": [
+      -0.3,
+      -0.2,
+      0.05
+     ],
+     "hbWeight": 1,
+     "hf": [
+      0.35,
+      -0.2,
+      0.05
+     ],
+     "kb": [
+      0.3,
+      1.0,
+      0.2
+     ],
+     "kbWeight": 0.7
+    }
+   ],
+   "loop": true,
+   "mirrorBS": false
+  },
+  {
+   "id": "barrel_bs_face_hand",
+   "slot": "barrel_bs",
+   "name": "Hand on the Wall",
+   "rarity": "rare",
+   "blurb": "Free hand pressed into the face behind, shoulders turned to the curtain.",
+   "status": "in_game",
+   "seconds": 2.0,
+   "unlock": {
+    "type": "count",
+    "metric": "barrels",
+    "count": 10,
+    "label": "Get barreled 10 times"
+   },
+   "keys": [
+    {
+     "u": 0.0,
+     "comp": 0.05,
+     "hipShift": [
+      -0.02,
+      -0.05
+     ],
+     "spine": [
+      0.15,
+      -0.5,
+      0.85
+     ],
+     "hf": [
+      -0.1,
+      -0.42,
+      0.05
+     ],
+     "hfFrame": "deck",
+     "swAdd": -25,
+     "look": [
+      1,
+      0.1,
+      0.0
+     ]
+    },
+    {
+     "u": 0.5,
+     "comp": 0.08,
+     "hipShift": [
+      -0.03,
+      -0.06
+     ],
+     "spine": [
+      0.12,
+      -0.55,
+      0.83
+     ],
+     "hf": [
+      -0.12,
+      -0.45,
+      0.03
+     ],
+     "hfFrame": "deck",
+     "swAdd": -30
+    }
+   ],
+   "loop": true,
+   "mirrorBS": false
+  },
+  {
+   "id": "barrel_bs_deep_lock",
+   "slot": "barrel_bs",
+   "name": "Deep Lock",
+   "rarity": "epic",
+   "blurb": "Knee down, chest on the thigh, eyes locked on the exit like a sprinter on the blocks.",
+   "status": "in_game",
+   "seconds": 2.0,
+   "unlock": {
+    "type": "feat",
+    "metric": "barrelsInRide",
+    "atLeast": 2,
+    "label": "Get barreled twice on one wave"
+   },
+   "keys": [
+    {
+     "u": 0.0,
+     "comp": 0.2,
+     "hipDrop": -0.03,
+     "spine": [
+      0.55,
+      -0.3,
+      0.78
+     ],
+     "spineWeight": 1,
+     "kb": [
+      0.4,
+      0.5,
+      -0.9
+     ],
+     "kbWeight": 0.9,
+     "hf": [
+      0.42,
+      -0.1,
+      -0.1
+     ],
+     "look": [
+      1,
+      0.0,
+      0.15
+     ]
+    }
+   ],
+   "loop": true,
+   "mirrorBS": false
+  },
+  {
+   "id": "longboard_standard",
+   "slot": "longboard",
+   "name": "Classic Trim",
+   "rarity": "common",
+   "blurb": "The clean, balanced original.",
+   "status": "preview_only",
+   "seconds": 2.0,
+   "unlock": {
+    "type": "start"
+   },
+   "keys": [],
+   "loop": true
+  },
+  {
+   "id": "lb_cross_step",
+   "slot": "longboard",
+   "name": "Cross-Step",
+   "rarity": "uncommon",
+   "blurb": "Walks to the nose one foot over the other, then back to the tail.",
+   "status": "preview_only",
+   "seconds": 3.2,
+   "unlock": {
+    "type": "count",
+    "metric": "board.longboard",
+    "count": 5,
+    "label": "Ride 5 waves on a longboard"
+   },
+   "keys": [
+    {
+     "u": 0.0,
+     "fa": [
+      0.23,
+      -0.03
+     ],
+     "ba": [
+      -0.27,
+      0.0
+     ],
+     "comp": -0.1
+    },
+    {
+     "u": 0.2,
+     "fa": [
+      0.23,
+      -0.05
+     ],
+     "ba": [
+      0.36,
+      0.06
+     ],
+     "comp": -0.05,
+     "hf": [
+      0.3,
+      0.3,
+      0.05
+     ],
+     "hb": [
+      -0.2,
+      0.3,
+      0.05
+     ]
+    },
+    {
+     "u": 0.4,
+     "fa": [
+      0.48,
+      -0.03
+     ],
+     "ba": [
+      0.36,
+      0.05
+     ],
+     "comp": -0.1,
+     "hipShift": [
+      0.1,
+      0
+     ],
+     "spine": [
+      0.1,
+      -0.1,
+      0.99
+     ]
+    },
+    {
+     "u": 0.6,
+     "fa": [
+      0.48,
+      -0.03
+     ],
+     "ba": [
+      0.36,
+      0.05
+     ],
+     "comp": -0.1,
+     "hipShift": [
+      0.1,
+      0
+     ]
+    },
+    {
+     "u": 0.8,
+     "fa": [
+      0.12,
+      -0.05
+     ],
+     "ba": [
+      0.36,
+      0.06
+     ],
+     "comp": -0.05
+    },
+    {
+     "u": 1.0,
+     "fa": [
+      0.23,
+      -0.03
+     ],
+     "ba": [
+      -0.27,
+      0.0
+     ],
+     "comp": -0.1
+    }
+   ],
+   "loop": true,
+   "boards": [
+    "longboard"
+   ]
+  },
+  {
+   "id": "lb_hang_five",
+   "slot": "longboard",
+   "name": "Hang Five",
+   "rarity": "rare",
+   "blurb": "Front toes curled over the nose, back foot planted behind, arms out soft.",
+   "status": "preview_only",
+   "seconds": 2.4,
+   "unlock": {
+    "type": "count",
+    "metric": "board.longboard",
+    "count": 15,
+    "label": "Ride 15 waves on a longboard"
+   },
+   "keys": [
+    {
+     "u": 0.0,
+     "fa": [
+      0.5,
+      0.0
+     ],
+     "ba": [
+      0.28,
+      0.0
+     ],
+     "comp": -0.15,
+     "hipShift": [
+      0.14,
+      0
+     ],
+     "spine": [
+      -0.1,
+      -0.15,
+      0.98
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.2,
+      0.35,
+      0.05
+     ],
+     "hb": [
+      -0.2,
+      0.35,
+      0.02
+     ]
+    },
+    {
+     "u": 0.5,
+     "fa": [
+      0.52,
+      0.0
+     ],
+     "ba": [
+      0.3,
+      0.0
+     ],
+     "comp": -0.12,
+     "hipShift": [
+      0.15,
+      0
+     ],
+     "spine": [
+      -0.12,
+      -0.18,
+      0.98
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.22,
+      0.36,
+      0.08
+     ],
+     "hb": [
+      -0.18,
+      0.36,
+      0.05
+     ]
+    }
+   ],
+   "loop": true,
+   "boards": [
+    "longboard"
+   ]
+  },
+  {
+   "id": "lb_drop_knee",
+   "slot": "longboard",
+   "name": "Drop Knee",
+   "rarity": "epic",
+   "blurb": "Back knee drops behind the front heel, the whole body sinks and swings the board round.",
+   "status": "preview_only",
+   "seconds": 2.0,
+   "unlock": {
+    "type": "feat",
+    "metric": "longboardScore",
+    "atLeast": 8000,
+    "label": "Score 8.0+ on a longboard"
+   },
+   "keys": [
+    {
+     "u": 0.0,
+     "fa": [
+      0.2,
+      0.0
+     ],
+     "ba": [
+      -0.28,
+      0.0
+     ]
+    },
+    {
+     "u": 0.4,
+     "fa": [
+      0.2,
+      0.0
+     ],
+     "ba": [
+      -0.28,
+      0.0
+     ],
+     "comp": 0.5,
+     "hipShift": [
+      0.04,
+      0.02
+     ],
+     "kb": [
+      0.2,
+      0.3,
+      -0.95
+     ],
+     "kbWeight": 1,
+     "spine": [
+      0.05,
+      0.2,
+      0.98
+     ],
+     "hf": [
+      0.3,
+      0.3,
+      0.1
+     ],
+     "hb": [
+      -0.3,
+      0.25,
+      0.0
+     ]
+    },
+    {
+     "u": 0.7,
+     "fa": [
+      0.2,
+      0.0
+     ],
+     "ba": [
+      -0.28,
+      0.0
+     ],
+     "comp": 0.48,
+     "hipShift": [
+      0.04,
+      0.02
+     ],
+     "kb": [
+      0.2,
+      0.3,
+      -0.95
+     ],
+     "kbWeight": 1,
+     "hf": [
+      0.25,
+      0.4,
+      0.2
+     ],
+     "hb": [
+      -0.3,
+      0.3,
+      0.05
+     ]
+    }
+   ],
+   "loop": true,
+   "boards": [
+    "longboard"
+   ]
+  },
+  {
+   "id": "takeoff_standard",
+   "slot": "takeoff",
+   "name": "Clean Pop",
+   "rarity": "common",
+   "blurb": "The clean, balanced original.",
+   "status": "preview_only",
+   "seconds": 0.9,
+   "unlock": {
+    "type": "start"
+   },
+   "keys": []
+  },
+  {
+   "id": "tk_late_drop",
+   "slot": "takeoff",
+   "name": "Late Drop Crouch",
+   "rarity": "uncommon",
+   "blurb": "Lands the pop in a deep crouch, both hands near the rails, braced for the drop.",
+   "status": "preview_only",
+   "seconds": 0.9,
+   "unlock": {
+    "type": "count",
+    "metric": "rides",
+    "count": 10,
+    "label": "Ride 10 waves"
+   },
+   "keys": [
+    {
+     "u": 0.15,
+     "comp": 0.45,
+     "spine": [
+      0.35,
+      0.35,
+      0.87
+     ],
+     "hf": [
+      0.2,
+      0.3,
+      -0.25
+     ],
+     "hb": [
+      -0.2,
+      0.3,
+      -0.25
+     ],
+     "kb": [
+      0.5,
+      0.85,
+      -0.15
+     ],
+     "kbWeight": 0.6
+    },
+    {
+     "u": 0.7,
+     "comp": 0.3,
+     "spine": [
+      0.2,
+      0.3,
+      0.93
+     ]
+    }
+   ],
+   "easeIn": 0.0,
+   "easeOut": 0.3
+  },
+  {
+   "id": "tk_casual",
+   "slot": "takeoff",
+   "name": "Casual Stand",
+   "rarity": "rare",
+   "blurb": "Pops straight up tall and relaxed, like the wave is a walk in the park.",
+   "status": "preview_only",
+   "seconds": 0.9,
+   "unlock": {
+    "type": "feat",
+    "metric": "streak",
+    "atLeast": 5,
+    "label": "Reach a x5 streak"
+   },
+   "keys": [
+    {
+     "u": 0.2,
+     "comp": -0.2,
+     "spine": [
+      -0.05,
+      -0.1,
+      0.99
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.1,
+      0.2,
+      -0.22
+     ],
+     "hb": [
+      -0.12,
+      0.2,
+      -0.24
+     ],
+     "look": [
+      0.9,
+      0.4,
+      0.1
+     ]
+    }
+   ],
+   "easeIn": 0.0,
+   "easeOut": 0.3
+  },
+  {
+   "id": "celebration_standard",
+   "slot": "celebration",
+   "name": "Fist Pump",
+   "rarity": "common",
+   "blurb": "The clean, balanced original.",
+   "status": "preview_only",
+   "seconds": 1.4,
+   "unlock": {
+    "type": "start"
+   },
+   "keys": []
+  },
+  {
+   "id": "cel_shaka",
+   "slot": "celebration",
+   "name": "Double Shaka",
+   "rarity": "common",
+   "blurb": "Stands tall riding out, both hands up in shakas.",
+   "status": "preview_only",
+   "seconds": 1.4,
+   "unlock": {
+    "type": "count",
+    "metric": "completed",
+    "count": 10,
+    "label": "Finish 10 rides"
+   },
+   "keys": [
+    {
+     "u": 0.3,
+     "comp": -0.2,
+     "spine": [
+      -0.05,
+      0.0,
+      1.0
+     ],
+     "hf": [
+      0.15,
+      0.25,
+      0.42
+     ],
+     "hb": [
+      -0.15,
+      0.25,
+      0.42
+     ],
+     "look": [
+      0.8,
+      0.6,
+      0.1
+     ]
+    },
+    {
+     "u": 0.7,
+     "comp": -0.22,
+     "spine": [
+      -0.05,
+      0.0,
+      1.0
+     ],
+     "hf": [
+      0.18,
+      0.22,
+      0.45
+     ],
+     "hb": [
+      -0.12,
+      0.22,
+      0.45
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cel_sky_point",
+   "slot": "celebration",
+   "name": "Point to the Sky",
+   "rarity": "rare",
+   "blurb": "Leans back with both arms pointing straight up.",
+   "status": "preview_only",
+   "seconds": 1.4,
+   "unlock": {
+    "type": "feat",
+    "metric": "score",
+    "atLeast": 8000,
+    "label": "Score 8.0 or better on a wave"
+   },
+   "keys": [
+    {
+     "u": 0.4,
+     "comp": -0.15,
+     "hipShift": [
+      -0.03,
+      -0.04
+     ],
+     "spine": [
+      -0.15,
+      -0.3,
+      0.94
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.05,
+      0.0,
+      0.62
+     ],
+     "hb": [
+      -0.05,
+      0.05,
+      0.62
+     ],
+     "look": [
+      0.4,
+      0.2,
+      0.9
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cel_bow",
+   "slot": "celebration",
+   "name": "Take a Bow",
+   "rarity": "epic",
+   "blurb": "A deep, formal bow to the beach, one arm across the waist.",
+   "status": "preview_only",
+   "seconds": 1.6,
+   "unlock": {
+    "type": "feat",
+    "metric": "score",
+    "atLeast": 9000,
+    "label": "Score 9.0 or better on a wave"
+   },
+   "keys": [
+    {
+     "u": 0.45,
+     "comp": 0.1,
+     "hipShift": [
+      -0.04,
+      0.0
+     ],
+     "spine": [
+      0.25,
+      0.75,
+      0.62
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.05,
+      0.14,
+      0.02
+     ],
+     "hb": [
+      -0.3,
+      -0.1,
+      0.25
+     ],
+     "look": [
+      0.2,
+      0.6,
+      -0.8
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cel_air_guitar",
+   "slot": "celebration",
+   "name": "Air Guitar",
+   "rarity": "legendary",
+   "blurb": "Knees bent, head banging, strumming a solo all the way to the sand.",
+   "status": "preview_only",
+   "seconds": 1.2,
+   "unlock": {
+    "type": "feat",
+    "metric": "streak",
+    "atLeast": 10,
+    "label": "Reach a x10 streak"
+   },
+   "keys": [
+    {
+     "u": 0.2,
+     "comp": 0.25,
+     "hipShift": [
+      0.0,
+      0.04
+     ],
+     "spine": [
+      0.15,
+      0.3,
+      0.94
+     ],
+     "hf": [
+      0.18,
+      0.22,
+      0.05
+     ],
+     "hb": [
+      -0.05,
+      0.2,
+      -0.05
+     ],
+     "look": [
+      0.6,
+      0.3,
+      -0.5
+     ]
+    },
+    {
+     "u": 0.5,
+     "comp": 0.3,
+     "hipShift": [
+      0.0,
+      0.05
+     ],
+     "spine": [
+      0.0,
+      0.15,
+      0.99
+     ],
+     "hf": [
+      0.2,
+      0.25,
+      0.12
+     ],
+     "hb": [
+      -0.02,
+      0.24,
+      0.05
+     ],
+     "look": [
+      0.6,
+      0.2,
+      0.5
+     ]
+    },
+    {
+     "u": 0.8,
+     "comp": 0.25,
+     "spine": [
+      0.15,
+      0.3,
+      0.94
+     ],
+     "look": [
+      0.6,
+      0.3,
+      -0.5
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kickout_standard",
+   "slot": "kickout",
+   "name": "Step Off",
+   "rarity": "common",
+   "blurb": "The clean, balanced original.",
+   "status": "preview_only",
+   "seconds": 0.8,
+   "unlock": {
+    "type": "start"
+   },
+   "keys": []
+  },
+  {
+   "id": "ko_arch",
+   "slot": "kickout",
+   "name": "Arch Out",
+   "rarity": "uncommon",
+   "blurb": "Arches back over the tail with arms spread wide as the board climbs out.",
+   "status": "preview_only",
+   "seconds": 0.8,
+   "unlock": {
+    "type": "count",
+    "metric": "kickouts",
+    "count": 5,
+    "label": "Kick out of 5 waves"
+   },
+   "keys": [
+    {
+     "u": 0.6,
+     "comp": -0.15,
+     "hipShift": [
+      -0.08,
+      -0.03
+     ],
+     "spine": [
+      -0.35,
+      -0.2,
+      0.92
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.2,
+      0.42,
+      0.25
+     ],
+     "hb": [
+      -0.32,
+      0.38,
+      0.25
+     ],
+     "look": [
+      0.3,
+      0.3,
+      0.9
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ko_flick",
+   "slot": "kickout",
+   "name": "Flick Over",
+   "rarity": "rare",
+   "blurb": "Snaps low over the top, then flicks the board over the back of the wave.",
+   "status": "preview_only",
+   "seconds": 0.8,
+   "unlock": {
+    "type": "count",
+    "metric": "kickouts",
+    "count": 15,
+    "label": "Kick out of 15 waves"
+   },
+   "keys": [
+    {
+     "u": 0.3,
+     "comp": 0.4,
+     "spine": [
+      0.3,
+      0.4,
+      0.87
+     ],
+     "hf": [
+      0.3,
+      0.2,
+      -0.1
+     ]
+    },
+    {
+     "u": 0.7,
+     "comp": -0.05,
+     "hipShift": [
+      -0.05,
+      -0.05
+     ],
+     "spine": [
+      -0.1,
+      -0.35,
+      0.93
+     ],
+     "hb": [
+      -0.3,
+      -0.1,
+      0.4
+     ],
+     "swAdd": 35
+    }
+   ]
+  },
+  {
+   "id": "wipeout_standard",
+   "slot": "wipeout",
+   "name": "Over the Falls",
+   "rarity": "common",
+   "blurb": "The clean, balanced original.",
+   "status": "in_game",
+   "seconds": 0.6,
+   "unlock": {
+    "type": "start"
+   },
+   "keys": []
+  },
+  {
+   "id": "wo_flail",
+   "slot": "wipeout",
+   "name": "Windmill Flail",
+   "rarity": "common",
+   "blurb": "Arms windmilling and hips thrown sideways as the board shoots out.",
+   "status": "in_game",
+   "seconds": 0.6,
+   "unlock": {
+    "type": "count",
+    "metric": "wipeouts",
+    "count": 5,
+    "label": "Wipe out 5 times"
+   },
+   "keys": [
+    {
+     "u": 0.2,
+     "comp": -0.1,
+     "hipShift": [
+      -0.05,
+      -0.08
+     ],
+     "spine": [
+      -0.3,
+      -0.5,
+      0.81
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.1,
+      0.3,
+      0.5
+     ],
+     "hb": [
+      -0.4,
+      -0.2,
+      0.3
+     ],
+     "swAdd": 40
+    },
+    {
+     "u": 0.6,
+     "comp": 0.0,
+     "hipShift": [
+      -0.06,
+      -0.1
+     ],
+     "spine": [
+      -0.4,
+      -0.6,
+      0.7
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.3,
+      -0.3,
+      0.4
+     ],
+     "hb": [
+      -0.2,
+      0.4,
+      0.5
+     ],
+     "swAdd": -30
+    }
+   ],
+   "easeIn": 0.05,
+   "easeOut": 0.05
+  },
+  {
+   "id": "wo_starfish",
+   "slot": "wipeout",
+   "name": "Starfish",
+   "rarity": "uncommon",
+   "blurb": "Flung straight back, every limb spread wide.",
+   "status": "in_game",
+   "seconds": 0.6,
+   "unlock": {
+    "type": "count",
+    "metric": "wipeouts",
+    "count": 15,
+    "label": "Wipe out 15 times"
+   },
+   "keys": [
+    {
+     "u": 0.4,
+     "comp": -0.25,
+     "hipShift": [
+      -0.06,
+      -0.08
+     ],
+     "spine": [
+      -0.2,
+      -0.75,
+      0.63
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.35,
+      -0.2,
+      0.45
+     ],
+     "hb": [
+      -0.4,
+      -0.2,
+      0.45
+     ],
+     "look": [
+      0,
+      -0.3,
+      1
+     ]
+    }
+   ],
+   "easeIn": 0.05,
+   "easeOut": 0.05
+  },
+  {
+   "id": "wo_cannonball",
+   "slot": "wipeout",
+   "name": "Cannonball",
+   "rarity": "rare",
+   "blurb": "Gives up gracefully: tucks into a ball and waits for the water.",
+   "status": "in_game",
+   "seconds": 0.6,
+   "unlock": {
+    "type": "feat",
+    "metric": "wipeoutsInSession",
+    "atLeast": 3,
+    "label": "Wipe out 3 times in one session (it happens)"
+   },
+   "keys": [
+    {
+     "u": 0.35,
+     "comp": 0.55,
+     "hipDrop": -0.06,
+     "spine": [
+      0.5,
+      0.45,
+      0.74
+     ],
+     "spineWeight": 1,
+     "hf": [
+      0.12,
+      0.15,
+      -0.05
+     ],
+     "hb": [
+      0.0,
+      0.18,
+      -0.05
+     ],
+     "kb": [
+      0.6,
+      0.8,
+      0.0
+     ],
+     "kbWeight": 0.8,
+     "look": [
+      0.3,
+      0.3,
+      -0.9
+     ]
+    }
+   ],
+   "easeIn": 0.05,
+   "easeOut": 0.05
+  },
+  {
+   "id": "studio_bottom_turn",
+   "slot": "bottom_turn",
+   "name": "Studio Drive Turn",
+   "rarity": "rare",
+   "blurb": "Made on the Created Good studio rig: a deep, reaching drive off the bottom.",
+   "status": "in_game",
+   "seconds": 1.0,
+   "unlock": {
+    "type": "count",
+    "metric": "maneuvers.bottom_turn",
+    "count": 30,
+    "label": "Land 30 bottom turns"
+   },
+   "keys": [],
+   "clip": "cg_bottom_turn_fs",
+   "easeIn": 0.1,
+   "easeOut": 0.15
+  },
+  {
+   "id": "studio_snap_fs",
+   "slot": "top_turn_fs",
+   "name": "Studio Whip Snap",
+   "rarity": "rare",
+   "blurb": "Made on the Created Good studio rig: extend, whip the shoulders past the tail, regather.",
+   "status": "in_game",
+   "seconds": 0.8,
+   "unlock": {
+    "type": "count",
+    "metric": "maneuvers.top_turn",
+    "count": 40,
+    "label": "Land 40 top turns"
+   },
+   "keys": [],
+   "clip": "cg_snap_fs",
+   "mirrorBS": false,
+   "easeIn": 0.1,
+   "easeOut": 0.15
+  },
+  {
+   "id": "studio_grab_air",
+   "slot": "air",
+   "name": "Studio Tuck Grab",
+   "rarity": "epic",
+   "blurb": "Made on the Created Good studio rig: knees up, back hand to the rail, spot the landing.",
+   "status": "in_game",
+   "seconds": 1.0,
+   "unlock": {
+    "type": "count",
+    "metric": "maneuvers.air",
+    "count": 15,
+    "label": "Land 15 airs"
+   },
+   "keys": [],
+   "clip": "cg_grab_air_fs",
+   "easeIn": 0.15,
+   "easeOut": 0.2
+  }
+ ]
+}
