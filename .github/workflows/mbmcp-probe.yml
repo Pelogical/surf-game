@@ -27,8 +27,9 @@ jobs:
         run: |
           command -v xcodegen || brew install xcodegen
           command -v ffmpeg || brew install ffmpeg
-          brew install getsentry/xcodebuildmcp/mobilebuildmcp || brew install mobilebuildmcp || npm i -g xcodebuildmcp@latest
-          (command -v mobilebuildmcp || command -v xcodebuildmcp) && (mobilebuildmcp --version || xcodebuildmcp --version) || true
+          # npm, not brew: the brew tap sat 30+ min on the Intel pool. Pinned so the probe is reproducible.
+          npm i -g mobilebuildmcp@2.7.1
+          mobilebuildmcp --version || true
       - name: Generate the Xcode project
         run: xcodegen generate --spec game/project.yml
       - name: Boot a simulator
