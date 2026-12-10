@@ -1,0 +1,965 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "9EF74C4A-2306-411C-97EF-E3AD9348A9F4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "fall-foam_0_852F7FF1-BF94-4673-8A6D-8A77D5669BAB.png",
+        "timestamp" : 1796875673.554
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "20C23479-0A0B-471F-B144-1969DD911F06.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "fall-low_0_75968BA2-886D-4EBF-9157-31B94205B0CA.png",
+        "timestamp" : 1796875644.486
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "AD7906B4-AE9E-446B-87F7-3B1F931B30A3.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "fall-high_0_75F47B08-6FC0-4626-81FC-8947D98DED8A.png",
+        "timestamp" : 1796875621.798
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "692A957E-5B9B-4BB8-96C5-F321028679AD.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "exit_0_6247C513-7CA7-4D28-8247-A0EE50A3C680.png",
+        "timestamp" : 1796875598.456
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "9324B79D-A027-4693-A2C2-2691AF94FAC4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "band-edge-low_0_8011ED8C-3AC5-42FB-A492-A23B205ADCF2.png",
+        "timestamp" : 1796875566.934
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "5F4377BD-B664-4E11-BB4B-D08E991F36E9.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "band-edge-high_0_64921472-E8D8-4908-96C4-23DA570A3416.png",
+        "timestamp" : 1796875545.487
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "13E6771C-9134-4223-A85B-002604C258BA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "deep-hold-frontside_0_FA683EEF-08B0-4273-A970-2C1346016EBB.png",
+        "timestamp" : 1796875523.934
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "7551537F-0FEC-45AD-A0C1-EDD0E7873DB1.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "deep-hold_0_811269F6-8307-446D-8D6D-63FC77218A3E.png",
+        "timestamp" : 1796875500.767
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "4B507AAF-4B7D-4F50-9EF3-406FC1878790.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "shallow-hold_0_C9B04891-65EC-4AC1-9983-482E69C17CC8.png",
+        "timestamp" : 1796875477.146
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "3F1CF938-16BB-4D02-BF38-36EBAEECBB4D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "entry_0_91EDDA6C-092F-4E86-83D4-1DCC20B99B72.png",
+        "timestamp" : 1796875456.862
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "49E6614A-F10B-423F-9C1A-BCD47DC8E991.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "tell_0_011CFDCF-93CD-4D35-9C70-118DE608471F.png",
+        "timestamp" : 1796875436.283
+      }
+    ],
+    "testIdentifier" : "BarrelScreenshotUITests/testBarrelStates()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/BarrelScreenshotUITests/testBarrelStates"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "87668CC6-6A0D-4940-8C92-A0C034704BAE.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "goofy-on-right_0_346B2224-0C9D-4C3D-A46E-B9A15F201BBC.png",
+        "timestamp" : 1796875727.591
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "6C04A643-4B1E-4BB5-9FCB-1C4DF72F190B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "regular-on-right_0_7634CC57-9601-4F19-94E3-CB91A5DF63DC.png",
+        "timestamp" : 1796875715.242
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "E6FA1811-1728-49B8-AEE8-76754CCDD574.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "goofy-on-left_0_412694E5-DAC1-41E0-8477-23D9AEBDDDDC.png",
+        "timestamp" : 1796875702.602
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "30CA3B21-D913-4407-A6EC-5E66C03F7E2B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "regular-on-left_0_0E45EC86-6234-4F61-8EDE-52118E711FBE.png",
+        "timestamp" : 1796875689.743
+      }
+    ],
+    "testIdentifier" : "CameraScreenshotUITests/testFourCases()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/CameraScreenshotUITests/testFourCases"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "14F50048-39B9-450A-ABC9-AD897A08E64A.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "capture-smooth-air-end_0_103CB681-079B-4C5C-8902-A26090B5CBD9.png",
+        "timestamp" : 1796875771.078
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "9E3C52B0-031E-455E-A56E-7456B389E067.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "capture-smooth-air-1200_0_5E86DDB8-2255-452C-8FF7-F77293919499.png",
+        "timestamp" : 1796875760.812
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "A3F15FB7-0017-42A5-AF44-45DD7051D047.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "capture-smooth-air-720_0_66854A32-70DC-416B-B712-1D26CA65EFAF.png",
+        "timestamp" : 1796875750.522
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "2D6F696E-7C6F-48CD-AC7C-96BC345F5922.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "capture-smooth-air-240_0_E2B2CC3C-0C97-46B7-BE62-37D710D9CBFE.png",
+        "timestamp" : 1796875740.294
+      }
+    ],
+    "testIdentifier" : "CaptureUITests/testATapePlaysItsRideWithNoTouches()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/CaptureUITests/testATapePlaysItsRideWithNoTouches"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "71FA2F6F-4AB7-430C-9F31-EF655C333B8B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "results-floater_0_C3E7DC51-D97E-4C47-9EA2-0948A202D2FC.png",
+        "timestamp" : 1796875807.185
+      }
+    ],
+    "testIdentifier" : "DragUITests/testHoldingAGentlePushUpFloatsOnceAndTheResultsListIt()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/DragUITests/testHoldingAGentlePushUpFloatsOnceAndTheResultsListIt"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "0403CBEE-EAAC-4BC0-ABEC-B4C594AF16D2.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "after-drags_0_3C06CBBB-D5B7-4408-90EA-74923D9E2733.png",
+        "timestamp" : 1796875827.551
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "243210B2-7A49-4C8A-BE35-FB415A1EF701.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "riding_0_36FA07B2-3B7A-4FD0-A5A0-032139432A94.png",
+        "timestamp" : 1796875822.212
+      }
+    ],
+    "testIdentifier" : "DragUITests/testLaunchesAndTheThumbSteersTheSurfer()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/DragUITests/testLaunchesAndTheThumbSteersTheSurfer"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "B2E4FCD4-C009-4A81-A971-CFCE63505EE9.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "debug-overlay_0_24DF2C68-9CC3-4405-8084-AEA3135910F3.png",
+        "timestamp" : 1796875843.909
+      }
+    ],
+    "testIdentifier" : "DragUITests/testTheDebugCornerTogglesTheOverlayWithoutSteering()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/DragUITests/testTheDebugCornerTogglesTheOverlayWithoutSteering"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "DE8973F9-C309-49B6-A99D-6F431FA825D2.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "results_0_3F0E7B2E-BEEF-4F2C-B6D2-BC2369C86F07.png",
+        "timestamp" : 1796875869.146
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "CC753ECD-B781-4E39-8D8B-D226F44C221D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "title_0_0C6AD939-A138-45FF-AE8B-D4CCA15E8ACA.png",
+        "timestamp" : 1796875855.222
+      }
+    ],
+    "testIdentifier" : "DragUITests/testTitleRideResultsAndBackToTheTitle()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/DragUITests/testTitleRideResultsAndBackToTheTitle"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "E80DB9CB-ADBE-4F39-BB46-7A8C5B76CC48.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "fs-ignore-menu_0_5C2BECA2-032A-43BE-9BBE-4FDD909BA5BE.png",
+        "timestamp" : 1796875921.46
+      }
+    ],
+    "testIdentifier" : "FirstSessionUITests/testAPlayerWhoNeverTouchesIsNeverStuck()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/FirstSessionUITests/testAPlayerWhoNeverTouchesIsNeverStuck"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "F0E10D19-15B8-4BDD-A7D5-CA05EFA7F532.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "fs-new-4-menu_0_4F4CDB2A-C0BC-4712-904A-1C34F38331C8.png",
+        "timestamp" : 1796876033.93
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "37A327BB-9EDA-46AC-A448-866BEBA10D4E.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "fs-new-3-first-card_0_722ECF37-ACC6-4858-993B-B192DE3AC7CA.png",
+        "timestamp" : 1796875963.585
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "4854A596-39FE-418E-886D-760A4CD8A7F0.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "fs-new-2-move-learned_0_D39EA1FE-BAF9-4963-9066-1A266F9A3A2C.png",
+        "timestamp" : 1796875936.881
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "A23F6F75-F82E-4026-8DA7-BB5B6E54EC8B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "fs-new-1-move-prompt_0_2FF507D8-D45B-4AD8-B65D-7F66F0C1CB02.png",
+        "timestamp" : 1796875935.313
+      }
+    ],
+    "testIdentifier" : "FirstSessionUITests/testNewPlayerIsSurfingInSecondsAndLearnsOneThingPerWave()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/FirstSessionUITests/testNewPlayerIsSurfingInSecondsAndLearnsOneThingPerWave"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "EEBEBB46-E957-48A5-AAA7-5EA87F322F36.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "fs-relaunch-back-in_0_AE8E45B5-D4B1-41AA-9E89-F9B6D06E6C6E.png",
+        "timestamp" : 1796876096.402
+      }
+    ],
+    "testIdentifier" : "FirstSessionUITests/testRelaunchDuringTheFirstSessionCarriesOn()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/FirstSessionUITests/testRelaunchDuringTheFirstSessionCarriesOn"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "2BDD6B04-6172-400F-A3B3-1A67814A61D6.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "fs-skip-menu_0_C367EFD7-5653-479A-B831-28D74FA5873C.png",
+        "timestamp" : 1796876141.548
+      }
+    ],
+    "testIdentifier" : "FirstSessionUITests/testSkippingTheTipsOpensEverything()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/FirstSessionUITests/testSkippingTheTipsOpensEverything"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "6F4C06B0-39AC-4319-8203-E66E2FB2274D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "takeoff-skipped_0_2ED73C1A-D94E-4E9F-BDE0-E0C1BB3A0B2F.png",
+        "timestamp" : 1796876204.414
+      }
+    ],
+    "testIdentifier" : "FrontEndUITests/testATapSkipsTheTakeoffCutscene()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/FrontEndUITests/testATapSkipsTheTakeoffCutscene"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "8A5FDF90-5E03-4F3D-A7A1-A873059FB724.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "screen-compare_0_E45992B2-BFDB-4F73-8001-3DE8909D04B6.png",
+        "timestamp" : 1796876342.185
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "23B26DB9-8338-4BB9-9C0A-135131709E32.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "screen-breaks_0_304B3269-E299-4953-84E3-32A58FC4B720.png",
+        "timestamp" : 1796876330.614
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "CB0A56BF-3EDA-44DD-BE98-1B1EC25B3A9D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "screen-profile_0_660F2892-D165-48F0-90D7-3C6443240DB2.png",
+        "timestamp" : 1796876319.111
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "6F247C0B-93FE-4801-A71A-9FE9FB7F8229.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "screen-settings_0_664F3653-D93E-44F3-BDDA-BB2C9FB8DEA1.png",
+        "timestamp" : 1796876308.765
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "9ED744AD-1B03-4451-8E59-691195E3E568.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "screen-career_0_EA026AC5-201F-4D26-A393-C08BB53FEE97.png",
+        "timestamp" : 1796876298.311
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "C8BAC888-E2BB-4D89-96EB-801F38B3E607.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "screen-preview_0_284D1AB2-11EE-49E7-BCFB-4D89E8986CB2.png",
+        "timestamp" : 1796876286.811
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "307139B5-CAC1-42CA-9EC3-27CB2B7CE7F2.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "screen-shop_0_63D42D6E-A883-4223-801C-FC60EF94DDBE.png",
+        "timestamp" : 1796876275.215
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "37BF2AA1-B980-4055-BCB7-8236E6DF0FC2.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "screen-skills_0_EDE75749-910B-4AAC-A811-48E3E09351E6.png",
+        "timestamp" : 1796876263.935
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "35E6FD63-2865-4C43-BD90-B37B5CA46742.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "screen-style_0_C2AB3025-174A-4A86-9ACB-83C22DE9CB44.png",
+        "timestamp" : 1796876252.28
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "168CCA7B-2810-4D20-9265-1A3A2F5895B7.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "screen-quiver_0_3A0E7A65-E5B6-4164-95AD-12C9BC314135.png",
+        "timestamp" : 1796876240.291
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "467C9998-EBB9-47B2-AF6D-06FDC5467C31.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "screen-character_0_8CE18F6A-EF34-435A-A168-06DAC7B4AD8B.png",
+        "timestamp" : 1796876228.812
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "2F4E3F79-15A9-4A2E-B1F3-2B83E52CAAEF.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "screen-menu_0_9ADDAD60-EAD0-47C6-9382-4D00EF71EB2C.png",
+        "timestamp" : 1796876216.029
+      }
+    ],
+    "testIdentifier" : "FrontEndUITests/testEveryScreen()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/FrontEndUITests/testEveryScreen"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "7529B31F-D321-4422-A7BF-F47CDABD7F9B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "first-wave-lesson_0_4CEC79BE-33AD-4EA8-A838-3096F106ED1B.png",
+        "timestamp" : 1796876356.512
+      }
+    ],
+    "testIdentifier" : "FrontEndUITests/testFirstTimePlayerSurfsInOneTap()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/FrontEndUITests/testFirstTimePlayerSurfsInOneTap"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "1BDF99BF-A5EE-4F25-87AE-8072660B6FE4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "5-pause_0_022A447F-4372-482B-87F0-1CA0C45AB9C0.png",
+        "timestamp" : 1796876390.709
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "64580A31-EBBC-4732-8978-47201F36763C.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "4-score-card_0_A37AE867-87A9-4AC6-B558-E1E4F0A3F79B.png",
+        "timestamp" : 1796876386.266
+      }
+    ],
+    "testIdentifier" : "FrontEndUITests/testFreeSurfChainsWavesThenPauseAndEnd()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/FrontEndUITests/testFreeSurfChainsWavesThenPauseAndEnd"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "A6E0D0EE-1E93-4BD1-974C-6A80E3728EA5.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "takeoff-cutscene-handoff_0_03CE0F00-E2B0-44D0-9CDA-2553F3386B17.png",
+        "timestamp" : 1796876409.209
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "9C2D238D-D9F2-49FA-8BCA-C455BA2B1F1C.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "takeoff-cutscene-5_0_12B7096D-DC30-4448-AAEE-0F97EDE53344.png",
+        "timestamp" : 1796876407.548
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "A83A8015-86D5-4F51-8073-EBE263B06225.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "takeoff-cutscene-4_0_92AFDAE6-05EE-4F04-A546-66263936EECD.png",
+        "timestamp" : 1796876406.957
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "036CA7CB-A988-4224-996B-D5F184E82E4E.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "takeoff-cutscene-3_0_0410FF6D-5A7E-4721-A72D-C8D89BD01493.png",
+        "timestamp" : 1796876406.309
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "98B38BFF-3108-43F2-A8CD-87EBEE57EF62.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "takeoff-cutscene-2_0_7D87C562-22DE-499C-A70E-73AC6A741788.png",
+        "timestamp" : 1796876405.694
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "B5218130-0535-4A23-B802-AFC9D78A5745.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "takeoff-cutscene-1_0_9E98B3D0-A677-42DE-BE45-415C9F90FC06.png",
+        "timestamp" : 1796876405.078
+      }
+    ],
+    "testIdentifier" : "FrontEndUITests/testFreeSurfStartsWithTheTakeoffCutscene()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/FrontEndUITests/testFreeSurfStartsWithTheTakeoffCutscene"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "E901BF08-9DDE-4454-BBE0-CB3D12B64998.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "3-surfing_0_5D8FA72E-174F-4A5B-8AB9-1ADB5378C341.png",
+        "timestamp" : 1796876426.89
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "594D51B6-6470-4834-AABF-FDFCE78C9F5B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "2-menu_0_FAA4AB63-5C9F-42D0-B360-4F9213B9D25E.png",
+        "timestamp" : 1796876423.74
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "E8AC9A93-23A0-4BF2-88C9-9D837C38BF45.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "1-title_0_188D236A-CB94-4BBB-8659-E353178DE81B.png",
+        "timestamp" : 1796876420.915
+      }
+    ],
+    "testIdentifier" : "FrontEndUITests/testReturningPlayerSurfsInTwoTaps()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/FrontEndUITests/testReturningPlayerSurfsInTwoTaps"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "8BB0A5A8-6B07-41CF-B65B-68BD7EA650DD.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j6-02-heat_0_61CB61EC-D676-4CF3-8422-ECF702B7F97A.png",
+        "timestamp" : 1796876449.823
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "9B3D8133-E072-4DA2-A68D-D63246D47C90.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j6-01-career_0_CD56FB4F-0754-4B86-BAAB-D31C3DFE9667.png",
+        "timestamp" : 1796876444.472
+      }
+    ],
+    "testIdentifier" : "JourneysUITests/testCareerOpensAndStartsAContestHeat()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/JourneysUITests/testCareerOpensAndStartsAContestHeat"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "A155B32D-70D3-4000-B78D-2BC9EB942843.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j4-12-relaunched_0_D1C8CF6E-A1E2-4754-89CC-ABB0A1968747.png",
+        "timestamp" : 1796876562.795
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "7436F518-305F-4B23-8F5F-D82D38573EE6.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j4-11-surfing-again_0_AEA803F6-9227-44F3-8A58-CBA724F0231B.png",
+        "timestamp" : 1796876544.886
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "D0083E6C-5D1B-4947-B71C-3F31C1393177.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j4-10-skill-spent_0_E467FA8D-351D-4F73-B3BC-FA26D928B377.png",
+        "timestamp" : 1796876536.587
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "B1205967-DE87-43B3-9F81-94F3FE7A56B7.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j4-09-skills_0_91232735-3064-4CA7-9DC7-4847B48C2502.png",
+        "timestamp" : 1796876532.189
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "3226D08A-D1BB-4577-BCC0-D1F929FDFCB3.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j4-08-pack-card-3_0_E582E415-F3ED-498F-9F9E-3E10EDF9E811.png",
+        "timestamp" : 1796876520.077
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "8FD32F58-3914-4F7F-964A-B166829C550D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j4-08-pack-card-2_0_4DE64C43-26FC-42EF-B1DE-098AC17E17CB.png",
+        "timestamp" : 1796876516.764
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "F001C11B-6117-42B0-A00F-2D989766EC81.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j4-08-pack-card-1_0_8EEA8A38-E996-4A5B-96A3-AF950A8D563D.png",
+        "timestamp" : 1796876513.613
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "A237AC50-6210-4FB9-BC85-B33256518333.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j4-07-pack-closed_0_D553D8D3-B84E-4782-9FC9-343A4A2E7729.png",
+        "timestamp" : 1796876510.506
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "6F3F95F7-58FD-4D17-8C16-D129F2EC7544.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j4-06-menu-after-30-waves_0_B5BCE0F5-344F-47CE-9AA5-445A31368596.png",
+        "timestamp" : 1796876505.351
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "C0A10242-D352-404F-A6D7-2F67920FBF1A.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j4-05-session-end_0_D3590A88-3074-42FD-AD77-FC015231D5CC.png",
+        "timestamp" : 1796876487.169
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "BFA8FAC0-ADEA-4FDF-AB88-3871CCCA685E.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j4-04-pause_0_98437CFB-442F-496A-9ADE-71CE50976681.png",
+        "timestamp" : 1796876483.806
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "67996278-AE54-4527-A543-AA07BF9B0FFA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j4-03-score-card_0_08FD9877-49B8-4BB7-8546-A6F5718457EF.png",
+        "timestamp" : 1796876480.205
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "86001127-0D9D-4699-B12D-63C9C6BDB511.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j4-02-first-wave_0_AACE2E80-4BA2-4903-A35F-64FA0184CC09.png",
+        "timestamp" : 1796876465.526
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "7DE155B3-9D15-429D-85C2-827949C31C5E.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j4-01-title-fresh_0_51741289-E867-47A9-8A8C-8AF84EDA9DC1.png",
+        "timestamp" : 1796876460.336
+      }
+    ],
+    "testIdentifier" : "JourneysUITests/testFreshPlayerSurfsEarnsOpensSpendsAndSurfsAgainAcrossRelaunches()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/JourneysUITests/testFreshPlayerSurfsEarnsOpensSpendsAndSurfsAgainAcrossRelaunches"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "4343A443-ED71-41BF-B74F-DB2883164493.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j5-04-surfing-in-new-kit_0_7544F0F1-90A2-4C12-955F-66B4A75BA309.png",
+        "timestamp" : 1796876615.171
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "CCED5384-E12B-4310-8DCC-C9CC5A5C6209.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j5-03-bought_0_9CB5AEFD-D98D-492C-B7DF-0AD8E5894FBD.png",
+        "timestamp" : 1796876605.778
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "47C9903F-B37B-4E9E-B33D-60033FA76B0C.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j5-02-preview_0_E4FC280F-8017-4275-A3AA-4522F1EDFFCE.png",
+        "timestamp" : 1796876598.6
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "B9503534-8CDA-471B-9623-8EFB1118447C.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j5-01-shop_0_6CD1F40E-9A79-46EA-8F76-2EC00AD0C8A3.png",
+        "timestamp" : 1796876584.51
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "82CB4AC5-693D-43B8-A445-6CB8AA49538D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "j5-00-menu_0_F90C6EA3-55F6-48A7-89AB-E46C2BB19034.png",
+        "timestamp" : 1796876579.795
+      }
+    ],
+    "testIdentifier" : "JourneysUITests/testShopHoldToBuySpendsCoinsAndEquips()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/JourneysUITests/testShopHoldToBuySpendsCoinsAndEquips"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "0B4520CD-63B8-4963-B63A-F3F1433A07D0.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "riding from the lineup_0_18F13169-AE20-4303-8C7E-88BA8A70CB9B.png",
+        "timestamp" : 1796876644.475
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "00B1F02C-08E3-4F0E-913B-26B7CC28E695.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "paddling_0_D481DAEB-07C8-4EE2-9C8F-89ACD381C85A.png",
+        "timestamp" : 1796876631.932
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "4CA50516-1112-403D-B996-CF62E5FA3B89.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ready_0_EBE06BC0-AB00-4838-9743-CF606B93DF14.png",
+        "timestamp" : 1796876630.456
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "DBF9AEAE-D2EA-454E-88F6-BFA2A3548F70.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "watching_0_5C434D1A-00D6-4091-9954-599F9B1A6CAE.png",
+        "timestamp" : 1796876629.162
+      }
+    ],
+    "testIdentifier" : "LineupUITests/testCommitPaddleAndPopUpIntoTheRide()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/LineupUITests/testCommitPaddleAndPopUpIntoTheRide"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "9D703342-E8AC-4C0B-B1FF-F30AD667A3CE.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "missed_0_BCD51877-95AB-4C3E-B2C3-0CA8263222AA.png",
+        "timestamp" : 1796876663.614
+      }
+    ],
+    "testIdentifier" : "LineupUITests/testCommitWithoutPaddlingMissesAndWaitsForTheNextWave()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/LineupUITests/testCommitWithoutPaddlingMissesAndWaitsForTheNextWave"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "9D3FEB0A-4CFB-4B3F-9CB4-F8E00C6B1602.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "perf-riding_0_05C676CC-4895-4D50-B483-0664CA2D5947.png",
+        "timestamp" : 1796876797.606
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "B23CDC29-968F-4055-A304-5AA27ED73E8D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "perf-riding_0_8BEDF1BA-B3D6-4365-9B3E-10762942FFB3.png",
+        "timestamp" : 1796876772.255
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "D3E6EF72-FA59-43B1-827B-3D7E82EE05A3.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "perf-riding_0_CCCC0E3D-B5CF-4B4D-9AB9-B04D6110B505.png",
+        "timestamp" : 1796876747.922
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "88730768-E066-44AC-AA64-BC2C52C853CC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "perf-riding_0_3CCDADDE-A11D-4E32-8B7F-1FCBADF2816E.png",
+        "timestamp" : 1796876723.839
+      }
+    ],
+    "testIdentifier" : "PerformanceUITests/testRidingCPUAndMemory()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/PerformanceUITests/testRidingCPUAndMemory"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "D3828D51-08DF-4840-9501-9C8C2D908DB4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "perf-riding_0_6AE137CC-2A77-4AEA-A5C6-A5B75C833A0B.png",
+        "timestamp" : 1796876914.825
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "3EDE1261-FF71-4B64-A414-CE3442D54F8A.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "perf-riding_0_B1272CCF-1BCF-4E1C-A2A3-56436D4C53CD.png",
+        "timestamp" : 1796876889.697
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "6F64DFDA-6DFF-4F7B-BA3F-BBB545082EAF.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "perf-riding_0_18432C82-64FF-423C-ADFB-B70386533540.png",
+        "timestamp" : 1796876863.283
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+        "deviceName" : "iPhone 16e",
+        "exportedFileName" : "222F8D64-3F55-4758-9CBC-627C8F9D62CF.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "perf-riding_0_E9D7D961-9BAB-4EDC-88E5-B84B00E7D73E.png",
+        "timestamp" : 1796876837.932
+      }
+    ],
+    "testIdentifier" : "PerformanceUITests/testRidingCPUAndMemoryOldView()",
+    "testIdentifierURL" : "test://com.apple.xcode/SurfExe/SurfExeUITests/PerformanceUITests/testRidingCPUAndMemoryOldView"
+  }
+]
