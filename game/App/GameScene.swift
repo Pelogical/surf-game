@@ -58,6 +58,8 @@ final class GameScene: SKScene {
     private(set) var settings = Settings.load()
     /// Capture mode (tapes for marketing footage and visual QA): game/App/Capture, launch args -captureTape / -recordTape.
     let capture = CaptureDirector.fromLaunch()
+    /// Founder feedback reports (internal builds only): game/App/Playtest. Records the ride on screen; shake to report.
+    let founder = FounderReporter()
     /// Level, stat tokens, coins and boards, saved on the phone. Nil only if the bundled progression data is missing.
     let progress = PlayerProgress.bundled()
     /// The ride whose rewards have been paid, so each ride pays once.
@@ -445,7 +447,7 @@ final class GameScene: SKScene {
             settings.wave = Settings.Direction(rawValue: t.direction) ?? .left
             startRide(content: content.riding(tape: t))
             var o = t.options
-            o.waveLife = capture.waveLife
+            if t.rideOptions == nil { o.waveLife = capture.waveLife }   // a report tape rides the options it was played with
             try? session?.restart(options: o)
         default: break
         }
@@ -564,6 +566,11 @@ final class GameScene: SKScene {
         wipeLabel.text = ""
         haptics?.prepare()
         if !capture.replaying, let s = session { capture.playerRideStarted(content: s.content, settings: settings, options: s.options) }
+        if !capture.replaying, let s = session {
+            founder.rideStarted(session: s, settings: settings, boardClass: progress?.profile.rideClass ?? "shortboard", boardDesign: nil,
+                                waveSource: settings.practice ? "practice:" + settings.spot.file : fromLineup ? "lineup" : "default",
+                                extraSwitches: ["gpuRidingView": "\(GPURideHost.wanted)", "rideView": "\(RideView.enabled)"])
+        }
         #if DEBUG
         if let s = session { debug.rulesVersion = s.sim.rulesStamp }
         #endif
@@ -607,6 +614,7 @@ final class GameScene: SKScene {
         }, observe: { sample, stepped in
             judge?.observe(session.sim.st, stepped)
             capture.observe(sample)
+            founder.observe(sample, stepped, sim: session.sim)
             #if DEBUG
             lastSample = sample
             debug.record(sample, input, session.sim, stepped)
@@ -635,6 +643,11 @@ final class GameScene: SKScene {
         if flow.screen == .riding && session.finished { input.releaseAll() }
         // A fall in the barrel plays its own drawing first; the white-water wipeout follows.
         let barrelFalling = session.sim.outcome == "fall_tube" && !moment.fallOver
+        if founder.enabled && flow.screen == .riding {
+            let c = rideView.ride.world.cam
+            founder.camera(.init(x: c.x, y: c.y, z: c.z, yaw: c.yaw, pitch: c.pitch, focal: c.F, inHollow: rideView.ride.rs.camInHollow,
+                                 barrel: "\(moment.phase)", barrelView: moment.view, slow: slow.scale, zoom: kick.scale))
+        }
         if flow.screen == .riding && session.finished && moment.phase == .covered { moment.endQuietly() }
         if flow.screen == .riding && session.finished && wipeout == nil && !barrelFalling, let kind = Wipeout.kind(for: session.sim.outcome) {
             wipeout = Wipeout(kind: kind, tuning: content.presentation)
@@ -653,6 +666,7 @@ final class GameScene: SKScene {
                      delay: wipeout?.duration ?? Double(content.presentation.finish.durationMs) / 1000)
         capture.frame(dt, rideFinished: session.finished, sim: session.sim)
         if session.finished { capture.playerRideEnded(sim: session.sim) }
+        if session.finished && !barrelFalling { founder.rideEnded(sim: session.sim, wipeout: wipeLabel.text.flatMap { $0.isEmpty ? nil : $0 }) }
         // A replayed tape never pays: it is not the player's ride.
         if case .results(let r) = flow.screen, paidRide != r, capture.mode != .replay {
             paidRide = r
@@ -1139,6 +1153,7 @@ extension GameScene: GameHost {
         curatedWaveId = config.curatedWave
         takeoffSkippable = config.takeoffSkippable
         rideAssistQ10 = config.assistQ10
+        founder.mode = "\(config.mode)"
         hudReveal.momentumBar = config.momentumBar
         hudReveal.score = config.scoreHUD
         s.practice = !lineupMode
@@ -1150,6 +1165,15 @@ extension GameScene: GameHost {
         paidRide = nil
         flow.begin(lineup: lineupMode)
         if lineupMode { openLineup() } else { startRide() }
+    }
+
+    /// A ride is on screen and the thumb is steering it (a two-finger hold is then the hand drag, not a report).
+    var isRiding: Bool { flow.screen == .riding && !(session?.finished ?? true) }
+
+    /// A picture of the game layer (the ride without the menus over it), for the founder report's ride-end frame.
+    func ridePicture() -> Data? {
+        guard let v = view, let tex = v.texture(from: self) else { return nil }
+        return UIImage(cgImage: tex.cgImage()).pngData()
     }
 
     func pause() {
