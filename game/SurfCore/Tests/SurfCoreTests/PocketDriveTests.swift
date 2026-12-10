@@ -133,6 +133,23 @@ final class PocketDriveTests: XCTestCase {
         XCTAssertEqual(try FreeSim(content: content, wave: w, options: Self.game).st.v, content.free.startMmps)
     }
 
+    /// The barrel screenshot bots (GameScene barrelBot, BarrelScreenshotUITests) on tube_lab under the game rules: one that
+    /// never steers is spat out; one that rides above the band after the pull-in falls high (the "fall-high" shot).
+    func testBarrelShotBots() throws {
+        let w = try wave("data/waves/tube_lab.json")
+        func bot(_ high: Bool) -> RideBots.Bot {
+            { sim, _ in
+                let st = sim.st, band = Double(sim.tubeBandHalf(st.tubeT))
+                if !high { return FreeInput(steer: 0, thumb: 1) }
+                let offset = st.inTube != 0 && st.tubeT > sim.tubePullTicks ? band * 1.6 : 0
+                let err = Double(st.h - sim.tubeSweet) - offset
+                return FreeInput(steer: Int(max(-127, min(127, (err * 0.9 + (st.inTube != 0 ? 25 : 0)).rounded()))), thumb: 1)
+            }
+        }
+        XCTAssertNotEqual(try ride(w, board: "shortboard", options: Self.game, bot: bot(false)).outcome, "fall_tube")
+        XCTAssertEqual(try ride(w, board: "shortboard", options: Self.game, bot: bot(true)).outcome, "fall_tube")
+    }
+
     /// Stoke: more Speed launches faster off the takeoff; the lowest still gets the full base start. Only under the
     /// game's drive, so the reference rules keep data/free.json startMmps.
     func testStokeLaunchesFaster() throws {
