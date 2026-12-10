@@ -26,7 +26,10 @@ public struct ThumbGesture {
         var follow = 0                  // ticks after an up flick in which movement does not steer
         var home = 0.0                  // x where the thumb landed
         var lastX = 0.0                 // x at the previous tick
-        var restY = 0.0                 // the brake's neutral: where the thumb rests (never moved by a flick)
+        var restY = 0.0                 // the brake's neutral: where the thumb rests (an up flick never moves it)
+        var settle = 0                  // ticks after a sideways flick in which its vertical arc carries restY along
+        var lastY = 0.0                 // y at the previous tick
+        var leftY = 0.0                 // y where that left swipe began
         let order: Int
     }
 
@@ -70,11 +73,15 @@ public struct ThumbGesture {
         thumb.history = [thumb.position]
         thumb.lastX = thumb.position.x
         thumb.follow = swipe == 1 ? tuning.flickCooldownTicks : 0     // what follows an up flick is not steering
+        // A sideways flick resets the steering neutral, which takes the brake's arc allowance with it. The wrist arc
+        // drawn during the flick (and while it finishes) is not a pull down, so the rest point moves by it; a brake
+        // already held before the flick keeps its offset.
+        if swipe != 1 && tuning.brakeDeadPt != nil { thumb.restY += swipe == 4 ? thumb.position.y - thumb.leftY : fy; thumb.settle = tuning.flickCooldownTicks }
     }
 
     public mutating func pointerDown(_ id: AnyHashable, at p: ThumbPoint) {
         if pointers.count >= 2 { return }
-        pointers[id] = Pointer(origin: p, position: p, home: p.x, lastX: p.x, restY: p.y, order: nextOrder)
+        pointers[id] = Pointer(origin: p, position: p, home: p.x, lastX: p.x, restY: p.y, lastY: p.y, order: nextOrder)
         nextOrder += 1
     }
 
@@ -125,6 +132,7 @@ public struct ThumbGesture {
                 } else if swipe == 4 {
                     thumb.left = tuning.leftWaitTicks
                     thumb.leftAt = thumb.position.x
+                    thumb.leftY = h0.y
                 } else if swipe != 0 { fire(swipe, fx, fy, on: &thumb) }
             }
             if thumb.follow > 0 { thumb.follow -= 1; thumb.origin.x = thumb.position.x }
@@ -146,12 +154,14 @@ public struct ThumbGesture {
             // pocket). Linear past the dead zone, so a little pull is a little stall. It is measured from where the
             // thumb rests, not from a flick's new neutral (an up flick and the return to rest is not a pull down). The
             // dead zone widens with sideways travel, so the arc a wrist draws while steering is not a brake, and the
-            // rest point follows slow drift while the thumb is inside the dead zone. Never during an up flick's follow.
+            // rest point follows slow drift while the thumb is inside half the dead zone (a slow deliberate pull escapes it). Never during an up flick's follow.
+            if thumb.settle > 0 { thumb.settle -= 1; thumb.restY += thumb.position.y - thumb.lastY }
+            thumb.lastY = thumb.position.y
             if let dead = tuning.brakeDeadPt, let range = tuning.brakeRangePt, range > 0, thumb.follow == 0 {
                 let off = thumb.position.y - thumb.restY
                 let zone = Double(dead) + abs(thumb.position.x - thumb.origin.x) * Double(tuning.brakeArcMilli ?? 0) / 1000
                 if off > zone { brake = min(127, Int(((off - zone) / Double(range) * 127).rounded())) }
-                else if abs(off) <= Double(dead), cooldown == 0 { thumb.restY += off * Double(tuning.brakeRecentreMilli ?? 0) / 1000 }
+                else if abs(off) <= Double(dead) / 2, cooldown == 0 { thumb.restY += off * Double(tuning.brakeRecentreMilli ?? 0) / 1000 }
             }
             pointers[id] = thumb
         }

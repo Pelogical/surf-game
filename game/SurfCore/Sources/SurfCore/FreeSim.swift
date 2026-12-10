@@ -641,6 +641,22 @@ public final class FreeSim {
         } else {
             st.s += idiv(perTick(st.v) * cosQ(st.ang), Q10)
         }
+        // The foam rebound: a cutback that gets back to the white water comes off it and down the line again, instead of
+        // riding on into it (nearer the pocket there is less room behind the board than a roundhouse needs).
+        if let Z = zone, let near = Z.reboundMm, def.key == "cutback", unitsToMm(st.s - st.foam) < near {
+            st.s = max(st.s, st.foam + mmToUnits(Z.reboundFloorMm ?? 0))           // the white water carries the board
+            if st.trExt != 2 {
+                if swinging {
+                    st.trExt = 2
+                    st.trFrom = st.ang; st.trTo = st.ang + normAng((T.driveAng ?? 0) - st.ang)
+                    st.trM0 = 0; st.trT = 0; st.trSwing = Z.reboundTicks ?? st.trSwing
+                    st.trDur = st.trSwing + (T.regather?[st.trTier] ?? 0)
+                } else {
+                    st.trExt = 2; st.trDur = st.trT                                 // already redirected: drive out now
+                }
+                ev.append(FreeEvent(type: "foam_rebound", tick: st.tick, name: st.trName, tier: st.trTier, values: ["gapMm": unitsToMm(st.s - st.foam)]))
+            }
+        }
         if st.hF > st.trPeak { st.trPeak = st.hF }
         if st.trExt == 0 && st.trT == (st.trSwing >> 1) {
             ev.append(FreeEvent(type: "trick_hit", tick: st.tick, name: st.trName, tier: st.trTier))
@@ -854,6 +870,7 @@ public final class FreeSim {
                 ev.append(FreeEvent(type: "pump", tick: st.tick, values: ["gainMmps": gain, "quick": quick ? 1 : 0]))
             }
             if st.mode == .move {
+                st.upT = 0      // the climb a flick remembers belongs to the turn it started, not to the next flick
                 moveStep(&ev, inp)
             } else {
                 // A flick this tick wins; otherwise one remembered from the end of the last trick.
@@ -976,7 +993,7 @@ public final class FreeSim {
                         } else { st.floatDwell = 0 }
                     } else { st.floatDwell = 0 }
                 }
-                if st.mode != .ride { st.bufSwipe = 0; st.bufT = 0; st.relT = 0; st.airWait = 0; st.floatDwell = 0; st.setupT = 0 }
+                if st.mode != .ride { st.bufSwipe = 0; st.bufT = 0; st.relT = 0; st.airWait = 0; st.floatDwell = 0; st.setupT = 0; st.upT = 0 }
                 else if st.bufT > 0 { st.bufT -= 1; if st.bufT == 0 { st.bufSwipe = 0 } }
                 if st.mode == .ride && st.setupT == 0 && st.trAssist != 0 && T == nil { st.trAssist = 0 }
             }
