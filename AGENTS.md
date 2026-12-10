@@ -44,6 +44,10 @@ date. Report any disagreement; do not silently resolve it.
   forward drive and pocket assistance; momentum is a reserve separate from velocity; rhythm pumping after ~two cycles;
   bigger waves (6-8 ft standard). Decisions brief section 0a. Where old fixtures enforce behaviour this changes, set
   new native baselines instead of preserving the old behaviour.
+- **Larger waves, standing requirement (owner, 2026-12-10)**: standard waves ~6-8 ft, 8-12 ft and larger at advanced
+  events or breaks; never small beginner waves for career progression; bigger waves mean more room to rip, not just
+  survival. Career = Newport Tour across four tiers (data-driven, more breaks slot in later). Thumb pulled down =
+  brake/stall. Decisions brief section 0b.
 - Internal TestFlight uploads are approved (`.github/workflows/testflight.yml`); public App Store submission is not.
 - Five board classes (owner, 2026-12-08): shortboard, fish, midlength, longboard, gun. Only the class changes how a
   board rides. Starters: shortboard, fish, longboard; midlength and gun are earned. See decisions brief section 0.
