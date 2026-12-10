@@ -156,6 +156,20 @@ final class PumpTests: XCTestCase {
         }
         describe("calm", calm); describe("frantic", frantic); describe("irregular", irregular)
         XCTAssertNil(frantic.first("pump_on"), "spamming is not pumping")
+        // The edge of spam (WS06 review): a 3 Hz wiggle (half strokes of 8-10 ticks) and tiny sweeps (8-10 of thumb
+        // travel, ±4-5) are neither recognised nor paid.
+        for half in [8.0, 9.0, 10.0] {
+            let (_, w) = try ride(ticks: Self.lead + 360, pumping(amp: 18, half: half))
+            describe(String(format: "wiggle half %.0f", half), w)
+            XCTAssertNil(w.first("pump_on"), "half \(half): a fast wiggle is not a pump")
+            XCTAssertEqual(w.paid(), 0, "half \(half): and pays nothing")
+        }
+        for amp in [4, 5] {
+            let (_, w) = try ride(ticks: Self.lead + 360, pumping(amp: amp, half: 18))
+            describe("tiny sweep ±\(amp)", w)
+            XCTAssertNil(w.first("pump_on"), "±\(amp): too small to be a pump")
+            XCTAssertEqual(w.paid(), 0, "±\(amp): and pays nothing")
+        }
         XCTAssertGreaterThan(frantic.count("pump_frantic"), 10)
         XCTAssertEqual(frantic.paid(), 0, "frantic strokes pay nothing")
         XCTAssertLessThan(frantic.mom.last!, calm.mom.last!, "and they cost momentum")
