@@ -95,4 +95,31 @@ final class RidingZoneTests: XCTestCase {
             }
         }
     }
+
+    /// Does riding nearer the pocket cost turning players points? Mean rules score over seeds, zone off and on, at the
+    /// sizes the game is played at (Jack 2026-12-10: standard waves are 6-8 ft, progressing to 8-12 ft).
+    func testTurningScoresBySize() throws {
+        for ft in [6, 8, 10, 12] {
+            for (name, script) in Self.scripts where name == "top-turns" || name == "pump-then-turn" {
+                var sum = [0, 0], tricks = [0, 0], falls = [0, 0], power = [0, 0]
+                let seeds = [4242, 4243, 4244, 4245, 4246, 4247, 4248, 4249]
+                for seed in seeds {
+                    for (i, zone) in [false, true].enumerated() {
+                        let t = try thumb(ft, FreeOptions(ridingZone: zone), seed: seed)
+                        script(t)
+                        sum[i] += t.sim.st.score
+                        let tr = t.events.filter { $0.type == "trick_started" }
+                        tricks[i] += tr.count; power[i] += tr.compactMap { $0.values["powerQ10"] }.reduce(0, +)
+                        if let f = t.fell {
+                            falls[i] += 1
+                            let at = t.log.last { $0.tick <= f.tick }
+                            let before = t.events.last { $0.tick <= f.tick && ($0.type == "trick_started" || $0.type == "tube_entered" || $0.type == "turn_setup") }
+                            print("ZONEFALL|\(ft)ft|\(name)|seed=\(seed)|zone=\(zone)|reason=\(f.text ?? "-")|outcome=\(t.sim.outcome)|tick=\(f.tick)|hQ=\(at?.hQ ?? -1)|gap=\(at?.gapMm ?? -1)|after=\(before?.type ?? "-"):\(before?.name ?? "") @\(before?.tick ?? -1)")
+                        }
+                    }
+                }
+                print("ZONESCORE|\(ft)ft|\(name)|seeds=\(seeds.count)|score off=\(sum[0] / seeds.count) on=\(sum[1] / seeds.count)|tricks off=\(tricks[0]) on=\(tricks[1])|meanPower off=\(power[0] / max(1, tricks[0])) on=\(power[1] / max(1, tricks[1]))|falls off=\(falls[0]) on=\(falls[1])")
+            }
+        }
+    }
 }
