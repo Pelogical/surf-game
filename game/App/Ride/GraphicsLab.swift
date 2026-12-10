@@ -84,7 +84,7 @@ final class GraphicsLabViewController: UIViewController, MTKViewDelegate {
         stack.addArrangedSubview(row("Ride near the pocket (off = build 5)", rz))
         let mb = UISwitch(); mb.isOn = PlaytestSwitches.mouthBarrelCam
         mb.addAction(UIAction { _ in PlaytestSwitches.mouthBarrelCam = mb.isOn }, for: .valueChanged)
-        stack.addArrangedSubview(row("Barrel cam from the mouth (off = build 5)", mb))
+        stack.addArrangedSubview(row("New barrel camera (off = build 5)", mb))
         let buttons = UIStackView(); buttons.axis = .horizontal; buttons.distribution = .fillEqually; buttons.spacing = 6
         buttons.addArrangedSubview(button("Benchmark") { [weak self] in self?.startBenchmark(sustained: false) })
         buttons.addArrangedSubview(button("3 min") { [weak self] in self?.startBenchmark(sustained: true) })

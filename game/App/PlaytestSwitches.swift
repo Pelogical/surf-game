@@ -17,7 +17,8 @@ enum PlaytestSwitches {
     /// The riding zone (FreeOptions.ridingZone): neutral position near the pocket, fading shoulder, pumping banks energy.
     /// Off rides build 5's spacing, 8 to 10 m ahead of the white water.
     static var ridingZone: Bool { get { get("ridingZone") } set { set("ridingZone", newValue) } }
-    /// The barrel shot from the tube's mouth with the lip thrown over the rules' tube (RideScene.BarrelShot.mouth).
+    /// The new barrel camera (RideScene.BarrelShot.behind: in the tube behind the surfer, looking to the opening) with the
+    /// lip thrown over the rules' tube. Key name kept from the first version (the mouth shot).
     /// Off plays build 5's barrel camera (.inside search, no extra lip throw).
     static var mouthBarrelCam: Bool { get { get("mouthBarrelCam") } set { set("mouthBarrelCam", newValue) } }
 }

@@ -143,7 +143,7 @@ final class PlaytestFilmTests: XCTestCase {
                 "f": f, "tick": st.tick, "touch": pl.down ? 1 : 0, "tx": pl.screen.x, "ty": pl.screen.y, "steer": inp.steer ?? 0, "brake": inp.brake,
                 "hQ": idiv(st.hF, 64), "gap": unitsToMm(st.s - st.foam), "v": st.v, "mom": idiv(st.mom, 64), "phase": phase, "power": st.trPower, "slow": scale,
                 "camW": ad.maneuver.weight, "outcome": sim.outcome, "ev": names, "brakeW": st.brakeW,
-                "camB": sc.rs.tube, "camIn": sc.rs.camInHollow ? 1 : 0, "camF": sc.camS.F, "camBack": sc.camS.candBack ?? -1,
+                "camB": sc.rs.tube, "camIn": sc.inHollow(sc.camS.p, 0) ? 1 : 0, "camF": sc.camS.F, "camBack": sc.camS.candBack ?? -1,
                 "camHead": len(sc.camS.p - V3(sc.rs.p.x, sc.rs.p.y + 0.9, sc.rs.p.z)), "riderPx": sc.riderScale,
                 "lipAbove": sc.underside(sc.rs.p.x, sc.rs.p.z).map { $0 - sc.rs.p.y } ?? -1, "covered": sc.ts.now.covered ? 1 : 0,
                 "inTube": st.inTube != 0 ? 1 : 0, "camWater": sc.camS.p.y - sc.waterTop(sc.camS.p.x, sc.camS.p.z),
@@ -348,7 +348,7 @@ final class PlaytestFilmTests: XCTestCase {
         }
         // PLAYTEST_SHOTS=behind,ahead,shoulder,mouth films each chosen scenario once per barrel shot (NAME~shot).
         let shots = (ProcessInfo.processInfo.environment["PLAYTEST_SHOTS"] ?? "").split(separator: ",").compactMap { RideScene.BarrelShot(rawValue: String($0)) }
-        defer { RideScene.barrelShot = .mouth }
+        defer { RideScene.barrelShot = .behind }
         for s in all where only.isEmpty || only.split(separator: ",").contains(where: { s.name.contains($0) }) {
             if shots.isEmpty { try film(s, into: root); continue }
             for shot in shots {
