@@ -256,7 +256,8 @@ extension FreeSim {
 
     /// The drive out of a maneuver, stronger with momentum behind it.
     func momentumDrive(_ boost: Int) -> Int {
-        boost + idiv(idiv(boost * momentumQ10, Q10) * F.momentum!.driveQ10, Q10)
+        if pastPocket { return boost }                 // far ahead of the pocket the reserve adds no speed
+        return boost + idiv(idiv(boost * momentumQ10, Q10) * F.momentum!.driveQ10, Q10)
     }
 
     /// Bottom-turn drive: a turn up the face from low on it pulls more out of the wave with momentum behind it.
@@ -265,7 +266,7 @@ extension FreeSim {
         guard rhythmOn, driveLead > 0, let b = F.momentum?.bankBeyondMm else { return false }
         return unitsToMm(st.s - st.foam) > driveLead + b
     }
-    func momentumCharge(_ dv: Int) -> Int { dv + idiv(idiv(dv * momentumQ10, Q10) * F.momentum!.chargeQ10, Q10) }
+    func momentumCharge(_ dv: Int) -> Int { pastPocket ? dv : dv + idiv(idiv(dv * momentumQ10, Q10) * F.momentum!.chargeQ10, Q10) }
 
     /// A landed maneuver: momentum carries through and is held for a moment.
     func momentumLanded(_ tier: Int) {
