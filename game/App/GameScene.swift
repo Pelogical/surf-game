@@ -1140,6 +1140,7 @@ extension GameScene: GameHost {
         takeoffSkippable = config.takeoffSkippable
         rideAssistQ10 = config.assistQ10
         hudReveal.momentumBar = config.momentumBar
+        hudReveal.score = config.scoreHUD
         s.practice = !lineupMode
         settings = s
         settings.save()

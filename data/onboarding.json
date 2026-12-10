@@ -9,7 +9,8 @@
       "maxAttempts": 3,
       "text": "SLIDE YOUR THUMB LEFT AND RIGHT TO CLIMB AND DROP",
       "demo": "swing",
-      "success": "THAT'S YOUR LINE"
+      "success": "THAT'S YOUR LINE",
+      "xp": 60
     },
     {
       "lesson": "turn",
@@ -18,16 +19,18 @@
       "maxAttempts": 3,
       "text": "CLIMB TO THE LIP, THEN FLICK RIGHT TO TURN",
       "demo": "flick",
-      "success": "FIRST TURN!"
+      "success": "FIRST TURN!",
+      "xp": 60
     },
     {
       "lesson": "energy",
       "fromRide": 3,
       "delayS": 3.0,
       "maxAttempts": 3,
-      "text": "SMALL STEADY SWEEPS TO PUMP FOR SPEED",
+      "text": "STEADY SWEEPS, LEFT AND RIGHT, TO PUMP FOR SPEED",
       "demo": "pump",
-      "success": "PUMPING. ENERGY BUILDS"
+      "success": "PUMPING. ENERGY BUILDS",
+      "xp": 60
     },
     {
       "lesson": "express",
@@ -42,7 +45,8 @@
         "FLICK UP OFF THE LIP FOR AN AIR",
         "STAY LOW UNDER A PITCHING LIP TO GET BARRELED",
         "CLEAN WAVES OF 5.0+ GROW YOUR STREAK"
-      ]
+      ],
+      "xp": 60
     }
   ],
   "reveals": [
