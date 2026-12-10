@@ -329,6 +329,8 @@ public struct HeatResult: Equatable {
 
 public protocol GameDataPort: AnyObject {
     var player: PlayerSummary { get }
+    /// XP from outside a ride (lesson grants); the lines for what it unlocked. Default: nothing.
+    func grantXP(_ amount: Int) -> [String]
 
     // Quiver
     var boardClasses: [BoardClassInfo] { get }
@@ -397,6 +399,8 @@ public protocol GameDataPort: AnyObject {
 }
 
 public extension GameDataPort {
+    /// XP from outside a ride (lesson grants); returns the lines for what it unlocked (levels, items).
+    func grantXP(_ amount: Int) -> [String] { [] }
     func resumeReveal() -> [PackCard]? { nil }
     func packRevealLabel() -> String? { nil }
     func finishPackReveal() {}

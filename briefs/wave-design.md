@@ -126,3 +126,12 @@ are caught by the white water on 4 of 800 rides. **Finding for the core lead:** 
   leadInMs 2800 (3000 was asked; fitting long runner waves into the 30 s ordinary window squeezes the section before an
   aerial below 3 s). The validator's peel floor drops to 2.6 m/s (slow fading shoulders at 4 ft are intended). Held-out:
   peel_fast 245 (fast sections above 12 m/s on 11-12 ft fast_runners days), no_leadin_aerial 5; curated waves all pass.
+
+## 2026-12-10: larger waves (standing rule) and Newport Tour hooks
+- Catch sizes: Newport swell 7.4 ft, beach sizePermille [820, 1100], setSizePermille 1300. Measured over 4,000 director
+  waves: ordinary 6-8 ft (83%; 13% at 5.9 ft), sets mostly 8-10 ft (61%, 35% over 10), exceptional 10.5-12.1 ft.
+- tiers.exceptional.minHeightMm 3000: the break range is squeezed onto [3000, top] so a pity-promoted ordinary catch
+  still rides 10 ft+. Curated waves (fixed personality) keep their heights.
+- Career: WaveDirector holdCondition keeps a stop's waveCondition all session; compose/rideWave heightBand maps the
+  catch range onto the stop's waveMm. GameScene.sessionWaves is the one seam the career thread sets.
+- gameRulesVersion game-1.2.0 (default play changed: wave sizes).

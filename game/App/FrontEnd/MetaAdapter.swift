@@ -188,6 +188,10 @@ final class MetaAdapter: GameDataPort {
     }
 
     /// A reward in plain words, or nil for ones shown elsewhere (XP, coins).
+    func grantXP(_ amount: Int) -> [String] {
+        progress.grantXP(amount).grants.compactMap(grantLine)
+    }
+
     func grantLine(_ g: Grant) -> String? {
         switch g {
         case .level(let n): return "LEVEL \(n)"

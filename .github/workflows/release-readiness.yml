@@ -3,10 +3,10 @@ name: release-readiness
 # APIs, and nothing adds networking, ads or tracking. Uploading is never automated (owner approval only).
 on:
   pull_request:
-    paths: ['game/**', 'tools/release/**', '.github/workflows/release-readiness.yml']
+    paths: ['game/**', 'tools/release/**', '.github/workflows/release-readiness.yml', '.github/workflows/testflight.yml']
   push:
     branches: [production, 'integration/**']
-    paths: ['game/**', 'tools/release/**', '.github/workflows/release-readiness.yml']
+    paths: ['game/**', 'tools/release/**', '.github/workflows/release-readiness.yml', '.github/workflows/testflight.yml']
   workflow_dispatch:
 jobs:
   check:
@@ -17,3 +17,39 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node tools/release/check-privacy.mjs
+
+  # The TestFlight upload gate, run without uploading anything and without secrets: would testflight.yml accept the
+  # app code of this commit right now? A manual dispatch fails when it would not. On pushes and pull requests the
+  # verdict is informational: this Linux job finishes long before the ios-native Mac run of the same commit, and a PR
+  # that changes app code has no integration/rc evidence by design. A broken check (exit 2) always fails.
+  testflight-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+      - name: Native evidence for this app code (dry run, no upload)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVIDENCE_JSON: ${{ runner.temp }}/native-evidence.json
+          STRICT: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          status=0
+          game/ci/native-evidence.sh HEAD > "$RUNNER_TEMP/evidence.txt" || status=$?
+          { echo "### TestFlight gate (dry run)"; echo '```'; cat "$RUNNER_TEMP/evidence.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/evidence.txt"
+          [ -f "$EVIDENCE_JSON" ] && jq . "$EVIDENCE_JSON"
+          if [ "$status" = 2 ]; then echo "::error::The gate could not read run metadata"; exit 1; fi
+          if [ "$status" != 0 ] && [ "$STRICT" = true ]; then exit 1; fi
+          if [ "$status" != 0 ]; then echo "::notice::Not shippable yet (expected until ios-native passes with UI tests on integration/rc for this app code)."; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/native-evidence.json
+          if-no-files-found: ignore
+          retention-days: 30

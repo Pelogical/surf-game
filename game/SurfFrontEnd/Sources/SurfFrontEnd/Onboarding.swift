@@ -91,9 +91,13 @@ public struct OnboardingConfig: Codable, Equatable {
         public var success: String
         /// Lines for EXPRESS, one per ride, in turn (empty for the others).
         public var variants: [String]?
-        public init(lesson: Lesson, fromRide: Int, delayS: Double, maxAttempts: Int, text: String, demo: String, success: String, variants: [String]? = nil) {
+        /// XP paid once, ever, the first time the player does it (QA economy pass 2026-12-10: the tips alone reach
+        /// level 2, whatever they score). Never for veterans, skippers or replayed tips. nil = none.
+        public var xp: Int?
+        public init(lesson: Lesson, fromRide: Int, delayS: Double, maxAttempts: Int, text: String, demo: String, success: String,
+                    variants: [String]? = nil, xp: Int? = nil) {
             self.lesson = lesson; self.fromRide = fromRide; self.delayS = delayS; self.maxAttempts = maxAttempts
-            self.text = text; self.demo = demo; self.success = success; self.variants = variants
+            self.text = text; self.demo = demo; self.success = success; self.variants = variants; self.xp = xp
         }
     }
 
@@ -138,15 +142,15 @@ public struct OnboardingConfig: Codable, Equatable {
         version: 1,
         lessons: [
             LessonSpec(lesson: .move, fromRide: 1, delayS: 1.2, maxAttempts: 3, text: "SLIDE YOUR THUMB LEFT AND RIGHT TO CLIMB AND DROP",
-                       demo: "swing", success: "THAT'S YOUR LINE"),
+                       demo: "swing", success: "THAT'S YOUR LINE", xp: 60),
             LessonSpec(lesson: .turn, fromRide: 2, delayS: 2.5, maxAttempts: 3, text: "CLIMB TO THE LIP, THEN FLICK RIGHT TO TURN",
-                       demo: "flick", success: "FIRST TURN!"),
-            LessonSpec(lesson: .energy, fromRide: 3, delayS: 3.0, maxAttempts: 3, text: "SMALL STEADY SWEEPS TO PUMP FOR SPEED",
-                       demo: "pump", success: "PUMPING. ENERGY BUILDS"),
+                       demo: "flick", success: "FIRST TURN!", xp: 60),
+            LessonSpec(lesson: .energy, fromRide: 3, delayS: 3.0, maxAttempts: 3, text: "STEADY SWEEPS, LEFT AND RIGHT, TO PUMP FOR SPEED",
+                       demo: "pump", success: "PUMPING. ENERGY BUILDS", xp: 60),
             LessonSpec(lesson: .express, fromRide: 4, delayS: 4.0, maxAttempts: 4, text: "USE YOUR SPEED: HIT THE LIP HARD",
                        demo: "none", success: "NOW YOU'RE SURFING",
                        variants: ["USE YOUR SPEED: HIT THE LIP HARD", "FLICK UP OFF THE LIP FOR AN AIR", "STAY LOW UNDER A PITCHING LIP TO GET BARRELED",
-                                  "CLEAN WAVES OF 5.0+ GROW YOUR STREAK"]),
+                                  "CLEAN WAVES OF 5.0+ GROW YOUR STREAK"], xp: 60),
         ],
         reveals: [
             RevealRule(reveal: .waveScore, afterRides: 1),
@@ -221,9 +225,11 @@ public struct OnboardingState: Codable, Equatable {
     public var metrics = FirstSessionMetrics()
     /// A player who had ridden before onboarding existed: everything open, nothing taught.
     public var veteran = false
+    /// Lessons whose XP has been paid (once ever: replaying the tips never pays again).
+    public var paid: Set<Lesson> = []
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case done, givenUp, attempts, revealed, rides, clock, metrics, veteran }
+    enum CodingKeys: String, CodingKey { case done, givenUp, attempts, revealed, rides, clock, metrics, veteran, paid }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         done = Set(((try? c.decode([String].self, forKey: .done)) ?? []).compactMap(Lesson.init))
@@ -235,6 +241,7 @@ public struct OnboardingState: Codable, Equatable {
         clock = (try? c.decode(Double.self, forKey: .clock)) ?? 0
         metrics = (try? c.decode(FirstSessionMetrics.self, forKey: .metrics)) ?? FirstSessionMetrics()
         veteran = (try? c.decode(Bool.self, forKey: .veteran)) ?? false
+        paid = Set(((try? c.decode([String].self, forKey: .paid)) ?? []).compactMap(Lesson.init))
     }
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -246,6 +253,7 @@ public struct OnboardingState: Codable, Equatable {
         try c.encode(clock, forKey: .clock)
         try c.encode(metrics, forKey: .metrics)
         try c.encode(veteran, forKey: .veteran)
+        try c.encode(paid.map(\.rawValue).sorted(), forKey: .paid)
     }
 }
 
@@ -269,6 +277,8 @@ public struct OnboardingNote: Equatable {
 public struct Onboarding: Equatable {
     public let config: OnboardingConfig
     public private(set) var state: OnboardingState
+    /// Lesson XP earned and not yet paid into the profile (the app takes it the same frame).
+    public private(set) var pendingXP = 0
 
     // This ride only (not saved: a relaunch mid-wave starts a new wave).
     public private(set) var riding = false
@@ -424,6 +434,10 @@ public struct Onboarding: Equatable {
         let offered = lessonThisRide == l || (state.attempts[l] ?? 0) > 0
         state.done.insert(l)
         state.givenUp.remove(l)
+        if !state.veteran, !state.metrics.skipped, !state.paid.contains(l), let xp = config.spec(l)?.xp, xp > 0 {
+            state.paid.insert(l)
+            pendingXP += xp
+        }
         if lessonThisRide == l { promptCleared = true }
         if offered, riding, !state.metrics.skipped, let spec = config.spec(l) {
             notes.append(OnboardingNote(kind: .success, title: spec.success, detail: ""))
@@ -468,6 +482,9 @@ public struct Onboarding: Equatable {
     }
 
     /// Skip the tips (Pause > SKIP TIPS): everything opens, nothing more is taught.
+    /// The lesson XP to pay into the profile now (and clears it).
+    public mutating func takeXP() -> Int { defer { pendingXP = 0 }; return pendingXP }
+
     public mutating func skip() {
         state.metrics.skipped = true
         for l in Lesson.allCases where !state.done.contains(l) { state.givenUp.insert(l) }

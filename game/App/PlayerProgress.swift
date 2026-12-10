@@ -229,6 +229,14 @@ final class PlayerProgress {
         save()
     }
 
+    /// XP from outside a ride (first-session lesson grants): level-ups pay as usual. Saved at once.
+    @discardableResult
+    func grantXP(_ amount: Int) -> Payout {
+        let p = profile.addXP(amount, rules: rules)
+        save()
+        return p
+    }
+
     private func save() { try? store?.save(profile) }
 
     // MARK: packs

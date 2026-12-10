@@ -27,7 +27,7 @@ const picks = [
 
 fs.mkdirSync(out, { recursive: true });
 // scn-*.json are hand-written QA scenario tapes (script field, no expect): keep them.
-for (const f of fs.readdirSync(out)) if (f.endsWith('.json') && !f.startsWith('scn-')) fs.rmSync(path.join(out, f));
+for (const f of fs.readdirSync(out)) if (f.endsWith('.json') && !f.startsWith('scn-') && !f.startsWith('report-')) fs.rmSync(path.join(out, f));
 const index = [];
 for (const [name, fixture, stance, direction, note] of picks) {
   const fx = JSON.parse(fs.readFileSync(path.join(repo, 'tests/fixtures/free', fixture + '.json'), 'utf8'));
