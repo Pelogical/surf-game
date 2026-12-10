@@ -638,7 +638,7 @@ final class GameScene: SKScene {
         let barrelFalling = session.sim.outcome == "fall_tube" && !moment.fallOver
         if founder.enabled && flow.screen == .riding {
             let c = rideView.ride.world.cam
-            founder.camera(.init(x: c.x, y: c.y, z: c.z, yaw: c.yaw, pitch: c.pitch, focal: c.F, inHollow: rideView.ride.camInHollow,
+            founder.camera(.init(x: c.x, y: c.y, z: c.z, yaw: c.yaw, pitch: c.pitch, focal: c.F, inHollow: rideView.ride.rs.camInHollow,
                                  barrel: "\(moment.phase)", barrelView: moment.view, slow: slow.scale, zoom: kick.scale))
         }
         if flow.screen == .riding && session.finished && moment.phase == .covered { moment.endQuietly() }
