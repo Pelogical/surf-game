@@ -1,0 +1,83 @@
+name: quality-gates
+# Unified quality gates. Registry: tools/quality/gates.json; evaluator: tools/quality/gates.mjs (also run by
+# threads and the integration owner from a cloud session before a merge or upload). Read-only: nothing here merges,
+# uploads or updates a baseline.
+# - data: the Node checks AGENTS.md requires (npm test, validate-data) and the sprite validator, which until now ran
+#   in no workflow. Cheap Linux, about 1 minute.
+# - report: on manual dispatch, evaluates every gate for a commit or PR and attaches surf.quality-report/1 JSON.
+on:
+  pull_request:
+    paths: ['data/**', 'tests/**', 'tools/**', 'prototype/**', 'art/**', 'package.json', '.github/workflows/quality-gates.yml']
+  push:
+    branches: [production, 'integration/**']
+    paths: ['data/**', 'tests/**', 'tools/**', 'prototype/**', 'art/**', 'package.json', '.github/workflows/quality-gates.yml']
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number to evaluate (empty = the dispatched commit)
+        type: string
+        default: ''
+      stage:
+        description: Gate set to require
+        type: choice
+        options: [pr, rc, testflight]
+        default: rc
+
+concurrency:
+  group: quality-gates-${{ github.head_ref || github.ref_name }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  data:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Node tests (sim, fixtures, harness)
+        run: npm test
+      - name: Validate data
+        run: npm run validate-data
+      - name: Validate sprites
+        run: |
+          npm run sprites-check
+          # The check rebuilds the sheets; on 2026-12-10 the rebuild was pixel-identical to the committed PNGs.
+          # Report (do not fail on) byte drift from PNG encoding; nothing is committed back.
+          git diff --stat -- art tools/art | tail -1 || true
+
+  report:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Evaluate gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+          STAGE: ${{ inputs.stage }}
+        run: |
+          if [ -n "$PR" ]; then target=(--pr "$PR"); else target=(--sha HEAD); fi
+          node tools/quality/gates.mjs "${target[@]}" --stage "$STAGE" --out quality-report.json --format text \
+            | tee "$RUNNER_TEMP/report.txt"; status=${PIPESTATUS[0]}
+          { echo "## Quality gates"; echo '```'; cat "$RUNNER_TEMP/report.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: quality-report.json
+          if-no-files-found: ignore
