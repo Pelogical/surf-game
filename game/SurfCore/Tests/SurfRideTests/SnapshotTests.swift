@@ -193,8 +193,8 @@ final class SnapshotTests: XCTestCase {
                              fell: fell, fallT: fallT, barrelSpanMm: sim.barrelLength > 0 ? (0, unitsToMm(sim.barrelLength) + 3000) : sim.hollowAhead().map { (unitsToMm($0.distance), unitsToMm($0.distance) + 30000) },
                              to: sc, dt: 2.0 / 60)
                     sc.frame(dt: 2.0 / 60, body: ad.body)
-                    if (t / 2) % every == 0 || (sim.st.inTube != 0 && (t / 2) % 8 == 0) {
-                        snap(sc, String(format: "ride_%@_%@_%04d", name, goofy ? "goofy" : "regular", t) + (sim.st.inTube != 0 ? "_tube" : ""))
+                    if (t / 2) % every == 0 || (sim.st.inTube != 0 && (t / 2) % 8 == 0) || (fell && (t / 2) % 4 == 0) {
+                        snap(sc, String(format: "ride_%@_%@_%04d", name, goofy ? "goofy" : "regular", t) + (sim.st.inTube != 0 ? "_tube" : fell ? "_wipe" : ""))
                     }
                 }
                 if fallT > 1.5 { break }

@@ -27,6 +27,8 @@ final class GameScene: SKScene {
     private var barrelsThisSession = 0
     private var tellTicks = 0
     private let potLabel = HUDLabel(), potStrike = SKShapeNode()
+    /// The judged barrel has popped (name and number): the banking counter hides so the number isn't on screen 3 times.
+    private var tubePopped = false
     private let lineupView = LineupRenderer()
     private var lineup: Lineup?
     private var lineupPose: LineupPose?
@@ -795,7 +797,8 @@ final class GameScene: SKScene {
             ?? String(format: "%.1f", (Double(st.score) - moment.unbanked) / 1000)
         potStrike.path = nil
         if st.inTube != 0, let j = judge { judgedTubeMilli = j.tubePreviewMilli(ticks: st.tubeT) }
-        if let p = moment.potText {
+        // Once the barrel's pop names it with its number, the banking counter steps aside (one number, not three).
+        if let p = moment.potText, !(tubePopped && p.state == "banking") {
             // With the judge, the barrel counts on the same 0-10 scale as the ride score (the rules' pot is raw points).
             let value = judge != nil ? Double(judgedTubeMilli) : p.value
             potLabel.text = (p.state == "banking" ? "+" : "") + String(format: "%.1f", value / 1000)
@@ -973,7 +976,7 @@ final class GameScene: SKScene {
             // The score card lists what scored; a finish (kick out, claim) only pops its name.
             if m.valueMilli > 0 { landed.append(LandedTrick(name: name.lowercased(), pointsMilli: m.valueMilli)) }
             // D027: once the barrel is judged, the banking counter shows what it added, the same number as its popup.
-            if m.family(in: j.data) == "tube" { judgedTubeMilli = m.addedMilli }
+            if m.family(in: j.data) == "tube" { judgedTubeMilli = m.addedMilli; tubePopped = true }
             if m.family(in: j.data) == "bottom_turn" { continue }   // setups count, but the screen stays quiet
             let added = Double(m.addedMilli) / 1000
             if m.id == "kick_out" { play(FeelBeat(kind: .kickOut, power: 0.5)) }
@@ -1046,6 +1049,7 @@ final class GameScene: SKScene {
         case "tube_entered":
             // The pull-in (sprint A): one heavy hit, slow motion, the camera swings behind.
             moment.entered()
+            tubePopped = false
             slow.start()
             barrelHaptics?.pullIn()
             barrelHaptics?.startTexture()
