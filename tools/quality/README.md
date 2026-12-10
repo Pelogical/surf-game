@@ -1,0 +1,44 @@
+# Quality gates
+
+One registry (`gates.json`) maps each SURF.EXE quality gate to the existing CI job that produces its evidence;
+`gates.mjs` evaluates a commit or PR against it and prints `surf.quality-report/1` JSON or a table. Nothing here
+merges, uploads, or touches a baseline.
+
+    node tools/quality/gates.mjs --pr 61                       # stage "pr"
+    node tools/quality/gates.mjs --sha origin/integration/rc --stage rc
+    node tools/quality/gates.mjs --sha HEAD --stage testflight --out report.json
+    # CI: Actions > quality-gates > Run workflow (pr number, stage) -> summary + quality-report artifact
+
+Exit 0 = every gate required at the stage passed; 1 = blocked; 2 = could not evaluate (treat as blocked).
+
+## Rules
+- A gate passes only on a completed run whose latest attempt has the job concluding `success` and each listed step
+  `success`. Skipped, missing, pending, cancelled or failed evidence never passes.
+- Evidence from an older commit counts only when the gate's paths are byte-identical (`*.md` ignored); the report
+  names the commit, run id and attempt it came from (`inherited: true`).
+- At stages `rc` and `testflight`, ios-native evidence must come from a push or dispatch on `integration/rc` or
+  `production` (PR runs skip the Release device build and usually the UI tests).
+- The jobs API reports a failed continue-on-error step as `success`, so job conclusions are always required.
+
+| Gate | Required at | Evidence | Automation |
+| --- | --- | --- | --- |
+| compile | pr, rc, testflight | ios-native Compile (+ Release device build at rc) | enforced |
+| unit_tests | pr, rc, testflight | ios-native Unit tests, surf-meta, surf-frontend | enforced |
+| gameplay_invariants | pr, rc, testflight | swift-core | enforced |
+| replay_compatibility | pr, rc, testflight | swift-core fixtures, quality-gates `npm test` | enforced |
+| data_assets | pr, rc, testflight | quality-gates validate-data + sprites, release-readiness | enforced |
+| native_simulator | rc, testflight | ios-native Simulator UI tests | enforced |
+| ui_journeys | rc, testflight | same as native_simulator until per-journey results exist | partial |
+| visual_regression | (not yet) | ios-capture on dispatch; no baseline comparison yet | manual |
+| performance | (not yet) | budgets pending from the performance thread | not built |
+| independent_review | (not yet) | PR review marker below | partial |
+| release_readiness | testflight | release-readiness + TestFlight native-evidence gate | enforced |
+
+## Independent review marker
+A reviewer that is not the implementing agent records its verdict on the PR (comment or review) for the exact head
+commit:
+
+    <!-- surf-independent-review: reviewer=codex verdict=approve commit=<full or 7+ char sha> -->
+
+`verdict=changes` fails the gate; a marker for an older commit does not count. A bot account's APPROVED review of
+the head commit also passes.

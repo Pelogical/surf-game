@@ -2,7 +2,7 @@ name: surf-frontend
 # Builds and tests the front end's state package (navigation, saved picks, reward tiers, session totals, shop clock).
 on:
   push:
-    branches: [production, 'ui/**']
+    branches: [production, 'ui/**', 'integration/**']
     paths: ['game/SurfFrontEnd/**', '.github/workflows/surf-frontend.yml']
   pull_request:
     paths: ['game/SurfFrontEnd/**', '.github/workflows/surf-frontend.yml']
