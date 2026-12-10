@@ -108,6 +108,8 @@ public struct FreeData: Codable {
         public let tubePaceRelaxQ10: Int
         public let unchosenBeforeTicks: Int      // covered this soon after the hand-off from the takeoff: not chosen either
         public let pumpAheadMm: Int?             // pumping may run this far past the lead before the drive slows it
+        public let farFromLeadMm: Int?          // past lead + this, a brake that grows with the distance (any move)
+        public let farDecelMmps2PerM: Int?
         public let brakeFull: Int?               // 1: slowing back into the pocket isn't scaled by trough share and power
         public let launchMmpsPerSpeed: Int?      // Stoke: launch speed off the takeoff gains this per Speed point above 1
         public let unchosenEntryAng: Int         // covered while heading further off the line than this (1024 = turn): spat out (0 = off)         // the board follows the barrel's pace this fast (tube.paceRelaxQ10 without the drive)

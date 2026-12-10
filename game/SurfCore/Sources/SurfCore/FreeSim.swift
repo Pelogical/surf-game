@@ -458,7 +458,7 @@ public final class FreeSim {
         if st.mode != .ride || st.ret > 0 { want = D.inMoveQ10 }
         if cs < D.cutbackCos || st.inTube != 0 { want = 0 }
         st.assistW += clampi(want - st.assistW, -D.relaxRate, D.restoreRate)
-        if st.assistW <= 0 || cs <= 0 { return 0 }
+        if (st.assistW <= 0 || cs <= 0) && gapMm <= driveLead + (D.farFromLeadMm ?? Int.max / 2) { return 0 }
         let along = clampi(st.peelMmps + idiv((driveLead - gapMm) * 1000, D.tauMs), st.peelMmps - D.backMmps, st.peelMmps + D.aheadMmps)
         let vT = idiv(along * Q10, max(cs, 300))
         var e = vT - st.v
@@ -470,6 +470,13 @@ public final class FreeSim {
         // flattening out, which holds whatever the face angle (brakeFull), so the board settles back into the pocket.
         acc = idiv(acc * st.assistW, Q10)
         if acc > 0 || D.brakeFull != 1 { acc = idiv(idiv(acc * trimShare(sn), Q10) * wavePower, Q10) }
+        // Far past the lead the shoulder goes flat: a brake that grows with the distance, whatever the rider is doing
+        // (the wave's own push and gravity can be stronger than the drive's capped brake), so nobody sits on the
+        // forward limit. Pumping inside its allowance is spared.
+        if let rate = D.farDecelMmps2PerM, cs > 0, gapMm > driveLead + (D.farFromLeadMm ?? 0) {
+            let pumpingRoom = (st.flowN > 0 || st.pOn != 0) && gapMm < min(driveLead + (D.pumpAheadMm ?? 0), F.limit.aheadMm - 1500)
+            if !pumpingRoom { acc -= idiv((gapMm - driveLead - (D.farFromLeadMm ?? 0)) * rate, 1000) }
+        }
         return idiv(acc, hz)
     }
 
@@ -818,7 +825,7 @@ public final class FreeSim {
                     // Covered, the thumb moves the line less for the same movement.
                     // A lifted thumb is a released board, whatever steer it reports: the phone sends steer 0 with thumb 0,
                     // the bots and tapes nil. (Wave life only, so the reference replays keep their recorded meaning.)
-                    let held = life == nil || thumb || st.dragging != 0
+                    let held = drive == nil || thumb || st.dragging != 0
                     let s2 = held ? inp.steer.map { st.inTube != 0 ? idiv($0 * F.tube.steerQ10, Q10) : $0 } : nil
                     physics(lean, st.dragging, Q10, Q10, keep ? nil : s2, keep)
                     // Floater: parked at the top with the thumb still asking for more.
