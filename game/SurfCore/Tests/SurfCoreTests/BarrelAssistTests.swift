@@ -43,6 +43,8 @@ final class BarrelAssistTests: XCTestCase {
                 case "high-line": go(ahead ? ThumbPoint(200, 690) : inTube ? ThumbPoint(140, 600) : rest)           // a carving amount of up-steer
                 case "push-roof": go(ahead ? ThumbPoint(200, 690) : inTube ? ThumbPoint(70, 600) : rest)            // hard up into the roof
                 case "carver": go(ThumbPoint(200 + (sim.st.tick / 45 % 2 == 0 ? 56.0 : -56.0), 600))
+                case "flick-inside":                                                              // a right flick under the lip, then back to rest
+                    if inTube && sim.st.tubeT == 30 { t.move(to: ThumbPoint(350, 600), ticks: 4); t.hold(10); t.move(to: rest, ticks: 8) }
                 default: break                                                                 // neutral, hands-off
                 }
             }
@@ -60,7 +62,7 @@ final class BarrelAssistTests: XCTestCase {
     }
 
     func testBarrelTable() throws {
-        let scripts = ["hands-off", "neutral", "stall-in", "deep", "full-brake", "run-out", "high-line", "push-roof", "carver"]
+        let scripts = ["hands-off", "neutral", "stall-in", "deep", "full-brake", "run-out", "high-line", "push-roof", "flick-inside", "carver"]
         var falls: [String: Int] = [:]
         for (path, ft) in Self.waves {
             for seed in [10, 11, 70001] {

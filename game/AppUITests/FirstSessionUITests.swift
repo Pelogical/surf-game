@@ -69,6 +69,9 @@ final class FirstSessionUITests: XCTestCase {
         attach("fs-new-3-first-card")
         waitUntil("three waves, then the beach", timeout: 400) { self.state(fe)["screen"] == "menu" }
         attach("fs-new-4-menu")
+        // The lesson gestures must be ones the game recognises (a flick is 130 pt in 0.1 s; a pump sweep clears
+        // minPumpSwing): a player who copies the demo learns TURN on the second wave.
+        XCTAssertTrue((state(fe)["learned"] ?? "").contains("turn"), "TURN learned by copying the demo")
         if let tap = metric(fe, "tap"), let ride = metric(fe, "ride") {
             XCTAssertLessThan(ride - tap, 3, "title tap to first wave under 3 s")
         } else { XCTFail("no first-session metrics") }
