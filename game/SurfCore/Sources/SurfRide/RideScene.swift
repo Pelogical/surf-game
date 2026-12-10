@@ -523,8 +523,9 @@ public final class RideScene {
             return (pos, V3(P0.x - 1.2, P0.y + rs.headH * 0.65, P0.z - 0.2), 96, 3.0)
         case .shoulder:
             // C: tight over the shoulder, the lip curling overhead and the opening ahead.
-            let want = V3(P0.x - 1.9, P0.y + rs.headH * 1.05, P0.z + 0.35)
-            let pos = keepInHollow(chest, want, 0.1)
+            let X = P0.x - 1.7, c = tubeCentre(X) ?? V2(P0.z, P0.y + 1.2)
+            let want = V3(X, lerp(c.y, P0.y + rs.headH * 1.05, 0.7), lerp(c.x, P0.z + 0.3, 0.7))
+            let pos = keepInHollow(chest, want, 0.12)
             return (pos, V3(P0.x + 5, P0.y + rs.headH * 0.7, P0.z - 0.15), 92, 1.7)
         default:
             let m = mouthCam(P0)
@@ -674,6 +675,10 @@ public final class RideScene {
         let et = 1 - exp(-dt * (4 + b * 8))
         camS.t = V3(camS.t.x + (tgt.x - camS.t.x) * max(et, fast * 0.6), camS.t.y + (tgt.y - camS.t.y) * et, camS.t.z + (tgt.z - camS.t.z) * et)
         camS.F += (F - camS.F) * (1 - exp(-dt * 8))
+        // Shots inside the tube: the smoothed camera must not lag into the wall or the lip.
+        if b > 0.5 && (RideScene.barrelShot == .behind || RideScene.barrelShot == .shoulder) && ts.now.covered && !inHollow(camS.p, 0.05) {
+            camS.p = keepInHollow(V3(P0.x, P0.y + rs.headH * 0.6, P0.z), camS.p, 0.08)
+        }
         do {
             let hd = V3(P0.x, P0.y + 0.9, P0.z), dv = camS.p - hd, L = len(dv), mn = lerp(2.2, min(RideScene.tubeCamMinHead - 0.2, RideScene.barrelShot == .shoulder ? 1.6 : 9), rs.tube)
             if L < mn { camS.p = hd + (L > 1e-3 ? dv : V3(-1, 0.3, 0)) * (mn / max(L, 1e-3)) }
