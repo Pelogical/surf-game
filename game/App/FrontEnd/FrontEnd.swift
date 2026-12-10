@@ -199,6 +199,7 @@ final class FrontEnd {
             c.assistQ10 = onboarding.assistQ10
             c.takeoffSkippable = onboarding.takeoffSkippable
             c.momentumBar = onboarding.showsMomentumBar
+            c.scoreHUD = !onboarding.active || onboarding.isRevealed(.waveScore)
         }
         return c
     }
