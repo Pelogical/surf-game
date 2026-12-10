@@ -35,7 +35,7 @@ export function metrics(w) {
   let t = 0;
   for (const x of secs) { x.at = t; t += x.ms; }
   const ride = t;
-  const issues = [];
+  const issues = [], arc = [];   // arc: advisory intensity-arc flags (pacing), reported apart from structural issues
   const last = secs[secs.length - 1];
   if (!['closeout', 'close_soft'].includes(last.d)) issues.push('no_closing');
   secs.slice(0, -1).forEach(x => { if (['closeout', 'close_soft'].includes(x.d)) issues.push('closing_mid'); });
@@ -68,19 +68,19 @@ export function metrics(w) {
   const lesson = (w.design.personality || '').startsWith('lesson');
   if (body.length > 1 && !lesson && w.design.personality !== 'barrel_first') {
     const rest = Math.max(...body.slice(1));
-    if (rest <= body[0] + 40) issues.push('flat_arc');
-    if (body[0] > rest) issues.push('peak_first');
+    if (rest <= body[0] + 40) arc.push('flat_arc');
+    if (body[0] > rest) arc.push('peak_first');
   }
   const firstFeature = secs.find(x => FEATURES.includes(x.d));
   return { ride, n: secs.length, seq: secs.map(x => x.d), hollows: hollows.length, aerials: secs.filter(x => x.d === 'aerial').length,
     features: secs.filter(x => FEATURES.includes(x.d)).length, firstFeatureMs: firstFeature ? firstFeature.at : null,
-    firstHollowMs: hollows.length ? hollows[0].at : null, end: last.d, issues, secs };
+    firstHollowMs: hollows.length ? hollows[0].at : null, end: last.d, issues, arc, secs };
 }
 
 function pct(a, p) { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; }
 
 function run() {
-  const rows = [], issueCount = {}, seqs = new Map();
+  const rows = [], issueCount = {}, arcCount = {}, seqs = new Map();
   const tiers = ['ordinary', 'set', 'exceptional'];
   const conds = keysOf(D.conditions);
   let total = 0;
@@ -96,6 +96,7 @@ function run() {
       rides.push(m.ride); feat.push(m.features); hol.push(m.hollows);
       if (m.issues.length) bad++;
       for (const k of m.issues) issueCount[k] = (issueCount[k] || 0) + 1;
+      for (const k of m.arc) arcCount[k] = (arcCount[k] || 0) + 1;
       const key = m.seq.join(' ');
       seqs.set(key, (seqs.get(key) || 0) + 1);
     }
@@ -106,6 +107,7 @@ function run() {
   console.log('condition         tier         ride s p10/p50/p90   features  barrel%  flagged');
   for (const r of rows) console.log(`${r.cond.padEnd(17)} ${r.tier.padEnd(12)} ${(r.p10 / 1000).toFixed(1).padStart(5)} ${(r.p50 / 1000).toFixed(1).padStart(5)} ${(r.p90 / 1000).toFixed(1).padStart(5)}       ${r.features.padStart(4)}    ${String(r.barrelPct).padStart(4)}   ${r.flagged}`);
   console.log('issues:', Object.keys(issueCount).length ? JSON.stringify(issueCount) : 'none');
+  console.log('intensity arc (advisory, pacing):', Object.keys(arcCount).length ? JSON.stringify(arcCount) : 'none');
   const top = [...seqs.entries()].sort((a, b) => b[1] - a[1]);
   console.log(`distinct section sequences: ${seqs.size} of ${total}; most common: ${top.slice(0, 3).map(([k, v]) => `${v}x [${k}]`).join('; ')}`);
 
