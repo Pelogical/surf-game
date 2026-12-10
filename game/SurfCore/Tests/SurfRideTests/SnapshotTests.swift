@@ -122,6 +122,20 @@ final class SnapshotTests: XCTestCase {
         }
     }
 
+    /// The wipeout (review fix, rc 3d3befb): over the top (high on the face) and lower down, every 0.1 s.
+    func testWipeoutFrames() throws {
+        guard dir != nil else { throw XCTSkip("RIDE_SNAPSHOTS not set") }
+        for s0 in [0.2, 0.6] {
+            let sc = ReviewFixTests.wipeScene(s: s0)
+            var t = 0.0, k = 0
+            while t < 1.25 {
+                t += 1.0 / 60; k += 1
+                sc.rs.wipe = t; sc.placeOnFace(); sc.frame(dt: 1.0 / 60, body: BodyCommand())
+                if k % 6 == 0 { snap(sc, String(format: "wipe_s%02d_%03d", Int(s0 * 10), k)) }
+            }
+        }
+    }
+
     func testOutfits() throws {
         guard dir != nil else { throw XCTSkip("RIDE_SNAPSHOTS not set") }
         let fits: [(String, [[String: String]])] = [

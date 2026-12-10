@@ -67,23 +67,40 @@ final class ReviewFixTests: XCTestCase {
     }
 
     /// A fall plays a wipeout: the body leaves the riding pose (arms thrown up), the rig is thrown off the face point,
-    /// it stays drawn past the old 0.55 s cut and goes under the water before it disappears.
+    /// it stays drawn past the old 0.55 s cut and goes under the water before it disappears. High on the face (over the
+    /// top) and lower down (lip / foam).
     func testWipeoutAnimates() throws {
-        for name in ["barrel_fall_high", "barrel_fall_foam"] {
-            var riding: RigPose? = nil, maxThrow = 0.0, flailed = false, clipped = false, drawnLate = false
-            try replay(name, goofy: false) { sc, f in
-                if !f.fell { riding = sc.lastPose; return }
+        for s0 in [0.2, 0.6] {
+            let sc = Self.wipeScene(s: s0)
+            let riding = sc.lastPose
+            var maxThrow = 0.0, flailed = false, clipped = false, drawnLate = false
+            let dt = 1.0 / 60
+            var t = 0.0
+            while t < 1.3 {
+                t += dt
+                sc.rs.wipe = t
+                sc.placeOnFace()
+                sc.frame(dt: dt, body: BodyCommand())
                 maxThrow = max(maxThrow, (sc.wipeOff * sc.wipeOff).sum().squareRoot())
-                if f.fallT > 0.2 && sc.lastPose.hf.z > 0.55 && sc.lastPose.hb.z > 0.55 { flailed = true }
+                if t > 0.2 && sc.lastPose.hf.z > 0.55 && sc.lastPose.hb.z > 0.55 { flailed = true }
                 if sc.waterClipY != nil { clipped = true }
-                if f.fallT > 0.7 && f.fallT < RideScene.wipeGone { drawnLate = true }
+                if t > 0.7 && t < RideScene.wipeGone { drawnLate = true }
             }
-            print("WIPEOUT| \(name): throw \(String(format: "%.2f", maxThrow)) flailed \(flailed) under \(clipped)")
-            XCTAssertNotNil(riding)
-            XCTAssertGreaterThan(maxThrow, 0.8, "\(name): thrown off the face point")
-            XCTAssertTrue(flailed, "\(name): arms up, not the riding pose")
-            XCTAssertTrue(clipped, "\(name): goes under the water")
-            XCTAssertTrue(drawnLate, "\(name): still drawn after 0.7 s")
+            print("WIPEOUT| s \(s0): riding hands z \(String(format: "%.2f %.2f", riding.hf.z, riding.hb.z)) throw \(String(format: "%.2f", maxThrow)) flailed \(flailed) under \(clipped)")
+            XCTAssertGreaterThan(maxThrow, 0.8, "s \(s0): thrown off the face point")
+            XCTAssertTrue(flailed, "s \(s0): arms up, not the riding pose")
+            XCTAssertTrue(clipped, "s \(s0): goes under the water")
+            XCTAssertTrue(drawnLate, "s \(s0): still drawn after 0.7 s")
         }
+    }
+
+    /// A rider on a 6 ft face, settled for half a second, about to fall.
+    static func wipeScene(s: Double) -> RideScene {
+        let sc = RideScene()
+        sc.world.setSize(6); sc.world.Xb = 0
+        sc.rs.X = 3; sc.rs.s = s; sc.rs.psi = 4; sc.rs.phi = 4; sc.rs.v = sc.world.PEEL
+        sc.placeOnFace()
+        for _ in 0..<30 { sc.frame(dt: 1.0 / 60, body: BodyCommand()) }
+        return sc
     }
 }
