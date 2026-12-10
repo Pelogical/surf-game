@@ -93,6 +93,7 @@ extension RideScene {
         case .popping:
             // push up, feet under, stand: prone -> a mid crouch -> the riding stance built from the board
             var cmd = BodyCommand(); cmd.comp = t.comp
+            if t.comp != nil { settleCompression(cmd, dt: dt > 0 ? dt : 0.016) }
             let stand = buildPose(B, cmd, dt > 0 ? dt : 0.016)
             var push = prone; push.P = V3(-0.05, 0, 0.2); push.sp = norm(V3(0.6, 0, 0.8)); push.hf = V3(0.1, 0.18, 0.03); push.hb = V3(-0.05, -0.18, 0.03)
             pose = popK < 0.45 ? mixPose(prone, push, popK / 0.45) : mixPose(push, stand, (popK - 0.45) / 0.55)
