@@ -47,7 +47,7 @@ public struct ProgressionRules: Decodable, Equatable {
         /// The outcome a ride is paid as: a clean finish nobody surfed pays as "default".
         public func paidOutcome(_ outcome: String, scoreMilli: Int) -> String {
             guard let min = earnedMinScoreMilli, scoreMilli < min, ["completed", "closeout", "kick_out"].contains(outcome) else { return outcome }
-            return "default"
+            return xpBase["unearned"] != nil ? "unearned" : "default"
         }
         /// Maps the gameplay rules' raw ride points onto the 0-10 wave score every meta system and the HUD use
         /// (piecewise linear `[raw, wave]` milli pairs). Absent: raw points are already the wave score.

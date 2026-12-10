@@ -133,6 +133,7 @@
       "foam": 15,
       "fall_lip": 15,
       "wipeout": 15,
+      "unearned": 0,
       "default": 15
     },
     "xpPerScorePoint": 10,
@@ -140,11 +141,12 @@
       "completed": 3,
       "closeout": 3,
       "kick_out": 3,
+      "unearned": 0,
       "default": 1
     },
     "coinsPerScorePoint": 1,
     "earnedMinScoreMilli": 1000,
-    "earnedNote": "Operation One More Wave 1.15 (2026-12-09): the pocket drive can carry a player who does almost nothing to the end of a wave. A clean finish (completed, closeout, kick_out) only pays its clean base when the wave score is at least 1.0; below that it pays the default base (1 coin, 15 XP). The streak already needs 5.0 to grow, so idling never grows it.",
+    "earnedNote": "Operation One More Wave 1.15 (2026-12-09): the pocket drive can carry a player who does almost nothing to the end of a wave. A clean finish (completed, closeout, kick_out) only pays its clean base when the wave score is at least 1.0; below that it pays the unearned base (0 coins, 0 XP; only its own points). Jack: a hands-off ride earns nothing (QA 2026-12-10 found the default base still paid +15 XP, +1 coin). The streak already needs 5.0 to grow, so idling never grows it.",
     "scoreCapPoints": 400,
     "coinsPerWaveCap": 30,
     "practicePayPermille": 500,
