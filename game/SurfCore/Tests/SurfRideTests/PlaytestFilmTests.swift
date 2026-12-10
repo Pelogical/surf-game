@@ -85,7 +85,8 @@ final class PlaytestFilmTests: XCTestCase {
         return try SurfContent.loadWave(Self.repo.appendingPathComponent("data/waves/\(name).json"))
     }
 
-    func film(_ sc0: Scenario, into root: URL) throws {
+    @discardableResult
+    func film(_ sc0: Scenario, into root: URL?) throws -> [[String: Any]] {
         let w = try wave(sc0.wave)
         let sim = try FreeSim(content: content, wave: w, options: sc0.options)
         let pl = Player(sim, right: sc0.right)
@@ -101,10 +102,12 @@ final class PlaytestFilmTests: XCTestCase {
         ad.maneuver.enabled = sc0.cam
         var feel = FeelDirector(tuning: feelTuning)
         feel.airIds = Set(content.free.air.names)
-        let dir = root.appendingPathComponent(sc0.name)
-        try? FileManager.default.removeItem(at: dir)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        var lines: [String] = []
+        let dir = root?.appendingPathComponent(sc0.name)
+        if let dir {
+            try? FileManager.default.removeItem(at: dir)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        var lines: [String] = [], rows: [[String: Any]] = []
         let fps = 30.0, tickDt = 1.0 / 60
         var acc = 0.0, fallT = 0.0
         let frames = Int(sc0.seconds * fps)
@@ -129,7 +132,7 @@ final class PlaytestFilmTests: XCTestCase {
             ad.apply(st, waveHeightMm: w.heightMm, inBarrel: st.inTube != 0, barrelAhead: sim.hollowAhead() != nil, fell: fell, fallT: fallT,
                      barrelSpanMm: span, to: sc, dt: 1 / fps)
             sc.frame(dt: 1 / fps, body: ad.body)
-            try writeFrame(sc, dir.appendingPathComponent(String(format: "%05d.png", f)))
+            if let dir { try writeFrame(sc, dir.appendingPathComponent(String(format: "%05d.png", f))) }
             let names = ev.filter { ["trick_started", "turn_setup", "trick_scored", "fell", "tube_entered", "tube_exited", "wave_finished", "air_started"].contains($0.type) }
                 .map { "\($0.type):\($0.name)\($0.values["powerQ10"].map { " p\($0)" } ?? "")" }
             let inp = pl.lastInput
@@ -138,14 +141,20 @@ final class PlaytestFilmTests: XCTestCase {
                 "f": f, "tick": st.tick, "touch": pl.down ? 1 : 0, "tx": pl.screen.x, "ty": pl.screen.y, "steer": inp.steer ?? 0, "brake": inp.brake,
                 "hQ": idiv(st.hF, 64), "gap": unitsToMm(st.s - st.foam), "v": st.v, "mom": idiv(st.mom, 64), "phase": phase, "power": st.trPower, "slow": scale,
                 "camW": ad.maneuver.weight, "outcome": sim.outcome, "ev": names, "brakeW": st.brakeW,
+                "camB": sc.rs.tube, "camIn": sc.rs.camInHollow ? 1 : 0, "camF": sc.camS.F, "camBack": sc.camS.candBack ?? -1,
+                "camHead": len(sc.camS.p - V3(sc.rs.p.x, sc.rs.p.y + 0.9, sc.rs.p.z)), "riderPx": sc.riderScale,
+                "lipAbove": sc.underside(sc.rs.p.x, sc.rs.p.z).map { $0 - sc.rs.p.y } ?? -1, "covered": sc.ts.now.covered ? 1 : 0,
+                "inTube": st.inTube != 0 ? 1 : 0, "camWater": sc.camS.p.y - sc.waterTop(sc.camS.p.x, sc.camS.p.z),
             ]
+            rows.append(json)
             lines.append(String(data: try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys]), encoding: .utf8)!)
             if st.mode == .done && fallT > 1.6 { break }
         }
-        try lines.joined(separator: "\n").write(to: dir.appendingPathComponent("state.jsonl"), atomically: true, encoding: .utf8)
+        if let dir { try lines.joined(separator: "\n").write(to: dir.appendingPathComponent("state.jsonl"), atomically: true, encoding: .utf8) }
         let summary = pl.events.filter { ["trick_started", "turn_setup", "fell", "wave_finished", "tube_entered", "tube_exited"].contains($0.type) }
             .map { "\($0.type)@\($0.tick):\($0.name)\($0.text.isEmpty ? "" : "/" + $0.text)\($0.values["powerQ10"].map { " p=\($0)" } ?? "")" }
         print("FILM|\(sc0.name)|outcome=\(sim.outcome)|ticks=\(sim.st.tick)|\(summary.joined(separator: " "))")
+        return rows
     }
 
     func writeFrame(_ sc: RideScene, _ url: URL) throws {
@@ -191,6 +200,42 @@ final class PlaytestFilmTests: XCTestCase {
                 p.then { $0.hold(150) }
             },
         ]
+    }
+
+    /// Rides the barrel's line: small thumb corrections toward the tube's sweet spot, a pull back as the hollow comes.
+    static func barrelLine(_ p: Player) {
+        let cx = Self.cx, cy = Self.cy
+        p.then { $0.to(cx, cy, 1); $0.hold(30) }
+        func line(_ q: Player, _ brake: Double) -> ThumbPoint {
+            let err = Double(idiv(q.sim.st.hF, 64) - q.sim.tubeSweet)
+            return ThumbPoint(cx + max(-60, min(60, err * 0.9)), cy + brake)
+        }
+        p.then { pl in pl.follow = (60 * 30, { q in
+            let near = q.sim.hollowAhead().map { $0.distance < mmToUnits(11000) } ?? false
+            return line(q, q.sim.st.inTube == 0 && near && q.sim.barrelLength < mmToUnits(500) ? 80 : 0)
+        }) }
+    }
+
+    /// Barrel camera (Jack, build 5: "the barrel cam still needs work"): while the rules have the surfer in the tube the
+    /// shot must show the lip thrown over the rider, keep the rider readable (not a speck, not filling the screen) and
+    /// keep the lens out of the water, in both stances.
+    func testBarrelCameraKeepsLipOverRider() throws {
+        for (wv, secs) in [("tube_lab", 10.0), ("generated/newport-s34", 28.0)] {
+            for goofy in [true, false] {
+                let name = "\(wv) \(goofy ? "bs" : "fs")"
+                let rows = try film(Scenario(name: name, wave: wv, goofy: goofy, right: false, options: FreeOptions(), seconds: secs, cam: true) { Self.barrelLine($0) }, into: nil)
+                func n(_ r: [String: Any], _ k: String) -> Double { (r[k] as? Double) ?? Double(r[k] as? Int ?? 0) }
+                let tube = rows.filter { n($0, "inTube") == 1 && n($0, "camB") > 0.9 }
+                XCTAssertGreaterThan(tube.count, 10, "\(name): the line rider should get barrelled")
+                let covered = tube.filter { n($0, "covered") == 1 }.count
+                XCTAssertGreaterThanOrEqual(Double(covered), Double(tube.count) * 0.9, "\(name): lip over the rider for most of the tube")
+                for r in tube {
+                    let px = n(r, "riderPx")
+                    XCTAssert((30...80).contains(px), "\(name) f\(r["f"]!): rider \(px) px in the barrel shot")
+                }
+                for r in rows { XCTAssertGreaterThan(n(r, "camWater"), 0, "\(name) f\(r["f"]!): camera under the water") }
+            }
+        }
     }
 
     func testFilms() throws {
@@ -278,6 +323,15 @@ final class PlaytestFilmTests: XCTestCase {
                     p.then { $0.to(cx + 60, cy, 10); $0.hold(50); $0.to(cx - 45, cy, 14); $0.hold(40); $0.to(cx + 60, cy, 14); $0.hold(50); $0.to(cx - 30, cy, 14); $0.hold(30); $0.to(cx, cy, 12); $0.hold(60 * 8) }
                 },
             ]
+        }
+        // Barrel camera (game feel, 2026-12-10): the same "ride the barrel's line" player on the test barrel both ways and
+        // on generated Newport waves from 6 to 12 ft, for before/after framing.
+        let barrel = Self.barrelLine
+        for (wv, secs) in [("tube_lab", 16.0), ("generated/newport-s34", 30.0), ("newport-8", 30.0), ("newport-10", 30.0), ("newport-12", 30.0)] {
+            for goofy in [true, false] {
+                let tag = wv.replacingOccurrences(of: "generated/", with: "")
+                all.append(Scenario(name: "b_\(tag)_\(goofy ? "bs" : "fs")", wave: wv, goofy: goofy, right: false, options: FreeOptions(), seconds: secs, cam: true) { p in barrel(p) })
+            }
         }
         for ft in [4, 12] {
             all.append(Scenario(name: "z_size_\(ft)ft", wave: "newport-\(ft)", goofy: false, right: false, options: FreeOptions(), seconds: 15, cam: true) { p in

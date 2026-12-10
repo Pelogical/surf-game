@@ -42,6 +42,8 @@ public struct RideAdapter {
             let x0 = foamX + Double(a) / 609.6, x1 = foamX + Double(b) / 609.6, ramp = 1.5
             W.hollowAt = { X in min(1, max(0, min((X - x0) / ramp + 1, (x1 - X) / ramp + 1))) }
         } else { W.hollowAt = nil }
+        // The lip throws over the rules' tube while the surfer is in it (fast in, slower out as the barrel closes behind).
+        if dt > 0 { W.tubePitch += ((inBarrel ? 1 : 0) - W.tubePitch) * min(1, dt / (inBarrel ? 0.25 : 0.6)) }
         let phi = Double(normAng(st.ang)) * 360 / 1024
         var rs = sc.rs
         if let lp = lastPhi, dt > 0 {

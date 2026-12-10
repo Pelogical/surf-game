@@ -458,14 +458,37 @@ public final class RideScene {
         return true
     }
 
+    public enum BarrelShot { case mouth, inside }
+    /// The barrel shot. .mouth (2026-12-10): from just outside the tube's mouth, a little behind the surfer and below the
+    /// lip tip, looking in and down the line, so the lip arcs over the top of the frame, the face rises beside the
+    /// surfer and the surfer stays a readable size; it never sits in the water or the lip. .inside is build 5's search
+    /// for a spot in the hollow behind the surfer (kept for comparison).
+    public static var barrelShot = BarrelShot.mouth
+    static let mouthBack = 3.0, mouthOut = 1.0, mouthF = 86.0
+
+    /// The mouth shot for the surfer at P0: (camera, aim).
+    func mouthCam(_ P0: V3) -> (pos: V3, tgt: V3) {
+        let X = P0.x - RideScene.mouthBack, S = world.section(X), S0 = world.section(P0.x)
+        let tip = max(S.tz, S0.tz)                                           // where the lip hangs out to
+        let z = max(P0.z + 1.6, tip + RideScene.mouthOut)
+        let floor = waterTop(X, z) + 0.45
+        // under the lip tip (so it frames the top), never under the water, about the surfer's chest height
+        let y = max(floor, min(min(S.ty, S0.ty) - 0.25, P0.y + rs.headH * 0.75))
+        return (V3(X, y, z), V3(P0.x + 2.2, P0.y + rs.headH * 0.6, P0.z - 0.35))
+    }
+
+    /// Barrel camera distances (world units, 1 = 2 ft). Build 5 let the camera close to 1.3-1.5 from the head, so the
+    /// surfer filled the screen and the lip was out of frame (Jack, 2026-12-10: "the barrel cam still needs work").
+    static let tubeCamMaxBack = 5.0, tubeCamMinBack = 2.4, tubeCamMinHead = 2.6
+
     /// A spot in the open hollow behind the surfer: far back and high in the upper interior, clear sight lines to the
     /// head, hips and board, close to the last chosen spot.
     func tubeCam(_ P0: V3) -> V3? {
         let head = V3(P0.x, P0.y + rs.headH * 0.85, P0.z), board = V3(P0.x + 0.4, P0.y + 0.1, P0.z)
         var best: V3? = nil, bs = -1e9
-        var back = 3.6
+        var back = RideScene.tubeCamMaxBack
         while back >= 0.5 - 1e-9 {
-            for hf in [0.82, 0.72, 0.62, 0.5] { for dz in [0, -0.25, -0.5, 0.25] {
+            for hf in [0.42, 0.52, 0.62, 0.72] { for dz in [0, -0.25, -0.5, 0.25] {
                 let X = P0.x - back, z = P0.z + dz
                 guard let ceil = underside(X, z) else { continue }
                 let S2 = world.section(X), s = (z - S2.FT.x) / (S2.fw - S2.FT.x), floor = s >= 0 && s <= 1 ? S2.FT.y * (1 - s) * (1 - s) : 0
@@ -473,7 +496,9 @@ public final class RideScene {
                 let q = V3(X, floor + (ceil - floor) * hf, z)
                 let hip = V3(P0.x, P0.y + rs.headH * 0.45, P0.z)
                 if !inHollow(q, 0.14) || !clearLine(q, head, 0.12) || !clearLine(q, hip, 0.12) || !clearLine(q, board, 0.08) { continue }
-                var sc = back * 1.0 + hf * 0.9 - (dz > 0 ? dz * 1.6 : -dz * 0.3)
+                // far back (the rider small in the tube), a little below the middle of the hollow (the lip arcs over the
+                // top of the frame), on the face side rather than out toward the mouth
+                var sc = back * 1.0 - abs(hf - 0.5) * 1.2 - (dz > 0 ? dz * 1.6 : -dz * 0.3)
                 if let cb = camS.candBack { sc -= len(V3(back - cb, q.y - P0.y - camS.candDy, q.z - P0.z - camS.candDz)) * 0.8 }
                 if sc > bs { bs = sc; best = q }
             } }
@@ -532,18 +557,24 @@ public final class RideScene {
         let b = sstep(camS.tb)
         rs.tube = b
         var F = 150.0, cy = 0.40
-        if b > 0.001 {
+        if b > 0.001 && RideScene.barrelShot == .mouth {
+            let m = mouthCam(P0)
+            pos = V3(lerp(pos.x, m.pos.x, b), lerp(pos.y, m.pos.y, b), lerp(pos.z, m.pos.z, b))
+            tgt = V3(lerp(tgt.x, m.tgt.x, b), lerp(tgt.y, m.tgt.y, b), lerp(tgt.z, m.tgt.z, b))
+            F = lerp(150, RideScene.mouthF, b); cy = lerp(0.40, 0.46, b)
+            rs.camInHollow = inHollow(camS.p, 0); camS.cand = nil; camS.candBack = nil
+        } else if b > 0.001 {
             camS.searchT -= dt
             let leaving = !ts.now.covered && camS.candBack != nil
-            if leaving { camS.candBack = max(1.3, camS.candBack! - 4 * dt); camS.candDz += (0 - camS.candDz) * min(1, 4 * dt) }
+            if leaving { camS.candBack = max(RideScene.tubeCamMinBack, camS.candBack! - 4 * dt); camS.candDz += (0 - camS.candDz) * min(1, 4 * dt) }
             var q: V3? = nil
             if !leaving && camS.searchT <= 0 { camS.searchT = 0.09; q = tubeCam(P0) }
             if let q = q { camS.cand = q; camS.candBack = P0.x - q.x; camS.candDy = q.y - P0.y; camS.candDz = q.z - P0.z }
             var tp: V3? = camS.candBack.map { V3(P0.x - $0, P0.y + camS.candDy, P0.z + camS.candDz) }
             if tp == nil || (ts.now.covered && !inHollow(tp!, 0.08) && !leaving) {
                 let ceil = underside(P0.x, P0.z)
-                tp = V3(P0.x - 0.5, P0.y + ((ceil ?? P0.y + 2) - P0.y) * 0.55, P0.z)
-                if q == nil { camS.candBack = 0.5; camS.candDy = tp!.y - P0.y; camS.candDz = 0; camS.searchT = 0 }
+                tp = V3(P0.x - RideScene.tubeCamMinBack, P0.y + ((ceil ?? P0.y + 2) - P0.y) * 0.5, P0.z)
+                if q == nil { camS.candBack = RideScene.tubeCamMinBack; camS.candDy = tp!.y - P0.y; camS.candDz = 0; camS.searchT = 0 }
             }
             let tt = V3(P0.x + 9, P0.y + 0.7, P0.z - 0.2)
             let S0 = W.section(P0.x + 0.3), ceil0 = underside(P0.x + 0.3, P0.z) ?? (P0.y + 2)
@@ -557,7 +588,7 @@ public final class RideScene {
             rs.camInHollow = inHollow(camS.p, 0)
         } else { rs.camInHollow = false; camS.cand = nil; camS.candBack = nil }
         do {
-            let hd = V3(P0.x, P0.y + 0.9, P0.z), dv = pos - hd, L = len(dv), mn = lerp(2.9, 1.5, b)
+            let hd = V3(P0.x, P0.y + 0.9, P0.z), dv = pos - hd, L = len(dv), mn = lerp(2.9, RideScene.tubeCamMinHead, b)
             if L < mn { pos = hd + (L > 1e-3 ? dv : V3(-1, 0.3, 0)) * (mn / max(L, 1e-3)) }
         }
         if rs.exitFlash > 0 { F *= 1 - 0.12 * sin(min(1, 1 - rs.exitFlash) * Double.pi) }
@@ -575,7 +606,7 @@ public final class RideScene {
         camS.t = V3(camS.t.x + (tgt.x - camS.t.x) * max(et, fast * 0.6), camS.t.y + (tgt.y - camS.t.y) * et, camS.t.z + (tgt.z - camS.t.z) * et)
         camS.F += (F - camS.F) * (1 - exp(-dt * 8))
         do {
-            let hd = V3(P0.x, P0.y + 0.9, P0.z), dv = camS.p - hd, L = len(dv), mn = lerp(2.2, 1.4, rs.tube)
+            let hd = V3(P0.x, P0.y + 0.9, P0.z), dv = camS.p - hd, L = len(dv), mn = lerp(2.2, RideScene.tubeCamMinHead - 0.2, rs.tube)
             if L < mn { camS.p = hd + (L > 1e-3 ? dv : V3(-1, 0.3, 0)) * (mn / max(L, 1e-3)) }
         }
         // Never inside the water: leaving the barrel the blend can sweep the camera through the lip or under the face

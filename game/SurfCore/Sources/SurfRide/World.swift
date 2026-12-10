@@ -102,6 +102,9 @@ public final class World {
     /// holds its height longer, so there is real room under it. This is the wave's shape, not a scaled rider or tube.
     public var hollowAt: ((Double) -> Double)? = nil
     public var hollowReach = 0.75, hollowHold = 0.3
+    /// 0..1, eased up while the rules have the surfer in the tube (RideAdapter): the barrel span's lip is thrown over
+    /// the tube ahead of the break point too. 0 = the approved shape (only the break point pitches).
+    public var tubePitch = 0.0
     /// Readable sections (WaveShape): the composed wave's section looks along X. Nil keeps the approved shape exactly.
     /// Inside the rules' barrel span (hollowAt) the look eases back to neutral so the tube room stays the rules' own.
     public var shape: WaveShape? = nil { didSet { resetFW() } }
@@ -129,6 +132,8 @@ public final class World {
     var silBuf = [Bool](repeating: false, count: World.W * World.H)
     static let BAYER: [Double] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map { ($0 + 0.5) / 16 }
     static let SHOW_PH = 1.35
+    /// How far a barrel section (hollowAt) is pitched at least, as a phase: 0.6 = thrown out and open, tip still high.
+    static let hollowPitch = 0.6
     static let FOAM: UInt8 = 5
     static let LIGHT: V3 = { let v = V3(-0.25, 0.75, 0.6); return v / len(v) }()
 
@@ -158,9 +163,11 @@ public final class World {
     @inline(__always) func rawPhase(_ X: Double) -> Double { (Xb - X) / LP }
 
     public func section(_ X: Double) -> Section {
-        let ph = min(World.SHOW_PH, rawPhase(X))
-        let ahead = ph < 0 ? 1 + 0.16 * sin(X * 0.13) * sstep(-ph / 2) : 1
         let hl = hollowAt.map { min(1, max(0, $0(X))) } ?? 0
+        // Inside the rules' barrel span the lip is thrown over the whole tube, also ahead of the break point (a barrel
+        // section pitches before it closes): otherwise a surfer deep in the rules' tube rides under open sky.
+        let ph = min(World.SHOW_PH, max(rawPhase(X), hl * World.hollowPitch * tubePitch))
+        let ahead = ph < 0 ? 1 + 0.16 * sin(X * 0.13) * sstep(-ph / 2) : 1
         var K = shape?.at(X) ?? WaveLookK()
         if hl > 0 { K = WaveLookK.mix(K, WaveLookK(), hl) }
         var h: Double, fw: Double, q = 0.0
