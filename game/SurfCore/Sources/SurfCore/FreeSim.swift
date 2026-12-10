@@ -427,7 +427,7 @@ public final class FreeSim {
         if useDrive {
             dv += pocketDriveDv(sn: sn, cs: cs, gapMm: gapMm)
         } else if gapMm > A.farMm {
-            dv -= idiv(idiv((gapMm - A.farMm) * A.farDecelMmps2PerM, 1000 * hz) * (st.flowN > 0 || st.pOn != 0 ? A.pumpingFarQ10 : Q10), Q10)   // pumping earns room to run
+            dv -= idiv(idiv((gapMm - A.farMm) * A.farDecelMmps2PerM, 1000 * hz) * ((st.flowN > 0 || st.pOn != 0) && drive == nil ? A.pumpingFarQ10 : Q10), Q10)   // pumping earns room to run
         } else if drag == 0 && gapMm < A.nearMm && cs > 0 && (life == nil || onFace) {
             // Wave life: only the face drives you clear, and only as hard as the wave still pushes there.
             let near = idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * hz)
