@@ -16,7 +16,11 @@ enum QALaunch {
               let base = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
         else { return nil }
         let store = ProfileStore(url: base.appendingPathComponent("SurfExe/qa/\(name).json"))
-        if d.bool(forKey: "qaReset") { try? FileManager.default.removeItem(at: store.url) }
+        if d.bool(forKey: "qaReset") {
+            // Every QA save shares one folder, so the backup beside it may be another profile's: a reset clears it too,
+            // or loadOrCreate would restore that backup and the "fresh" player would start with someone else's rides.
+            for u in [store.url, store.backupURL, store.unreadableURL] { try? FileManager.default.removeItem(at: u) }
+        }
         let rides = d.integer(forKey: "qaRides")
         if rides > 0, let url = bundle.url(forResource: "progression", withExtension: "json"), let rules = try? ProgressionRules.load(url) {
             var p = store.loadOrCreate(rules: rules)

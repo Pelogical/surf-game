@@ -57,6 +57,40 @@ if [ -n "${SCREENS:-}" ]; then
   mkdir -p "$OUT/stills/screens" "$OUT/full"
   for s in $SCREENS; do
     xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+    # "journey:PERSONA" (first five minutes): a brand-new profile, studio intro included, played by the DEBUG persona
+    # driver (App/FrontEnd/PersonaDriver.swift) for JOURNEY_RIDES waves, then Pause > End Session > Menu. Films the
+    # whole thing and keeps a still every 10 s plus the session's local metrics (journey-PERSONA.json).
+    # "journey:relaunch" plays two waves, kills the app, opens it again on the same save and plays on.
+    if [[ "$s" == journey:* ]]; then
+      p=${s#journey:}; rides=${JOURNEY_RIDES:-6}
+      mkdir -p "$OUT/journeys"
+      done_file="$data/Documents/captures/journey-${p/relaunch/newPlayer}.json"
+      rm -f "$done_file"
+      xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/full/journey-$p.mp4" >/dev/null 2>&1 &
+      rec=$!
+      sleep 1.5
+      if [ "$p" = relaunch ]; then
+        xcrun simctl launch "$UDID" "$BUNDLE" -qaProfile "journey-$p" -qaReset YES -persona newPlayer -personaRides 2 >/dev/null || true
+        for _ in $(seq 1 240); do [ -f "$done_file" ] && break; sleep 0.5; done
+        rm -f "$done_file"
+        xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+        sleep 1
+        xcrun simctl launch "$UDID" "$BUNDLE" -qaProfile "journey-$p" -persona newPlayer -personaRides "$rides" >/dev/null || true
+      else
+        xcrun simctl launch "$UDID" "$BUNDLE" -qaProfile "journey-$p" -qaReset YES -persona "$p" -personaRides "$rides" >/dev/null || true
+      fi
+      n=0
+      for i in $(seq 1 720); do                   # at most 6 minutes
+        [ -f "$done_file" ] && break
+        sleep 0.5
+        if [ $((i % 20)) -eq 0 ]; then n=$((n + 10)); xcrun simctl io "$UDID" screenshot "$OUT/stills/screens/journey-$p-$(printf %03d $n)s.png" >/dev/null 2>&1 || true; fi
+      done
+      sleep 1
+      kill -INT "$rec" 2>/dev/null || true; wait "$rec" 2>/dev/null || true
+      if [ -f "$done_file" ]; then cp "$done_file" "$OUT/journeys/journey-$p.json"; echo "journey $p: $(cat "$done_file" | tr -d '\n')"
+      else echo "::warning::journey $p did not finish"; fi
+      continue
+    fi
     # The first screen seeds the save with 30 waves; the rest reuse it, so every screen shows the same player (D030).
     seed=(); if [ "$s" = "${SCREENS%% *}" ]; then seed=(-qaReset YES -qaRides 30); fi
     xcrun simctl launch "$UDID" "$BUNDLE" -skipIntro YES -returningPlayer YES -qaProfile preview ${seed[@]+"${seed[@]}"} \

@@ -64,7 +64,7 @@ final class GameViewController: UIViewController {
     private func installFrontEnd(over scene: GameScene) {
         guard let progress = scene.progress else { return }
         // A fresh profile (UI tests) also starts the front end's picks and hints fresh.
-        let store: KeyValueStore = UserDefaults.standard.bool(forKey: "freshProfile") ? MemoryStore() : DefaultsStore()
+        let store = Self.frontEndStore()
         let fe = FrontEnd(port: MetaAdapter(progress: progress), store: store, settings: Settings.load())
         fe.host = scene
         scene.frontEndDriven = true
@@ -91,8 +91,51 @@ final class GameViewController: UIViewController {
         // The game waits, paused, behind the title until the player goes surfing.
         scene.end()
         // UI tests: `-returningPlayer YES` has already had the first-wave lesson, so the title goes to the menu.
-        if UserDefaults.standard.bool(forKey: "returningPlayer") { var p = fe.prefs; _ = p.firstTime(.ride); fe.prefs = p }
+        if UserDefaults.standard.bool(forKey: "returningPlayer") { fe.markReturningPlayer() }
+        #if DEBUG
+        // Fresh-profile test mode (brief 3.10): `-persona NAME` plays the first session by itself with ordinary touches.
+        if let name = UserDefaults.standard.string(forKey: "persona"),
+           let p = PersonaDriver(name: name, frontEnd: fe, rides: UserDefaults.standard.integer(forKey: "personaRides")) {
+            persona = p
+            p.onThumb = { [weak self] phase, point in self?.thumb(phase, point) }
+            p.viewSize = { [weak self] in self?.view.bounds.size ?? .zero }
+            p.ready = { [weak self] in !(self?.view.subviews.contains { $0 is StudioIntroView } ?? true) }
+            menus.onFrame = { [weak p] dt in p?.step(dt) }
+        }
+        #endif
         if let s = UserDefaults.standard.string(forKey: "frontEndScreen") { fe.openForTesting(s) }
+    }
+
+    #if DEBUG
+    private var persona: PersonaDriver?
+    #endif
+
+    /// Where the front end's prefs and onboarding are saved. `-freshProfile YES`: nothing kept. `-qaProfile NAME`: a
+    /// named save of its own (so a fresh-profile run can be relaunched and carry on), wiped by `-qaReset YES`.
+    private static func frontEndStore() -> KeyValueStore {
+        let d = UserDefaults.standard
+        if d.bool(forKey: "freshProfile") { return MemoryStore() }
+        #if DEBUG
+        if let name = d.string(forKey: "qaProfile"), !name.isEmpty {
+            let suite = "com.pelogical.surfexe.qa." + name
+            if d.bool(forKey: "qaReset") { UserDefaults().removePersistentDomain(forName: suite) }
+            if let qa = UserDefaults(suiteName: suite) { return DefaultsStore(qa) }
+        }
+        #endif
+        return DefaultsStore()
+    }
+
+    /// A thumb on the game (real or the persona's): to the game, and to the front end for the lessons.
+    private func thumb(_ phase: UITouch.Phase, _ t: (id: ObjectIdentifier, point: CGPoint)) {
+        switch phase {
+        case .began: game?.touchDown(t.id, at: t.point)
+        case .moved: game?.touchMove(t.id, at: t.point)
+        case .ended:
+            game?.touchMove(t.id, at: t.point)
+            game?.touchUp(t.id)
+        default: game?.touchCancel(t.id)
+        }
+        frontEnd?.thumb(phase, x: t.point.x)
     }
 
     /// The studio intro plays once, over the title screen, with the scene paused underneath it.
@@ -151,21 +194,18 @@ final class GameViewController: UIViewController {
     }
 
     // Nothing may stay held when the app loses focus.
-    @objc private func willResign() { game?.releaseAllTouches() }
+    @objc private func willResign() { game?.releaseAllTouches(); frontEnd?.persist() }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for t in touches { game?.touchDown(ObjectIdentifier(t), at: t.location(in: view)) }
+        for t in touches { thumb(.began, (ObjectIdentifier(t), t.location(in: view))) }
     }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for t in touches { game?.touchMove(ObjectIdentifier(t), at: t.location(in: view)) }
+        for t in touches { thumb(.moved, (ObjectIdentifier(t), t.location(in: view))) }
     }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for t in touches {
-            game?.touchMove(ObjectIdentifier(t), at: t.location(in: view))   // where the swipe ended
-            game?.touchUp(ObjectIdentifier(t))
-        }
+        for t in touches { thumb(.ended, (ObjectIdentifier(t), t.location(in: view))) }   // moves to where the swipe ended, then lifts
     }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for t in touches { game?.touchCancel(ObjectIdentifier(t)) }
+        for t in touches { thumb(.cancelled, (ObjectIdentifier(t), t.location(in: view))) }
     }
 }

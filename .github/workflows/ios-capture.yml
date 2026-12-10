@@ -86,6 +86,7 @@ jobs:
           for f in "$OUT"/full/*.mp4; do
             [ -f "$f" ] || continue
             n=$(basename "$f" .mp4)
+            case "$n" in journey-*) continue ;; esac     # journeys keep their own 10 s stills (capture.sh)
             ffmpeg -loglevel error -y -i "$f" -vf "fps=1/2,scale=360:-2:flags=neighbor" "$OUT/stills/$n-%02d.png"
           done
       - name: Review set (stills + 540p clips)
@@ -98,7 +99,8 @@ jobs:
             [ -f "$f" ] || continue
             ffmpeg -loglevel error -y -i "$f" -vf "scale=540:960:flags=neighbor" -c:v libx264 -crf 30 -an "$OUT/review/9x16/$(basename "$f")"
           done
-          for f in "$OUT"/full/lineup-*.mp4; do
+          cp -R "$OUT/journeys" "$OUT/review/" 2>/dev/null || true
+          for f in "$OUT"/full/lineup-*.mp4 "$OUT"/full/journey-*.mp4; do
             [ -f "$f" ] || continue
             ffmpeg -loglevel error -y -i "$f" -vf "scale=540:-2:flags=neighbor" -c:v libx264 -crf 30 -an "$OUT/review/$(basename "$f")"
           done
