@@ -110,8 +110,8 @@ Rules as built for the tour:
   level 3-5); gun at level 13 from the level track (so Free Surf alone earns it). The Championship lets the player
   pick the board; the unbuilt big-wave breaks still need the gun.
 - Perfect 10s never gate anything; the journey test finishes the tour with a best wave of 9.4.
-- Mastery (pacing pass): from level 6, 8 escalating ranks per board class and riding style (30, 60, 100, 150, 210,
-  280, 360, 450 completed waves), 150 coins each, so style and class progress keeps paying through the late game.
+- Mastery (pacing pass): from level 6, 10 escalating ranks per board class and riding style (30, 60, 90, 120, 160, 210, 270, 340, 420, 510
+  completed waves; the first four match the old flat ranks so saves never lose a rank), 150 coins each, so style and class progress keeps paying through the late game.
 
 App wiring: the stop's session runs under the stop id (challenges, pay) while the scene surfs the venue
 (`GameDataPort.careerSetup(stopId:)` -> `SessionConfig.timeOfDay/wind/waveCondition/waveMm`). The wave lead's
@@ -122,9 +122,9 @@ Pacing at launch scope (`swift run --package-path game/SurfMeta ProgressionSim`;
 
 | player | lv5 | lv10 | lv13 | lv19 | lv25 | hours to 25 | tour done | longest gap wk 1 | longest gap to lv 25 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| casual (15 min/day) | d3 | d14 | d34 | d84 | d166 | 41.7 | d100 | 25 min | 143 min (51 with free packs) |
-| regular (30) | d2 | d7 | d17 | d41 | d82 | 40.7 | d49 | 32 min | 86 min (49) |
-| core (60) | d1 | d4 | d9 | d21 | d41 | 40.7 | d25 | 50 min | 102 min (53) |
+| casual (15 min/day) | d3 | d14 | d34 | d84 | d166 | 41.7 | d100 | 25 min | 136 min (45 with free packs) |
+| regular (30) | d2 | d7 | d17 | d41 | d82 | 40.7 | d49 | 32 min | 97 min (37) |
+| core (60) | d1 | d4 | d9 | d21 | d41 | 40.7 | d25 | 50 min | 125 min (43) |
 
 Journeys (`NewportTourTests`): a fresh profile reaches Newport Champion through a save every day (day 73 at 12
 waves a day, 20 challenges, every stop's prize paid, midlength and gun earned); Free Surf alone reaches level 25 and

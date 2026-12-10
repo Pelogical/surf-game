@@ -217,3 +217,15 @@ final class NewportTourTests: XCTestCase {
         print("# Free Surf only: level \(rules.levelCap) after \(waves) waves (\(day - 1) days of 25 waves)")
     }
 }
+
+extension NewportTourTests {
+    /// Saves from before the pacing pass (flat 30-wave ranks, 3 class / 4 style) never see a rank go down, so no rank
+    /// and its coins are paid twice.
+    func testMasteryRanksNeverDropBelowTheOldFlatRanks() {
+        let m = rules.mastery
+        for waves in 0...600 {
+            XCTAssertGreaterThanOrEqual(m.rank(waves: waves, most: m.classRanks), min(3, waves / 30), "class, \(waves) waves")
+            XCTAssertGreaterThanOrEqual(m.rank(waves: waves, most: m.styleRanks), min(4, waves / 30), "style, \(waves) waves")
+        }
+    }
+}
