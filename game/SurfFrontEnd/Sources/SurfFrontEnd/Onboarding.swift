@@ -336,6 +336,9 @@ public struct Onboarding: Equatable {
     }
     /// The assist for the ride about to start (FreeOptions.assistQ10), nil for normal.
     public var assistQ10: Int? { firstTime ? config.firstRideAssistQ10 : nil }
+    /// The in-ride speed/momentum bar stays hidden until the ride that teaches building energy (it means nothing
+    /// before pumping is taught); veterans, skippers and anyone past that lesson always see it.
+    public var showsMomentumBar: Bool { !active || finished(.energy) || lessonForRide == .energy || lessonForRide == .express }
     public var takeoffSkippable: Bool { !(firstTime && config.firstRideUnskippable) }
 
     // MARK: what happened
@@ -366,7 +369,6 @@ public struct Onboarding: Equatable {
             if riding { hasControl = true }
         case .thumbDown:
             if state.metrics.firstInput == nil, riding { state.metrics.firstInput = now }
-            if riding { hasControl = true }
         case .thumbSwing(let up):
             if up { swungUp = true } else { swungDown = true }
             if swungUp && swungDown { complete(.move) }

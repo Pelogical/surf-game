@@ -8,6 +8,8 @@ enum RideBots {
     /// Players, from none to keen. Steer is the thumb's offset: negative aims up the face, positive down.
     static let all: [(String, Bot)] = [
         ("hands-off", { _, _ in FreeInput() }),
+        // What the phone sends with no thumb down (ThumbInput.sample): steer 0, thumb 0.
+        ("lifted", { _, _ in FreeInput(steer: 0, thumb: 0) }),
         ("thumb-still", { _, _ in FreeInput(steer: 0, thumb: 1) }),
         // A beginner who only notices every 3 s that they are low and nudges up for half a second.
         ("lazy-beginner", { sim, t in

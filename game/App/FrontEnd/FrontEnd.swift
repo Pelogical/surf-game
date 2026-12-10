@@ -184,16 +184,23 @@ final class FrontEnd {
             breakId = prefs.breakId
             switch prefs.takeoff {
             case .arcade: sessionMode = .arcade
-            case .fullSession: sessionMode = .fullSession
             case .practice: sessionMode = .practice
             }
         case .career(let b):
             breakId = b
             sessionMode = .career(breakId: b)
         }
-        return SessionConfig(breakId: breakId, boardClass: cls, boardDesignId: design, stance: settings.stance.rawValue,
-                             waveDirection: settings.wave.rawValue, mode: sessionMode,
-                             timeOfDay: prefs.conditions.time.rawValue, wind: prefs.conditions.wind.rawValue)
+        var c = SessionConfig(breakId: breakId, boardClass: cls, boardDesignId: design, stance: settings.stance.rawValue,
+                              waveDirection: settings.wave.rawValue, mode: sessionMode,
+                              timeOfDay: prefs.conditions.time.rawValue, wind: prefs.conditions.wind.rawValue)
+        // First five minutes: curated first waves, a stronger assist on the very first, and that first drop plays whole.
+        if case .freeSurf = mode {
+            c.curatedWave = onboarding.curatedWave
+            c.assistQ10 = onboarding.assistQ10
+            c.takeoffSkippable = onboarding.takeoffSkippable
+            c.momentumBar = onboarding.showsMomentumBar
+        }
+        return c
     }
 
     // MARK: the water
@@ -249,10 +256,10 @@ final class FrontEnd {
 
     // MARK: the first five minutes
 
-    /// Seconds since the wave's takeoff began. Until the ride reports the hand-off, control is assumed after
-    /// `assumedTakeoffS` (or at the first touch).
+    /// Seconds since the wave's takeoff began. The ride reports the hand-off (RideEvent.controlGiven); if it never
+    /// does, control is assumed after `assumedTakeoffS` (or at the first touch).
     private var sinceRideStart = 0.0
-    static let assumedTakeoffS = 3.0
+    static let assumedTakeoffS = 6.0
     /// Where the thumb swing being measured started (view x), for the MOVE lesson.
     private var swingAnchor: CGFloat?
     private var swingLast: Bool?
@@ -265,9 +272,6 @@ final class FrontEnd {
             if sinceRideStart >= Self.assumedTakeoffS { onboarding.handle(.controlGiven) }
         }
     }
-
-    /// The ride's takeoff handed over (GameHost ride events, once wired).
-    func controlGiven() { onboarding.handle(.controlGiven) }
 
     /// The thumb on the wave (GameViewController forwards the touches the game gets). Left climbs, right drops
     /// (ThumbInput); a swing is `swingPt` of travel one way from where the last one ended.
@@ -291,8 +295,16 @@ final class FrontEnd {
         }
     }
 
-    /// Live ride events (a scored move, pumping, an air, a barrel), for lessons and metrics.
-    func rideEvent(_ s: OnboardingSignal) { onboarding.handle(s) }
+    /// Live ride events (the hand-off, a scored move, pumping, an air, a barrel), for lessons and metrics.
+    func rideEvent(_ e: RideEvent) {
+        switch e {
+        case .controlGiven: onboarding.handle(.controlGiven)
+        case .maneuver(let name, let tier): onboarding.handle(.maneuver(name, tier: tier))
+        case .pumpOn: onboarding.handle(.pumpOn)
+        case .airLanded: onboarding.handle(.airLanded)
+        case .barrel: onboarding.handle(.barrel)
+        }
+    }
 
     /// Success and newly-opened lines waiting to be shown.
     func takeOnboardingNotes() -> [OnboardingNote] { onboarding.takeNotes() }

@@ -86,15 +86,30 @@ extension RideScene {
             let F = faceFrame(rs.X, min(1, max(0, s)))
             rs.p = F.p; rs.U = F.U; rs.N = F.N; rs.s = s
         }
-        // Paddling in mostly toward the beach, then the drop's heading, then the ride's.
-        let paddlePhi = -82.0, dropPhi = -60.0
+        // Paddling in mostly toward the beach, then the drop's heading, then the bottom turn round to the ride's.
+        let paddlePhi = -82.0, dropPhi = -68.0
         rs.phi = i.phase == .popping ? (dropPhi + (c.ridePhi - dropPhi) * run) : paddlePhi
         rs.psi = rs.phi
         rs.v = i.phase == .popping ? 1.2 + 2.4 * popK : 0.4 + i.speed * 2.2
-        rs.omega = 0; rs.psiRate = 0; rs.roll = 0; rs.rail = 0; rs.pitch = 0
+        rs.omega = 0; rs.psiRate = 0; rs.pitch = 0
+        // The redirect: the board goes onto its rail through the bottom turn (leaning the way the heading turns, as
+        // RideAdapter leans it with the turn rate), and comes back flat for the hand-off, where the rules start at 0.
+        rs.roll = 0; rs.rail = 0
+        if i.phase == .popping {
+            let u = min(1, max(0, (t - c.popAt) / max(0.001, c.total - c.popAt)))
+            let turn: Double = c.ridePhi >= dropPhi ? 1 : -1
+            rs.roll = RideScene.DROP_ROLL * turn * 4 * u * (1 - u)
+            rs.rail = max(-1, min(1, rs.roll / 45))
+        }
         rs.air = false; rs.wipe = 0
         let B = boardFrame()
-        let pose = takeoffPose(B, i, popK: popK, dt: dt)
+        var input = i
+        if i.phase == .popping {
+            // Compress as the board meets the bottom (absorb the drop and load the rail), then extend into the ride.
+            let land = sstep(min(1, i.phaseT / c.pop)), out = sstep((i.phaseT - c.pop) / max(0.001, c.total - c.popAt - c.pop))
+            input.comp = 0.35 + 0.4 * land * (1 - out)
+        }
+        let pose = takeoffPose(B, input, popK: popK, dt: dt)
         lastPose = pose
         beachCamera(t, c, dt: dt)
         waterClipY = nil
@@ -118,10 +133,13 @@ extension RideScene {
             camS = CamS(); camS.p = pos; camS.t = look; camS.F = F; camS.initialised = true
         }
         lookAt(pos, look)
-        world.cam.F = F; world.cam.cy = Double(World.H) * cy
+        // F is in the 130-px reference like camS.F; the riding camera scales it the same way (RideScene.camera).
+        world.cam.F = F * World.pixelScale; world.cam.cy = Double(World.H) * cy; world.cam.cx = Double(World.W) / 2
         world.cam.basis()
     }
 
     /// The riding camera's horizon height (RideScene.camera, out of the barrel), so the blend ends on it.
     static let RIDE_CY = 0.40
+    /// Peak lean (degrees) on the rail through the takeoff's bottom turn (the rules lean up to 50 in a hard turn).
+    static let DROP_ROLL = 30.0
 }

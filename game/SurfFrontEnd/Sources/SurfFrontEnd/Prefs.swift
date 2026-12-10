@@ -19,15 +19,14 @@ public final class MemoryStore: KeyValueStore {
 public enum TakeoffMode: String, Codable, CaseIterable {
     /// Auto-paddle, hold to pop up, the next wave arrives by itself (the default, decided 2026-12-08).
     case arcade
-    /// Sit in the lineup, pick a wave, paddle and pop up.
-    case fullSession
+    // "Full session" (sit in the lineup and pick a wave) was removed with the lineup (One More Wave, 2026-12-09):
+    // every Free Surf wave starts with the takeoff cutscene. A save that still says "fullSession" reads as arcade.
     /// Start already riding, to drill a move.
     case practice
 
     public var label: String {
         switch self {
         case .arcade: return "ARCADE"
-        case .fullSession: return "FULL SESSION"
         case .practice: return "PRACTICE"
         }
     }
