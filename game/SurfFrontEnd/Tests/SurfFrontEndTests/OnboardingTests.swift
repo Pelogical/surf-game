@@ -94,6 +94,32 @@ final class OnboardingTests: XCTestCase {
         XCTAssertTrue(s.showsMomentumBar)
     }
 
+    /// Learning pays (QA economy pass): each lesson's XP once, ever, so the tips alone make level 2 (240 XP).
+    /// Nothing for veterans, skippers, idling, or replaying the tips.
+    func testEachLessonPaysItsXPOnceAndTheTipsReachLevelTwo() {
+        XCTAssertEqual(OnboardingConfig.standard.lessons.compactMap(\.xp).reduce(0, +), 240, "level 2 needs 240 XP")
+        var o = Onboarding()
+        ride(&o)                                                     // hands off: nothing learned, nothing paid
+        XCTAssertEqual(o.takeXP(), 0)
+        ride(&o, [.thumbDown, .thumbSwing(up: true), .thumbSwing(up: false)])
+        XCTAssertEqual(o.takeXP(), 60)
+        XCTAssertEqual(o.takeXP(), 0, "taken once")
+        ride(&o, [.thumbSwing(up: true), .thumbSwing(up: false), .maneuver("snap", tier: 1)])
+        XCTAssertEqual(o.takeXP(), 60, "MOVE again pays nothing; TURN pays")
+        o.replayLessons()
+        ride(&o, [.thumbDown, .thumbSwing(up: true), .thumbSwing(up: false)])
+        XCTAssertEqual(o.takeXP(), 0, "replayed tips never pay again")
+        let back = try! JSONDecoder().decode(OnboardingState.self, from: JSONEncoder().encode(o.state))
+        XCTAssertEqual(back.paid, [.move, .turn], "what was paid survives a relaunch")
+
+        var v = Onboarding.load(MemoryStore(), existingRides: 30)
+        ride(&v, [.maneuver("snap", tier: 1)])
+        XCTAssertEqual(v.takeXP(), 0, "veterans are not paid for the tips")
+        var s = Onboarding(); s.skip()
+        ride(&s, [.thumbDown, .thumbSwing(up: true), .thumbSwing(up: false)])
+        XCTAssertEqual(s.takeXP(), 0, "skippers are not paid for the tips")
+    }
+
     func testAPlayerWhoIgnoresTheTipsIsNotNaggedForever() {
         var o = Onboarding()
         for _ in 0..<3 { ride(&o) }                     // never touches the screen

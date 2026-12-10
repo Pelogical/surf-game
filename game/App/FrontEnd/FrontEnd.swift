@@ -199,6 +199,7 @@ final class FrontEnd {
             c.assistQ10 = onboarding.assistQ10
             c.takeoffSkippable = onboarding.takeoffSkippable
             c.momentumBar = onboarding.showsMomentumBar
+            c.scoreHUD = !onboarding.active || onboarding.isRevealed(.waveScore)
         }
         return c
     }
@@ -267,6 +268,14 @@ final class FrontEnd {
     /// Every frame (FrontEndScene.update): active time, the lesson clock and notes to show.
     func tick(_ dt: Double) {
         onboarding.advance(dt)
+        // A lesson learned pays its one-time XP (the tips alone reach level 2). Shown once coins and XP are revealed.
+        let xp = onboarding.takeXP()
+        if xp > 0 {
+            let lines = port.grantXP(xp)
+            if onboarding.isRevealed(.payout) { feed.post(.toast, "+\(xp) XP", detail: "") }
+            for l in lines { feed.post(.toast, l, detail: "") }
+            onChange?()
+        }
         if nav.screen.inWater && nav.sheet == nil && onboarding.riding {
             sinceRideStart += dt
             if sinceRideStart >= Self.assumedTakeoffS { onboarding.handle(.controlGiven) }
