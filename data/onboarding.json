@@ -25,7 +25,7 @@
       "fromRide": 3,
       "delayS": 3.0,
       "maxAttempts": 3,
-      "text": "SMALL STEADY SWEEPS TO PUMP FOR SPEED",
+      "text": "STEADY SWEEPS, LEFT AND RIGHT, TO PUMP FOR SPEED",
       "demo": "pump",
       "success": "PUMPING. ENERGY BUILDS"
     },
