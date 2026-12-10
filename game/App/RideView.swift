@@ -226,6 +226,7 @@ final class RideView: SKNode {
         lastTick = st.tick
         adapter.maneuver.enabled = PlaytestSwitches.maneuverCam
         ride.pocketFraming = PlaytestSwitches.pocketFraming
+        RideScene.barrelShot = PlaytestSwitches.mouthBarrelCam ? .mouth : .inside
         shape(for: session.content.wave)
         ride.stance = goofy ? .goofy : .regular
         ride.waveDir = right ? .right : .left

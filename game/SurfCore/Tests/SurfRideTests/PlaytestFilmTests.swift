@@ -78,9 +78,11 @@ final class PlaytestFilmTests: XCTestCase {
     /// The 6 ft Newport ride the app's lineup makes (WaveGen, the newport break), and the barrel test wave.
     func wave(_ name: String) throws -> Wave {
         if name.hasPrefix("newport-") {
-            let ft = Int(name.dropFirst(8))!
+            // "newport-8" is seed 4242; "newport-8@10" picks the seed (barrel scenarios use seeds whose waves barrel).
+            let parts = name.dropFirst(8).split(separator: "@")
+            let ft = Int(parts[0])!, seed = parts.count > 1 ? Int(parts[1])! : 4242
             let b = try WaveGen.loadBreaks(Self.repo.appendingPathComponent("data/breaks.json")).first { $0.id == "newport" }!
-            return WaveGen.generate(breakId: "newport", gen: b.generator, sectionTypes: content.sectionTypes, seed: 4242, heightMm: ft * 3048 / 10 / 100 * 100)
+            return WaveGen.generate(breakId: "newport", gen: b.generator, sectionTypes: content.sectionTypes, seed: seed, heightMm: ft * 3048 / 10 / 100 * 100)
         }
         return try SurfContent.loadWave(Self.repo.appendingPathComponent("data/waves/\(name).json"))
     }
@@ -220,20 +222,24 @@ final class PlaytestFilmTests: XCTestCase {
     /// shot must show the lip thrown over the rider, keep the rider readable (not a speck, not filling the screen) and
     /// keep the lens out of the water, in both stances.
     func testBarrelCameraKeepsLipOverRider() throws {
-        for (wv, secs) in [("tube_lab", 10.0), ("generated/newport-s34", 28.0)] {
+        for (wv, secs) in [("tube_lab", 10.0), ("generated/newport-s34", 28.0), ("newport-8@10", 30.0), ("newport-10@10", 30.0), ("newport-12@10", 30.0)] {
             for goofy in [true, false] {
                 let name = "\(wv) \(goofy ? "bs" : "fs")"
                 let rows = try film(Scenario(name: name, wave: wv, goofy: goofy, right: false, options: FreeOptions(), seconds: secs, cam: true) { Self.barrelLine($0) }, into: nil)
                 func n(_ r: [String: Any], _ k: String) -> Double { (r[k] as? Double) ?? Double(r[k] as? Int ?? 0) }
-                let tube = rows.filter { n($0, "inTube") == 1 && n($0, "camB") > 0.9 }
+                // Every frame the rules count as tube must show the lip over the rider (review: count them all, not just
+                // the settled shot); the rider-size check is for the settled shot only (camB > 0.9).
+                let inTube = rows.filter { n($0, "inTube") == 1 }
+                let tube = inTube.filter { n($0, "camB") > 0.9 }
                 XCTAssertGreaterThan(tube.count, 10, "\(name): the line rider should get barrelled")
-                let covered = tube.filter { n($0, "covered") == 1 }.count
-                XCTAssertGreaterThanOrEqual(Double(covered), Double(tube.count) * 0.9, "\(name): lip over the rider for most of the tube")
+                let covered = inTube.filter { n($0, "covered") == 1 }.count
+                XCTAssertGreaterThanOrEqual(Double(covered), Double(inTube.count) * 0.9, "\(name): lip over the rider \(covered)/\(inTube.count) tube frames")
                 for r in tube {
                     let px = n(r, "riderPx")
                     XCTAssert((30...80).contains(px), "\(name) f\(r["f"]!): rider \(px) px in the barrel shot")
                 }
-                for r in rows { XCTAssertGreaterThan(n(r, "camWater"), 0, "\(name) f\(r["f"]!): camera under the water") }
+                // Below the outer water surface is fine only inside the open hollow (the air under a thrown lip).
+                for r in rows where n(r, "camIn") == 0 { XCTAssertGreaterThan(n(r, "camWater"), 0, "\(name) f\(r["f"]!): camera under the water") }
             }
         }
     }
@@ -327,9 +333,9 @@ final class PlaytestFilmTests: XCTestCase {
         // Barrel camera (game feel, 2026-12-10): the same "ride the barrel's line" player on the test barrel both ways and
         // on generated Newport waves from 6 to 12 ft, for before/after framing.
         let barrel = Self.barrelLine
-        for (wv, secs) in [("tube_lab", 16.0), ("generated/newport-s34", 30.0), ("newport-8", 30.0), ("newport-10", 30.0), ("newport-12", 30.0)] {
+        for (wv, secs) in [("tube_lab", 16.0), ("generated/newport-s34", 30.0), ("newport-8@10", 30.0), ("newport-10@10", 30.0), ("newport-12@10", 30.0)] {
             for goofy in [true, false] {
-                let tag = wv.replacingOccurrences(of: "generated/", with: "")
+                let tag = wv.replacingOccurrences(of: "generated/", with: "").replacingOccurrences(of: "@", with: "s")
                 all.append(Scenario(name: "b_\(tag)_\(goofy ? "bs" : "fs")", wave: wv, goofy: goofy, right: false, options: FreeOptions(), seconds: secs, cam: true) { p in barrel(p) })
             }
         }
