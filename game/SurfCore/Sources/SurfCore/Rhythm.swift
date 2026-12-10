@@ -262,7 +262,7 @@ extension FreeSim {
     /// Bottom-turn drive: a turn up the face from low on it pulls more out of the wave with momentum behind it.
     /// With the pocket drive on: the board is more than momentum.bankBeyondMm past the drive's lead.
     var pastPocket: Bool {
-        guard driveLead > 0, let b = F.momentum?.bankBeyondMm else { return false }
+        guard rhythmOn, driveLead > 0, let b = F.momentum?.bankBeyondMm else { return false }
         return unitsToMm(st.s - st.foam) > driveLead + b
     }
     func momentumCharge(_ dv: Int) -> Int { dv + idiv(idiv(dv * momentumQ10, Q10) * F.momentum!.chargeQ10, Q10) }
