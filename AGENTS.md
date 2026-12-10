@@ -70,6 +70,24 @@ Project skills live in `.claude/skills/` (index and how cloud threads load them:
 durable (a technique that worked, a defect seen twice, a tool fact, a decision of Jack's that changes how something is
 built), add a dated field note to the matching skill, as `.claude/skills/surf-skill-upkeep/SKILL.md` describes.
 
+## Code Review Rules
+
+Independent review is required for gameplay, camera/rendering, save, economy/monetization and release-engineering
+changes; the implementing agent is never the only reviewer (`.claude/skills/surf-independent-review`). Reviewers:
+
+### Rules and determinism
+- Simulation stays integer-only and deterministic; flag floats, randomness or wall-clock time in `game/SurfCore` rules.
+- A change to default play bumps `gameRulesVersion` (data/free.json); a change to reference results regenerates fixtures.
+- Renderer, camera, effects and audio never write simulation state.
+
+### Input and feel
+- Test with real phone input semantics (ThumbGesture / PhoneThumb), including natural thumb drift, arcs and lifts.
+- New gameplay behaviour has an A/B switch (Graphics Lab or launch argument) so Jack can compare on device.
+
+### Evidence
+- A skipped test, a missing artifact or a filtered-out frame range is not a pass. Visual baselines are never replaced
+  just because pixels changed.
+
 ## Layout
 
 | Path | Purpose |

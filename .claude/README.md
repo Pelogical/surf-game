@@ -42,6 +42,7 @@ nothing here depends on them.
 | `surf-audio-haptics` | SFX, music, ocean bed, AHAP haptics, mix and session rules |
 | `surf-first-time-player` | Onboarding, first waves, hints, progressive reveal, persona journeys |
 | `surf-gameplay-testing` | Proving changes from the cloud: CI, harness, bots, capture tapes, defect log |
+| `surf-independent-review` | Reviewing another agent's change: who can review, handover, attack checklist, gate marker |
 | `surf-mobile-performance` | Frame time, hitches, memory, thermal, app size, honest numbers |
 | `surf-release-readiness` | Internal TestFlight checklist, approval boundaries, App Store gaps |
 | `surf-production-tools` | Which tools cloud threads can reach (Blender, simulator, video, audio...) + scripts |
