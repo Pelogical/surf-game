@@ -58,3 +58,9 @@ CI artifacts cannot be downloaded from cloud sessions (blob host blocked): read 
 ## Field notes
 
 - 2026-12-09: `-skipTakeoff YES` for no-touch tests; QA launch hooks `-qaProfile/-qaReset/-qaRides N/-qaScore`.
+- 2026-12-10: films without a Mac: `PLAYTEST_FILM=/dir swift test --filter PlaytestFilmTests` writes RideScene frames
+  and state per frame; `tools/playtest-film/compose.py DIR OUT.mp4` adds the thumb panel. Local Swift: `sudo -n dockerd &`,
+  `docker run --rm -v $PWD:/w -w /w swift:6.0 swift test --package-path game/SurfCore` (full suite about 14 min; delete
+  `.build` after changing a public initializer or the link fails).
+- 2026-12-10: a passing bot suite hid three founder-reported defects. Reproduce owner reports through `PhoneThumb`
+  and sweep the gesture (push, height, flick speed) before touching physics; log the `fell` reason.

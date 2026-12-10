@@ -20,8 +20,11 @@ public struct FreeInput {
     public var drag = 0
     public var hold = 0
     public var thumb = 0
-    public init(lean: Int = 0, steer: Int? = nil, tap: Int = 0, swipe: Int = 0, drag: Int = 0, hold: Int = 0, thumb: Int = 0) {
+    /// brake: 0...127, the thumb pulled down toward the bottom of the screen (stall: let the pocket catch up).
+    public var brake = 0
+    public init(lean: Int = 0, steer: Int? = nil, tap: Int = 0, swipe: Int = 0, drag: Int = 0, hold: Int = 0, thumb: Int = 0, brake: Int = 0) {
         self.lean = lean; self.steer = steer; self.tap = tap; self.swipe = swipe; self.drag = drag; self.hold = hold; self.thumb = thumb
+        self.brake = brake
     }
 }
 
@@ -61,10 +64,16 @@ public struct FreeOptions {
     public var assistQ10 = 1024
     /// Launch speed off the takeoff (mm/s); nil = data/free.json startMmps. For the takeoff and Stoke.
     public var startMmps: Int? = nil
+    /// Founder playtest 2026-12-10: the assisted top turn (data/free.json `assistedTurn`). Off = build 5's manual turns,
+    /// for A/B on the phone (launch arg `-assistedTurns NO`). Game rules only (pocket drive on).
+    public var assistedTurns = true
+    /// Deliberate braking: the thumb pulled down stalls and lets the pocket catch up (data/free.json `stall`).
+    public var stall = true
     public init(surfer: SurferStats? = nil, turnLoadout: [String]? = nil, rhythmPump: Bool = true, waveLife: Bool = true,
-                pocketDrive: Bool = true, assistQ10: Int = 1024, startMmps: Int? = nil) {
+                pocketDrive: Bool = true, assistQ10: Int = 1024, startMmps: Int? = nil, assistedTurns: Bool = true, stall: Bool = true) {
         self.surfer = surfer; self.turnLoadout = turnLoadout; self.rhythmPump = rhythmPump; self.waveLife = waveLife
         self.pocketDrive = pocketDrive; self.assistQ10 = assistQ10; self.startMmps = startMmps
+        self.assistedTurns = assistedTurns; self.stall = stall
     }
 }
 
@@ -102,6 +111,12 @@ public struct FreeState {
     public var mom = 0, momPend = 0, momRetain = 0, vAvg = 0, momArm = 7
     /// Ticks since pumping last turned off (picking the rhythm back up after a turn needs fewer strokes).
     public var pSince = 100_000
+    /// Braking (Q10 0..1024): follows the thumb pulled down (FreeInput.brake).
+    public var brakeW = 0
+    /// Assisted top turn. setupT > 0: the turn is set up (still climbing, compressing) and commits at setupH (hF).
+    /// revLo: the thumb's recent most-up steer (a quick reversal from it is a top-turn intent without a flick).
+    /// trPower: how powerful the committed turn is (Q10, presentation only); trAssist: 1 assisted, 2 from a reversal.
+    public var setupT = 0, setupH = 0, revLo = 0, trPower = 0, trAssist = 0, upT = 0
 }
 
 struct Section {
@@ -151,12 +166,17 @@ public final class FreeSim {
     let life: FreeData.WaveLife?
     let drive: FreeData.PocketDrive?
     let driveLead: Int, assistQ: Int
+    /// Founder playtest 2026-12-10 (game rules only): braking and the assisted top turn; nil = off.
+    public let stallData: FreeData.Stall?
+    public let assistData: FreeData.AssistedTurn?
     /// The pocket drive carries this ride (judges stop paying for plain trim).
     public var pocketDriveOn: Bool { drive != nil }
     /// Which rule set this ride plays: the shipping game rules when every game option is on, otherwise the reference
     /// rules version with the options that are off.
     public var rulesStamp: String {
-        if rhythmOn && life != nil && drive != nil, let g = F.gameRulesVersion { return g }
+        if rhythmOn && life != nil && drive != nil, let g = F.gameRulesVersion {
+            return g + (assistData == nil && F.assistedTurn != nil ? " -assist" : "") + (stallData == nil && F.stall != nil ? " -stall" : "")
+        }
         return F.rulesVersion + (rhythmOn ? "" : " -rhythm") + (life != nil ? "" : " -life") + (drive != nil ? "" : " -drive")
     }
     public let sagAng: Int
@@ -222,6 +242,8 @@ public final class FreeSim {
         assistQ = aq
         driveLead = drive.map { idiv(keysAt($0.leadMmByWaveMm, wave.heightMm) * aq, Q10) } ?? 0
         sagAng = life.map { idiv(keysAt($0.sagAngByWaveMm, wave.heightMm) * Q10, aq) } ?? 0
+        stallData = drive != nil && options.stall ? F.stall : nil
+        assistData = drive != nil && options.assistedTurns ? F.assistedTurn : nil
 
         st.s = mmToUnits(wave.startSurferMm)
         st.foam = mmToUnits(wave.startFoamMm)
@@ -413,6 +435,8 @@ public final class FreeSim {
             dv -= idiv((sn > 0 ? idiv(F.gravityFaceMmps2 * climbG, Q10) : F.gravityFaceMmps2) * sn, Q10 * hz)
             var push = keysAt(F.pushByFoamDistanceMm, unitsToMm(st.s - st.foam))
             if life != nil { push = idiv(idiv(push * wavePower, Q10) * trimShare(sn), Q10) }
+            // Stalling digs the tail in: the board stops taking the wave's push (down to the stall lead).
+            if let S = stallData, st.brakeW > 0 { push -= idiv(push * idiv(idiv(S.pushCutQ10 * st.brakeW, Q10) * stallReach(), Q10), Q10) }
             dv += idiv(push * (410 + idiv((cs > 0 ? cs : 0) * 614, Q10)) * pushQ, Q10 * Q10 * hz)
         } else {
             dv -= idiv(st.v * F.flatsDragQ10, Q10)
@@ -431,7 +455,12 @@ public final class FreeSim {
         } else if drag == 0 && gapMm < A.nearMm && cs > 0 && (life == nil || onFace) {
             // Wave life: only the face drives you clear, and only as hard as the wave still pushes there.
             let near = idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * hz)
-            dv += life != nil ? idiv(idiv(near * wavePower, Q10) * trimShare(sn), Q10) : near
+            dv += idiv((life != nil ? idiv(idiv(near * wavePower, Q10) * trimShare(sn), Q10) : near) * (Q10 - st.brakeW), Q10)
+        }
+        // The stall: a drag that grows with the brake and fades out just ahead of the white water, so the pocket
+        // catches up and the board parks there (barrel setup) rather than being fed to the foam.
+        if let S = stallData, st.brakeW > 0, onFace {
+            dv -= idiv(idiv(idiv(S.dragMmps2 * st.brakeW, Q10) * stallReach(), Q10), hz)
         }
         if drag != 0 { dv -= idiv(st.v * F.handDragQ10, Q10) }              // hand / butt drag
         // In the barrel, and lined up at the sweet spot ahead of one that is throwing, the pocket sets the pace.
@@ -449,6 +478,19 @@ public final class FreeSim {
         st.hF += idiv(idiv(idiv(vu * climbQ, Q10) * sn * 64, faceLen) * room, Q10)
     }
 
+    /// How much of the stall still acts (Q10): all of it until softMm above the stall lead, none at it.
+    func stallReach() -> Int {
+        guard let S = stallData else { return 0 }
+        return clampi(idiv((unitsToMm(st.s - st.foam) - stallLeadMm(S)) * Q10, max(1, S.softMm)), 0, Q10)
+    }
+    /// The closest to the white water the brake takes the board: the stall lead, or under a throwing lip the barrel's
+    /// pull-in depth (the barrel's own pull sets the line from there; braking deeper only feeds the foam ball).
+    func stallLeadMm(_ S: FreeData.Stall) -> Int {
+        let barrel = barrelLen(st.foam, st.fSec)
+        guard barrel > 0 else { return S.minLeadMm }
+        return max(S.minLeadMm, unitsToMm(barrel - idiv(barrel * F.tube.pullInDepthQ10, Q10)) + F.tube.foamBallMm)
+    }
+
     /// Pocket drive: ease the board's speed toward the along-line speed that keeps it `driveLead` ahead of the white
     /// water at the current peel speed. Smooth (a time constant and capped acceleration, never a snap), scaled by the
     /// wave's power and the trough's share, and relaxed while the rider commits to a move, a cutback or the barrel.
@@ -459,7 +501,9 @@ public final class FreeSim {
         if cs < D.cutbackCos || st.inTube != 0 { want = 0 }
         st.assistW += clampi(want - st.assistW, -D.relaxRate, D.restoreRate)
         if (st.assistW <= 0 || cs <= 0) && gapMm <= driveLead + (D.farFromLeadMm ?? Int.max / 2) { return 0 }
-        let along = clampi(st.peelMmps + idiv((driveLead - gapMm) * 1000, D.tauMs), st.peelMmps - D.backMmps, st.peelMmps + D.aheadMmps)
+        // Braking: the lead the drive holds shrinks toward the stall lead (the pocket is allowed to catch up).
+        let lead = stallData.map { driveLead - idiv((driveLead - min(driveLead, stallLeadMm($0))) * st.brakeW, Q10) } ?? driveLead
+        let along = clampi(st.peelMmps + idiv((lead - gapMm) * 1000, D.tauMs), st.peelMmps - D.backMmps, st.peelMmps + D.aheadMmps)
         let vT = idiv(along * Q10, max(cs, 300))
         var e = vT - st.v
         // Pumping may run ahead of the pocket, up to pumpAheadMm past the lead; beyond that the shoulder slows it too.
@@ -469,6 +513,7 @@ public final class FreeSim {
         // The wave's push (trough share, power) scales the drive forward. Running too far ahead is the shoulder
         // flattening out, which holds whatever the face angle (brakeFull), so the board settles back into the pocket.
         acc = idiv(acc * st.assistW, Q10)
+        if acc > 0 && st.brakeW > 0 { acc = idiv(acc * (Q10 - st.brakeW), Q10) }   // the drive never pushes against the brake
         if acc > 0 || D.brakeFull != 1 { acc = idiv(idiv(acc * trimShare(sn), Q10) * wavePower, Q10) }
         // Far past the lead the shoulder goes flat: a brake that grows with the distance, whatever the rider is doing
         // (the wave's own push and gravity can be stronger than the drive's capped brake), so nobody sits on the
@@ -518,6 +563,18 @@ public final class FreeSim {
             st.trBoost = A.data.boostMmps
             st.trS0 = st.s; st.trH0 = st.hF; st.trBase = A.data.baseMilli; keep = A.data.speedKeepQ10; name = A.data.name
             st.trReach = idiv(mmToUnits(A.data.reachMm) * 65536, faceLen)
+            st.trPower = 0
+            if let AT = assistData {
+                // Assisted: the turn peaks at the lip at most; started high it is a tighter turn there, never a fall.
+                let full = st.trReach
+                st.trReach = clampi(AT.apexHQ10 * 64 - st.hF, 0, full)
+                let sp = clampi(idiv((st.carry - AT.powerSpeedLoMmps) * Q10, max(1, AT.powerSpeedHiMmps - AT.powerSpeedLoMmps)), 0, Q10)
+                let steep = clampi(sinQ(st.ang), 0, Q10)
+                let used = full > 0 ? idiv(st.trReach * Q10, full) : 0
+                // A turn hit right at the lip with little reach left is still the lip: the reach part counts the height too.
+                let lip = max(used, clampi(idiv((st.hF - (AT.apexHQ10 - 300) * 64) * Q10, 300 * 64), 0, Q10))
+                st.trPower = clampi(idiv(sp * AT.powerSpeedQ10 + steep * AT.powerSteepQ10 + lip * AT.powerReachQ10, Q10), 0, Q10)
+            }
             st.trDist = idiv(mmToUnits(A.data.distanceMm) * distQ, Q10)
             st.trM0 = along(st.dA * st.trSwing, st.trTo - st.trFrom)   // the swing carries on from how the board was already turning
             st.trM0H = along(st.dH * st.trApexT, st.trReach)
@@ -525,7 +582,18 @@ public final class FreeSim {
         st.trName = name
         if rhythmOn { keep = momentumKeep(keep); momentumSpend() }
         st.v = idiv(st.v * keep, Q10)
-        ev.append(FreeEvent(type: "trick_started", tick: st.tick, name: name, tier: tier, text: def.key, values: ["ticks": st.trDur, "hQ10": idiv(st.hF, 64)]))
+        var vals = ["ticks": st.trDur, "hQ10": idiv(st.hF, 64)]
+        if assistData != nil && T.tight { vals["powerQ10"] = st.trPower; vals["reachQ10"] = idiv(st.trReach, 64); vals["assisted"] = max(1, st.trAssist) }
+        ev.append(FreeEvent(type: "trick_started", tick: st.tick, name: name, tier: tier, text: def.key, values: vals))
+    }
+
+    /// The reach (hF units) of the top-turn animation the loadout picks at this tier on this wave (as startTrick does).
+    func turnReach(_ tier: Int) -> Int {
+        var A = anim(loadoutTurn[tier])
+        var i = tier
+        while i >= 0 && !A.allowed { A = anim(loadoutTurn[i]); i -= 1 }
+        if !A.allowed { for x in anims where x.allowed { if !A.allowed || x.ticks > A.ticks { A = x } } }
+        return idiv(mmToUnits(A.data.reachMm) * 65536, faceLen)
     }
 
     /// One tick of a committed trick. Every turn has the same shape: one swing carried on from how the board was
@@ -660,7 +728,7 @@ public final class FreeSim {
     var tubePassive: Bool {
         guard let D = drive, D.passiveTubeSteer > 0, st.inTube != 0 else { return false }
         if st.tubeUnchosen != 0 { return true }
-        if abs(st.steerNow) > D.passiveTubeSteer || st.dragNow != 0 { st.tubeActive = 1 }
+        if abs(st.steerNow) > D.passiveTubeSteer || st.dragNow != 0 || st.brakeW > Q10 / 4 { st.tubeActive = 1 }   // stalling into it is choosing it
         return st.tubeActive == 0
     }
 
@@ -730,6 +798,10 @@ public final class FreeSim {
         let lean = inp.lean != 0 ? (inp.lean < 0 ? -1 : 1) : 0
         st.dragging = inp.drag != 0 && st.mode == .ride && st.inTube == 0 ? 1 : 0   // a second finger does nothing in the barrel
         st.steerNow = inp.steer ?? 0; st.dragNow = inp.drag != 0 ? 1 : 0
+        if let S = stallData {
+            let want = inp.thumb != 0 && st.mode == .ride ? idiv(clampi(inp.brake, 0, 127) * Q10, 127) : 0
+            st.brakeW += clampi(want - st.brakeW, -S.fallRate, S.riseRate)
+        }
         advanceFoam()
         // remember a flick made near the end of a trick or an air
         if inp.swipe != 0 && (st.mode == .move || st.mode == .air) {
@@ -767,10 +839,37 @@ public final class FreeSim {
                 let hQ = idiv(st.hF, 64), a = normAng(st.ang), thumb = inp.thumb != 0
                 // Right trick (2) depends on context, like a half-pipe wall: climbing = top turn, trimming high = cutback.
                 // Left trick (4) is the counter-clockwise carve.
-                let up = a >= 30 && a <= 482
+                var up = a >= 30 && a <= 482
+                // Assisted: a flick takes a few ticks to travel far enough to count, and the thumb steers the board down
+                // on the way; the turn the player meant is the one from the line they were on when the flick began.
+                if assistData != nil { if up { st.upT = F.input.flickTicks + 4 } else if st.upT > 0 { st.upT -= 1; up = swipe == 2 } }
                 var T: TrickDef? = nil
                 if swipe == 2 { T = up ? tricks[2] : (hQ >= F.cutbackMinHQ10 ? tricks[3] : nil) }
                 else if swipe == 4 { T = tricks[4] }
+                // Assisted top turn: a quick thumb reversal while climbing high is the same intent as a right flick.
+                if let AT = assistData {
+                    if thumb, let s = inp.steer, st.inTube == 0 {
+                        st.revLo = min(s, st.revLo + AT.reverseDecay)
+                        if T == nil && swipe == 0 && st.setupT == 0 && st.floatT == 0 && up && hQ >= AT.autoFromHQ10
+                            && s - st.revLo >= AT.reverseSteer && s > 0 {
+                            T = tricks[2]; st.revLo = s; st.trAssist = 2
+                        }
+                    } else { st.revLo = 0 }
+                }
+                if assistData != nil && st.setupT > 0 {
+                    // Already set up: another right flick changes nothing; any other flick takes over from the setup.
+                    if swipe == 2 { T = nil } else if swipe != 0 { st.setupT = 0 }
+                }
+                if let AT = assistData, let t = T, t.t.code == 2, st.setupT == 0, st.inTube == 0 {
+                    // Below the height where this turn would peak at the lip, and still climbing: carry on up the face
+                    // (setup) and commit when the board gets there.
+                    let start = AT.apexHQ10 * 64 - turnReach(tierFor(st.carry))
+                    if st.hF < start - 64 && sinQ(st.ang) > 0 {
+                        st.setupT = 1; st.setupH = start; if st.trAssist == 0 { st.trAssist = 1 }
+                        ev.append(FreeEvent(type: "turn_setup", tick: st.tick, values: ["hQ10": hQ, "commitHQ10": idiv(start, 64), "auto": st.trAssist == 2 ? 1 : 0]))
+                        T = nil
+                    } else if st.trAssist == 0 { st.trAssist = 1 }
+                }
                 let aimUp = a >= F.air.minAng && a <= 512 - F.air.minAng
                 // An up flick a little early is held: the board keeps climbing and launches when it gets to the lip.
                 if swipe == 1 && aimUp && hQ >= F.air.flickFromHQ10 && hQ < F.air.minHQ10 {
@@ -789,8 +888,23 @@ public final class FreeSim {
                     st.airWait = 0
                     launchAir(&ev, hQ, smoothAir ? 1 : 0)
                 } else if let T = T {
+                    st.setupT = 0
                     startTrick(&ev, T)
                     moveStep(&ev, inp)                           // no frozen tick: the swing starts at once
+                } else if st.setupT > 0, let AT = assistData {
+                    // Setup: the board keeps its line up the face (no steering, the soft top edge still applies)
+                    // while the body compresses; commit at the planned height, when the climb stalls, or when the
+                    // heading has fallen out of the top-turn range.
+                    let hBefore = st.hF
+                    physics(0, st.dragging, Q10, Q10, nil, true)
+                    st.setupT += 1
+                    let na = normAng(st.ang)
+                    if st.hF >= st.setupH || st.setupT > AT.setupMaxTicks || (st.setupT > 3 && st.hF - hBefore < AT.setupMinClimbHQ10 * 64)
+                        || na < 30 || na > 482 {
+                        st.setupT = 0
+                        startTrick(&ev, tricks[2]!)
+                        moveStep(&ev, inp)
+                    }
                 } else if floating {
                     if live != 0 { ev.append(FreeEvent(type: "swipe_missed", tick: st.tick, values: ["swipe": live, "hQ10": hQ, "ang": a])) }
                     if thumb { st.relT = F.release.holdTicks }
@@ -840,7 +954,8 @@ public final class FreeSim {
                         } else { st.floatDwell = 0 }
                     } else { st.floatDwell = 0 }
                 }
-                if st.mode != .ride { st.bufSwipe = 0; st.bufT = 0; st.relT = 0; st.airWait = 0; st.floatDwell = 0 }
+                if st.mode != .ride { st.bufSwipe = 0; st.bufT = 0; st.relT = 0; st.airWait = 0; st.floatDwell = 0; st.setupT = 0 }
+                if st.mode == .ride && st.setupT == 0 && st.trAssist != 0 && T == nil { st.trAssist = 0 }
                 else if st.bufT > 0 { st.bufT -= 1; if st.bufT == 0 { st.bufSwipe = 0 } }
             }
             // Pumping: going back and forth. Every time the heading swings back by minSwing is a stroke; a stroke

@@ -60,3 +60,7 @@ tuning in `data/presentation.json` (`camera`, `ridingCamera`, `barrel`, `slowMot
 
 - 2026-12-08: Jack sent a tube reference (inside looking out the mouth, rider small from behind, little whitewater)
   and asked not to change the barrel camera until he had played the build. Target frame: draft PR 23 (reference).
+- 2026-12-10: the chase camera is about 6.5 m x size behind the board; white water further back than that is behind
+  the lens. Build 5 held the board 8.4-10.3 m ahead, so Jack never saw the breaking section. `pocketFraming` eases
+  the camera back. Top-turn camera and slowdown: `ManeuverCam.swift`, `data/maneuver_camera.json`, weight in
+  `rs.maneuverW`, scaled by `st.trPower`.

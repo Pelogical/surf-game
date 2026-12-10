@@ -77,7 +77,11 @@ public struct FreeData: Codable {
         public let gainBySwing: [[Int]]
     }
     /// Touch tuning for the app's one-thumb input; the rules never read it.
-    public struct Input: Codable { public let rangePt, expoMilli, flickPt, flickTicks, flickAxisMilli, flickCooldownTicks, leftWaitTicks, holdSteer, recentreMilli: Int }
+    public struct Input: Codable {
+        public let rangePt, expoMilli, flickPt, flickTicks, flickAxisMilli, flickCooldownTicks, leftWaitTicks, holdSteer, recentreMilli: Int
+        /// The brake (thumb pulled down): dead zone and full-brake travel in points. nil = no brake gesture.
+        public let brakeDeadPt: Int?, brakeRangePt: Int?
+    }
     public struct Release: Codable { public let holdTicks, returnAboveHQ10: Int }
     public struct AutoAir: Codable { public let minHQ10, minPush, minMmps: Int }
     public struct Combo: Codable { public let bufferTicks, keepTicks: Int }
@@ -92,6 +96,13 @@ public struct FreeData: Codable {
         public let stillSteer: Int               // a thumb within this of its touch point is holding still: the line sags
         public let trimDownSinQ10, trimUpSinQ10: Int   // the face share applies to a board trimming between these headings (sin, Q10)
         public let hollowHoldMm: Int             // a barrel section this close ahead of the white water stands the face up: no sag
+    }
+    /// Braking (thumb pulled down): the pocket drive's lead shrinks and a stall drag lets the pocket catch up.
+    public struct Stall: Codable { public let minLeadMm, softMm, dragMmps2, pushCutQ10, riseRate, fallRate: Int }
+    /// The assisted top turn: setup up the face, commit at the right height, reach capped under the lip.
+    public struct AssistedTurn: Codable {
+        public let apexHQ10, setupMaxTicks, setupMinClimbHQ10, autoFromHQ10, reverseSteer, reverseDecay: Int
+        public let powerSpeedLoMmps, powerSpeedHiMmps, powerSpeedQ10, powerSteepQ10, powerReachQ10: Int
     }
     /// Pocket drive (Operation One More Wave 1.5/1.6): forward speed is set by the wave, not by the player. Each tick the
     /// board's speed eases toward the along-line speed that holds it `lead` ahead of the white water at this peel speed.
@@ -195,6 +206,9 @@ public struct FreeData: Codable {
     public let pocketDrive: PocketDrive?
     public let floater: Floater
     public let air: Air
+    /// Founder playtest 2026-12-10: deliberate braking and the assisted top turn (game rules only).
+    public let stall: Stall?
+    public let assistedTurn: AssistedTurn?
     public let tricks: [String: Trick]
     public let animations: Animations
     /// Optional so data without them still loads; FreeSim falls back to the flow block.

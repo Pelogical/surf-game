@@ -66,6 +66,19 @@ final class GraphicsLabViewController: UIViewController, MTKViewDelegate {
         let enh = UISwitch(); enh.isOn = GPURideHost.enhanced
         enh.addAction(UIAction { _ in GPURideHost.enhanced = enh.isOn }, for: .valueChanged)
         stack.addArrangedSubview(row("Enhanced water light", enh))
+        // Founder playtest A/B (2026-12-10): each switch takes effect from the next ride.
+        let at = UISwitch(); at.isOn = PlaytestSwitches.assistedTurns
+        at.addAction(UIAction { _ in PlaytestSwitches.assistedTurns = at.isOn }, for: .valueChanged)
+        stack.addArrangedSubview(row("Assisted top turns (off = build 5)", at))
+        let br = UISwitch(); br.isOn = PlaytestSwitches.thumbBrake
+        br.addAction(UIAction { _ in PlaytestSwitches.thumbBrake = br.isOn }, for: .valueChanged)
+        stack.addArrangedSubview(row("Thumb down = brake", br))
+        let mc = UISwitch(); mc.isOn = PlaytestSwitches.maneuverCam
+        mc.addAction(UIAction { _ in PlaytestSwitches.maneuverCam = mc.isOn }, for: .valueChanged)
+        stack.addArrangedSubview(row("Turn camera and slow-mo", mc))
+        let pf = UISwitch(); pf.isOn = PlaytestSwitches.pocketFraming
+        pf.addAction(UIAction { _ in PlaytestSwitches.pocketFraming = pf.isOn }, for: .valueChanged)
+        stack.addArrangedSubview(row("Keep the pocket in frame", pf))
         let buttons = UIStackView(); buttons.axis = .horizontal; buttons.distribution = .fillEqually; buttons.spacing = 6
         buttons.addArrangedSubview(button("Benchmark") { [weak self] in self?.startBenchmark(sustained: false) })
         buttons.addArrangedSubview(button("3 min") { [weak self] in self?.startBenchmark(sustained: true) })

@@ -54,10 +54,10 @@ struct CaptureTape: Codable, Equatable {
 
     static func input(_ r: [Int?]) -> FreeInput {
         func at(_ i: Int) -> Int { i < r.count ? (r[i] ?? 0) : 0 }
-        return FreeInput(lean: at(0), steer: r.count > 1 ? r[1] : nil, tap: at(2), swipe: at(3), drag: at(4), hold: at(5), thumb: at(6))
+        return FreeInput(lean: at(0), steer: r.count > 1 ? r[1] : nil, tap: at(2), swipe: at(3), drag: at(4), hold: at(5), thumb: at(6), brake: at(7))
     }
 
-    static func row(_ i: FreeInput) -> [Int?] { [i.lean, i.steer, i.tap, i.swipe, i.drag, i.hold, i.thumb] }
+    static func row(_ i: FreeInput) -> [Int?] { i.brake != 0 ? [i.lean, i.steer, i.tap, i.swipe, i.drag, i.hold, i.thumb, i.brake] : [i.lean, i.steer, i.tap, i.swipe, i.drag, i.hold, i.thumb] }
 
     func input(at tick: Int) -> FreeInput {
         if let script, inputs.isEmpty { return script.input(at: tick) }

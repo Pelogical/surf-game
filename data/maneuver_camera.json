@@ -1,0 +1,23 @@
+{
+  "_comment": "Founder playtest 2026-12-10: the assisted top turn's camera move and brief slowdown (SurfRide/ManeuverCam.swift). Presentation only: reads the rules (FreeState setupT, mode, trT/trSwing/trDur, trPower), never writes them. Every effect scales with the turn's power p (0..1): scale = minEffect + (1 - minEffect) * p, so a weak turn moves the camera a little and a powerful one fully. The slowdown is a dip in game time during the middle of the swing only (slowFromQ..slowToQ of trSwing, a sine bump), so the setup and the recovery play at full speed and the rules still step one tick per thumb sample. Provisional numbers for Jack's device check.",
+  "version": 1,
+  "minEffect": 0.3,
+  "setupWeight": 0.45,
+  "inRate": 5.0,
+  "outRate": 1.8,
+  "holdAfterSwingQ": 0.35,
+  "zoom": 0.32,
+  "back": 0.45,
+  "descend": 0.75,
+  "shore": 2.6,
+  "ahead": 0.9,
+  "lookUp": 0.55,
+  "slowFromQ": 0.2,
+  "slowToQ": 0.85,
+  "slowAtWeak": 0.82,
+  "slowAtPowerful": 0.42,
+  "pocketNote": "Pocket in frame (founder playtest: 'never saw the breaking lip'). Measured on build 5: the drive holds the board 8.4-10.3 m ahead of the white water while the chase camera sits about 6.5 m x size behind the board, so the breaking section was behind the lens for the whole ride. Past pocketFromWU x size (world units of 0.61 m) ahead of the white water the camera eases back pocketPull per unit, at most pocketMaxWU x size.",
+  "pocketFromWU": 7.0,
+  "pocketPull": 0.8,
+  "pocketMaxWU": 3.5
+}
