@@ -9,7 +9,7 @@ BUNDLE=com.pelogical.surfexe
 run() { # run LABEL cmd...   (stdout+stderr to the log and to $OUT/last.txt)
   local label=$1; shift
   { echo; echo "### $label"; echo '```'; echo "\$ $*"; } >> "$LOG"
-  local t0=$SECONDS; timeout 900 "$@" > "$OUT/last.txt" 2>&1; local rc=$?
+  local t0=$SECONDS; perl -e 'alarm shift; exec @ARGV' 900 "$@" > "$OUT/last.txt" 2>&1; local rc=$?
   head -c 20000 "$OUT/last.txt" >> "$LOG"
   { echo; echo "[exit $rc, $((SECONDS-t0)) s]"; echo '```'; } >> "$LOG"; return $rc
 }
