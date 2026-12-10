@@ -79,6 +79,21 @@ final class OnboardingTests: XCTestCase {
         XCTAssertEqual(m.rides, 4)
     }
 
+    /// The momentum bar means nothing before pumping is taught: hidden on the MOVE and TURN waves, shown from the
+    /// BUILD ENERGY wave on, and always for veterans and skippers.
+    func testTheMomentumBarWaitsForTheEnergyLesson() {
+        var o = Onboarding()
+        XCTAssertFalse(o.showsMomentumBar)
+        ride(&o, [.thumbDown, .thumbSwing(up: true), .thumbSwing(up: false)])
+        XCTAssertFalse(o.showsMomentumBar, "the TURN wave is next")
+        ride(&o, [.maneuver("snap", tier: 1)])
+        XCTAssertEqual(o.lessonForRide, .energy)
+        XCTAssertTrue(o.showsMomentumBar)
+        XCTAssertTrue(Onboarding.load(MemoryStore(), existingRides: 30).showsMomentumBar)
+        var s = Onboarding(); s.skip()
+        XCTAssertTrue(s.showsMomentumBar)
+    }
+
     func testAPlayerWhoIgnoresTheTipsIsNotNaggedForever() {
         var o = Onboarding()
         for _ in 0..<3 { ride(&o) }                     // never touches the screen

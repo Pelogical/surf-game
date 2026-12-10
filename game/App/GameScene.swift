@@ -40,7 +40,17 @@ final class GameScene: SKScene {
     private let menus = MenuScreens()
     // GameHost (game/App/Ride/GameHost.swift): set by the front end.
     var onRideFinished: ((RideSummary, RidePayout?) -> Void)?
+    var onRideEvent: ((RideEvent) -> Void)?
     var frontEndDriven = false
+    /// First five minutes: the next ride's curated wave id, the source that turns an id into a wave (the wave-design
+    /// thread's WaveDesign.curated), whether a tap may skip the cutscene, and a hand-off still to report.
+    private var curatedWaveId: String?
+    /// Curated waves by id (data/wave_design.json "curated"), pinned for a new player's first rides.
+    var curatedWaveSource: ((String) -> Wave?)? = { id in RideView.waveDesign.flatMap { WaveDesign.curated($0, id) } }
+    /// The forward-drive assist for the next ride (FreeOptions.assistQ10), from the session config; nil = normal.
+    private var rideAssistQ10: Int?
+    private var takeoffSkippable = true
+    private var controlPending = false
     private var flow = GameFlow()
     private var menuTouches: [ObjectIdentifier: CGPoint] = [:]     // fingers that went down on a menu, and where
     private(set) var settings = Settings.load()
@@ -339,7 +349,7 @@ final class GameScene: SKScene {
         if flow.screen != .riding { menuTouches[id] = p; return }
         if takeoffHold > 0 {
             // The cutscene: a tap skips to the hand-off (same wave, same start), and that thumb steers from there.
-            guard let c = cutscene, takeoffTotal - takeoffHold - cutsceneFrom >= c.skipAfter else { return }
+            guard takeoffSkippable, let c = cutscene, takeoffTotal - takeoffHold - cutsceneFrom >= c.skipAfter else { return }
             takeoffHold = 0
         }
         input.pointerDown(id, at: ridePoint(p))
@@ -451,11 +461,18 @@ final class GameScene: SKScene {
             dressRider()
             if cutsceneOn, RideView.cutsceneData != nil, var l = catchLineup {
                 // No lineup to play: the next wave is caught in the cutscene, on its own record.
+                lateDrop = 0
+                flow.caught()
+                // A new player's first waves are curated (first five minutes); otherwise the stream deals the next one.
+                if let id = curatedWaveId, let wave = curatedWaveSource?(id) {
+                    curatedWaveId = nil
+                    cutsceneWave = nil
+                    startRide(content: content.riding(wave: wave), fromLineup: true, cutscene: true)
+                    return
+                }
                 let w = l.takeNext()
                 catchLineup = l
-                lateDrop = 0
                 cutsceneWave = w.wave
-                flow.caught()
                 startRide(content: content.riding(wave: designedRide(l, w, streakSet: streakSet)), fromLineup: true, cutscene: true)
             }
             return
@@ -491,7 +508,11 @@ final class GameScene: SKScene {
     private func startRide(content next: GameContent? = nil, fromLineup: Bool = false, cutscene playCutscene: Bool = false) {
         // Practice rides the chosen spot; the lineup brings its own wave.
         try? session?.restart(content: next ?? (settings.practice ? content.riding(practice: settings.spot.file) : content),
-                              options: progress?.rideOptions)
+                              options: progress.map { p -> FreeOptions in
+                                  var o = p.rideOptions
+                                  if let a = rideAssistQ10 { o.assistQ10 = a }
+                                  return o
+                              })
         moment.reset()
         slow = SlowMotion(tuning: content.presentation.slowMotion)
         barrelView.reset()
@@ -509,6 +530,7 @@ final class GameScene: SKScene {
             cutscenesThisSession += 1
         }
         input = ThumbInput(tuning: content.surf.free.input)
+        controlPending = true
         renderer.reset()
         popAge = 10
         popLabel.text = ""
@@ -561,6 +583,7 @@ final class GameScene: SKScene {
         // lineup they also wait while the camera moves into the riding view.
         takeoffHold = max(0, takeoffHold - (flow.screen == .riding ? dt : takeoffHold))
         let ruling = flow.screen == .riding && takeoffHold == 0
+        if ruling && controlPending { controlPending = false; onRideEvent?(.controlGiven) }
         // Slow motion runs fewer rules ticks per real second; each tick still reads the thumb once.
         session.timeScale = slow.scale
         let events = !ruling ? [] : session.advance(dt, input: {
@@ -1014,6 +1037,14 @@ final class GameScene: SKScene {
     }
 
     private func show(_ e: FreeEvent) {
+        // The front end's lessons read the same events (before airLanded changes below).
+        switch e.type {
+        case "trick_scored" where !airLanded: onRideEvent?(.maneuver(e.name, tier: e.tier))
+        case "air_landed": onRideEvent?(.airLanded)
+        case "tube_entered": onRideEvent?(.barrel)
+        case "pump_on": onRideEvent?(.pumpOn)
+        default: break
+        }
         if var f = feel {
             let sim = session?.sim
             let beats = f.beats(for: e, speedMmps: sim?.st.v ?? 0, vCapMmps: sim?.F.vCapMmps ?? 1,
@@ -1094,6 +1125,10 @@ extension GameScene: GameHost {
         if UserDefaults.standard.bool(forKey: "skipTakeoff") { lineupMode = false }
         #endif
         if auto != autoPaddle { autoPaddle = auto; catchLineup = nil }
+        curatedWaveId = config.curatedWave
+        takeoffSkippable = config.takeoffSkippable
+        rideAssistQ10 = config.assistQ10
+        hudReveal.momentumBar = config.momentumBar
         s.practice = !lineupMode
         settings = s
         settings.save()
