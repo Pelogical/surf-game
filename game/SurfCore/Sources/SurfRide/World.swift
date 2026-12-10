@@ -105,6 +105,11 @@ public final class World {
     /// Readable sections (WaveShape): the composed wave's section looks along X. Nil keeps the approved shape exactly.
     /// Inside the rules' barrel span (hollowAt) the look eases back to neutral so the tube room stays the rules' own.
     public var shape: WaveShape? = nil { didSet { resetFW() } }
+    /// Readable crest (integrated review 2026-12-10: "the crest is a thin dark line"): the crest's silhouette is drawn as a
+    /// light lip edge instead of ink, and ahead of the break a light feathered band along the crest grows as the section
+    /// steepens toward pitching, so the pocket, the shoulder and the lip to come read at a glance. Off keeps the approved
+    /// look exactly; the game turns it on with the wave design (behind the same flag) until the owner approves it.
+    public var readableCrest = false
     private(set) var pal = PaletteColors.of(.day)
     /// Water circulation, slow surface motion and the clock in ms (flowT, propT, tms in the reference).
     public var flowT = 0.0, propT = 0.0, tms = 0.0
@@ -250,6 +255,14 @@ public final class World {
         }
         v = lerp(v, 5.3, fog * 0.75)
         let c = R[max(0, min(R.count - 1, Int((v + (bay - 0.5) * 0.35).rounded(.down))))]
+        if reg == 3 && readableCrest && ph < 0 {
+            // steepening ahead: a feathered light band on the crest, wider and brighter as the section nears pitching
+            let st = sstep(1 + ph / 1.6), band = 0.1 + 0.22 * st
+            if w < band {
+                let n = hsh((X * 7).rounded(.down), ((w + flowT * 0.4) * 11).rounded(.down))
+                if n < 0.35 + 0.6 * st { return (n < 0.25 * st ? p.foam[1] : n < 0.5 * st + 0.1 ? p.foam[2] : R[min(R.count - 1, 9 + (n < 0.5 ? 1 : 0))], false) }
+            }
+        }
         if reg == 3 {
             let edge = ph < 0 ? sstep(1 + ph / 0.5) * 0.18 : 0.22 + 0.55 * min(1, ph) + 0.25 * vn(X * 1.4, 31)
             if w < edge {
@@ -332,8 +345,10 @@ public final class World {
             if far(k - 1) || far(k + 1) || far(k - W) || far(k + W) { silBuf[k] = true }
         } }
         let sil = silBuf
+        let lipEdge = RR[min(RR.count - 1, 9)]
         for k in 0..<(W * H) where sil[k] && rbuf[k] != World.FOAM {
-            let i = k * 4; buf[i] = byte(RR[1].x); buf[i + 1] = byte(RR[1].y); buf[i + 2] = byte(RR[1].z)
+            let c = readableCrest && rbuf[k] == 3 ? lipEdge : RR[1]
+            let i = k * 4; buf[i] = byte(c.x); buf[i + 1] = byte(c.y); buf[i + 2] = byte(c.z)
         }
         for y in 1..<(H - 1) { for x in 1..<(W - 1) {
             let k = y * W + x
