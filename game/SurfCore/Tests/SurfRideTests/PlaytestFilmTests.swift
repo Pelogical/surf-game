@@ -132,7 +132,7 @@ final class PlaytestFilmTests: XCTestCase {
             let fell = st.mode == .done && sim.outcome != "completed"
             let span: (Int, Int)? = sim.barrelLength > 0 ? (0, unitsToMm(sim.barrelLength) + 3000) : sim.hollowAhead().map { (unitsToMm($0.distance), unitsToMm($0.distance) + 30000) }
             ad.apply(st, waveHeightMm: w.heightMm, inBarrel: st.inTube != 0, barrelAhead: sim.hollowAhead() != nil, fell: fell, fallT: fallT,
-                     barrelSpanMm: span, to: sc, dt: 1 / fps)
+                     barrelSpanMm: span, tube: sim.tubeView, to: sc, dt: 1 / fps)
             sc.frame(dt: 1 / fps, body: ad.body)
             if let dir { try writeFrame(sc, dir.appendingPathComponent(String(format: "%05d.png", f))) }
             let names = ev.filter { ["trick_started", "turn_setup", "trick_scored", "fell", "tube_entered", "tube_exited", "wave_finished", "air_started"].contains($0.type) }
@@ -146,7 +146,7 @@ final class PlaytestFilmTests: XCTestCase {
                 "camB": sc.rs.tube, "camIn": sc.inHollow(sc.camS.p, 0) ? 1 : 0, "camF": sc.camS.F, "camBack": sc.camS.candBack ?? -1,
                 "camHead": len(sc.camS.p - V3(sc.rs.p.x, sc.rs.p.y + 0.9, sc.rs.p.z)), "riderPx": sc.riderScale,
                 "lipAbove": sc.underside(sc.rs.p.x, sc.rs.p.z).map { $0 - sc.rs.p.y } ?? -1, "covered": sc.ts.now.covered ? 1 : 0,
-                "inTube": st.inTube != 0 ? 1 : 0, "camWater": sc.camS.p.y - sc.waterTop(sc.camS.p.x, sc.camS.p.z),
+                "inTube": st.inTube != 0 ? 1 : 0, "bPhase": "\(sc.barrelPhase)", "comp": sc.rs.comp, "tDepth": sc.rs.tubeDepth, "tExit": sc.rs.tubeExit, "tClose": sc.rs.tubeClosing, "camWater": sc.camS.p.y - sc.waterTop(sc.camS.p.x, sc.camS.p.z),
             ]
             rows.append(json)
             lines.append(String(data: try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys]), encoding: .utf8)!)

@@ -37,6 +37,8 @@ public struct RiderState {
     /// Camera cues from the move: a drop or bottom turn lowers the camera; barrel intent lets the barrel camera start
     /// on the forecast before the surfer is covered.
     public var lowTurn = false, barrelIntent = false, rulesTube = false
+    /// From FreeSim.tubeView (eased, 0 outside): depth share, nearness to the mouth, lip closing (-1...1), roof danger.
+    public var tubeDepth = 0.0, tubeExit = 0.0, tubeClosing = 0.0, tubeDanger = 0.0
     /// Barrel camera blend 0..1 (written by the camera), head-top height (written by the pose).
     public internal(set) var tube = 0.0, headH = 1.5
     public var exitFlash = 0.0, spit = 0.0
@@ -517,13 +519,17 @@ public final class RideScene {
         switch shot {
         case .behind:
             // A: behind and slightly beside the surfer inside the tube, looking through the barrel to the opening.
-            let X = P0.x - 2.8, c = tubeCentre(X) ?? V2(P0.z, P0.y + 1.2)
-            let want = V3(X, lerp(c.y, P0.y + rs.headH * 0.85, 0.5), lerp(c.x, P0.z, 0.5) + 0.3)
+            // Depth reads as distance: deeper, the camera sits further back in the chamber and the mouth looks small and far;
+            // running for the exit it closes up and the field widens. A closing lip pushes the shot in (the squeeze).
+            let back = 2.4 + 1.2 * rs.tubeDepth - 0.5 * rs.tubeExit - 0.4 * max(0, rs.tubeClosing)
+            let X = P0.x - back, c = tubeCentre(X) ?? V2(P0.z, P0.y + 1.2)
+            // beside the surfer toward the curtain, so the falling lip edge stays in frame on one side and the face on the other
+            let want = V3(X, lerp(c.y, P0.y + rs.headH * 0.75, 0.5), lerp(c.x, P0.z, 0.45) + 0.55)
             let pos = keepInHollow(chest, want, 0.12)
             let ex = tubeExitX(P0.x), ce = tubeCentre(max(P0.x, ex - 1)) ?? V2(P0.z, P0.y + 1)
             let exit = V3(ex, lerp(ce.y, P0.y + 0.8, 0.5), lerp(ce.x, P0.z, 0.4))
-            let aim = V3(lerp(chest.x, exit.x, 0.55), lerp(chest.y, exit.y, 0.55), lerp(chest.z, exit.z, 0.55))
-            return (pos, aim, 72, 2.4, inHollow(pos, 0.1))
+            let aim = V3(lerp(chest.x, exit.x, 0.55), lerp(chest.y, exit.y, 0.55) + 0.15, lerp(chest.z, exit.z, 0.55))
+            return (pos, aim, 72 - 8 * rs.tubeExit + 6 * max(0, rs.tubeClosing), 2.4, inHollow(pos, 0.1))
         case .ahead:
             // B: low at the water ahead of the surfer, just outside the lip line, looking back into the tube.
             let X = min(P0.x + 4.5, tubeExitX(P0.x) + 1.5), S = world.section(X)
@@ -707,7 +713,7 @@ public final class RideScene {
             let top = waterTop(camS.p.x, camS.p.z) + 0.35 * sz
             if camS.p.y < top { camS.p.y = top; camLifted += 1 }
         }
-        let sh = (rs.impact * rs.impact + camS.punchShake * punchK) * 0.22 * sz * (1 - b), R = sin(W.tms * 0.09), R2 = cos(W.tms * 0.13)
+        let sh = (rs.impact * rs.impact + camS.punchShake * punchK) * 0.22 * sz * (1 - b) + rs.tubeDanger * rs.tubeDanger * 0.12 * b, R = sin(W.tms * 0.09), R2 = cos(W.tms * 0.13)
         lookAt(camS.p, V3(camS.t.x, camS.t.y + sh * R, camS.t.z + sh * R2))
         W.cam.F = camS.F * World.pixelScale; W.cam.cy = Double(World.H) * cy; W.cam.cx = Double(World.W) / 2
         W.cam.basis()

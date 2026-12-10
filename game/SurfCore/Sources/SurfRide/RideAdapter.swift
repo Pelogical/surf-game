@@ -38,7 +38,7 @@ public struct RideAdapter {
     ///   - barrelSpanMm: where the rules throw a barrel, as (start, end) mm ahead of the white water, or nil. The lip
     ///     is hollow there (World.hollowAt), so the room under it is the wave's, never a scaled rider.
     public mutating func apply(_ st: FreeState, waveHeightMm: Int, inBarrel: Bool, barrelAhead: Bool, fell: Bool, fallT: Double,
-                               barrelSpanMm: (Int, Int)? = nil, to sc: RideScene, dt: Double) {
+                               barrelSpanMm: (Int, Int)? = nil, tube: FreeSim.TubeView? = nil, to sc: RideScene, dt: Double) {
         let W = sc.world
         if waveHeightMm != waveMm { waveMm = waveHeightMm; W.setSize(Double(waveHeightMm) / 304.8) }
         let wu = Double(UNIT) * RideAdapter.M_PER_WU
@@ -90,6 +90,18 @@ public struct RideAdapter {
         rs.lowTurn = low && turning
         rs.barrelIntent = barrelAhead || inBarrel
         rs.rulesTube = inBarrel
+        // The rules' read of the tube for the barrel camera (FreeSim.tubeView): how deep, how near the mouth, whether the
+        // lip is closing on the rider and how close the roof's grace is to running out. Eased so the shot never jumps.
+        if let t = tube, t.covered, dt > 0 {
+            let k = min(1, dt / 0.25)
+            rs.tubeDepth += (Double(t.depthQ10) / 1024 - rs.tubeDepth) * k
+            rs.tubeExit += (Double(t.exitQ10) / 1024 - rs.tubeExit) * k
+            rs.tubeClosing += (max(-1, min(1, Double(t.closingMmps) / 3000)) - rs.tubeClosing) * k
+            rs.tubeDanger += (Double(t.dangerQ10) / 1024 - rs.tubeDanger) * k
+        } else if dt > 0 {
+            let k = min(1, dt / 0.4)
+            rs.tubeDepth -= rs.tubeDepth * k; rs.tubeExit -= rs.tubeExit * k; rs.tubeClosing -= rs.tubeClosing * k; rs.tubeDanger -= rs.tubeDanger * k
+        }
         if inBarrel && !wasInBarrel { rs.entryPunch = 1 }
         if !inBarrel && wasInBarrel && !fell { rs.spit = 1; rs.exitFlash = 1 }   // made it out: the spit and the burst
         wasInBarrel = inBarrel
