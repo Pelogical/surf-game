@@ -46,10 +46,10 @@ public struct RideAdapter {
         W.Xb = foamX + W.LP
         var pitchAhead = false
         if let (a, b) = barrelSpanMm {
-            let x0 = foamX + Double(a) / 609.6, x1 = foamX + Double(b) / 609.6, ramp = 1.5
+            let x0 = foamX + Double(a) / 609.6, x1 = foamX + Double(b) / 609.6, ramp = 2.5
             // The lip starts to throw just before the rules call the tube, so it is over the rider on the first tube frame.
             pitchAhead = x0 - X < RideAdapter.pitchLeadM / RideAdapter.M_PER_WU && X < x1
-            W.hollowAt = { X in min(1, max(0, min((X - x0) / ramp + 1, (x1 - X) / ramp + 1))) }
+            W.hollowAt = { X in sstep(min((X - x0) / ramp + 1, (x1 - X) / ramp + 1)) }   // eased: no crease where the barrel starts
         } else { W.hollowAt = nil }
         // The lip throws over the rules' tube while the surfer is in it or about to be (fast in, slower out as the barrel
         // closes behind). The build 5 barrel shot (.inside, the A/B switch) keeps the old lip.
