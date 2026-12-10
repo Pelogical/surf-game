@@ -109,18 +109,21 @@ def backside():
         'open': entry(0.66, -0.025, (0, -0.04), (0.18, -0.18, 0.92), 0.6, kb=(0.25, 0.65, -0.55), kb_w=0.6, look=lk, sw=-24, rail='heel'),
         'tight': entry(0.9, -0.035, (0, -0.05), (0.26, -0.28, 0.78), 0.7, kb=(0.32, 0.58, -0.8), kb_w=0.75, look=lk, sw=-22, rail='heel'),
     }
+    # The default backside barrel is a rail grab (decision): rear knee bent but up off the deck. The pig dog (knee to
+    # the deck) is only the tight end, when the lip forces it.
+    RAIL_GRAB_KB = (0.2, 0.75, -0.3)
     grab = (0.02, 0.17, 0.06)   # deck point on the outside (toe) rail beside the front foot (v5)
     B['grab'] = {
-        'open': entry(0.7, -0.03, (0, -0.05), (0.2, -0.2, 0.9), 0.7, kb=(0.35, 0.55, -0.9), kb_w=0.8, hb=grab, hb_frame='deck', hb_w=0.9,
+        'open': entry(0.64, -0.03, (0, -0.05), (0.2, -0.2, 0.9), 0.7, kb=RAIL_GRAB_KB, kb_w=0.45, hb=grab, hb_frame='deck', hb_w=0.9,
                       hf=(0.34, -0.12, 0.10), hf_w=0.5, look=lk, sw=-18, hy=-6, rail='heel', grab=True),
         'tight': entry(0.95, -0.04, (0, -0.06), (0.3, -0.32, 0.72), 0.8, kb=(0.35, 0.55, -0.9), kb_w=0.85, hb=grab, hb_frame='deck', hb_w=1.0,
                        hf=(0.32, -0.16, 0.04), hf_w=0.6, look=lk, sw=-16, hy=-6, rail='heel', grab=True),
     }
     # lean: the defining move. Spine tips toward the face (-y) and down; hips go heel-side and low.
     B['lean'] = {
-        'open': entry(0.62, -0.03, (0, -0.07), (0.15, -0.32, 0.9), 0.85, kb=(0.35, 0.55, -0.9), kb_w=0.85, hb=grab, hb_frame='deck', hb_w=1.0,
+        'open': entry(0.56, -0.03, (0, -0.07), (0.15, -0.32, 0.9), 0.85, kb=RAIL_GRAB_KB, kb_w=0.45, hb=grab, hb_frame='deck', hb_w=1.0,
                       hf=(0.36, -0.22, 0.12), hf_w=0.6, look=lk, sw=-14, hy=-4, rail='heel', grab=True,
-                      note='relaxed pig dog: room to sit taller, lean still into the face'),
+                      note='rail grab (default, 2026-12-10): rear knee stays up, trailing hand on the outside rail, lean into the face'),
         'tight': entry(1.0, -0.04, (0, -0.09), (0.30, -0.48, 0.60), 0.95, kb=(0.35, 0.55, -0.9), kb_w=0.9, hb=grab, hb_frame='deck', hb_w=1.0,
                        hf=(0.30, -0.20, 0.0), hf_w=0.7, look=lk, sw=-12, hy=-4, rail='heel', grab=True,
                        note='full pig dog: hips on the heels near the deck, back and shoulders laid into the curve'),
@@ -279,7 +282,7 @@ def diagram(data, path):
 
 def build():
     data = {
-        'version': 1,
+        'version': 2,
         'note': 'Barrel stance targets for the Swift rider (RigPose). ' + __doc__.split('\n\n')[0],
         'space': {'axes': 'x nose, y toes (side the rider faces), z up off the deck', 'units': 'body heights',
                   'stance': REGULAR_NOTE, 'boardAttitude': 'not authored (physics)'},

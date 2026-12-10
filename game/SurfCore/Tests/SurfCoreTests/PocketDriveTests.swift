@@ -17,20 +17,26 @@ class PocketDriveTests: XCTestCase {
     /// The game's options; PocketDrivePacedTests reruns every check with wave pacing on.
     class var game: FreeOptions { FreeOptions() }
 
-    struct Run { let outcome: String; let seconds: Double; let judged: Int; let maxStepMmps: Int; let minGapMm: Int }
+    struct Run { let outcome: String; let seconds: Double; let judged: Int; let maxStepMmps: Int; let minGapMm: Int; var meanGapMm = 0; var clampShare = 0.0 }
 
     func ride(_ wave: Wave, board: String, options: FreeOptions, bot: RideBots.Bot, maxSeconds: Int = 90) throws -> Run {
         let ridden = try content.riding(boards[board]!, wave: wave)
         let sim = try FreeSim(content: ridden, wave: wave, options: options)
         let judge = RideJudge(data: judgeData, wave: wave, boardClass: board, tierSpeeds: ridden.free.tierSpeedMmps, assisted: sim.pocketDriveOn)
-        var maxStep = 0, minGap = Int.max
+        var maxStep = 0, minGap = Int.max, gapSum = 0, gapN = 0, clamped = 0
+        let ahead = ridden.free.limit.aheadMm
         for t in 0..<(maxSeconds * sim.hz) where sim.st.mode != .done {
             let v0 = sim.st.v, trimming = sim.st.mode == .ride && sim.st.inTube == 0
             judge.observe(sim.st, sim.step(bot(sim, t)))
             if trimming && sim.st.mode == .ride && t > sim.hz { maxStep = max(maxStep, abs(sim.st.v - v0)) }
-            if sim.st.mode != .done && t > 2 * sim.hz { minGap = min(minGap, unitsToMm(sim.st.s - sim.st.foam)) }
+            if sim.st.mode != .done && t > 2 * sim.hz {
+                let g = unitsToMm(sim.st.s - sim.st.foam)
+                minGap = min(minGap, g); gapSum += g; gapN += 1
+                if g >= ahead - 50 { clamped += 1 }
+            }
         }
-        return Run(outcome: sim.outcome, seconds: Double(sim.st.tick) / Double(sim.hz), judged: judge.scoreMilli, maxStepMmps: maxStep, minGapMm: minGap)
+        return Run(outcome: sim.outcome, seconds: Double(sim.st.tick) / Double(sim.hz), judged: judge.scoreMilli, maxStepMmps: maxStep,
+                   minGapMm: minGap, meanGapMm: gapN > 0 ? gapSum / gapN : 0, clampShare: gapN > 0 ? Double(clamped) / Double(gapN) : 0)
     }
 
     func wave(_ path: String) throws -> Wave { try SurfContent.loadWave(Self.repo.appendingPathComponent(path)) }
@@ -56,12 +62,35 @@ class PocketDriveTests: XCTestCase {
         for path in Self.waves {
             let w = try wave(path)
             for b in boards.classes.map(\.id) {
-                let r = try ride(w, board: b, options: Self.game, bot: RideBots.named("hands-off"))
-                XCTAssertNotEqual(r.outcome, "riding", "\(path) \(b)")
-                XCTAssertNotEqual(r.outcome, "completed", "\(path) \(b): hands off does not ride the wave out")
-                XCTAssertGreaterThanOrEqual(r.seconds, 6, "\(path) \(b): a real trim first")
+                for name in ["hands-off", "lifted"] {
+                    let r = try ride(w, board: b, options: Self.game, bot: RideBots.named(name))
+                    XCTAssertNotEqual(r.outcome, "riding", "\(path) \(b) \(name)")
+                    XCTAssertNotEqual(r.outcome, "completed", "\(path) \(b) \(name): hands off does not ride the wave out")
+                    XCTAssertGreaterThanOrEqual(r.seconds, 6, "\(path) \(b) \(name): a real trim first")
+                }
             }
         }
+    }
+
+    /// No leash: surfers who steer or pump sit in the pocket, not pinned on the forward limit (limit.aheadMm).
+    func testTheDriveDoesNotPinSurfersAhead() throws {
+        print("LEASH| wave | board | player | mean gap mm | share of ride on the forward limit")
+        var worst = 0.0
+        for path in Self.waves {
+            let w = try wave(path)
+            for b in boards.classes.map(\.id) {
+                for name in ["thumb-still", "beginner", "carver", "pumper", "rhythm-pumper", "ripper"] {
+                    let r = try ride(w, board: b, options: Self.game, bot: RideBots.named(name))
+                    print("LEASH| \((path as NSString).lastPathComponent) | \(b) | \(name) | \(r.meanGapMm) | \(String(format: "%.2f", r.clampShare))")
+                    worst = max(worst, r.clampShare)
+                    // Pumping adds speed directly (Rhythm release and momentum), so a pumper can still reach the limit on
+                    // some fast waves; it must not live there. Follow-up with the pumping thread: bank the surplus.
+                    let cap = name.hasSuffix("pumper") ? 0.5 : 0.25
+                    XCTAssertLessThan(r.clampShare, cap, "\(path) \(b) \(name): pinned on the forward limit")
+                }
+            }
+        }
+        print("LEASH| worst share on the forward limit \(String(format: "%.2f", worst))")
     }
 
     /// Players who surf are never run down by the white water because of the drive.
@@ -132,6 +161,23 @@ class PocketDriveTests: XCTestCase {
         let sim = try FreeSim(content: content, wave: w, options: fast)
         XCTAssertEqual(sim.st.v, content.free.startMmps + 1500)
         XCTAssertEqual(try FreeSim(content: content, wave: w, options: Self.game).st.v, content.free.startMmps)
+    }
+
+    /// The barrel screenshot bots (GameScene barrelBot, BarrelScreenshotUITests) on tube_lab under the game rules: one that
+    /// never steers is spat out; one that rides above the band after the pull-in falls high (the "fall-high" shot).
+    func testBarrelShotBots() throws {
+        let w = try wave("data/waves/tube_lab.json")
+        func bot(_ high: Bool) -> RideBots.Bot {
+            { sim, _ in
+                let st = sim.st, band = Double(sim.tubeBandHalf(st.tubeT))
+                if !high { return FreeInput(steer: 0, thumb: 1) }
+                let offset = st.inTube != 0 && st.tubeT > sim.tubePullTicks ? band * 1.6 : 0
+                let err = Double(st.h - sim.tubeSweet) - offset
+                return FreeInput(steer: Int(max(-127, min(127, (err * 0.9 + (st.inTube != 0 ? 25 : 0)).rounded()))), thumb: 1)
+            }
+        }
+        XCTAssertNotEqual(try ride(w, board: "shortboard", options: Self.game, bot: bot(false)).outcome, "fall_tube")
+        XCTAssertEqual(try ride(w, board: "shortboard", options: Self.game, bot: bot(true)).outcome, "fall_tube")
     }
 
     /// Stoke: more Speed launches faster off the takeoff; the lowest still gets the full base start. Only under the

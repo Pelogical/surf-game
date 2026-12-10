@@ -128,6 +128,28 @@ final class TakeoffTests: XCTestCase {
         }
     }
 
+    /// The drop reads as a drop: the surfer compresses at the bottom, the board goes on its rail through the bottom
+    /// turn and comes back flat for the hand-off, and the body carries on into the ride without a pose snap.
+    func testCutsceneDropCompressesRailsAndHandsOffThePose() throws {
+        for (ft, goofy, right) in [(5.0, false, false), (9.0, true, true)] {
+            var maxRoll = 0.0, maxComp = 0.0, handRoll = 0.0, poseStep = 0.0, last: RigPose? = nil, wasCut = true
+            try Self.cutsceneThenRide(ft: ft, goofy: goofy, right: right, rideSeconds: 0.5) { sc, t, cut in
+                if cut { maxRoll = max(maxRoll, abs(sc.rs.roll)); maxComp = max(maxComp, sc.rs.comp); handRoll = sc.rs.roll }
+                let p = sc.lastPose
+                if let l = last, wasCut != cut || !cut {
+                    // the step from the last cutscene frame into the ride, and the first ride frames
+                    poseStep = max(poseStep, len(p.P - l.P), len(p.hf - l.hf), len(p.hb - l.hb))
+                }
+                last = p; wasCut = cut
+            }
+            print("cutscene drop \(ft) ft: roll \(String(format: "%.1f", maxRoll)) deg, comp \(String(format: "%.2f", maxComp)), pose step at hand-off \(String(format: "%.3f", poseStep))")
+            XCTAssertGreaterThan(maxRoll, 15, "\(ft) ft: the board goes on its rail through the bottom turn")
+            XCTAssertLessThan(abs(handRoll), 3, "\(ft) ft: flat again for the hand-off (the rules start at roll 0)")
+            XCTAssertGreaterThan(maxComp, 0.5, "\(ft) ft: the surfer compresses at the bottom of the drop")
+            XCTAssertLessThan(poseStep, 0.12, "\(ft) ft: no pose snap into the ride (rig units per frame)")
+        }
+    }
+
     func testCutsceneLastsTwoToThreeSeconds() throws {
         let cfg = try WaveCatchConfig.load(Self.repo.appendingPathComponent("data/wave_catching.json"))
         let c = TakeoffCutscene(cfg: cfg.cutscene!, cams: cfg.camera, rideGapMm: 10000)

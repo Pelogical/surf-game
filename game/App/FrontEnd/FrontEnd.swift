@@ -1,6 +1,7 @@
 // The front end's brain in the app: the navigator, saved picks, the Free Surf session ledger and the reward queue,
 // wired to the game through `GameHost` and to the meta game through `GameDataPort`. The scene draws whatever this says.
 import Foundation
+import UIKit
 import SurfFrontEnd
 
 /// UserDefaults as the prefs store.
@@ -16,6 +17,18 @@ final class FrontEnd {
     private let store: KeyValueStore
     weak var host: GameHost?
     var prefs: FrontEndPrefs { didSet { if prefs != oldValue { prefs.save(store) } } }
+    /// The first five minutes: lessons, what is revealed, local first-session metrics. Saved beside the prefs.
+    /// Saved when anything but the clock changes (the clock ticks every frame), and when the app goes to the background.
+    private(set) var onboarding: Onboarding {
+        didSet {
+            var a = onboarding.state, b = oldValue.state
+            a.clock = 0; b.clock = 0
+            if a != b { onboarding.save(store) }
+        }
+    }
+
+    /// The app is leaving the foreground: keep the onboarding clock too.
+    func persist() { onboarding.save(store) }
     private(set) var nav = Navigator()
     private(set) var ledger = SessionLedger()
     var feed = RewardFeed()
@@ -36,6 +49,9 @@ final class FrontEnd {
         self.store = store
         self.settings = settings
         prefs = FrontEndPrefs.load(store)
+        let cfg = OnboardingConfig.load(Bundle.main.url(forResource: "onboarding", withExtension: "json").flatMap { try? Data(contentsOf: $0) })
+        onboarding = Onboarding.load(store, config: cfg, existingRides: port.player.rides)
+        onboarding.handle(.launched)
         if port.breakInfo(prefs.breakId)?.surfable != true, let b = port.activeBreak { prefs.breakId = b.id }
         if let l = port.savedLook { prefs.appearance = l }
     }
@@ -43,6 +59,7 @@ final class FrontEnd {
     // MARK: navigation
 
     func go(_ s: Screen) {
+        if s != nav.screen, s != .title { onboarding.handle(.navigated) }
         nav.open(s)
         remember(s)
         // A pack the app closed in the middle of opening shows again, same cards, the first time the menu appears.
@@ -94,7 +111,7 @@ final class FrontEnd {
         onChange?()
     }
 
-    func pause() { apply(nav.pause()); onChange?() }
+    func pause() { onboarding.handle(.navigated); apply(nav.pause()); onChange?() }
     func resume() { apply(nav.resume()); onChange?() }
 
     /// Pause > My Surfer / Settings / Shop: the session waits underneath.
@@ -105,6 +122,8 @@ final class FrontEnd {
     }
 
     func endSession() {
+        // The player chose to leave the water: the beach is theirs from now, tips or not.
+        onboarding.reveal(.menu)
         if port.heat != nil {
             lastHeat = port.finishHeat()
             if let h = lastHeat {
@@ -119,8 +138,15 @@ final class FrontEnd {
         onChange?()
     }
 
-    /// A brand-new player (no rides, controls lesson not seen): the title goes straight to the first wave.
-    var isFirstTime: Bool { port.player.rides == 0 && prefs.showHints && !prefs.hasSeen(.ride) }
+    /// A brand-new player: the title goes straight to the first wave (brief 3.2), the menu comes after.
+    var isFirstTime: Bool { onboarding.firstTime }
+
+    /// Title: tap anywhere.
+    func titleTapped() {
+        onboarding.handle(.titleTapped)
+        // Until the beach has been opened, the title carries on with the first session (a relaunch mid-tips too).
+        if isFirstTime || (onboarding.active && !onboarding.isRevealed(.menu)) { surf(.freeSurf) } else { go(.menu) }
+    }
 
     /// The last finished heat, for its results page.
     private(set) var lastHeat: HeatResult?
@@ -140,7 +166,7 @@ final class FrontEnd {
     private func apply(_ c: WaterCommand) {
         switch c {
         case .none: break
-        case .start(let mode): host?.start(config(for: mode))
+        case .start(let mode): startWave(mode)
         case .pause: host?.pause()
         case .resume: host?.resume()
         case .end: host?.end()
@@ -158,16 +184,23 @@ final class FrontEnd {
             breakId = prefs.breakId
             switch prefs.takeoff {
             case .arcade: sessionMode = .arcade
-            case .fullSession: sessionMode = .fullSession
             case .practice: sessionMode = .practice
             }
         case .career(let b):
             breakId = b
             sessionMode = .career(breakId: b)
         }
-        return SessionConfig(breakId: breakId, boardClass: cls, boardDesignId: design, stance: settings.stance.rawValue,
-                             waveDirection: settings.wave.rawValue, mode: sessionMode,
-                             timeOfDay: prefs.conditions.time.rawValue, wind: prefs.conditions.wind.rawValue)
+        var c = SessionConfig(breakId: breakId, boardClass: cls, boardDesignId: design, stance: settings.stance.rawValue,
+                              waveDirection: settings.wave.rawValue, mode: sessionMode,
+                              timeOfDay: prefs.conditions.time.rawValue, wind: prefs.conditions.wind.rawValue)
+        // First five minutes: curated first waves, a stronger assist on the very first, and that first drop plays whole.
+        if case .freeSurf = mode {
+            c.curatedWave = onboarding.curatedWave
+            c.assistQ10 = onboarding.assistQ10
+            c.takeoffSkippable = onboarding.takeoffSkippable
+            c.momentumBar = onboarding.showsMomentumBar
+        }
+        return c
     }
 
     // MARK: the water
@@ -186,21 +219,106 @@ final class FrontEnd {
                                 streak: payout?.streak ?? 1, multiplierPermille: payout?.multiplierPermille ?? 1000,
                                 outcome: outcome, tricks: s.tricks, levelsGained: payout?.levelsGained ?? 0)
         ledger.record(report)
+        // The card shows what was open before this wave (a system opened by this wave is introduced after it),
+        // except the streak, which is shown the moment it first rises.
+        cardReveals = Set(Reveal.allCases.filter { onboarding.isRevealed($0) })
+        onboarding.handle(.rideEnded(RideOutcome(clean: !outcome.isWipeout, scoreMilli: s.scoreMilli, tricks: s.tricks,
+                                                 streak: payout?.streak ?? 1, levelsGained: payout?.levelsGained ?? 0)))
         if let p = payout {
             if p.levelsGained > 0 {
                 feed.post(.toast, "LEVEL \(p.newLevel)", detail: "+\(p.levelsGained) SKILL POINT\(p.levelsGained == 1 ? "" : "S")")
             }
             if p.perfectTen { feed.post(.celebration, "PERFECT 10", detail: "A WAVE THE JUDGES CAN'T FAULT") }
         }
-        for line in port.waveRewards { feed.post(.card, line) }
+        let extra = port.waveRewards
+        if !extra.isEmpty { onboarding.handle(.reward) }
+        for line in extra { feed.post(.card, line) }
         onWave?(report, s)
     }
+
+    /// What the last score card may show (first five minutes).
+    private(set) var cardReveals: Set<Reveal> = Set(Reveal.allCases)
+    func cardShows(_ r: Reveal) -> Bool { cardReveals.contains(r) || (r == .streak && onboarding.isRevealed(.streak)) }
 
     /// The score card has floated long enough: the next wave, unless the player paused or left.
     func nextWave() {
         guard case .surfing(let mode) = nav.screen, nav.sheet == nil else { return }
         if let h = port.heat, h.over || h.wavesLeft == 0 { return endSession() }
-        host?.start(config(for: mode))
+        startWave(mode)
+    }
+
+    private func startWave(_ mode: PlayChoice) {
+        let c = config(for: mode)
+        onboarding.handle(.rideStarted)
+        sinceRideStart = 0
+        host?.start(c)
+    }
+
+    // MARK: the first five minutes
+
+    /// Seconds since the wave's takeoff began. The ride reports the hand-off (RideEvent.controlGiven); if it never
+    /// does, control is assumed after `assumedTakeoffS` (or at the first touch).
+    private var sinceRideStart = 0.0
+    static let assumedTakeoffS = 6.0
+    /// Where the thumb swing being measured started (view x), for the MOVE lesson.
+    private var swingAnchor: CGFloat?
+    private var swingLast: Bool?
+
+    /// Every frame (FrontEndScene.update): active time, the lesson clock and notes to show.
+    func tick(_ dt: Double) {
+        onboarding.advance(dt)
+        if nav.screen.inWater && nav.sheet == nil && onboarding.riding {
+            sinceRideStart += dt
+            if sinceRideStart >= Self.assumedTakeoffS { onboarding.handle(.controlGiven) }
+        }
+    }
+
+    /// The thumb on the wave (GameViewController forwards the touches the game gets). Left climbs, right drops
+    /// (ThumbInput); a swing is `swingPt` of travel one way from where the last one ended.
+    func thumb(_ phase: UITouch.Phase, x: CGFloat) {
+        guard nav.screen.inWater, nav.sheet == nil else { return }
+        switch phase {
+        case .began:
+            onboarding.handle(.thumbDown)
+            swingAnchor = x
+        case .moved:
+            guard let a = swingAnchor else { swingAnchor = x; return }
+            let d = x - a
+            if abs(d) >= CGFloat(onboarding.config.swingPt) {
+                let up = d < 0
+                if swingLast != up { onboarding.handle(.thumbSwing(up: up)) }
+                swingLast = up
+                swingAnchor = x
+            }
+        default:
+            swingAnchor = nil
+        }
+    }
+
+    /// Live ride events (the hand-off, a scored move, pumping, an air, a barrel), for lessons and metrics.
+    func rideEvent(_ e: RideEvent) {
+        switch e {
+        case .controlGiven: onboarding.handle(.controlGiven)
+        case .maneuver(let name, let tier): onboarding.handle(.maneuver(name, tier: tier))
+        case .pumpOn: onboarding.handle(.pumpOn)
+        case .airLanded: onboarding.handle(.airLanded)
+        case .barrel: onboarding.handle(.barrel)
+        }
+    }
+
+    /// Success and newly-opened lines waiting to be shown.
+    func takeOnboardingNotes() -> [OnboardingNote] { onboarding.takeNotes() }
+
+    /// Pause > SKIP TIPS.
+    func skipTips() {
+        onboarding.skip()
+        onChange?()
+    }
+
+    /// Settings > SHOW HINTS AGAIN: the lessons again, nothing closed.
+    func replayTips() {
+        onboarding.replayLessons()
+        prefs.resetHints()
     }
 
     // MARK: picks
@@ -270,7 +388,13 @@ final class FrontEnd {
         case .compareClasses?: sheet = "compareClasses"
         }
         let p = port.player
-        return "screen=\(name(nav.screen));sheet=\(sheet);waves=\(ledger.count);coins=\(p.coins);level=\(p.level);tokens=\(p.tokens);xp=\(p.xp);streak=\(port.streakLabel ?? "none");packs=\(port.packStack.count)"
+        return "screen=\(name(nav.screen));sheet=\(sheet);waves=\(ledger.count);coins=\(p.coins);level=\(p.level);tokens=\(p.tokens);xp=\(p.xp);streak=\(port.streakLabel ?? "none");packs=\(port.packStack.count);" + onboarding.debugString
+    }
+
+    /// UI tests and QA (`-returningPlayer YES`): a player who has had the first session.
+    func markReturningPlayer() {
+        onboarding.graduateAsVeteran()
+        var p = prefs; _ = p.firstTime(.ride); prefs = p
     }
 
     /// Shows a hint the first time only. Returns its text, or nil.

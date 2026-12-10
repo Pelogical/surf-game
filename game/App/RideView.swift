@@ -40,6 +40,21 @@ final class RideView: SKNode {
         sprite.position = CGPoint(x: size.width / 2, y: size.height / 2)
     }
 
+    /// Wave design (data/wave_design.json): section looks and the condition's palette for composed waves. WaveGen waves
+    /// (no design fields) keep the approved wave exactly.
+    static let waveDesign: WaveDesignConfig? = Bundle.main.url(forResource: "wave_design", withExtension: "json").flatMap { try? WaveDesignConfig.load($0) }
+    private var shapedWave: [Int] = []
+    /// Gives the world the wave's section looks (once per wave record).
+    func shape(for wave: Wave) {
+        let key = [wave.lengthMm, wave.heightMm, wave.seed ?? 0, wave.sections.count]
+        guard key != shapedWave else { return }
+        shapedWave = key
+        guard let D = Self.waveDesign, wave.design != nil else { ride.world.shape = nil; ride.world.readableCrest = false; ride.world.palette = .day; return }
+        ride.world.shape = WaveShape(wave: wave, design: D)
+        ride.world.readableCrest = true   // composed waves only (behind the wave-design flag) until the owner approves the look
+        ride.world.palette = wave.design.flatMap { D.conditions[$0.condition]?.palette } == "gold" ? .gold : .day
+    }
+
     /// A new ride: the rider's smoothing, spray and camera start over.
     func restart() { ride.resetRider(); adapter.reset(); fallT = 0; lastTick = -1 }
 
@@ -131,8 +146,16 @@ final class RideView: SKNode {
         c.ridePhi = Double(normAng(st.ang)) * 360 / 1024
         ride.resetRider()
         ride.world.setSize(Double(wave.heightMm) / 304.8)
-        // A hollow wave throws its lip from the takeoff (the same record the ride uses).
-        if let h = hollow, h > 1.05 { let k = min(1, (h - 1.05) / 0.35); ride.world.hollowAt = { _ in k } } else { ride.world.hollowAt = nil }
+        shape(for: wave)
+        // A hollow wave throws its lip from the takeoff. A composed ride decides it from its own first section (the
+        // ride the rules play), the catch record's hollow only scaling how hard it throws; older records use the catch.
+        var k: Double? = nil
+        if let h = hollow, h > 1.05 { k = min(1, (h - 1.05) / 0.35) }
+        if wave.design != nil, let first = wave.firstSection {
+            let throwsLip = first.barrel || first.design == "hollow"
+            k = throwsLip ? max(0.6, k ?? 0) : nil
+        }
+        if let k = k { ride.world.hollowAt = { _ in k } } else { ride.world.hollowAt = nil }
         ride.rs.X = 40
         cutscene = c
         return c
@@ -165,6 +188,8 @@ final class RideView: SKNode {
     }
 
     private func show() {
+        if let gpu = GPURideHost.active { gpu.draw(ride); sprite.isHidden = true; return }
+        sprite.isHidden = false
         let tex = SKTexture(data: Data(ride.world.buf), size: CGSize(width: World.W, height: World.H), flipped: true)
         tex.filteringMode = .nearest
         sprite.texture = tex
@@ -190,6 +215,7 @@ final class RideView: SKNode {
             fromTakeoff = false
         } else if st.tick < lastTick { restart() }
         lastTick = st.tick
+        shape(for: session.content.wave)
         ride.stance = goofy ? .goofy : .regular
         ride.waveDir = right ? .right : .left
         let fell = session.finished && ["fall_lip", "fall_tube", "foam", "closeout"].contains(sim.outcome)
@@ -197,7 +223,8 @@ final class RideView: SKNode {
         adapter.apply(st, waveHeightMm: session.content.wave.heightMm, inBarrel: st.inTube != 0, barrelAhead: sim.hollowAhead() != nil,
                       fell: fell, fallT: fallT, barrelSpanMm: barrelSpan(sim), to: ride, dt: dt)
         if ride.ts.lipContact && fell && fallT == dt { ride.wipeoutBurst() }
-        ride.frame(dt: dt, body: adapter.body)
+        // The experimental Metal view (Graphics Lab) draws the same frame itself; the CPU then only updates the scene.
+        ride.frame(dt: dt, body: adapter.body, draw: GPURideHost.active == nil)
         show()
     }
 }

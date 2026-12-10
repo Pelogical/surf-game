@@ -24,6 +24,8 @@ public struct TakeoffInput {
     public var speed = 0.0
     /// Where on the face the ride starts (0 lip .. 1 trough) and its heading, so the pop-up lands in the riding pose.
     public var rideS = 0.55, ridePhi = -35.0
+    /// Compression for the standing part of the pop-up (the cutscene's drop and bottom turn); nil = the resting crouch.
+    public var comp: Double? = nil
     public init() {}
 }
 
@@ -90,7 +92,9 @@ extension RideScene {
         case .paddling: pose = prone
         case .popping:
             // push up, feet under, stand: prone -> a mid crouch -> the riding stance built from the board
-            let stand = buildPose(B, BodyCommand(), dt > 0 ? dt : 0.016)
+            var cmd = BodyCommand(); cmd.comp = t.comp
+            if t.comp != nil { settleCompression(cmd, dt: dt > 0 ? dt : 0.016) }
+            let stand = buildPose(B, cmd, dt > 0 ? dt : 0.016)
             var push = prone; push.P = V3(-0.05, 0, 0.2); push.sp = norm(V3(0.6, 0, 0.8)); push.hf = V3(0.1, 0.18, 0.03); push.hb = V3(-0.05, -0.18, 0.03)
             pose = popK < 0.45 ? mixPose(prone, push, popK / 0.45) : mixPose(push, stand, (popK - 0.45) / 0.55)
         }
@@ -118,7 +122,7 @@ extension RideScene {
         }
         _ = popK
         lookAt(pos, look)
-        world.cam.F = F; world.cam.cy = Double(World.H) * 0.45
+        world.cam.F = F * World.pixelScale; world.cam.cy = Double(World.H) * 0.45; world.cam.cx = Double(World.W) / 2
         world.cam.basis()
     }
 }

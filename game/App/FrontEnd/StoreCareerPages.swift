@@ -396,8 +396,8 @@ final class SettingsPage: Page {
         heading("HELP")
         row("HINTS", fe.prefs.showHints ? "ON" : "OFF", name: "hints") { [weak self] in fe.prefs.showHints.toggle(); self?.rebuild() }
         row("SHOW HINTS AGAIN", "", name: "resetHints") { [weak self] in
-            fe.prefs.resetHints()
-            (self?.scene as? FrontEndScene)?.toast("HINTS RESET")
+            fe.replayTips()
+            (self?.scene as? FrontEndScene)?.toast("TIPS ON AGAIN", detail: "THE FIRST-WAVE LESSONS PLAY ON YOUR NEXT WAVES")
         }
         heading("PURCHASES")
         let note = PixelLabel("REMOVE ADS AND COIN PACKS ARE NOT AVAILABLE IN THE BETA. COINS ARE EARNED BY SURFING.", scale: 1.5, color: UI.foam, align: .left)

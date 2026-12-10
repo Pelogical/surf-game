@@ -109,6 +109,10 @@ public struct FreeData: Codable {
         public let passiveTubeDriveMmps: Int     // how much faster than the peel the spit carries the board
         public let tubePaceRelaxQ10: Int
         public let unchosenBeforeTicks: Int      // covered this soon after the hand-off from the takeoff: not chosen either
+        public let pumpAheadMm: Int?             // pumping may run this far past the lead before the drive slows it
+        public let farFromLeadMm: Int?          // past lead + this, a brake that grows with the distance (any move)
+        public let farDecelMmps2PerM: Int?
+        public let brakeFull: Int?               // 1: slowing back into the pocket isn't scaled by trough share and power
         public let launchMmpsPerSpeed: Int?      // Stoke: launch speed off the takeoff gains this per Speed point above 1
         public let unchosenEntryAng: Int         // covered while heading further off the line than this (1024 = turn): spat out (0 = off)         // the board follows the barrel's pace this fast (tube.paceRelaxQ10 without the drive)
     }
@@ -144,6 +148,8 @@ public struct FreeData: Codable {
         public let railBySwing, cadenceByHalfTicks, faceByHQ10, powerByFoamDistanceMm, powerBySectionQ10, powerByWaveMm, gainBySpeedQ10: [[Int]]
         /// Speed scrubbed per second while frantic spam is live, and the speed it stops at (optional keys).
         public let franticScrubPerS, scrubFloorMmps: Int?
+        /// Smallest thumb sweep that counts as a pump stroke (smaller ones are steering); detection still turns on minSteerSwing.
+        public let minPumpSwing: Int?
     }
     /// The momentum reserve (FreeOptions.rhythmPump). See the note in data/free.json "momentum" and Rhythm.swift.
     public struct Momentum: Codable {
@@ -154,6 +160,8 @@ public struct FreeData: Codable {
         public let stallMmps, stallLoss, flatsLoss, foamNearMm, foamLoss, franticLoss, dragLossPerS: Int
         /// Share of the stall/flats loss when the thumb is relaxed (optional; Q10).
         public let relaxedLossQ10: Int?
+        /// A thumb within this of its touch point counts as relaxed for the losses above (optional).
+        public let stillSteer: Int?
         public let chargeQ10, tubeExitGain, tubeFallLoss: Int
     }
     public struct Floater: Codable { public let code, enterHQ10, minPush, minAng, minMmps, dwellTicks, rideTicks, dropTicks, riseTicks, rideHQ10, dropAng, dragQ10, endSteer, baseMilli: Int }

@@ -1,0 +1,36 @@
+{
+  "note": "Game feel (WS04, One More Wave). One gameplay moment drives every channel: camera, spray, sound, haptics and the HUD pop. SurfRide/Feel.swift reads this; the app only plays what it says. Presentation only: nothing here changes the rules. Power is 0..1 from tier, speed, wave size and momentum (weights below).",
+  "power": {
+    "tierWeight": 0.35,
+    "speedWeight": 0.35,
+    "waveWeight": 0.15,
+    "momentumWeight": 0.15,
+    "waveRefMm": { "small": 1200, "big": 3700 }
+  },
+  "turn": {
+    "note": "trick_started = load (rail engages, body compresses), trick_hit = the whip (spray fan), trick_scored = release (impact: haptic, sound, camera). The regather pause is after the release, as the rules already time it.",
+    "railEngage": { "sfx": "rail_engage", "gain": [0.18, 0.5], "haptic": "rail_engage", "hapticFromPower": 0.55, "intensity": [0.25, 0.45] },
+    "fan": { "count": [18, 110], "minPower": 0.15 },
+    "release": { "gain": [0.45, 1.0], "intensity": [0.4, 1.0], "zoom": [0.0, 0.055], "zoomFromPower": 0.35, "shakeFromPower": 0.8, "shake": 0.35, "seconds": 0.38 }
+  },
+  "air": {
+    "launch": { "gain": [0.6, 1.0], "intensity": [0.45, 0.85], "lip": [24, 70] },
+    "land": { "gain": [0.6, 1.0], "intensity": [0.55, 1.0], "zoom": [0.02, 0.05], "shake": [0.25, 0.8], "seconds": 0.42, "splash": [40, 120] }
+  },
+  "pump": { "strokeGain": 0.3, "strokeIntensity": 0.3, "onIntensity": 0.4 },
+  "momentum": { "milestones": [0.5, 0.85], "rearmBelow": 0.08, "intensity": [0.35, 0.5] },
+  "barrel": { "enterGain": 0.85, "exitGain": 1.0, "exitZoom": 0.04, "exitSeconds": 0.5 },
+  "kickOut": { "gain": 0.7, "intensity": 0.35 },
+  "haptics": {
+    "note": "One haptic at a time: a weaker one inside the gap after a stronger one is dropped. Nothing continuous while simply riding.",
+    "gapMs": 90
+  },
+  "pops": {
+    "note": "HUD pop rank from what the move added to the wave score (0-10 scale).",
+    "bigAddedMilli": 2000,
+    "smallAddedMilli": 700,
+    "fadeMs": [800, 1100, 1700]
+  },
+  "variation": { "note": "Playback rate wobble so repeated sounds are not identical.", "rate": [0.94, 1.06] },
+  "spray": { "maxParticles": 900, "weakTurnLoad": 0.35 }
+}

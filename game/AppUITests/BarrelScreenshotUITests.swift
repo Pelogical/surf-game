@@ -19,7 +19,7 @@ final class BarrelScreenshotUITests: XCTestCase {
         let shots = [("tell", "hold", "tell", "regular"), ("entry", "hold", "entry", "regular"), ("shallow-hold", "hold", "shallow", "regular"),
                      ("deep-hold", "hold", "deep", "regular"), ("deep-hold-frontside", "hold", "deep", "goofy"),
                      ("band-edge-high", "edgeHigh", "edgeHigh", "regular"), ("band-edge-low", "edgeLow", "edgeLow", "regular"),
-                     ("exit", "hold", "exit", "regular"), ("fall-high", "none", "fallHigh", "regular"), ("fall-low", "low", "fallLow", "regular"),
+                     ("exit", "hold", "exit", "regular"), ("fall-high", "high", "fallHigh", "regular"), ("fall-low", "low", "fallLow", "regular"),
                      ("fall-foam", "foam", "fallFoam", "regular")]
         var missed: [String] = []
         // BARREL_SHOTS=fall-foam,exit (TEST_RUNNER_BARREL_SHOTS) reshoots only those.

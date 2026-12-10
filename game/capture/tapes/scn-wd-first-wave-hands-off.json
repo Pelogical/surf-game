@@ -1,0 +1,16 @@
+{
+ "format": 1,
+ "name": "scn-wd-first-wave-hands-off",
+ "note": "AFTER: no touch on onboarding ride 1 (first_wave)",
+ "source": "SurfCore/Scenarios.swift hands-off seed 1",
+ "rulesVersion": "any",
+ "designWave": "first_wave",
+ "stance": "regular",
+ "direction": "left",
+ "tailSeconds": 1.5,
+ "inputs": [],
+ "script": {
+  "kind": "hands-off",
+  "seed": 1
+ }
+}

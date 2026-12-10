@@ -168,7 +168,11 @@ final class Haptics {
     /// Wakes the engine so the next hit is not late.
     func prepare() { generators.values.forEach { $0.prepare() } }
 
+    /// The player's haptics setting (GameScene sets it every frame).
+    var enabled = true
+
     func play(_ cue: Feedback.Cue) {
+        guard enabled else { return }
         generators[cue.style]?.impactOccurred(intensity: CGFloat(cue.strength))
         generators[cue.style]?.prepare()
     }

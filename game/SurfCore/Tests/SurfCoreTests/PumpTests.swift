@@ -93,6 +93,12 @@ final class PumpTests: XCTestCase {
         // Two whole cycles at 0.6 s are 1.2 s; the fourth extreme is seen a little after it happens.
         XCTAssertGreaterThan(after, 0.9, "it waits for intent: two cycles")
         XCTAssertLessThan(after, 1.6, "it does not wait much longer than two cycles")
+        // The same in the shipping rules (wave life and the pocket drive on).
+        let (_, game) = try ride(options: FreeOptions(), ticks: 300, pumping())
+        describe("two cycles, game rules", game)
+        let gameOn = try XCTUnwrap(game.first("pump_on"), "pumping is recognised with the pocket drive on too")
+        XCTAssertLessThan(abs(gameOn.tick - on.tick), 12, "at the same moment")
+        XCTAssertGreaterThan(game.paid(), 0, "and it pays")
         // The board answers the thumb from the first tick exactly as it does with the detector off.
         let firstMove = (Self.lead..<(Self.lead + 10)).first { r.ang[$0] != r.ang[Self.lead - 1] }
         XCTAssertNotNil(firstMove)
@@ -156,6 +162,20 @@ final class PumpTests: XCTestCase {
         }
         describe("calm", calm); describe("frantic", frantic); describe("irregular", irregular)
         XCTAssertNil(frantic.first("pump_on"), "spamming is not pumping")
+        // The edge of spam (WS06 review): a 3 Hz wiggle (half strokes of 8-10 ticks) and tiny sweeps (8-10 of thumb
+        // travel, ±4-5) are neither recognised nor paid.
+        for half in [8.0, 9.0, 10.0] {
+            let (_, w) = try ride(ticks: Self.lead + 360, pumping(amp: 18, half: half))
+            describe(String(format: "wiggle half %.0f", half), w)
+            XCTAssertNil(w.first("pump_on"), "half \(half): a fast wiggle is not a pump")
+            XCTAssertEqual(w.paid(), 0, "half \(half): and pays nothing")
+        }
+        for amp in [4, 5] {
+            let (_, w) = try ride(ticks: Self.lead + 360, pumping(amp: amp, half: 18))
+            describe("tiny sweep ±\(amp)", w)
+            XCTAssertNil(w.first("pump_on"), "±\(amp): too small to be a pump")
+            XCTAssertEqual(w.paid(), 0, "±\(amp): and pays nothing")
+        }
         XCTAssertGreaterThan(frantic.count("pump_frantic"), 10)
         XCTAssertEqual(frantic.paid(), 0, "frantic strokes pay nothing")
         XCTAssertLessThan(frantic.mom.last!, calm.mom.last!, "and they cost momentum")

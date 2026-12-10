@@ -27,6 +27,8 @@ final class GameScene: SKScene {
     private var barrelsThisSession = 0
     private var tellTicks = 0
     private let potLabel = HUDLabel(), potStrike = SKShapeNode()
+    /// The judged barrel has popped (name and number): the banking counter hides so the number isn't on screen 3 times.
+    private var tubePopped = false
     private let lineupView = LineupRenderer()
     private var lineup: Lineup?
     private var lineupPose: LineupPose?
@@ -40,7 +42,17 @@ final class GameScene: SKScene {
     private let menus = MenuScreens()
     // GameHost (game/App/Ride/GameHost.swift): set by the front end.
     var onRideFinished: ((RideSummary, RidePayout?) -> Void)?
+    var onRideEvent: ((RideEvent) -> Void)?
     var frontEndDriven = false
+    /// First five minutes: the next ride's curated wave id, the source that turns an id into a wave (the wave-design
+    /// thread's WaveDesign.curated), whether a tap may skip the cutscene, and a hand-off still to report.
+    private var curatedWaveId: String?
+    /// Curated waves by id (data/wave_design.json "curated"), pinned for a new player's first rides.
+    var curatedWaveSource: ((String) -> Wave?)? = { id in RideView.waveDesign.flatMap { WaveDesign.curated($0, id) } }
+    /// The forward-drive assist for the next ride (FreeOptions.assistQ10), from the session config; nil = normal.
+    private var rideAssistQ10: Int?
+    private var takeoffSkippable = true
+    private var controlPending = false
     private var flow = GameFlow()
     private var menuTouches: [ObjectIdentifier: CGPoint] = [:]     // fingers that went down on a menu, and where
     private(set) var settings = Settings.load()
@@ -92,6 +104,22 @@ final class GameScene: SKScene {
     weak var cueSink: CueSink?
     private lazy var catchConfig: WaveCatchConfig? = Bundle.main.url(forResource: "wave_catching", withExtension: "json").flatMap { try? WaveCatchConfig.load($0) }
     private lazy var judgeData: JudgeData? = Bundle.main.url(forResource: "trick_scoring", withExtension: "json").flatMap { try? JudgeData.load($0) }
+    /// Game feel (WS04): every ride event becomes one beat that drives the camera, spray, sound, haptic and HUD pop
+    /// together (SurfRide/Feel.swift, data/feel.json). Nil without the file: the older per-channel cues play instead.
+    private lazy var feel: FeelDirector? = {
+        guard let d = Bundle.main.url(forResource: "feel", withExtension: "json").flatMap({ try? Data(contentsOf: $0) }),
+              let t = try? FeelTuning.load(d) else { return nil }
+        var f = FeelDirector(tuning: t)
+        f.airIds = Set(self.content.surf.free.air.names)
+        return f
+    }()
+    /// What the ride HUD shows. The onboarding flow can hide parts for a new player's first rides.
+    struct HUDReveal { var score = true, momentumBar = true, pops = true }
+    var hudReveal = HUDReveal()
+    /// The barrel's sound cover 0 (open) ... 1 (covered), eased so the mix closes in and opens out over a moment.
+    private var cover = 0.0
+    /// The pop's rank (0 small, 1 normal, 2 big) and how long it stays.
+    private var popFade = 1.2
     /// Names and scores the ride 0-10 (the score on screen and in the results); FreeSim's own points stay raw.
     private var judge: RideJudge?
     private var judgedShown = 0
@@ -120,6 +148,9 @@ final class GameScene: SKScene {
             case "none": return FreeInput(steer: 0, swipe: 0, drag: 0, hold: 0, thumb: 1)
             case "edgeHigh": offset = st.inTube != 0 ? band * 1.05 : 0
             case "edgeLow": offset = st.inTube != 0 ? -band * 1.05 : 0
+            // Rides above the band once the pull-in is over: a high fall. (A rider who never steers is now spat out
+            // of the barrel by the pocket drive, so "none" no longer falls.)
+            case "high": offset = st.inTube != 0 && st.tubeT > sim.tubePullTicks ? band * 1.6 : 0
             case "low": offset = st.inTube != 0 && st.tubeT > sim.tubePullTicks ? -band * 1.6 : 0
             case "foam": offset = st.inTube != 0 ? Double(sim.tubeBandHalf(st.tubeT + 20)) * 0.85 : 0      // as the barrel_fall_foam fixture
             default: offset = 0
@@ -320,7 +351,7 @@ final class GameScene: SKScene {
         if flow.screen != .riding { menuTouches[id] = p; return }
         if takeoffHold > 0 {
             // The cutscene: a tap skips to the hand-off (same wave, same start), and that thumb steers from there.
-            guard let c = cutscene, takeoffTotal - takeoffHold - cutsceneFrom >= c.skipAfter else { return }
+            guard takeoffSkippable, let c = cutscene, takeoffTotal - takeoffHold - cutsceneFrom >= c.skipAfter else { return }
             takeoffHold = 0
         }
         input.pointerDown(id, at: ridePoint(p))
@@ -424,19 +455,27 @@ final class GameScene: SKScene {
     private func openLineup() {
         if RideView.enabled, let cfg = catchConfig, let place = lineupPlace {
             // One lineup for the whole session: coming back from a ride, the next wave shows a moment later.
+            let streakSet = catchLineup != nil && streakSetNext
             if var l = catchLineup { l.rideEnded(wiped: lastRideWiped, setNext: streakSetNext); catchLineup = l }
-            else { catchLineup = CatchLineup(cfg: cfg, place: place, seed: Int(Date().timeIntervalSince1970) & 0xFFFFFF,
+            else { waveDirector = nil; catchLineup = CatchLineup(cfg: cfg, place: place, seed: Int(Date().timeIntervalSince1970) & 0xFFFFFF,
                                              stoke: progress.map { $0.profile.surferStats($0.rules).speed } ?? 0, auto: autoPaddle) }
             catchTouches = [:]; catchHeld = false; catchStrokes = 0; catchSinceStroke = nil
             dressRider()
             if cutsceneOn, RideView.cutsceneData != nil, var l = catchLineup {
                 // No lineup to play: the next wave is caught in the cutscene, on its own record.
+                lateDrop = 0
+                flow.caught()
+                // A new player's first waves are curated (first five minutes); otherwise the stream deals the next one.
+                if let id = curatedWaveId, let wave = curatedWaveSource?(id) {
+                    curatedWaveId = nil
+                    cutsceneWave = nil
+                    startRide(content: content.riding(wave: wave), fromLineup: true, cutscene: true)
+                    return
+                }
                 let w = l.takeNext()
                 catchLineup = l
-                lateDrop = 0
                 cutsceneWave = w.wave
-                flow.caught()
-                startRide(content: content.riding(wave: l.rideWave(w)), fromLineup: true, cutscene: true)
+                startRide(content: content.riding(wave: designedRide(l, w, streakSet: streakSet)), fromLineup: true, cutscene: true)
             }
             return
         }
@@ -451,6 +490,17 @@ final class GameScene: SKScene {
         startRide(content: content.riding(lineupWave: record), fromLineup: true)
     }
 
+    /// Wave design (workstream 02): composed rides when data/wave_design.json says enabled, or with the launch argument
+    /// `-waveDesign YES` (before/after filming). The director picks each wave's tier and Newport condition for the session.
+    private let waveDesignOn = (RideView.waveDesign?.enabled ?? false) || UserDefaults.standard.bool(forKey: "waveDesign")
+    private var waveDirector: WaveDirector?
+    private func designedRide(_ l: CatchLineup, _ w: IncomingWave, streakSet: Bool) -> Wave {
+        guard waveDesignOn, let D = RideView.waveDesign else { return l.rideWave(w) }
+        if waveDirector == nil { waveDirector = WaveDirector(cfg: D, seed: w.rideSeed) }
+        let plan = waveDirector!.plan(isSet: w.wave.set, streakSet: streakSet)
+        return l.rideWave(w, design: D, plan: plan)
+    }
+
     /// Free Surf's streak reward: every Nth wave of a streak is a set wave (data/wave_catching.json streakSetEvery).
     private var streakSetNext: Bool {
         guard let every = catchConfig?.generator.streakSetEvery, every > 0, let w = progress?.lastWave, !lastRideWiped else { return false }
@@ -460,7 +510,11 @@ final class GameScene: SKScene {
     private func startRide(content next: GameContent? = nil, fromLineup: Bool = false, cutscene playCutscene: Bool = false) {
         // Practice rides the chosen spot; the lineup brings its own wave.
         try? session?.restart(content: next ?? (settings.practice ? content.riding(practice: settings.spot.file) : content),
-                              options: progress?.rideOptions)
+                              options: progress.map { p -> FreeOptions in
+                                  var o = p.rideOptions
+                                  if let a = rideAssistQ10 { o.assistQ10 = a }
+                                  return o
+                              })
         moment.reset()
         slow = SlowMotion(tuning: content.presentation.slowMotion)
         barrelView.reset()
@@ -478,6 +532,7 @@ final class GameScene: SKScene {
             cutscenesThisSession += 1
         }
         input = ThumbInput(tuning: content.surf.free.input)
+        controlPending = true
         renderer.reset()
         popAge = 10
         popLabel.text = ""
@@ -494,6 +549,9 @@ final class GameScene: SKScene {
         dressRider()
         airLanded = false
         kick = CameraKick()
+        feel?.reset()
+        cover = 0
+        if let t = feel?.tuning { rideView.ride.maxParticles = t.spray.maxParticles; rideView.ride.weakTurnLoad = t.spray.weakTurnLoad }
         wipeout = nil
         spray = Spray(tuning: content.presentation.spray)
         wipeLabel.text = ""
@@ -527,6 +585,7 @@ final class GameScene: SKScene {
         // lineup they also wait while the camera moves into the riding view.
         takeoffHold = max(0, takeoffHold - (flow.screen == .riding ? dt : takeoffHold))
         let ruling = flow.screen == .riding && takeoffHold == 0
+        if ruling && controlPending { controlPending = false; onRideEvent?(.controlGiven) }
         // Slow motion runs fewer rules ticks per real second; each tick still reads the thumb once.
         session.timeScale = slow.scale
         let events = !ruling ? [] : session.advance(dt, input: {
@@ -548,7 +607,18 @@ final class GameScene: SKScene {
         })
         for e in events { show(e) }
         showJudged()
-        cueSink?.setLoops(RideCues.loops(session.sim.st, riding: flow.screen == .riding && !session.finished, vCapMmps: session.sim.F.vCapMmps))
+        let ridingNow = flow.screen == .riding && !session.finished
+        cover += ((session.sim.st.inTube != 0 && ridingNow ? 1 : 0) - cover) * min(1, dt * (session.sim.st.inTube != 0 ? 7 : 3))
+        cueSink?.setLoops(RideCues.loops(session.sim.st, riding: ridingNow, vCapMmps: session.sim.F.vCapMmps, covered: cover))
+        cueSink?.setCover(cover)
+        let hapticsOn = cueSink?.hapticsOn ?? true
+        haptics?.enabled = hapticsOn
+        barrelHaptics?.enabled = hapticsOn
+        if var f = feel {
+            let beats = f.frame(momentum: Double(session.sim.st.mom) / 65536, riding: ridingNow && session.sim.rhythmOn, dtMs: dt * 1000)
+            feel = f
+            for b in beats { play(b) }
+        }
         kick.advance(dt)
         let st = session.sim.st
         updateBarrel(session, dt: dt, time: currentTime)
@@ -566,7 +636,8 @@ final class GameScene: SKScene {
             // A splash off the lip as they go over.
             if kind == .overTop { spray.burst(at: session.pose.s, tier: 2, power: 1) }
         }
-        for cue in wipeout?.advance(dt) ?? [] { haptics?.play(cue) }
+        // The wipeout's tumble taps stand in only without the pattern player (it already plays the wipeout pattern).
+        for cue in wipeout?.advance(dt) ?? [] where cueSink == nil { haptics?.play(cue) }
         if flow.screen == .riding {
             spray.follow(st, turnCode: content.surf.free.tricks["turn"]!.code, s: session.pose.s, floaterRideTicks: content.surf.free.floater.rideTicks)
         }
@@ -692,7 +763,7 @@ final class GameScene: SKScene {
         if let late = popped, let w = l.target {
             lateDrop = late
             flow.caught()
-            startRide(content: content.riding(wave: l.rideWave(w)), fromLineup: true)
+            startRide(content: content.riding(wave: designedRide(l, w, streakSet: false)), fromLineup: true)
         }
     }
 
@@ -749,7 +820,8 @@ final class GameScene: SKScene {
             ?? String(format: "%.1f", (Double(st.score) - moment.unbanked) / 1000)
         potStrike.path = nil
         if st.inTube != 0, let j = judge { judgedTubeMilli = j.tubePreviewMilli(ticks: st.tubeT) }
-        if let p = moment.potText {
+        // Once the barrel's pop names it with its number, the banking counter steps aside (one number, not three).
+        if let p = moment.potText, !(tubePopped && p.state == "banking") {
             // With the judge, the barrel counts on the same 0-10 scale as the ride score (the rules' pot is raw points).
             let value = judge != nil ? Double(judgedTubeMilli) : p.value
             potLabel.text = (p.state == "banking" ? "+" : "") + String(format: "%.1f", value / 1000)
@@ -798,11 +870,16 @@ final class GameScene: SKScene {
         meterCarry.fillColor = tierColor
 
         popAge += dt
-        popLabel.alpha = CGFloat(max(0, 1 - popAge / 1.2))
+        popLabel.alpha = CGFloat(max(0, 1 - popAge / popFade))
+        // Pops sit high in the sky band, clear of the surfer; under the barrel's lip they go up beside the pot instead.
+        popLabel.position = CGPoint(x: size.width / 2, y: cover > 0.3 ? size.height - safeArea.top - 160 : size.height * 0.74)
 
         let riding = flow.screen == .riding && takeoffHold == 0
         wipeLabel.isHidden = !riding
         for node in [scoreLabel, speedLabel, popLabel, meterBack, meterFill, meterTiers, meterCarry, potLabel, potStrike] as [SKNode] { node.isHidden = !riding }
+        if !hudReveal.score { scoreLabel.isHidden = true }
+        if !hudReveal.pops { popLabel.isHidden = true }
+        if !hudReveal.momentumBar { for n in [speedLabel, meterBack, meterFill, meterTiers, meterCarry] as [SKNode] { n.isHidden = true } }
     }
 
     #if DEBUG
@@ -922,21 +999,68 @@ final class GameScene: SKScene {
             // The score card lists what scored; a finish (kick out, claim) only pops its name.
             if m.valueMilli > 0 { landed.append(LandedTrick(name: name.lowercased(), pointsMilli: m.valueMilli)) }
             // D027: once the barrel is judged, the banking counter shows what it added, the same number as its popup.
-            if m.family(in: j.data) == "tube" { judgedTubeMilli = m.addedMilli }
+            if m.family(in: j.data) == "tube" { judgedTubeMilli = m.addedMilli; tubePopped = true }
             if m.family(in: j.data) == "bottom_turn" { continue }   // setups count, but the screen stays quiet
             let added = Double(m.addedMilli) / 1000
+            if m.id == "kick_out" { play(FeelBeat(kind: .kickOut, power: 0.5)) }
             // Shown to one decimal: a move that adds under 0.05 (a repeat the variety rule cut) says so instead of +0.0.
             popLabel.text = added >= 0.05 ? name + "  +" + String(format: "%.1f", added) : m.valueMilli > 0 ? name + "  REPEAT" : name
             popAge = 0
+            // Ordinary moves pop small and quick; a big one is larger, gold and stays a little longer.
+            let rank = added < 0.05 ? 0 : feel?.popRank(addedMilli: m.addedMilli) ?? 1
+            let fades = feel?.tuning.pops.fadeMs ?? []
+            popFade = (rank < fades.count ? fades[rank] : 1200) / 1000
+            popLabel.fontSize = [16, 22, 28][rank]
+            popLabel.fontColor = rank == 2 ? SKColor(red: 0.99, green: 0.82, blue: 0.40, alpha: 1)
+                : added < 0.05 ? SKColor(white: 0.85, alpha: 1) : .white
+            popLabel.removeAction(forKey: "pop")
+            popLabel.setScale(rank == 2 ? 1.25 : 1.1)
+            popLabel.run(.scale(to: 1, duration: rank == 2 ? 0.18 : 0.1), withKey: "pop")
+            if rank == 2 { cueSink?.play(.sfx("score_pop", gain: 0.6)) }
         }
         judgedShown = j.moves.count
     }
 
+    /// One feel beat on every channel at once: sound, haptic, camera punch and spray (the riding view's own).
+    private func play(_ b: FeelBeat) {
+        guard var f = feel else { return }
+        let r = f.response(for: b)
+        feel = f
+        for snd in r.sounds { cueSink?.play(.sfx(snd.id, gain: snd.gain, rate: snd.rate)) }
+        if let h = r.haptic { cueSink?.play(.haptic(h.id, intensity: h.intensity)) }
+        if RideView.enabled {
+            if let c = r.camera { rideView.ride.punch(zoom: c.zoom, shake: c.shake, seconds: c.seconds) }
+            if let sp = r.spray {
+                let kind: RideScene.Burst = sp.kind == .fan ? .fan : sp.kind == .lip ? .lip : .landing
+                rideView.ride.sprayBurst(kind, count: sp.count, power: sp.power)
+            }
+        } else if let c = r.camera {
+            kick.hit(zoom: c.zoom, duration: c.seconds)
+        }
+    }
+
     private func show(_ e: FreeEvent) {
-        for c in RideCues.cues(for: e, air: airLanded) { cueSink?.play(c) }
+        // The front end's lessons read the same events (before airLanded changes below).
+        switch e.type {
+        case "trick_scored" where !airLanded: onRideEvent?(.maneuver(e.name, tier: e.tier))
+        case "air_landed": onRideEvent?(.airLanded)
+        case "tube_entered": onRideEvent?(.barrel)
+        case "pump_on": onRideEvent?(.pumpOn)
+        default: break
+        }
+        if var f = feel {
+            let sim = session?.sim
+            let beats = f.beats(for: e, speedMmps: sim?.st.v ?? 0, vCapMmps: sim?.F.vCapMmps ?? 1,
+                                waveMm: session?.content.wave.heightMm ?? 0, momentum: Double(sim?.st.mom ?? 0) / 65536)
+            feel = f
+            for b in beats { play(b) }
+        } else {
+            for c in RideCues.cues(for: e, air: airLanded) { cueSink?.play(c) }
+        }
         if let cue = Feedback.cue(for: e, air: airLanded, tuning: content.presentation) {
             if cueSink == nil { haptics?.play(cue) }
-            kick.hit(zoom: cue.zoom, duration: Double(content.presentation.camera.durationMs) / 1000)
+            // The older riding view's zoom; the approved view gets its punch from the feel beat above.
+            if feel == nil || !RideView.enabled { kick.hit(zoom: cue.zoom, duration: Double(content.presentation.camera.durationMs) / 1000) }
         }
         let text: String?
         switch e.type {
@@ -956,6 +1080,7 @@ final class GameScene: SKScene {
         case "tube_entered":
             // The pull-in (sprint A): one heavy hit, slow motion, the camera swings behind.
             moment.entered()
+            tubePopped = false
             slow.start()
             barrelHaptics?.pullIn()
             barrelHaptics?.startTexture()
@@ -979,6 +1104,7 @@ final class GameScene: SKScene {
         if let text = text {
             popLabel.text = text
             popAge = 0
+            popFade = 1.2; popLabel.fontSize = 22; popLabel.fontColor = .white; popLabel.setScale(1)
         }
     }
 }
@@ -990,8 +1116,8 @@ extension GameScene: GameHost {
         var s = settings
         s.stance = Settings.Stance(rawValue: config.stance) ?? s.stance
         s.wave = Settings.Direction(rawValue: config.waveDirection) ?? s.wave
-        // Takeoff (owner decision): Free Surf's default auto-paddles and the player holds to pop up; Full Session and
-        // Career contests paddle by hand (tap to commit, tap to paddle, hold to pop); Practice starts on the wave.
+        // Takeoff (owner decision): Free Surf's default auto-paddles and the player holds to pop up; Career
+        // contests paddle by hand (tap to commit, tap to paddle, hold to pop); Practice starts on the wave.
         // DEBUG `-skipTakeoff YES` starts every wave on its face, for UI tests that never touch the screen.
         let auto: Bool
         switch config.mode {
@@ -1003,6 +1129,10 @@ extension GameScene: GameHost {
         if UserDefaults.standard.bool(forKey: "skipTakeoff") { lineupMode = false }
         #endif
         if auto != autoPaddle { autoPaddle = auto; catchLineup = nil }
+        curatedWaveId = config.curatedWave
+        takeoffSkippable = config.takeoffSkippable
+        rideAssistQ10 = config.assistQ10
+        hudReveal.momentumBar = config.momentumBar
         s.practice = !lineupMode
         settings = s
         settings.save()

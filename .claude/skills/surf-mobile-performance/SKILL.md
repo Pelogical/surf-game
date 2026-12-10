@@ -58,3 +58,6 @@ being evaluated (`surf-metal-rendering`).
 ## Field notes
 
 - 2026-12-08: drawWave was most of the RideView frame; flat FWX memo and friends cut it 11.0 -> 6.4 ms on Linux CI.
+- 2026-12-09: gpu-bench means over 7 ride/camera combos (Mac VM, not a phone): CPU render 6.4 / 12.6 / 19.9 / 41.9 ms
+  at 130 / 195 / 260 / 390 wide; Metal GPU 1.8-2.1 ms, enhanced 3.0-3.2 ms, flat. Phone numbers come only from
+  the Graphics Lab benchmark (three-finger long press in a ride) on a TestFlight build.
