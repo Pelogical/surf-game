@@ -93,6 +93,12 @@ final class PumpTests: XCTestCase {
         // Two whole cycles at 0.6 s are 1.2 s; the fourth extreme is seen a little after it happens.
         XCTAssertGreaterThan(after, 0.9, "it waits for intent: two cycles")
         XCTAssertLessThan(after, 1.6, "it does not wait much longer than two cycles")
+        // The same in the shipping rules (wave life and the pocket drive on).
+        let (_, game) = try ride(options: FreeOptions(), ticks: 300, pumping())
+        describe("two cycles, game rules", game)
+        let gameOn = try XCTUnwrap(game.first("pump_on"), "pumping is recognised with the pocket drive on too")
+        XCTAssertLessThan(abs(gameOn.tick - on.tick), 12, "at the same moment")
+        XCTAssertGreaterThan(game.paid(), 0, "and it pays")
         // The board answers the thumb from the first tick exactly as it does with the detector off.
         let firstMove = (Self.lead..<(Self.lead + 10)).first { r.ang[$0] != r.ang[Self.lead - 1] }
         XCTAssertNotNil(firstMove)
