@@ -136,11 +136,13 @@ extension PlayerProfile {
     @discardableResult
     public mutating func pay(_ ride: RideReport, context: PayContext, rules: ProgressionRules) -> Payout {
         let r = rules.ride
-        let score = min(max(0, ride.scoreMilli), r.scoreCapPoints * 1000)
+        let capped = min(max(0, ride.scoreMilli), r.scoreCapPoints * 1000)
         let step = context.mode == .free ? context.streakStep : 0
         let (xpBonus, coinMult) = bonuses(streakStep: step, rules: rules)
         let tier = context.breakTier
         let paid = r.paidOutcome(ride.outcome, scoreMilli: ride.scoreMilli)
+        // An unearned ride pays nothing at all: no base and no per-point pay, whatever the assist or multipliers.
+        let score = paid == "unearned" ? 0 : capped
         let baseXp = (r.xpBase[paid] ?? r.xpBase["default"] ?? 0) * 1000 + score * r.xpPerScorePoint
         var xp = baseXp * (1000 + xpBonus) / 1000 * rules.breakTierPayPermille.xp(tier: tier) / 1000 / 1000
         let baseCoins = (r.coinsBase[paid] ?? r.coinsBase["default"] ?? 0) * 1000 + score * r.coinsPerScorePoint
