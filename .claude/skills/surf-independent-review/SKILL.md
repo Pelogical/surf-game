@@ -15,9 +15,16 @@ tuning with fixtures do not need it.
 - **Not reachable from cloud threads:** the OpenAI Codex plugin for Claude Code (`openai/codex-plugin-cc`). The plugin
   installs, the `codex` CLI installs from npm, but api.openai.com, auth.openai.com and chatgpt.com are blocked by the
   environment's network policy and there is no OpenAI login. It would also need Jack's ChatGPT login or an API key.
-- **Needs Jack:** Codex code review on GitHub (ChatGPT Codex settings > Code review, then `@codex review` on a PR);
-  the Codex GitHub Action (needs an `OPENAI_API_KEY` secret = paid API usage); Claude Code Code Review (Team/Enterprise
-  plans, billed per review); `anthropics/claude-code-action` (API key or a subscription OAuth token). None is enabled.
+- **Works now, second model family:** Codex code review on GitHub (Jack's ChatGPT plan, enabled 2026-12-10; bot
+  `chatgpt-codex-connector[bot]`). Automatic review is on, so it reviews a PR when it is opened or marked ready. Ask
+  again after new commits with a PR comment `@codex review` (or `@codex security review`). Its summary comment
+  carries `<!-- codex-review-state:v1 {...} -->` with `commit_sha`, `status` and `has_unresolved_findings`; the
+  quality gate counts a completed review with no unresolved findings as a pass. It uses Jack's Codex allowance: ask
+  only on gameplay, camera/rendering, save, economy and release PRs. It reads AGENTS.md "Code Review Rules".
+- **Not enabled (paid or needs a key):** the Codex GitHub Action (`OPENAI_API_KEY` = paid API usage); Claude Code Code
+  Review (Team/Enterprise plans, billed per review); `anthropics/claude-code-action` (API key or OAuth token).
+- Best combination: a Claude reviewer thread (runs probes, measures) plus Codex on the PR (reads the diff cold).
+  Reproduce each Codex finding with a probe before acting on it, and both verdicts must be clean before merge.
 
 ## What the implementer hands over
 Branch + exact head commit, the acceptance criteria (Jack's words, not the implementer's summary), the test commands
@@ -48,3 +55,7 @@ thread and keep the report in `/mnt/project-files/reviews/`.
 - 2026-12-10: first reviews (PR 61 assisted top turn, feel/barrel-cam). Probes found what the authors' tests missed:
   brake 127 after an air flick (origin.y never re-anchored), camera test filtering out the frames with open sky,
   World.tubePitch surviving RideAdapter.reset(), Newport seed 4242 never barrelling at 4-12 ft.
+- 2026-12-10: on PR 61 at 1444b52 my probes and the full suite were clean, but Codex found 2 real P2s the probes
+  missed (fire() resetting origin.x drops the arc allowance: right flick with a downward arc then hold = brake 39;
+  upT frozen through committed maneuvers). Lesson: probe the state right after each gesture fires, not only steady
+  gestures, and request Codex on every head the gate will read.
