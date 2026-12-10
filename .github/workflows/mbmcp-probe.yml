@@ -24,9 +24,12 @@ jobs:
           [ -n "$x" ] || x=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
           sudo xcode-select -s "$x"; xcodebuild -version
       - name: Tools
+        timeout-minutes: 20
         run: |
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
           command -v xcodegen || brew install xcodegen
-          command -v ffmpeg || brew install ffmpeg
+          # ffmpeg is optional (a brew ffmpeg install hung 75 min on the Intel pool); the probe falls back to Pillow.
+          python3 -m pip install --quiet --user pillow || python3 -m pip install --quiet --user --break-system-packages pillow || true
           # npm, not brew: the brew tap sat 30+ min on the Intel pool. Pinned so the probe is reproducible.
           npm i -g mobilebuildmcp@2.7.1
           mobilebuildmcp --version || true

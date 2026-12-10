@@ -14,7 +14,15 @@ run() { # run LABEL cmd...   (stdout+stderr to the log and to $OUT/last.txt)
   { echo; echo "[exit $rc, $((SECONDS-t0)) s]"; echo '```'; } >> "$LOG"; return $rc
 }
 shot() { xcrun simctl io "$UDID" screenshot "$OUT/shots/$1.png" >/dev/null 2>&1; }
-psnr() { ffmpeg -loglevel error -i "$OUT/shots/$1.png" -i "$OUT/shots/$2.png" -lavfi psnr -f null - 2>&1 | grep -o 'average:[^ ]*' | head -1; }
+psnr() { python3 - "$OUT/shots/$1.png" "$OUT/shots/$2.png" <<'PY' 2>/dev/null
+import sys, math
+from PIL import Image, ImageChops, ImageStat
+a, b = (Image.open(p).convert("RGB") for p in sys.argv[1:3])
+if a.size != b.size: b = b.resize(a.size)
+mse = sum(v * v for v in ImageStat.Stat(ImageChops.difference(a, b)).rms) / 3
+print("average:%s" % ("inf" if mse == 0 else "%.2f" % (10 * math.log10(255 * 255 / mse))))
+PY
+}
 running() { xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -q "$BUNDLE"; }
 verdict() { echo "| $1 | $2 | $3 |" >> "$OUT/verdicts.md"; }
 echo "# MobileBuildMCP 2.7.1 on $(sw_vers -productVersion) / $(xcodebuild -version | head -1)" > "$OUT/verdicts.md"
@@ -96,7 +104,7 @@ sleep 10
 run video-stop $MB simulator record-video --simulator-id "$UDID" --stop --output-file "$OUT/session.mp4"
 v=$(ls "$OUT"/session.mp4 2>/dev/null || grep -oE '/[^"]+\.mp4' "$OUT/last.txt" | head -1)
 if [ -n "$v" ] && [ -s "$v" ]; then cp "$v" "$OUT/session.mp4" 2>/dev/null
-  d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT/session.mp4" 2>/dev/null)
+  d=$( (command -v ffprobe >/dev/null && ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT/session.mp4") || mdls -raw -name kMDItemDurationSeconds "$OUT/session.mp4" 2>/dev/null)
   verdict "record-video" "$(wc -c < "$OUT/session.mp4") bytes, ${d:-?} s" PASS
 else verdict "record-video" "no file" FAIL; fi
 rm -f "$OUT/last.txt"
