@@ -77,7 +77,10 @@ extension FreeSim {
             else {
                 let r = min(st.pDrive, max(1, idiv(st.pDrive * R.releaseQ10, Q10)))
                 st.pDrive -= r
-                st.v = clampi(st.v + r, 0, F.vCapMmps)
+                // Far out ahead of the pocket the board can't use more speed (the drive would only brake it), so the
+                // stroke banks it in the momentum reserve for the next turn instead, at the rate a stroke charges it.
+                if pastPocket { st.momPend += r * 8 }
+                else { st.v = clampi(st.v + r, 0, F.vCapMmps) }
             }
         }
         // Thrashing the board side to side scrubs speed instead of making it (brief 1.8: no reward for spam).
@@ -215,7 +218,7 @@ extension FreeSim {
             }
             // The reserve holds the trim line's speed up (not the climb: gravity still takes its share going up).
             let a = normAng(st.ang)
-            if a >= -256 && a <= 64 && st.v < ms - M.bandMmps && unitsToMm(st.s - st.foam) <= F.assist.farMm {
+            if a >= -256 && a <= 64 && st.v < ms - M.bandMmps && unitsToMm(st.s - st.foam) <= F.assist.farMm && !pastPocket {
                 st.v = min(F.vCapMmps, st.v + max(1, idiv((ms - M.bandMmps - st.v) * M.sustainPerS, 1000 * hz)))
             }
         }
@@ -257,6 +260,11 @@ extension FreeSim {
     }
 
     /// Bottom-turn drive: a turn up the face from low on it pulls more out of the wave with momentum behind it.
+    /// With the pocket drive on: the board is more than momentum.bankBeyondMm past the drive's lead.
+    var pastPocket: Bool {
+        guard driveLead > 0, let b = F.momentum?.bankBeyondMm else { return false }
+        return unitsToMm(st.s - st.foam) > driveLead + b
+    }
     func momentumCharge(_ dv: Int) -> Int { dv + idiv(idiv(dv * momentumQ10, Q10) * F.momentum!.chargeQ10, Q10) }
 
     /// A landed maneuver: momentum carries through and is held for a moment.
