@@ -1081,8 +1081,8 @@ extension GameScene: GameHost {
         var s = settings
         s.stance = Settings.Stance(rawValue: config.stance) ?? s.stance
         s.wave = Settings.Direction(rawValue: config.waveDirection) ?? s.wave
-        // Takeoff (owner decision): Free Surf's default auto-paddles and the player holds to pop up; Full Session and
-        // Career contests paddle by hand (tap to commit, tap to paddle, hold to pop); Practice starts on the wave.
+        // Takeoff (owner decision): Free Surf's default auto-paddles and the player holds to pop up; Career
+        // contests paddle by hand (tap to commit, tap to paddle, hold to pop); Practice starts on the wave.
         // DEBUG `-skipTakeoff YES` starts every wave on its face, for UI tests that never touch the screen.
         let auto: Bool
         switch config.mode {

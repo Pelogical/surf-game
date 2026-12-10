@@ -184,7 +184,6 @@ final class FrontEnd {
             breakId = prefs.breakId
             switch prefs.takeoff {
             case .arcade: sessionMode = .arcade
-            case .fullSession: sessionMode = .fullSession
             case .practice: sessionMode = .practice
             }
         case .career(let b):
