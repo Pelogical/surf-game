@@ -66,6 +66,8 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl list devices | grep "$udid" | tee "$OUT/logs/simulator.txt"
 
+      # Step names "Compile ...", "Release build ...", "Unit tests", "Simulator UI tests (recorded)" and "Fail if any
+      # tests failed" are read by game/ci/native-evidence.sh (TestFlight gate). Rename them there too, or uploads stop.
       - name: Compile (app, unit tests, UI tests)
         id: build
         run: |
@@ -125,6 +127,23 @@ jobs:
           kill -INT "$rec" || true
           wait "$rec" || true
           exit $status
+
+      # Machine-readable evidence for this run (schema surf.quality-evidence/1): commit, attempt, runner, Xcode,
+      # simulator, and per-gate status from the steps' real outcomes plus xcresult counts. Lands in ios-logs-N and,
+      # via attachments, in qa/screens/<branch>/quality-evidence.json. Must run before the bundles are zipped below.
+      - name: Write quality evidence
+        if: always()
+        continue-on-error: true
+        env:
+          OUTCOME_BUILD: ${{ steps.build.outcome }}
+          OUTCOME_RELEASE: ${{ steps.release.outcome }}
+          OUTCOME_UNIT: ${{ steps.unit.outcome }}
+          OUTCOME_UI: ${{ steps.ui.outcome }}
+        run: |
+          mkdir -p "$OUT/logs" "$OUT/attachments"
+          game/ci/write-evidence.sh > "$OUT/logs/quality-evidence.json"
+          cp "$OUT/logs/quality-evidence.json" "$OUT/attachments/quality-evidence.json"
+          { echo "## Quality evidence"; echo '```json'; jq '{full_native, gates: (.gates | map_values(.status))}' "$OUT/logs/quality-evidence.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Collect screenshots, review frames and summary
         if: always()

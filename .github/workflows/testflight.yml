@@ -1,7 +1,8 @@
 name: testflight
 # Archives SURF.EXE and uploads it to App Store Connect for TestFlight. Runs ONLY when a commit is pushed to the
 # branch release/testflight (a deliberate act: `git push origin integration/rc:release/testflight`), and only if
-# its app code (game/, data/, art/) is identical to a commit that passed ios-native. Never runs on pull requests.
+# its app code (game/, data/, art/) is identical to a commit with full native evidence (game/ci/native-evidence.sh).
+# Never runs on pull requests.
 #
 # Needs three repository secrets that only the owner can create (game/SHIPPING.md, "Upload from CI"):
 #   ASC_KEY_ID      App Store Connect API key id
@@ -35,36 +36,19 @@ jobs:
         with:
           fetch-depth: 50
 
-      # The commit itself passed ios-native, or the app's files (game/, data/, art/, minus *.md) are identical to a
-      # recent commit that did (a docs- or workflow-only commit on top of a green build).
-      - name: Only ship app code that passed ios-native
+      # Ship only app code (game/, data/, art/, minus *.md and game/ci/) that is identical to a commit with complete
+      # native evidence: an ios-native push or dispatch on integration/rc or production whose ios job passed compile,
+      # the Release device build, unit tests and simulator UI tests. A skipped or missing step does not count.
+      # The same check runs without uploading in release-readiness.yml (job testflight-gate). game/ci/native-evidence.sh
+      - name: Only ship app code with full native evidence
         env:
           GH_TOKEN: ${{ github.token }}
+          EVIDENCE_JSON: ${{ runner.temp }}/native-evidence.json
         run: |
-          green() {
-            local c=$1 runs run attempt proof
-            runs=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=$c&status=success&per_page=100" \
-              --jq '.workflow_runs[] | select(.name == "ios-native" and .conclusion == "success" and (.head_branch == "integration/rc" or .head_branch == "production") and (.event == "push" or .event == "workflow_dispatch")) | [.id, .run_attempt] | @tsv') || return 1
-            while IFS=$'\t' read -r run attempt; do
-              [ -n "$run" ] && [ -n "$attempt" ] || continue
-              proof=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$run/attempts/$attempt/jobs?per_page=100" \
-                --jq '[.jobs[] | select(.name == "ios" and .conclusion == "success") | . as $job | select(all(["Compile (app, unit tests, UI tests)", "Release build for a device (unsigned; what an archive compiles)", "Unit tests", "Simulator UI tests (recorded)", "Fail if any tests failed"][]; . as $expected | any($job.steps[]; .name == $expected and .conclusion == "success")))] | length') || continue
-              if [ "$proof" -ge 1 ]; then
-                echo "Full native evidence: run $run, attempt $attempt." | tee -a "$GITHUB_STEP_SUMMARY"
-                return 0
-              fi
-            done <<< "$runs"
-            return 1
-          }
-          for c in $(git rev-list --first-parent -n 30 HEAD); do
-            if git diff --quiet "$c" HEAD -- game data art ':(exclude)*.md' ':(exclude)game/ci/**' && green "$c"; then
-              echo "App code matches $c, which passed ios-native."
-              echo "Shipping app code verified on \`$c\`." >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-          done
-          echo "::error::No matching app commit has full native build, unit, UI and Release compilation evidence. Run ios-native with UI tests on integration/rc."
-          exit 1
+          # The default run shell has no pipefail: without this, tee would hide a failed check and the upload would go on.
+          set -o pipefail
+          game/ci/native-evidence.sh HEAD | tee -a "$GITHUB_STEP_SUMMARY"
+          jq -r '"Shipping app code verified on `\(.app_commit)`: \(.run_url)"' "$EVIDENCE_JSON" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check the App Store Connect secrets
         env:
