@@ -44,9 +44,13 @@ public struct ProgressionRules: Decodable, Equatable {
         /// (milli). Below it the ride pays the default base: the assistance carried the board, the player did not
         /// surf it (Operation One More Wave 1.15). Absent: every clean finish pays the clean base.
         public let earnedMinScoreMilli: Int?
-        /// The outcome a ride is paid as: a clean finish nobody surfed pays as "default".
+        /// Outcomes that pay the unearned base below earnedMinScoreMilli. Absent: the clean finishes only. "foam" belongs
+        /// here once a lifted thumb is released under the pocket drive: a hands-off board then falls behind into the foam.
+        public let unearnedOutcomes: [String]?
+        /// The outcome a ride is paid as: a clean finish (or a drift into the foam) nobody surfed pays as "unearned".
         public func paidOutcome(_ outcome: String, scoreMilli: Int) -> String {
-            guard let min = earnedMinScoreMilli, scoreMilli < min, ["completed", "closeout", "kick_out"].contains(outcome) else { return outcome }
+            let gated = unearnedOutcomes ?? ["completed", "closeout", "kick_out"]
+            guard let min = earnedMinScoreMilli, scoreMilli < min, gated.contains(outcome) else { return outcome }
             return xpBase["unearned"] != nil ? "unearned" : "default"
         }
         /// Maps the gameplay rules' raw ride points onto the 0-10 wave score every meta system and the HUD use

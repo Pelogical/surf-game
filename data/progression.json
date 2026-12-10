@@ -146,6 +146,8 @@
     },
     "coinsPerScorePoint": 1,
     "earnedMinScoreMilli": 1000,
+    "unearnedOutcomes": ["completed", "closeout", "kick_out", "foam"],
+    "unearnedNote": "2026-12-10: with a lifted thumb released under the pocket drive (PR 51), a hands-off board falls behind and ends in the foam instead of finishing, so a foam ending below the earned score is unearned too (J4: a hands-off first wave pays nothing). A wipeout or lip fall is something the player did and keeps its base.",
     "earnedNote": "Operation One More Wave 1.15 (2026-12-09): the pocket drive can carry a player who does almost nothing to the end of a wave. A clean finish (completed, closeout, kick_out) only pays its clean base when the wave score is at least 1.0; below that it pays the unearned base (0 coins, 0 XP; only its own points). Jack: a hands-off ride earns nothing (QA 2026-12-10 found the default base still paid +15 XP, +1 coin). The streak already needs 5.0 to grow, so idling never grows it.",
     "scoreCapPoints": 400,
     "coinsPerWaveCap": 30,
