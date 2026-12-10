@@ -234,6 +234,7 @@ public struct FreeData: Codable {
     public struct BarrelAssist: Codable {
         public let trimGainQ10, trimMaxHQ10PerS, steerFull, bandHalfStartHQ10, bandHalfMinHQ10, graceMs, settleTicks: Int
         public let pullInDepthQ10, exitDriftMmps, brakeMmps, lineOutMmpsPerHQ10, lineInMmpsPerHQ10, deepMarginMm, deepSoftMm, deepOverMm: Int
+        public let roofSteer, roofEaseHQ10PerS: Int
     }
     public let barrelAssist: BarrelAssist?
     public let assistedTurn: AssistedTurn?

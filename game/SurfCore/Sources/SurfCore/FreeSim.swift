@@ -825,7 +825,8 @@ public final class FreeSim {
     var tubePassive: Bool {
         guard let D = drive, D.passiveTubeSteer > 0, st.inTube != 0 else { return false }
         if barrelAssist != nil {                                             // a thumb on the screen is riding it
-            if st.thumbNow != 0 { st.tubeActive = 1; st.tubeUnchosen = 0 }
+            // (not the takeoff's own barrel: covered in the opening seconds is carried and unscored, as before)
+            if st.thumbNow != 0 && st.tick - st.tubeT >= D.unchosenBeforeTicks { st.tubeActive = 1; st.tubeUnchosen = 0 }
             return st.tubeActive == 0
         }
         if st.tubeUnchosen != 0 { return true }
@@ -856,7 +857,7 @@ public final class FreeSim {
                 let pts = tubePot
                 st.score += pts
                 let depthAvg = idiv(st.tubeDepthAcc, max(1, st.tubeT))
-                ev.append(FreeEvent(type: "tube_exited", tick: st.tick, pointsMilli: pts, values: spitOut ? ["clean": 1, "ticks": st.tubeT, "passive": 1] : ["clean": 1, "ticks": st.tubeT, "depthQ10": depthAvg]))
+                ev.append(FreeEvent(type: "tube_exited", tick: st.tick, pointsMilli: pts, values: spitOut ? ["clean": 1, "ticks": st.tubeT, "passive": 1] : barrelAssist != nil ? ["clean": 1, "ticks": st.tubeT, "depthQ10": depthAvg] : ["clean": 1, "ticks": st.tubeT]))   // depth is judged only under the assisted barrel: the build 5 control scores as it did
             }
             return
         }
@@ -884,8 +885,14 @@ public final class FreeSim {
         if let B = barrelAssist {
             // Only the roof ends it: nothing lands on a rider low in the trough (a low line just runs out), and a rider
             // still settling in, or finishing a committed turn, is not judged yet.
+            // and the roof only takes a rider who is pushing up into it: with less than roofSteer of up-steer the
+            // board is eased back under the roof and the grace does not run (a carving line is not a fall).
             let settled = st.tubeT >= B.settleTicks && st.mode == .ride
-            let side = hq > hi ? 1 : hq < lo ? -1 : 0
+            let pushing = st.steerNow <= -B.roofSteer
+            if hq > hi && !pushing && st.mode == .ride {
+                st.hF -= min(st.hF - hi * 64, idiv(B.roofEaseHQ10PerS * 64, hz))
+            }
+            let side = hq > hi ? (pushing ? 1 : 0) : hq < lo ? -1 : 0
             if side != st.tubeSide {
                 if side > 0 { st.tubeGrace = max(1, rdiv(B.graceMs * hz, 1000)) }
                 ev.append(FreeEvent(type: "tube_band", tick: st.tick, text: (side != 0 ? side : st.tubeSide) > 0 ? "high" : "low", values: ["inside": side == 0 ? 1 : 0]))

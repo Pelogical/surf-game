@@ -40,7 +40,8 @@ final class BarrelAssistTests: XCTestCase {
                 case "deep": go(ahead || inTube ? ThumbPoint(200, inTube ? 660 : 690) : rest)  // hold some brake inside
                 case "full-brake": go(ahead || inTube ? ThumbPoint(200, 720) : rest)
                 case "run-out": go(ahead ? ThumbPoint(200, 690) : inTube && sim.st.tubeT > 60 ? ThumbPoint(260, 600) : rest)
-                case "high-line": go(ahead ? ThumbPoint(200, 690) : inTube ? ThumbPoint(140, 600) : rest)
+                case "high-line": go(ahead ? ThumbPoint(200, 690) : inTube ? ThumbPoint(140, 600) : rest)           // a carving amount of up-steer
+                case "push-roof": go(ahead ? ThumbPoint(200, 690) : inTube ? ThumbPoint(70, 600) : rest)            // hard up into the roof
                 case "carver": go(ThumbPoint(200 + (sim.st.tick / 45 % 2 == 0 ? 56.0 : -56.0), 600))
                 default: break                                                                 // neutral, hands-off
                 }
@@ -59,7 +60,7 @@ final class BarrelAssistTests: XCTestCase {
     }
 
     func testBarrelTable() throws {
-        let scripts = ["hands-off", "neutral", "stall-in", "deep", "full-brake", "run-out", "high-line", "carver"]
+        let scripts = ["hands-off", "neutral", "stall-in", "deep", "full-brake", "run-out", "high-line", "push-roof", "carver"]
         var falls: [String: Int] = [:]
         for (path, ft) in Self.waves {
             for seed in [10, 11, 70001] {
@@ -68,7 +69,7 @@ final class BarrelAssistTests: XCTestCase {
                         let o = try ride(path, ft: ft, seed: seed, script: s, opt)
                         print("BARREL| \(path) \(ft)ft s\(seed) | \(s) | \(name) | \(o.outcome) | \(o.entered)/\(o.scored)/\(o.spat) | \(String(format: "%.1f", Double(o.longest) / 60)) s | \(String(format: "%.1f", Double(o.deepestMm) / 1000)) m | \(o.tubeMilli) | \(String(format: "%.2f", Double(o.judged) / 1000)) | \(o.why)")
                         if name == "assist" && o.outcome == "fall_tube" { falls[s + ":" + o.why, default: 0] += 1 }
-                        if name == "assist" && ["neutral", "stall-in", "run-out", "hands-off"].contains(s) {
+                        if name == "assist" && ["neutral", "stall-in", "run-out", "hands-off", "high-line", "carver"].contains(s) {
                             XCTAssertNotEqual(o.outcome, "fall_tube", "\(path) \(ft)ft s\(seed) \(s): an ordinary barrel does not end the ride (\(o.why))")
                         }
                         if name == "assist" { XCTAssertNotEqual(o.why, "low", "nothing lands on a rider low in the trough") }
