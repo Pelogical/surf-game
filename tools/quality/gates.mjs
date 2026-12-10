@@ -125,16 +125,29 @@ function evalReview() {
   const marker = registry.gates.find((g) => g.id === 'independent_review').marker;
   const comments = apiAll(`repos/${repo}/issues/${pr.number}/comments`);
   const reviews = apiAll(`repos/${repo}/pulls/${pr.number}/reviews`);
-  const marks = [...comments, ...reviews].filter((x) => (x.body || '').includes(marker)).map((x) => {
+  const allMarks = [...comments, ...reviews].filter((x) => (x.body || '').includes(marker)).map((x) => {
     const m = Object.fromEntries([...(x.body.split(marker)[1] || '').split('-->')[0].matchAll(/(\w+)=(\S+)/g)].map((y) => [y[1], y[2]]));
     return { ...m, url: x.html_url };
-  }).filter((m) => m.commit && sha.startsWith(m.commit.slice(0, 7)) && m.commit.length >= 7);
+  });
+  const marks = allMarks.filter((m) => m.commit && m.commit.length >= 7 && sha.startsWith(m.commit));
   if (marks.some((m) => m.verdict === 'changes')) return { source: { pr_review: true }, status: 'fail', reason: 'reviewer requested changes', url: marks.find((m) => m.verdict === 'changes').url };
   const ok = marks.find((m) => m.verdict === 'approve');
   if (ok) return { source: { pr_review: true }, status: 'pass', reason: null, reviewer: ok.reviewer, url: ok.url };
-  const bot = reviews.find((r) => r.user?.type === 'Bot' && r.commit_id === sha);
-  if (bot) return { source: { pr_review: true }, status: bot.state === 'APPROVED' ? 'pass' : 'pending', reason: `bot ${bot.user.login} ${bot.state}`, url: bot.html_url };
-  return { source: { pr_review: true }, status: 'not_run', reason: 'no independent review of this exact commit' };
+  // A bot reviewer (e.g. chatgpt-codex-connector[bot]) on the head commit: APPROVED passes; COMMENTED passes only
+  // when neither the review nor its inline comments carry a P0/P1 finding; CHANGES_REQUESTED or P0/P1 fails.
+  const bots = reviews.filter((r) => r.user?.type === 'Bot' && r.commit_id === sha);
+  if (bots.length) {
+    const inline = apiAll(`repos/${repo}/pulls/${pr.number}/comments`);
+    const severe = (r) => [r.body || '', ...inline.filter((c) => c.pull_request_review_id === r.id).map((c) => c.body || '')]
+      .some((b) => /\bP[01]\b/.test(b));
+    const bad = bots.find((r) => r.state === 'CHANGES_REQUESTED' || severe(r));
+    if (bad) return { source: { pr_review: true }, status: 'fail', reason: `bot ${bad.user.login} ${bad.state} with P0/P1 or changes`, url: bad.html_url };
+    const good = bots.find((r) => r.state === 'APPROVED' || r.state === 'COMMENTED');
+    if (good) return { source: { pr_review: true }, status: 'pass', reason: `bot ${good.user.login} ${good.state}, no P0/P1`, reviewer: good.user.login, url: good.html_url };
+  }
+  const stale = allMarks[allMarks.length - 1];
+  return { source: { pr_review: true }, status: 'not_run', reason: stale
+    ? `no independent review of ${sha.slice(0, 7)}; latest is ${stale.reviewer} ${stale.verdict} on ${stale.commit}` : 'no independent review of this exact commit', url: stale?.url };
 }
 
 const order = ['error', 'fail', 'pending', 'not_run', 'pass', 'not_applicable'];

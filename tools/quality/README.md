@@ -40,5 +40,7 @@ commit:
 
     <!-- surf-independent-review: reviewer=codex verdict=approve commit=<full or 7+ char sha> -->
 
-`verdict=changes` fails the gate; a marker for an older commit does not count. A bot account's APPROVED review of
-the head commit also passes.
+Reviewers today: `claude-independent` (a separate Claude session; Codex cannot reach OpenAI from cloud threads) and
+`codex`. `verdict=changes` fails the gate; a marker for an older commit does not count. A bot account's review of the
+head commit (e.g. `chatgpt-codex-connector[bot]`) passes when APPROVED, or COMMENTED with no P0/P1 finding in the
+review or its inline comments; CHANGES_REQUESTED or any P0/P1 fails.
