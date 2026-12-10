@@ -825,8 +825,8 @@ public final class FreeSim {
     var tubePassive: Bool {
         guard let D = drive, D.passiveTubeSteer > 0, st.inTube != 0 else { return false }
         if barrelAssist != nil {                                             // a thumb on the screen is riding it
-            // (not the takeoff's own barrel: covered in the opening seconds is carried and unscored, as before)
-            if st.thumbNow != 0 && st.tick - st.tubeT >= D.unchosenBeforeTicks { st.tubeActive = 1; st.tubeUnchosen = 0 }
+            // (a barrel entered in the ride's first takeoffTicks is the takeoff's: carried and unscored)
+            if st.thumbNow != 0 && st.tick - st.tubeT >= (barrelAssist?.takeoffTicks ?? 0) { st.tubeActive = 1; st.tubeUnchosen = 0 }
             return st.tubeActive == 0
         }
         if st.tubeUnchosen != 0 { return true }
