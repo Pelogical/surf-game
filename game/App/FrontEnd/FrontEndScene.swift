@@ -255,6 +255,11 @@ final class FrontEndScene: SKScene {
         n.run(.sequence([.wait(forDuration: 4.5), .fadeOut(withDuration: 0.3), .removeFromParent()]))
     }
 
+    /// Takes a coach card down early (the next wave's takeoff is starting under it).
+    func dismissCoach() {
+        for n in coachLayer.children { n.removeAllActions(); n.run(.sequence([.fadeOut(withDuration: 0.15), .removeFromParent()])) }
+    }
+
     // MARK: frame
 
     private var heatRefresh = 0.0

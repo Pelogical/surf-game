@@ -391,6 +391,8 @@ final class WaterHUD: SKNode {
             cardShowing = false
             card?.run(.sequence([.fadeOut(withDuration: 0.2), .removeFromParent()]))
             card = nil
+            // A coach card belongs to the score card: it must not cover the next takeoff or the hand-off (QA).
+            (scene as? FrontEndScene)?.dismissCoach()
             fe.nextWave()
         }
     }
