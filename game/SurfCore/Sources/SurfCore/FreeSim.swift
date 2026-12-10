@@ -69,11 +69,14 @@ public struct FreeOptions {
     public var assistedTurns = true
     /// Deliberate braking: the thumb pulled down stalls and lets the pocket catch up (data/free.json `stall`).
     public var stall = true
+    /// The riding zone (data/free.json `ridingZone`): a closer neutral position, a shoulder whose push fades, pumping
+    /// that banks maneuver energy past the zone. Off = the 6.5-9 m lead of build 5 (launch arg `-ridingZone NO`).
+    public var ridingZone = true
     public init(surfer: SurferStats? = nil, turnLoadout: [String]? = nil, rhythmPump: Bool = true, waveLife: Bool = true,
-                pocketDrive: Bool = true, assistQ10: Int = 1024, startMmps: Int? = nil, assistedTurns: Bool = true, stall: Bool = true) {
+                pocketDrive: Bool = true, assistQ10: Int = 1024, startMmps: Int? = nil, assistedTurns: Bool = true, stall: Bool = true, ridingZone: Bool = true) {
         self.surfer = surfer; self.turnLoadout = turnLoadout; self.rhythmPump = rhythmPump; self.waveLife = waveLife
         self.pocketDrive = pocketDrive; self.assistQ10 = assistQ10; self.startMmps = startMmps
-        self.assistedTurns = assistedTurns; self.stall = stall
+        self.assistedTurns = assistedTurns; self.stall = stall; self.ridingZone = ridingZone
     }
 }
 
@@ -168,6 +171,7 @@ public final class FreeSim {
     let driveLead: Int, assistQ: Int
     /// Founder playtest 2026-12-10 (game rules only): braking and the assisted top turn; nil = off.
     public let stallData: FreeData.Stall?
+    public let zone: FreeData.RidingZone?
     public let assistData: FreeData.AssistedTurn?
     /// The pocket drive carries this ride (judges stop paying for plain trim).
     public var pocketDriveOn: Bool { drive != nil }
@@ -175,7 +179,7 @@ public final class FreeSim {
     /// rules version with the options that are off.
     public var rulesStamp: String {
         if rhythmOn && life != nil && drive != nil, let g = F.gameRulesVersion {
-            return g + (assistData == nil && F.assistedTurn != nil ? " -assist" : "") + (stallData == nil && F.stall != nil ? " -stall" : "")
+            return g + (assistData == nil && F.assistedTurn != nil ? " -assist" : "") + (stallData == nil && F.stall != nil ? " -stall" : "") + (zone == nil && F.ridingZone != nil ? " -zone" : "")
         }
         return F.rulesVersion + (rhythmOn ? "" : " -rhythm") + (life != nil ? "" : " -life") + (drive != nil ? "" : " -drive")
     }
@@ -240,13 +244,17 @@ public final class FreeSim {
         drive = options.waveLife && options.pocketDrive ? F.pocketDrive : nil
         let aq = max(256, options.assistQ10)
         assistQ = aq
-        driveLead = drive.map { idiv(keysAt($0.leadMmByWaveMm, wave.heightMm) * aq, Q10) } ?? 0
+        let zn = drive != nil && options.ridingZone ? F.ridingZone : nil
+        zone = zn
+        driveLead = drive.map { idiv(keysAt(zn?.leadMmByWaveMm ?? $0.leadMmByWaveMm, wave.heightMm) * aq, Q10) } ?? 0
         sagAng = life.map { idiv(keysAt($0.sagAngByWaveMm, wave.heightMm) * Q10, aq) } ?? 0
         stallData = drive != nil && options.stall ? F.stall : nil
         assistData = drive != nil && options.assistedTurns ? F.assistedTurn : nil
 
         st.s = mmToUnits(wave.startSurferMm)
         st.foam = mmToUnits(wave.startFoamMm)
+        // Riding zone: the ride begins near where it will cruise, so the first second is not spent braking back to it.
+        if let Z = zone, let ahead = Z.startAheadMm { st.s = min(st.s, st.foam + mmToUnits(driveLead + ahead)) }
         st.peelMmps = wave.sections[0].peelMmps
         // Stoke: a faster launch off the takeoff for a surfer with more Speed (only with the game's drive, and only for a
         // real surfer, so the reference rules and stat-less tests keep data/free.json startMmps).
@@ -435,6 +443,8 @@ public final class FreeSim {
             dv -= idiv((sn > 0 ? idiv(F.gravityFaceMmps2 * climbG, Q10) : F.gravityFaceMmps2) * sn, Q10 * hz)
             var push = keysAt(F.pushByFoamDistanceMm, unitsToMm(st.s - st.foam))
             if life != nil { push = idiv(idiv(push * wavePower, Q10) * trimShare(sn), Q10) }
+            // The shoulder: past the riding zone the face flattens and the wave has less to give, so the pocket catches up.
+            if let Z = zone, !hollowNear { push = idiv(push * keysAt(Z.shoulderPushQ10ByAheadMm, unitsToMm(st.s - st.foam) - driveLead), Q10) }
             // Stalling digs the tail in: the board stops taking the wave's push (down to the stall lead).
             if let S = stallData, st.brakeW > 0 { push -= idiv(push * idiv(idiv(S.pushCutQ10 * st.brakeW, Q10) * stallReach(), Q10), Q10) }
             dv += idiv(push * (410 + idiv((cs > 0 ? cs : 0) * 614, Q10)) * pushQ, Q10 * Q10 * hz)
@@ -500,14 +510,14 @@ public final class FreeSim {
         if st.mode != .ride || st.ret > 0 { want = D.inMoveQ10 }
         if cs < D.cutbackCos || st.inTube != 0 { want = 0 }
         st.assistW += clampi(want - st.assistW, -D.relaxRate, D.restoreRate)
-        if (st.assistW <= 0 || cs <= 0) && gapMm <= driveLead + (D.farFromLeadMm ?? Int.max / 2) { return 0 }
+        if (st.assistW <= 0 || cs <= 0) && gapMm <= driveLead + (zone?.farFromLeadMm ?? D.farFromLeadMm ?? Int.max / 2) { return 0 }
         // Braking: the lead the drive holds shrinks toward the stall lead (the pocket is allowed to catch up).
         let lead = stallData.map { driveLead - idiv((driveLead - min(driveLead, stallLeadMm($0))) * st.brakeW, Q10) } ?? driveLead
         let along = clampi(st.peelMmps + idiv((lead - gapMm) * 1000, D.tauMs), st.peelMmps - D.backMmps, st.peelMmps + D.aheadMmps)
         let vT = idiv(along * Q10, max(cs, 300))
         var e = vT - st.v
         // Pumping may run ahead of the pocket, up to pumpAheadMm past the lead; beyond that the shoulder slows it too.
-        if e < 0 && (st.flowN > 0 || st.pOn != 0) && gapMm < min(driveLead + (D.pumpAheadMm ?? Int.max / 2), F.limit.aheadMm - 1500) { e = 0 }
+        if e < 0 && (st.flowN > 0 || st.pOn != 0) && gapMm < min(driveLead + (zone?.pumpAheadMm ?? D.pumpAheadMm ?? Int.max / 2), F.limit.aheadMm - 1500) { e = 0 }
         let maxAcc = idiv(D.maxAccMmps2 * assistQ, Q10)
         var acc = clampi(idiv(e * D.gainQ10, Q10), -D.maxDecMmps2, maxAcc)   // mm/s per s
         // The wave's push (trough share, power) scales the drive forward. Running too far ahead is the shoulder
@@ -518,8 +528,9 @@ public final class FreeSim {
         // Far past the lead the shoulder goes flat: a brake that grows with the distance, whatever the rider is doing
         // (the wave's own push and gravity can be stronger than the drive's capped brake), so nobody sits on the
         // forward limit. Pumping is not spared: past the pocket its surplus is the shoulder's.
-        if let rate = D.farDecelMmps2PerM, cs > 0, gapMm > driveLead + (D.farFromLeadMm ?? 0) {
-            acc -= idiv((gapMm - driveLead - (D.farFromLeadMm ?? 0)) * rate, 1000)
+        let farFrom = zone?.farFromLeadMm ?? D.farFromLeadMm ?? 0
+        if let rate = zone?.farDecelMmps2PerM ?? D.farDecelMmps2PerM, cs > 0, gapMm > driveLead + farFrom {
+            acc -= idiv((gapMm - driveLead - farFrom) * rate, 1000)
         }
         return idiv(acc, hz)
     }
@@ -574,6 +585,8 @@ public final class FreeSim {
                 // A turn hit right at the lip with little reach left is still the lip: the reach part counts the height too.
                 let lip = max(used, clampi(idiv((st.hF - (AT.apexHQ10 - 300) * 64) * Q10, 300 * 64), 0, Q10))
                 st.trPower = clampi(idiv(sp * AT.powerSpeedQ10 + steep * AT.powerSteepQ10 + lip * AT.powerReachQ10, Q10), 0, Q10)
+                // Maneuver energy: what pumping banked makes the turn bigger (spray, camera, slowdown follow the power).
+                if let Z = zone, rhythmOn { st.trPower = clampi(st.trPower + idiv(idiv(st.mom, 64) * Z.powerMomQ10, Q10), 0, Q10) }
             }
             st.trDist = idiv(mmToUnits(A.data.distanceMm) * distQ, Q10)
             st.trM0 = along(st.dA * st.trSwing, st.trTo - st.trFrom)   // the swing carries on from how the board was already turning

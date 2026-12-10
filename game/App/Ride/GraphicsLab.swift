@@ -79,6 +79,9 @@ final class GraphicsLabViewController: UIViewController, MTKViewDelegate {
         let pf = UISwitch(); pf.isOn = PlaytestSwitches.pocketFraming
         pf.addAction(UIAction { _ in PlaytestSwitches.pocketFraming = pf.isOn }, for: .valueChanged)
         stack.addArrangedSubview(row("Keep the pocket in frame", pf))
+        let rz = UISwitch(); rz.isOn = PlaytestSwitches.ridingZone
+        rz.addAction(UIAction { _ in PlaytestSwitches.ridingZone = rz.isOn }, for: .valueChanged)
+        stack.addArrangedSubview(row("Ride near the pocket (off = build 5)", rz))
         let buttons = UIStackView(); buttons.axis = .horizontal; buttons.distribution = .fillEqually; buttons.spacing = 6
         buttons.addArrangedSubview(button("Benchmark") { [weak self] in self?.startBenchmark(sustained: false) })
         buttons.addArrangedSubview(button("3 min") { [weak self] in self?.startBenchmark(sustained: true) })

@@ -43,6 +43,7 @@ for st in states:
         'height %4d / 1024 lip' % st['hQ'],
         'pocket %5.1f m ahead' % (st['gap'] / 1000.0),
         'speed  %5.1f m/s' % (st['v'] / 1000.0),
+        'energy %3d%%' % round(st.get('mom', 0) * 100 / 1024.0),
         'power  %.2f' % (st['power'] / 1024.0) if st['phase'] in ('swing', 'recover') else 'power  -',
         'time   x%.2f' % st['slow'],
         'outcome %s' % st['outcome'],

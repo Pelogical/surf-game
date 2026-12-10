@@ -136,7 +136,7 @@ final class PlaytestFilmTests: XCTestCase {
             let phase = st.setupT > 0 ? "setup" : st.mode == .move ? (st.trT <= st.trSwing ? "swing" : "recover") : st.mode == .air ? "air" : st.mode == .done ? "done" : st.inTube != 0 ? "tube" : "ride"
             let json: [String: Any] = [
                 "f": f, "tick": st.tick, "touch": pl.down ? 1 : 0, "tx": pl.screen.x, "ty": pl.screen.y, "steer": inp.steer ?? 0, "brake": inp.brake,
-                "hQ": idiv(st.hF, 64), "gap": unitsToMm(st.s - st.foam), "v": st.v, "phase": phase, "power": st.trPower, "slow": scale,
+                "hQ": idiv(st.hF, 64), "gap": unitsToMm(st.s - st.foam), "v": st.v, "mom": idiv(st.mom, 64), "phase": phase, "power": st.trPower, "slow": scale,
                 "camW": ad.maneuver.weight, "outcome": sim.outcome, "ev": names, "brakeW": st.brakeW,
             ]
             lines.append(String(data: try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys]), encoding: .utf8)!)
@@ -203,13 +203,13 @@ final class PlaytestFilmTests: XCTestCase {
             Scenario(name: "1_hands_off", wave: "newport-6", goofy: false, right: false, options: FreeOptions(), seconds: 30, cam: true) { p in
                 p.then { $0.to(cx, cy, 1); $0.hold(30); $0.liftNow() }             // the takeoff hand-off, then let go
             },
-            Scenario(name: "0_thumb_resting_build5", wave: "newport-6", goofy: false, right: false, options: FreeOptions(), seconds: 8, cam: false) { p in
+            Scenario(name: "0_thumb_resting_build5", wave: "newport-6", goofy: false, right: false, options: FreeOptions(ridingZone: false), seconds: 8, cam: false) { p in
                 p.then { $0.to(cx, cy, 1); $0.hold(60 * 10) }
             },
             Scenario(name: "0_thumb_resting", wave: "newport-6", goofy: false, right: false, options: FreeOptions(), seconds: 8, cam: true) { p in
                 p.then { $0.to(cx, cy, 1); $0.hold(60 * 10) }
             },
-            Scenario(name: "2_hold_back_build5", wave: "newport-6", goofy: false, right: false, options: FreeOptions(stall: false), seconds: 14, cam: false) { p in
+            Scenario(name: "2_hold_back_build5", wave: "newport-6", goofy: false, right: false, options: FreeOptions(stall: false, ridingZone: false), seconds: 14, cam: false) { p in
                 p.then { $0.to(cx, cy, 1); $0.hold(90); $0.to(cx, cy + 90, 14); $0.hold(60 * 9); $0.to(cx, cy, 10); $0.hold(120) }
             },
             Scenario(name: "2_hold_back", wave: "newport-6", goofy: false, right: false, options: FreeOptions(), seconds: 14, cam: true) { p in
@@ -254,6 +254,38 @@ final class PlaytestFilmTests: XCTestCase {
                 p.then { $0.hold(150) }
             },
         ]
+        // Pocket and wave relationship (2026-12-10): the riding zone against build 5's spacing.
+        let build5 = FreeOptions(ridingZone: false)
+        func pump(_ p: Player, strokes: Int) {
+            p.then { pl in for _ in 0..<strokes { pl.to(cx - 32, cy, 18); pl.to(cx + 32, cy, 18) }; pl.to(cx, cy, 9) }
+        }
+        for (tag, o, cam) in [("", FreeOptions(), true), ("_build5", build5, false)] {
+            all += [
+                Scenario(name: "z_pumping\(tag)", wave: "newport-6", goofy: false, right: false, options: o, seconds: 16, cam: cam) { p in
+                    p.then { $0.to(cx, cy, 1); $0.hold(60) }
+                    pump(p, strokes: 22)
+                    p.then { $0.hold(120) }
+                },
+                Scenario(name: "z_pump_then_turn\(tag)", wave: "newport-6", goofy: false, right: false, options: o, seconds: 13, cam: cam) { p in
+                    p.then { $0.to(cx, cy, 1); $0.hold(60) }
+                    pump(p, strokes: 8)
+                    Self.topTurn(p, at: 680)
+                    p.then { $0.hold(180) }
+                },
+                Scenario(name: "z_return\(tag)", wave: "newport-6", goofy: false, right: false, options: o, seconds: 14, cam: cam) { p in
+                    // Run out onto the shoulder (drop and drive), then relax: the pocket comes back to the board.
+                    p.then { $0.to(cx, cy, 1); $0.hold(120) }
+                    p.then { $0.to(cx + 60, cy, 10); $0.hold(50); $0.to(cx - 45, cy, 14); $0.hold(40); $0.to(cx + 60, cy, 14); $0.hold(50); $0.to(cx - 30, cy, 14); $0.hold(30); $0.to(cx, cy, 12); $0.hold(60 * 8) }
+                },
+            ]
+        }
+        for ft in [4, 12] {
+            all.append(Scenario(name: "z_size_\(ft)ft", wave: "newport-\(ft)", goofy: false, right: false, options: FreeOptions(), seconds: 15, cam: true) { p in
+                p.then { $0.to(cx, cy, 1); $0.hold(240) }
+                Self.topTurn(p, at: 680)
+                p.then { $0.hold(60); $0.to(cx, cy + 90, 14); $0.hold(240); $0.to(cx, cy, 10); $0.hold(180) }
+            })
+        }
         for s in all where only.isEmpty || only.split(separator: ",").contains(where: { s.name.contains($0) }) {
             try film(s, into: root)
         }

@@ -84,9 +84,86 @@ phase and may change swing time within a fair band. Not wired yet.
 - **Nothing here has been played on a phone.** Every clip is the native Swift rules and renderer on Linux, driven by
   scripted touch points through the phone's thumb reader. Feel, thumb comfort of the pull-down brake and the slowdown
   need Jack's hands.
-- The thumb-resting position is unchanged (8.4-10.3 m); the pocket is brought into frame by the camera and reached
-  with the brake. Shortening the drive's lead is the alternative if this still feels detached.
+- The thumb-resting position: done in the follow-up below (riding zone).
 - Braking oscillates once (2.2 m/s, then 8 m/s catching up) before it settles; wants smoothing.
 - The top-turn body is the existing compress/whip/regather with a deeper setup crouch: no new animation variants.
 - Audio during the slowdown is not slowed. The barrel camera's known framing issues are untouched.
 - Break-specific ride lengths and progression (brief section 7) are not in this branch.
+
+---
+
+# Follow-up: pocket and wave relationship (Jack, 2026-12-10 15:44Z)
+
+Brief: the surfer is carried along near the pocket instead of running ahead of it; no clamps or rubber-banding; the
+shoulder's push fades so the breaking section catches up; pumping makes maneuver energy rather than distance; stalling
+is a satisfying way to reposition. Reference for neutral: Jack's screenshot, a frame of the earlier hold-back clip with
+the board 6.2-6.3 m ahead of the white water on the 6 ft wave (lip at the left fifth of the frame, surfer mid-face,
+open face ahead).
+
+## What the coordinates said
+
+- Rules: `gap = st.s - st.foam` (mm down the line). Renderer: the chase camera sits behind the board and its lens
+  covers about 6.5 m x wave size behind it, so the white water is drawn only when the gap is inside that.
+- Build 5 held the board `pocketDrive.leadMmByWaveMm` (6.5-9 m) ahead and the wave's own push added about 1.5 m:
+  resting gaps of 8.0 m (4 ft), 8.5 m (6 ft), 9.0 m (8 ft), 10.0 m (12 ft). Breaking section in frame: 0 % of frames.
+- Every ride started 10 m ahead (the wave file's start) and pumping or carving added 0.5-0.9 m more; at 12 ft a
+  turning rider sat on the 11 m hard limit 12-15 % of the ride.
+
+## What changed (`data/free.json` `ridingZone`, `FreeOptions.ridingZone`, gameRulesVersion game-1.3.0)
+
+1. **Neutral position.** The drive's lead is 4.2 m (4 ft) to 5.8 m (12 ft). Resting gaps: 5.7 / 6.1 / 6.4 / 7.1 m at
+   4 / 6 / 8 / 12 ft. At 6 ft that is the screenshot's 6.2 m.
+2. **The shoulder.** The wave's push fades with distance past the lead (`shoulderPushQ10ByAheadMm`: full to 1 m past,
+   half at 3.5 m, a fifth at 6.5 m), and the drive's far brake starts 0.8 m past the lead. Nothing clamps the position:
+   the 11 m limit is still there and is no longer reached (0 % in every row of the table).
+3. **Pumping.** A stroke's drive is speed inside the zone. Past the lead its speed share fades (72 % at 0.6 m, 22 % at
+   2.5 m) and the rest goes into the momentum reserve x 1.5. The reserve already feeds turn keep, drive out and tier;
+   it now also adds to an assisted turn's power (`powerMomQ10`), which drives spray, camera and slowdown.
+4. **Start.** A ride begins at most 2.5 m past the lead instead of 10 m ahead, so the first second is not a brake.
+5. **Stall.** Retuned for the closer neutral (`minLeadMm` 2000, `softMm` 1000): holding back parks about 3 m ahead.
+6. **Unearned trim points.** With the board nearer the pocket, a longboard resting its thumb earned a cross step.
+   `trick_scoring.json trimPocketAssistedMm` 4500 -> 3100: trim moves under the drive need the board stalled into the
+   pocket (which is what a noseride is).
+
+A/B: Graphics Lab "Ride near the pocket (off = build 5)" or `-ridingZone NO`.
+
+## Measurements
+
+`RidingZoneTests` (phone thumb reader, WaveGen Newport seed 4242) prints `ZONE|` rows; `tools/playtest-film/measure.py`
+reads the filmed clips (distance and speed from the rules, visibility from the rendered pixels).
+
+Filmed clips, 6 ft left unless noted (distance ahead of the white water: mean (10th-90th percentile); board speed;
+share of frames with the breaking section in the rendered frame; energy reserve at the end):
+
+| Scenario | Build 5 spacing | Riding zone |
+| --- | --- | --- |
+| Relaxed neutral trim (thumb resting) | 8.8 m (8.7-9.2), 6.5 m/s, in frame 0 %, energy 26 % | 6.4 m (6.3-6.6), 6.6 m/s, in frame 92 %, energy 26 % |
+| Sustained pumping, 22 strokes | 9.5 m (9.0-9.6), 6.6 m/s, in frame 0 %, energy 82 % | 6.8 m (6.6-6.9), 6.7 m/s, in frame 96 %, energy 93 % |
+| Holding back (stall), then release | 8.8 m (8.7-8.8), 6.6 m/s, in frame 0 %, energy 24 % | 4.0 m (2.6-6.8), 6.6 m/s, in frame 95 %, energy 27 % |
+| Carving run, then relax (return) | 7.4 m (5.8-9.5), 6.5 m/s, in frame 41 %, energy 22 % | 5.2 m (3.9-7.0), 6.6 m/s, in frame 95 %, energy 23 % |
+| Pump 8 strokes, then top turn | 9.0 m (7.9-9.7), 7.1 m/s, in frame 9 %, energy 57 % | 6.5 m (5.6-7.1), 7.1 m/s, in frame 95 %, energy 76 % |
+| Assisted top turn at two thirds | - | 6.3 m (5.1-7.1), 7.3 m/s, in frame 93 %, energy 34 % |
+| Three consecutive top turns | - | 6.2 m (4.2-7.4), 7.8 m/s, in frame 96 %, energy 42 % |
+| Stall into the barrel (tube_lab wave) | - | 7.9 m (3.1-11.0), 7.5 m/s, in frame 70 %, energy 37 % |
+| 4 ft: trim, turn, stall | - | 4.9 m (2.4-6.4), 7.0 m/s, in frame 87 %, energy 21 % |
+| 12 ft: trim, turn, stall | - | 6.1 m (2.6-7.9), 7.0 m/s, in frame 83 %, energy 27 % |
+
+The pumped turn's power went from 0.56 (build 5 spacing) to 0.86 with the same thumb: the strokes were banked as
+energy instead of distance. The visibility measure looks for white water behind the board on a left; it is not
+meaningful for the mirrored right-wave clips. On the barrel wave the older near/far band still rules ahead of the
+hollow section, which is why that clip's distance and visibility are lower.
+
+Input responsiveness is unchanged by this work: the rules step once per thumb sample at 60 Hz, the brake reaches full
+weight in about 12 ticks (0.2 s) and releases in about 17, and during the turn slowdown the thumb is still sampled
+every rendered frame.
+
+## Not done / open (follow-up)
+
+- Not played on a phone. The neutral spacing matches the screenshot in the Linux render of the same renderer.
+- After a run of carves that ends low in the trough, a resting thumb sits 2-3 m ahead and drifts back out slowly
+  (the trough has little push). It never reached the foam in the tests, but it may read as "stuck deep".
+- Ahead of a hollow section the drive still hands over to the older near/far band (5-8 m) the barrel lines were built
+  on, so the spacing there is the old one.
+- Peel speed is not adapted to the rider (the wave does not speed up or slow down for the surfer); the zone is made
+  entirely from push, brake and start position.
+- Break-specific ride length, speed and shape: Newport only, untouched.

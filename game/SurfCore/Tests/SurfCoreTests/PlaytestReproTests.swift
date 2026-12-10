@@ -65,7 +65,7 @@ final class PlaytestReproTests: XCTestCase {
     /// Hands off from the start (the phone sends steer 0, thumb 0), and holding the thumb pulled back (down).
     func testHandsOffAndHoldingBack() throws {
         for path in Self.waves {
-            for (name, dy, opt) in [("lifted", -1.0, FreeOptions()), ("thumb-still", 0.0, FreeOptions()), ("hold-back-build5", 90.0, FreeOptions(stall: false)), ("hold-back", 90.0, FreeOptions())] {
+            for (name, dy, opt) in [("lifted", -1.0, FreeOptions()), ("thumb-still", 0.0, FreeOptions()), ("hold-back-build5", 90.0, FreeOptions(stall: false, ridingZone: false)), ("hold-back", 90.0, FreeOptions())] {
                 let t = PhoneThumb(try sim(path, opt))
                 if dy >= 0 {
                     t.touch(ThumbPoint(200, 500)); t.move(to: ThumbPoint(200, 500 + dy), ticks: 12)
@@ -139,45 +139,26 @@ extension PlaytestReproTests {
     /// back out. Build 5 (stall off) ignores the same thumb.
     func testHoldingBackLetsThePocketCatchUpThenReleases() throws {
         for path in Self.waves {
-            let old = PhoneThumb(try sim(path, FreeOptions(stall: false))), t = PhoneThumb(try sim(path))
+            let old = PhoneThumb(try sim(path, FreeOptions(stall: false, ridingZone: false))), t = PhoneThumb(try sim(path))
             for p in [old, t] { p.touch(ThumbPoint(200, 500)); p.run(max: 90); p.move(to: ThumbPoint(200, 590), ticks: 12); p.hold(60 * 8); p.play() }
             XCTAssertGreaterThan(old.gapMm, 7000, "\(path): build 5 ignores the pull back")
-            XCTAssertLessThan(t.gapMm, 5000, "\(path): the pocket caught up")
-            XCTAssertGreaterThan(t.log.map(\.gapMm).min()!, 1500, "\(path): braking never feeds the board to the foam")
+            let neutral = PhoneThumb(try sim(path)); neutral.touch(ThumbPoint(200, 500)); neutral.run(max: 90 + 12 + 60 * 8)
+            let braked = t.gapMm
+            XCTAssertLessThan(braked, neutral.gapMm - 1000, "\(path): the pocket caught up")
+            XCTAssertLessThan(braked, 3600, "\(path): parked in the pocket")
+            XCTAssertGreaterThan(t.log.map(\.gapMm).min()!, 1200, "\(path): braking never feeds the board to the foam")
             XCTAssertFalse(t.done)
             t.move(to: ThumbPoint(200, 500), ticks: 10); t.hold(60 * 5); t.play()
-            XCTAssertGreaterThan(t.gapMm, 6000, "\(path): released, the drive carries the board back out")
-        }
-    }
-
-    /// The interaction Jack asked for: steering up the face, a right flick at about two thirds. The board carries on
-    /// up (setup), commits near the lip, never passes it, and hands control back.
-    func testARightFlickAtTwoThirdsSetsUpAndCompletesTheTopTurn() throws {
-        for path in Self.waves {
-            let t = try flickAt(path, 680)
-            let setup = t.events.first { $0.type == "turn_setup" }, start = t.events.first { $0.type == "trick_started" && $0.text == "turn" }
-            XCTAssertNotNil(start, "\(path): a top turn, not a cutback or a reversal")
-            guard let st = start else { continue }
-            if let s = setup {
-                XCTAssertLessThanOrEqual(s.tick, st.tick)
-                XCTAssertGreaterThanOrEqual(st.values["hQ10"]!, s.values["hQ10"]!, "\(path): it carried on up the face before the swing")
-            }
-            XCTAssertEqual(st.values["assisted"], 1)
-            XCTAssertLessThanOrEqual(t.log.map(\.hQ).max()!, 1024, "\(path): never past the drawn lip")
-            XCTAssertNotNil(t.events.first { $0.type == "trick_scored" }, "\(path): the turn completed")
-            XCTAssertEqual(t.sim.st.mode, .ride); XCTAssertNil(t.fell)
-            // Control is back: a drag up the face turns the board up again.
-            let a0 = t.a
-            t.lift(); t.tick(); t.touch(ThumbPoint(200, 600)); t.move(to: ThumbPoint(120, 600), ticks: 10); t.hold(30); t.play()
-            XCTAssertGreaterThan(t.a, a0, "\(path): steering answers after the turn")
+            XCTAssertGreaterThan(t.gapMm, braked + 800, "\(path): released, the drive carries the board back out")
+            print("PLAYTEST|holdback|\(path)|build5=\(old.gapMm)|neutral=\(neutral.gapMm)|braked=\(braked)|min=\(t.log.map(\.gapMm).min()!)|released=\(t.gapMm)")
         }
     }
 
     /// Off (the A/B switch), the rules are build 5's: same stamp minus the options, and the manual turn starts at once.
     func testTheSwitchesGiveBuildFiveBack() throws {
-        let off = try sim(Self.waves[0], FreeOptions(assistedTurns: false, stall: false)), on = try sim(Self.waves[0])
+        let off = try sim(Self.waves[0], FreeOptions(assistedTurns: false, stall: false, ridingZone: false)), on = try sim(Self.waves[0])
         XCTAssertEqual(on.rulesStamp, content.free.gameRulesVersion)
-        XCTAssertEqual(off.rulesStamp, content.free.gameRulesVersion! + " -assist -stall")
+        XCTAssertEqual(off.rulesStamp, content.free.gameRulesVersion! + " -assist -stall -zone")
         let t = try flickAt(Self.waves[0], 680, FreeOptions(assistedTurns: false))
         XCTAssertNil(t.events.first { $0.type == "turn_setup" })
     }

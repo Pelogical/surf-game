@@ -97,6 +97,14 @@ public struct FreeData: Codable {
         public let trimDownSinQ10, trimUpSinQ10: Int   // the face share applies to a board trimming between these headings (sin, Q10)
         public let hollowHoldMm: Int             // a barrel section this close ahead of the white water stands the face up: no sag
     }
+    /// The riding zone (2026-12-10): where the board cruises relative to the white water, how the wave's push fades on
+    /// the shoulder past it, and how pumping past it becomes maneuver energy (the momentum reserve) instead of distance.
+    public struct RidingZone: Codable {
+        public let leadMmByWaveMm: [[Int]], shoulderPushQ10ByAheadMm: [[Int]], pumpSpeedQ10ByAheadMm: [[Int]]
+        public let pumpAheadMm, pumpBankQ10, farFromLeadMm, farDecelMmps2PerM, powerMomQ10: Int
+        /// The ride starts at most this far past the lead (the wave file's start is 10 m ahead).
+        public let startAheadMm: Int?
+    }
     /// Braking (thumb pulled down): the pocket drive's lead shrinks and a stall drag lets the pocket catch up.
     public struct Stall: Codable { public let minLeadMm, softMm, dragMmps2, pushCutQ10, riseRate, fallRate: Int }
     /// The assisted top turn: setup up the face, commit at the right height, reach capped under the lip.
@@ -208,6 +216,7 @@ public struct FreeData: Codable {
     public let air: Air
     /// Founder playtest 2026-12-10: deliberate braking and the assisted top turn (game rules only).
     public let stall: Stall?
+    public let ridingZone: RidingZone?
     public let assistedTurn: AssistedTurn?
     public let tricks: [String: Trick]
     public let animations: Animations

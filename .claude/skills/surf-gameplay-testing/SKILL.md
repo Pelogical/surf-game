@@ -64,3 +64,4 @@ CI artifacts cannot be downloaded from cloud sessions (blob host blocked): read 
   `.build` after changing a public initializer or the link fails).
 - 2026-12-10: a passing bot suite hid three founder-reported defects. Reproduce owner reports through `PhoneThumb`
   and sweep the gesture (push, height, flick speed) before touching physics; log the `fell` reason.
+- 2026-12-10: `RidingZoneTests` prints `ZONE|` rows (distance ahead by wave size and thumb script, zone on/off); `tools/playtest-film/measure.py DIR...` measures filmed clips, including whether the breaking section is in the rendered frame.
