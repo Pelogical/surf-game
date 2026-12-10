@@ -49,8 +49,9 @@ final class RideView: SKNode {
         let key = [wave.lengthMm, wave.heightMm, wave.seed ?? 0, wave.sections.count]
         guard key != shapedWave else { return }
         shapedWave = key
-        guard let D = Self.waveDesign, wave.design != nil else { ride.world.shape = nil; ride.world.palette = .day; return }
+        guard let D = Self.waveDesign, wave.design != nil else { ride.world.shape = nil; ride.world.readableCrest = false; ride.world.palette = .day; return }
         ride.world.shape = WaveShape(wave: wave, design: D)
+        ride.world.readableCrest = true   // composed waves only (behind the wave-design flag) until the owner approves the look
         ride.world.palette = wave.design.flatMap { D.conditions[$0.condition]?.palette } == "gold" ? .gold : .day
     }
 
