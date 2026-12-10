@@ -45,82 +45,7 @@ jobs:
             local c=$1 runs run attempt proof
             runs=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=$c&status=success&per_page=100" \
               --jq '.workflow_runs[] | select(.name == "ios-native" and .conclusion == "success" and (.head_branch == "integration/rc" or .head_branch == "production") and (.event == "push" or .event == "workflow_dispatch")) | [.id, .run_attempt] | @tsv') || return 1
-            while IFS=
-          for c in $(git rev-list --first-parent -n 30 HEAD); do
-            if git diff --quiet "$c" HEAD -- game data art ':(exclude)*.md' ':(exclude)game/ci/**' && green "$c"; then
-              echo "App code matches $c, which passed ios-native."
-              echo "Shipping app code verified on \`$c\`." >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-          done
-          echo "::error::No matching app commit has full native build, unit, UI and Release compilation evidence. Run ios-native with UI tests on integration/rc."
-          exit 1
-
-      - name: Check the App Store Connect secrets
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          missing=""
-          [ -n "$ASC_KEY_ID" ] || missing="$missing ASC_KEY_ID"
-          [ -n "$ASC_ISSUER_ID" ] || missing="$missing ASC_ISSUER_ID"
-          [ -n "$ASC_KEY_P8" ] || missing="$missing ASC_KEY_P8"
-          [ -z "$missing" ] || { echo "::error::Missing repository secrets:$missing (see game/SHIPPING.md)"; exit 1; }
-          mkdir -p "$RUNNER_TEMP/asc"
-          # Rebuilds and validates the key; prints only its shape, never its contents.
-          game/ci/asc-key.sh "$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8"
-          echo "ASC_KEY_FILE=$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
-
-      - name: Select Xcode
-        run: |
-          x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
-          [ -n "$x" ] || { echo "::error::No Xcode 26 on this runner (uploads need the iOS 26 SDK)"; ls -d /Applications/Xcode*.app; exit 1; }
-          sudo xcode-select -s "$x"
-          xcodebuild -version
-
-      - name: Generate the Xcode project
-        run: |
-          command -v xcodegen || brew install xcodegen
-          xcodegen generate --spec game/project.yml
-
-      # Archive unsigned, then sign once at export with Apple's cloud-managed distribution certificate.
-      # Signing during archive made a per-machine Apple Development certificate; on a fresh hosted runner whose
-      # machine name repeats, Xcode then refuses ("Revoke certificate ... private key is not installed").
-      - name: Archive (Release, unsigned; signed at export)
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-        run: |
-          set -o pipefail
-          xcodebuild archive -project game/SurfExe.xcodeproj -scheme SURF.EXE -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-            2>&1 | xcbeautify --renderer github-actions
-
-      - name: Upload to App Store Connect
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-        run: |
-          set -o pipefail
-          xcodebuild -exportArchive -archivePath "$ARCHIVE" \
-            -exportOptionsPlist game/ExportOptions.plist -exportPath build/export \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_FILE" \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            2>&1 | xcbeautify --renderer github-actions
-          {
-            echo "### Uploaded to App Store Connect"
-            echo "Version $(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$ARCHIVE/Info.plist") build ${BUILD_NUMBER} from ${GITHUB_SHA}."
-            echo "It appears in TestFlight after Apple finishes processing (usually under 30 minutes)."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Remove the key
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/asc"
-\t' read -r run attempt; do
+            while IFS=$'\t' read -r run attempt; do
               [ -n "$run" ] && [ -n "$attempt" ] || continue
               proof=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$run/attempts/$attempt/jobs?per_page=100" \
                 --jq '[.jobs[] | select(.name == "ios" and .conclusion == "success") | . as $job | select(all(["Compile (app, unit tests, UI tests)", "Release build for a device (unsigned; what an archive compiles)", "Unit tests", "Simulator UI tests (recorded)", "Fail if any tests failed"][]; . as $expected | any($job.steps[]; .name == $expected and .conclusion == "success")))] | length') || continue
@@ -132,13 +57,13 @@ jobs:
             return 1
           }
           for c in $(git rev-list --first-parent -n 30 HEAD); do
-            if git diff --quiet "$c" HEAD -- game data art ':(exclude)*.md' ':(exclude)game/ci/**' && [ "$(green "$c")" -ge 1 ]; then
+            if git diff --quiet "$c" HEAD -- game data art ':(exclude)*.md' ':(exclude)game/ci/**' && green "$c"; then
               echo "App code matches $c, which passed ios-native."
               echo "Shipping app code verified on \`$c\`." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
           done
-          echo "::error::No commit with the same app code has passed ios-native. Push a green integration/rc commit."
+          echo "::error::No matching app commit has full native build, unit, UI and Release compilation evidence. Run ios-native with UI tests on integration/rc."
           exit 1
 
       - name: Check the App Store Connect secrets
