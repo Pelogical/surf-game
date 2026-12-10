@@ -76,9 +76,10 @@ final class CareerJourneyTests: XCTestCase {
             XCTAssertEqual(p.quiver[cls], board.id)
         }
 
-        // Career: win Newport and Malibu (tier 1), which completes the tier and earns the midlength.
+        // Career: win Newport Locals and Jetty Jam (tier 1 of the Newport Tour), which completes the tier and earns the midlength.
         XCTAssertTrue(p.boards(of: "midlength").isEmpty)
-        for stop in ["newport", "malibu"] {
+        while p.level < 3 { p.award(outcome: "completed", scoreMilli: 7_000, rules: rules) }
+        for stop in ["newport", "newport_jetty_jam"] {
             var heat = try XCTUnwrap(p.makeHeat(at: stop, career: career))
             heat.simulate(playerScores: [9_000, 9_200, 8_800], rules: career.contests)
             let out = p.finishHeat(heat, career: career, rules: rules, day: 2)

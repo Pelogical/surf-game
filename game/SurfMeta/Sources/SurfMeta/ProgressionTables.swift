@@ -125,4 +125,16 @@ public struct MasteryRules: Decodable, Equatable {
     public let wavesPerRank: Int
     public let classRanks: Int
     public let styleRanks: Int
+    /// Completed waves needed for each rank in turn (rank 1 first), so later ranks take longer and mastery keeps
+    /// paying through the late game (2026-12-10 pacing pass). When set, it replaces `wavesPerRank` and its count caps
+    /// both tracks unless `classRanks`/`styleRanks` are lower.
+    public let rankWaves: [Int]?
+    /// Coins paid with each new rank.
+    public let coinsPerRank: Int?
+
+    /// The rank `waves` completed waves earn on a track capped at `most` ranks.
+    public func rank(waves: Int, most: Int) -> Int {
+        guard let steps = rankWaves, !steps.isEmpty else { return min(most, waves / max(1, wavesPerRank)) }
+        return min(most, steps.filter { waves >= $0 }.count)
+    }
 }

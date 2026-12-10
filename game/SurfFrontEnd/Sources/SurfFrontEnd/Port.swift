@@ -243,9 +243,12 @@ public struct CareerStop: Equatable {
     /// Best contest finish (1 = won), if any.
     public let bestPlace: Int?
     public let reward: String?
+    /// The contest in a line: conditions, who to watch (Career data `contest.headline`).
+    public var blurb: String? = nil
 
     public init(breakId: String, name: String, region: String, tier: Int, state: State, challenges: [ChallengeInfo] = [],
-                bestPlace: Int? = nil, reward: String? = nil) {
+                bestPlace: Int? = nil, reward: String? = nil, blurb: String? = nil) {
+        self.blurb = blurb
         self.breakId = breakId; self.name = name; self.region = region; self.tier = tier; self.state = state
         self.challenges = challenges; self.bestPlace = bestPlace; self.reward = reward
     }
@@ -265,6 +268,19 @@ public struct CareerSnapshot: Equatable {
     public init(stops: [CareerStop], next: CareerNext) { self.stops = stops; self.next = next }
 
     public var current: CareerStop? { stops.first { $0.state == .current } ?? stops.first }
+}
+
+/// How a Career stop is surfed: at which break, in which conditions (stops can share a break, e.g. the Newport Tour).
+public struct CareerSetup: Equatable {
+    public let venueId: String
+    public let timeOfDay: String?
+    public let wind: String?
+    /// wave_design.json condition id and face height band (mm) for the stop's waves.
+    public let waveCondition: String?
+    public let waveMm: [Int]?
+    public init(venueId: String, timeOfDay: String? = nil, wind: String? = nil, waveCondition: String? = nil, waveMm: [Int]? = nil) {
+        self.venueId = venueId; self.timeOfDay = timeOfDay; self.wind = wind; self.waveCondition = waveCondition; self.waveMm = waveMm
+    }
 }
 
 /// The game, as the menus see it.
@@ -371,6 +387,8 @@ public protocol GameDataPort: AnyObject {
     // Career heats
     /// Starts the contest at a stop. False if it can't run.
     func beginHeat(breakId: String) -> Bool
+    /// Where and in what conditions a Career stop is surfed (nil: the stop is its own break, player's conditions).
+    func careerSetup(stopId: String) -> CareerSetup?
     /// Runs the heat clock on; returns lines to toast (rival scores, the horn).
     func advanceHeat(seconds: Double) -> [String]
     var heat: HeatStatus? { get }
@@ -389,6 +407,7 @@ public extension GameDataPort {
     var savedLook: SurferLook? { nil }
     func setLook(_ look: SurferLook) {}
     func beginHeat(breakId: String) -> Bool { false }
+    func careerSetup(stopId: String) -> CareerSetup? { nil }
     func advanceHeat(seconds: Double) -> [String] { [] }
     var heat: HeatStatus? { nil }
     func finishHeat() -> HeatResult? { nil }

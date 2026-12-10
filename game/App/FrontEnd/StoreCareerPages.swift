@@ -296,7 +296,7 @@ final class CareerPage: Page {
             y -= 26
             for stop in reg.stops {
                 let current = stop.state == .current
-                let h: CGFloat = current ? 92 + CGFloat(stop.challenges.count) * 22 + 70 : 58
+                let h: CGFloat = current ? 92 + CGFloat(stop.challenges.count) * 22 + 70 + (stop.blurb == nil ? 0 : 30) : 58
                 let n = SKNode()
                 let back = UI.panelNode(CGSize(width: w, height: h), fill: current ? SKColor(hex: 0x263463) : UI.night,
                                         border: current ? UI.gold : (stop.state == .cleared ? UI.mint : UI.grey))
@@ -313,6 +313,13 @@ final class CareerPage: Page {
                 n.addChild(st)
                 if current {
                     var cy = h / 2 - 66
+                    if let blurb = stop.blurb {
+                        let l = PixelLabel(blurb.uppercased(), scale: 1, color: UI.foam, align: .left)
+                        l.maxWidth = w - 28
+                        l.position = CGPoint(x: -w / 2 + 14, y: cy + 4)
+                        n.addChild(l)
+                        cy -= 30
+                    }
                     for c in stop.challenges {
                         let l = PixelLabel((c.done ? "✓ " : "· ") + c.text.uppercased(), scale: 1.5, color: c.done ? UI.mint : .white, align: .left)
                         l.maxWidth = w - 28

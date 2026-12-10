@@ -182,7 +182,7 @@ final class MetaAdapter: GameDataPort {
     func finishHeat() -> HeatResult? {
         guard let out = progress.endHeat(), let h = progress.heat else { progress.clearHeat(); return nil }
         progress.clearHeat()
-        let name = progress.campaign?.breakInfo(out.breakId)?.name ?? Format.label(out.breakId)
+        let name = progress.campaign?.breakInfo(out.breakId)?.eventName ?? Format.label(out.breakId)
         return HeatResult(breakName: name, place: out.place, cleared: out.cleared, firstClear: out.firstClear, rows: rows(h),
                           xp: out.payout.xp, coins: out.payout.coins, rewards: out.payout.grants.compactMap { grantLine($0) })
     }
@@ -201,9 +201,10 @@ final class MetaAdapter: GameDataPort {
         case .challenge(let id): return "CHALLENGE DONE: " + (challengeLabel(id) ?? Format.label(id))
         case .dailyGoal(let id): return "DAILY GOAL: " + Format.label(id)
         case .contestClear(_, let place): return place == 1 ? "1ST PLACE" : "STOP CLEARED, \(Format.ordinal(place))"
-        case .contestPrize(let id): return "PRIZE: " + (catalog?.cosmetic(id)?.name.uppercased() ?? Format.label(id))
+        case .contestPrize(let id): return "PRIZE: " + (catalog?.cosmetic(id)?.name.uppercased()
+            ?? progress.campaign?.breakInfo(id).flatMap { Self.prizeText($0) }?.uppercased() ?? Format.label(id))
         case .perfect10(let b): return "PERFECT 10 AT " + Format.label(b)
-        case .breakOpened(let b): return (progress.campaign?.breakInfo(b)?.name.uppercased() ?? Format.label(b)) + " OPENED"
+        case .breakOpened(let b): return (progress.campaign?.breakInfo(b)?.eventName.uppercased() ?? Format.label(b)) + " OPENED"
         case .badge(let n): return "BADGE \(n)"
         case .mastery(let track, let rank): return "\(Format.label(track.replacingOccurrences(of: ":", with: " "))) MASTERY \(rank)"
         case .coins, .xp: return nil
@@ -421,11 +422,28 @@ final class MetaAdapter: GameDataPort {
         guard let c = progress.campaign else {
             return [BreakInfo(id: "newport", name: "Newport", region: "California", playable: true, unlocked: true, suggestedLevel: 1)]
         }
-        return c.breaks.map { b in
+        // Free Surf lists real breaks only; extra Career stops held at a break (Newport Tour) are not breaks.
+        return c.venues.map { b in
             BreakInfo(id: b.id, name: b.name, region: Self.regions[b.id] ?? "World", playable: b.playable,
                       unlocked: profile.isUnlocked(b.id, campaign: c), suggestedLevel: b.level,
                       lockedReason: b.playable ? nil : "Coming in a later build")
         }
+    }
+
+    /// The first-clear prize of a stop, in words.
+    static func prizeText(_ b: CampaignRules.Break) -> String? {
+        guard let p = b.prize else { return "Contest shirt" }
+        switch p.kind {
+        case "pack": return (p.count ?? 1) > 1 ? "\(p.count!) \(p.pack ?? "standard") packs" : "\(p.pack ?? "standard") pack"
+        case "title": return p.label ?? p.id
+        default: return p.label
+        }
+    }
+
+    func careerSetup(stopId: String) -> CareerSetup? {
+        guard let b = progress.campaign?.breakInfo(stopId) else { return nil }
+        return CareerSetup(venueId: b.venueId, timeOfDay: b.conditions?.time, wind: b.conditions?.wind,
+                           waveCondition: b.waveCondition, waveMm: b.waveMm)
     }
 
     var career: CareerSnapshot {
@@ -444,7 +462,9 @@ final class MetaAdapter: GameDataPort {
             else if profile.isCleared(b.id) { state = b.id == currentId ? .current : .cleared }
             else if profile.isUnlocked(b.id, campaign: c) { state = b.id == currentId ? .current : .open }
             else { state = .locked(profile.level < b.level ? "LEVEL \(b.level)" : "CLEAR TIER \(max(1, b.tier - 1))") }
-            return CareerStop(breakId: b.id, name: b.name, region: Self.regions[b.id] ?? "World", tier: b.tier, state: state, challenges: chal)
+            return CareerStop(breakId: b.id, name: b.eventName, region: Self.regions[b.venueId] ?? Self.regions[b.id] ?? "World",
+                              tier: b.tier, state: state, challenges: chal, bestPlace: profile.isWon(b.id) ? 1 : (profile.isCleared(b.id) ? 2 : nil),
+                              reward: Self.prizeText(b), blurb: b.contest?.headline)
         }
         let next: CareerNext
         switch step {
@@ -452,15 +472,15 @@ final class MetaAdapter: GameDataPort {
             if let ch = ch, let i = (k.contests.challenges.breaks[b.id] ?? []).firstIndex(of: ch) {
                 next = .challenge(breakId: b.id, index: i, text: ch.label.uppercased())
             } else if !cleared {
-                next = .contest(breakId: b.id, text: "\(b.name.uppercased()) CONTEST. FINISH TOP \(c.clearPlace) TO CLEAR")
+                next = .contest(breakId: b.id, text: "\(b.eventName.uppercased()). FINISH TOP \(c.clearPlace) TO CLEAR")
             } else {
-                next = .waiting("EVERYTHING AT \(b.name.uppercased()) IS DONE")
+                next = .waiting("EVERYTHING AT \(b.eventName.uppercased()) IS DONE")
             }
         case .locked(let b, let lvl, let clears, _):
             if !b.playable { next = .waiting("\(b.name.uppercased()) ARRIVES IN A LATER BUILD") }
-            else if let l = lvl { next = .waiting("\(b.name.uppercased()) OPENS AT LEVEL \(l)") }
-            else if let n = clears { next = .waiting("CLEAR \(n) MORE STOP\(n == 1 ? "" : "S") TO OPEN \(b.name.uppercased())") }
-            else { next = .waiting("\(b.name.uppercased()) IS NEXT") }
+            else if let l = lvl { next = .waiting("\(b.eventName.uppercased()) OPENS AT LEVEL \(l)") }
+            else if let n = clears { next = .waiting("CLEAR \(n) MORE STOP\(n == 1 ? "" : "S") TO OPEN \(b.eventName.uppercased())") }
+            else { next = .waiting("\(b.eventName.uppercased()) IS NEXT") }
         case .tourComplete:
             next = .waiting("TOUR COMPLETE")
         }

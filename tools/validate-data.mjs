@@ -144,6 +144,11 @@ export function validateAll() {
     });
     for (const t of C.tiers) if (t.opensAfterTier && !(t.clearsNeeded >= 1 && t.clearsNeeded <= C.breaks.filter(b => b.tier === t.opensAfterTier).length)) err('campaign.json', `tier ${t.tier}: clearsNeeded out of range`);
     if (C.breaks.at(-1).level !== 25) err('campaign.json', 'owner: the biggest break unlocks at level 25');
+    // Career must not dead-end in this build: each tier's opening needs that many playable clears in the tier before.
+    for (const t of C.tiers) if (t.opensAfterTier && C.breaks.some(b => b.tier === t.tier && b.playable)
+      && C.breaks.filter(b => b.tier === t.opensAfterTier && b.playable).length < t.clearsNeeded)
+      err('campaign.json', `tier ${t.tier}: needs ${t.clearsNeeded} clears in tier ${t.opensAfterTier} but fewer stops there are playable`);
+    for (const b of C.breaks) if (b.venue && !C.breaks.some(v => v.id === b.venue)) err('campaign.json', `${b.id}: unknown venue ${b.venue}`);
     if (!(K.judging.panel >= 3) || K.judging.countingWaves !== 2) err('contests.json', 'judging: a panel of 3+ and best-two scoring');
     const allIds = Object.values(K.challenges.breaks).flat().map(c => c.id);
     if (new Set(allIds).size !== allIds.length) err('contests.json', 'challenge ids must be unique');

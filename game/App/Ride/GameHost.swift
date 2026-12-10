@@ -33,6 +33,10 @@ struct SessionConfig: Equatable {
     var curatedWave: String? = nil
     var assistQ10: Int? = nil
     var takeoffSkippable = true
+    /// Career stop waves (data/campaign.json): a wave_design.json condition held for the session and a face height
+    /// band in mm, for the wave director to honour (nil: the director's own picks).
+    var waveCondition: String? = nil
+    var waveMm: [Int]? = nil
     /// Whether the in-ride momentum bar shows (GameScene.hudReveal.momentumBar); hidden in the first lessons.
     var momentumBar = true
 }

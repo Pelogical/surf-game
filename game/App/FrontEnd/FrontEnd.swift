@@ -187,12 +187,19 @@ final class FrontEnd {
             case .practice: sessionMode = .practice
             }
         case .career(let b):
-            breakId = b
+            breakId = port.careerSetup(stopId: b)?.venueId ?? b
             sessionMode = .career(breakId: b)
         }
         var c = SessionConfig(breakId: breakId, boardClass: cls, boardDesignId: design, stance: settings.stance.rawValue,
                               waveDirection: settings.wave.rawValue, mode: sessionMode,
                               timeOfDay: prefs.conditions.time.rawValue, wind: prefs.conditions.wind.rawValue)
+        // A Career stop surfs in its own conditions (Newport Tour: each event its own time, wind and waves).
+        if case .career(let b) = mode, let s = port.careerSetup(stopId: b) {
+            if let t = s.timeOfDay { c.timeOfDay = t }
+            if let w = s.wind { c.wind = w }
+            c.waveCondition = s.waveCondition
+            c.waveMm = s.waveMm
+        }
         // First five minutes: curated first waves, a stronger assist on the very first, and that first drop plays whole.
         if case .freeSurf = mode {
             c.curatedWave = onboarding.curatedWave

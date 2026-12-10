@@ -25,6 +25,19 @@ final class PacingTests: XCTestCase {
         XCTAssertLessThanOrEqual(r.longestGap(from: 0, to: 40 + 6 * 30), 45, "and through week 1")
     }
 
+    /// Launch scope (Newport Tour, 2026-12-10): only the playable stops, following Continue Career. Something new
+    /// every 25 minutes at the start, 30 through week 1, and never more than 90 minutes of play before the cap.
+    func testLaunchScopePacing() {
+        var sim = Self.sim; sim.playableOnly = true
+        let r = sim.run(.regular, days: 120)
+        XCTAssertLessThanOrEqual(r.firstDayAtLevel[5] ?? 99, 2)
+        XCTAssertTrue((60...90).contains(r.firstDayAtLevel[25] ?? 0), "level 25 around day 72, got \(String(describing: r.firstDayAtLevel[25]))")
+        XCTAssertNotNil(r.clearDay["newport_championship"], "the Newport Tour can be finished")
+        XCTAssertLessThanOrEqual(r.longestGap(from: 0, to: 30), 25)
+        XCTAssertLessThanOrEqual(r.longestGap(from: 0, to: 40 + 6 * 30), 30, "week 1")
+        XCTAssertLessThanOrEqual(r.longestGap(from: 0, to: r.minutesToCap ?? 0), 90, "no long dry stretch before the cap")
+    }
+
     func testCasualAndCorePacing() {
         let casual = Self.sim.run(.casual, days: 200)
         XCTAssertTrue((120...180).contains(casual.firstDayAtLevel[25] ?? 0), "casual: about 5 months, got \(String(describing: casual.firstDayAtLevel[25]))")
