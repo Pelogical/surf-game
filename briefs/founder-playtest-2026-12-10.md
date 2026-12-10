@@ -167,3 +167,15 @@ every rendered frame.
 - Peel speed is not adapted to the rider (the wave does not speed up or slow down for the surfer); the zone is made
   entirely from push, brake and start position.
 - Break-specific ride length, speed and shape: Newport only, untouched.
+
+## Later the same day
+
+- Jack confirmed (18:43Z) that "holding backward" is the thumb pulled down the screen: the brake gesture stands.
+- `ridingZone.catchUpMinQ10` (620): with a thumb on the screen and the board behind its lead, the drive's catch-up keeps
+  that share of the wave's push in the trough. The carve-then-relax clip now settles 4.2-4.3 m ahead (was 3.9 m),
+  which is the lead itself; the earlier "stuck deep" worry was the board resting at its lead rather than 1.5 m past it.
+- `ridingZone.hollowFarAheadMm` (2200): ahead of a hollow section the older far brake starts that far past the lead.
+  On the tube_lab wave the board still runs to 10.6-11 m while lining up, because the barrel's own pace line sets the
+  speed there; left alone (barrel entry and exit still succeed).
+- The turn camera and the pocket pull-back fade out with the barrel shot's weight (agreed with the barrel camera
+  thread, which owns the barrel half of `RideScene.camera()`).

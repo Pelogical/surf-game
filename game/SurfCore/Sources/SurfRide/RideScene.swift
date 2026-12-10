@@ -496,7 +496,8 @@ public final class RideScene {
         // Keep the breaking section in frame: far ahead of the white water the camera eases back (slowly: never a zoom).
         if pocketFraming, let from = maneuverTuning.pocketFromWU, let k = maneuverTuning.pocketPull, let mx = maneuverTuning.pocketMaxWU {
             let gap = rs.X - (W.Xb - W.LP)
-            camS.pocket += (clamp((gap - from * sz) * k, 0, mx * sz) - camS.pocket) * (1 - exp(-dt / 0.9))
+            // Not in the barrel: the barrel shot owns the framing there (last frame's barrel weight).
+            camS.pocket += (clamp((gap - from * sz) * k, 0, mx * sz) * (1 - sstep(camS.tb)) - camS.pocket) * (1 - exp(-dt / 0.9))
             dist += camS.pocket; hgt += camS.pocket * 0.12
         } else { camS.pocket = 0 }
         if rs.lowTurn { hgt -= 0.7 * sz; aimY += 0.25 * H0 }
@@ -506,7 +507,7 @@ public final class RideScene {
         var tgt = V3(P0.x + ahead, aimY + P0.y * 0.35, P0.z * 0.55 - 0.6 * sz)
         if rs.wipe > 0 { pos.x = camS.p.x + PEEL * 0.4 * dt; tgt.x = camS.t.x + PEEL * 0.4 * dt }
         // Assisted top turn: come in closer, drop toward the water and swing shoreward, looking up at the surfer.
-        let mw = rs.wipe > 0 || rs.air ? 0 : rs.maneuverW
+        let mw = rs.wipe > 0 || rs.air ? 0 : rs.maneuverW * (1 - sstep(camS.tb))   // fades out as the barrel shot comes in
         if mw > 0.001 {
             let M = maneuverTuning
             let mpos = V3(P0.x - dist * (1 - M.back), max(0.3 * sz, (hgt + P0.y * 0.3) * (1 - M.descend)), P0.z * 0.45 + side + M.shore * sz)

@@ -457,11 +457,12 @@ public final class FreeSim {
         // Lining up for a barrel is the player's line: ahead of a hollow section the drive hands over to the
         // reference near/far assist the barrel lines were built on, and comes back gradually after it.
         let useDrive = drive != nil && !hollowNear
+        let hollowFar = zone?.hollowFarAheadMm.map { min(A.farMm, driveLead + $0) } ?? A.farMm
         if drive != nil && !useDrive { st.assistW = 0 }
         if useDrive {
             dv += pocketDriveDv(sn: sn, cs: cs, gapMm: gapMm)
-        } else if gapMm > A.farMm {
-            dv -= idiv(idiv((gapMm - A.farMm) * A.farDecelMmps2PerM, 1000 * hz) * ((st.flowN > 0 || st.pOn != 0) && drive == nil ? A.pumpingFarQ10 : Q10), Q10)   // pumping earns room to run
+        } else if gapMm > hollowFar {
+            dv -= idiv(idiv((gapMm - hollowFar) * A.farDecelMmps2PerM, 1000 * hz) * ((st.flowN > 0 || st.pOn != 0) && drive == nil ? A.pumpingFarQ10 : Q10), Q10)   // pumping earns room to run
         } else if drag == 0 && gapMm < A.nearMm && cs > 0 && (life == nil || onFace) {
             // Wave life: only the face drives you clear, and only as hard as the wave still pushes there.
             let near = idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * hz)
@@ -524,7 +525,11 @@ public final class FreeSim {
         // flattening out, which holds whatever the face angle (brakeFull), so the board settles back into the pocket.
         acc = idiv(acc * st.assistW, Q10)
         if acc > 0 && st.brakeW > 0 { acc = idiv(acc * (Q10 - st.brakeW), Q10) }   // the drive never pushes against the brake
-        if acc > 0 || D.brakeFull != 1 { acc = idiv(idiv(acc * trimShare(sn), Q10) * wavePower, Q10) }
+        var share = trimShare(sn)
+        // Riding zone: with a thumb on the board and the pocket closer than the lead, the catch-up is not left to the
+        // trough's weak push (a rest low on the wave after a run of carves drifted back out too slowly).
+        if let m = zone?.catchUpMinQ10, acc > 0, gapMm < lead, st.relT == F.release.holdTicks, st.brakeW == 0 { share = max(share, m) }
+        if acc > 0 || D.brakeFull != 1 { acc = idiv(idiv(acc * share, Q10) * wavePower, Q10) }
         // Far past the lead the shoulder goes flat: a brake that grows with the distance, whatever the rider is doing
         // (the wave's own push and gravity can be stronger than the drive's capped brake), so nobody sits on the
         // forward limit. Pumping is not spared: past the pocket its surplus is the shoulder's.

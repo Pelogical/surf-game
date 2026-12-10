@@ -104,6 +104,12 @@ public struct FreeData: Codable {
         public let pumpAheadMm, pumpBankQ10, farFromLeadMm, farDecelMmps2PerM, powerMomQ10: Int
         /// The ride starts at most this far past the lead (the wave file's start is 10 m ahead).
         public let startAheadMm: Int?
+        /// A thumb on the screen and the board behind its lead: the drive's catch-up keeps at least this share of the
+        /// wave's push even in the trough (a released board still gets the trough's little push and is run down).
+        public let catchUpMinQ10: Int?
+        /// Ahead of a hollow section (where the older near/far band sets the pace) the far brake starts this far past
+        /// the lead instead of at assist.farMm.
+        public let hollowFarAheadMm: Int?
     }
     /// Braking (thumb pulled down): the pocket drive's lead shrinks and a stall drag lets the pocket catch up.
     public struct Stall: Codable { public let minLeadMm, softMm, dragMmps2, pushCutQ10, riseRate, fallRate: Int }
