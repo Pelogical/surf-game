@@ -81,6 +81,9 @@ public struct FreeData: Codable {
         public let rangePt, expoMilli, flickPt, flickTicks, flickAxisMilli, flickCooldownTicks, leftWaitTicks, holdSteer, recentreMilli: Int
         /// The brake (thumb pulled down): dead zone and full-brake travel in points. nil = no brake gesture.
         public let brakeDeadPt: Int?, brakeRangePt: Int?
+        /// The brake's dead zone widens by this share of the thumb's sideways travel (a steering arc is not a brake), and
+        /// its rest point follows the thumb by this share per tick while inside the dead zone (slow drift is not a brake).
+        public let brakeArcMilli: Int?, brakeRecentreMilli: Int?
     }
     public struct Release: Codable { public let holdTicks, returnAboveHQ10: Int }
     public struct AutoAir: Codable { public let minHQ10, minPush, minMmps: Int }

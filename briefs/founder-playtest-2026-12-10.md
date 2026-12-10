@@ -179,3 +179,25 @@ every rendered frame.
   speed there; left alone (barrel entry and exit still succeed).
 - The turn camera and the pocket pull-back fade out with the barrel shot's weight (agreed with the barrel camera
   thread, which owns the barrel half of `RideScene.camera()`).
+
+## Independent review of PR 61 (2026-12-10, report in the project files under reviews/)
+
+Changes requested: 1 high, 2 medium, 2 low. All five addressed; gameRulesVersion game-1.3.1.
+
+1. **High, brake stuck on after an up flick.** The flick moved the brake's neutral to the top of the flick, so the
+   thumb's return to rest read as a full pull down. The brake is now measured from where the thumb rests
+   (`Pointer.restY`), which no flick moves. Test: `testAnUpFlickAndTheReturnToRestNeverBrakes`.
+2. **Medium, steering arcs and drift read as brake.** Dead zone 22 -> 28 pt, widened by 45 % of the thumb's sideways
+   travel (`brakeArcMilli`), and the rest point follows the thumb at 2 % per tick while inside the dead zone
+   (`brakeRecentreMilli`). A 90 pt steer with a 35 or 50 pt arc and 40 pt of drift over 10 s all read 0; a deliberate
+   pull still brakes. Test: `testSteeringArcsAndSlowDriftNeverBrake`. Still needs Jack's thumb.
+3. **Medium, brake held into a barrel fell.** A stall alone no longer makes the barrel the player's (steering does):
+   under the lip the wave holds a braking board at the pull-in depth, covered and clear of the foam ball, unscored
+   until the player steers. At the stall lead the drive carries the board again, so a section that speeds up does not
+   run a braking board down. Brake held from the takeoff, no steering: completed on all four test waves, no fall,
+   closest 0.5-1.0 m ahead (was a fall on tube_lab and newport-s34, and -91 mm on newport_rep).
+   Test: `testHoldingTheBrakeAllRideNeverFalls`.
+4. **Low:** the buffered-swipe countdown is paired with its original `if` again.
+5. **Low:** the setup's commit tick no longer runs the first swing step after physics.
+
+Full Swift suite after the fixes: 135 tests, 0 failures, 9 skipped.

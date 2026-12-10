@@ -26,6 +26,7 @@ public struct ThumbGesture {
         var follow = 0                  // ticks after an up flick in which movement does not steer
         var home = 0.0                  // x where the thumb landed
         var lastX = 0.0                 // x at the previous tick
+        var restY = 0.0                 // the brake's neutral: where the thumb rests (never moved by a flick)
         let order: Int
     }
 
@@ -73,7 +74,7 @@ public struct ThumbGesture {
 
     public mutating func pointerDown(_ id: AnyHashable, at p: ThumbPoint) {
         if pointers.count >= 2 { return }
-        pointers[id] = Pointer(origin: p, position: p, home: p.x, lastX: p.x, order: nextOrder)
+        pointers[id] = Pointer(origin: p, position: p, home: p.x, lastX: p.x, restY: p.y, order: nextOrder)
         nextOrder += 1
     }
 
@@ -142,10 +143,15 @@ public struct ThumbGesture {
             steer = Int((curved + 0.5).rounded(.down))   // matches JavaScript Math.round
             if steer >= tuning.holdSteer { hold = 1 }
             // The brake: the thumb pulled down past a dead zone (toward the bottom of the screen, back toward the
-            // pocket). Linear past the dead zone, so a little pull is a little stall. Never during an up flick's follow.
+            // pocket). Linear past the dead zone, so a little pull is a little stall. It is measured from where the
+            // thumb rests, not from a flick's new neutral (an up flick and the return to rest is not a pull down). The
+            // dead zone widens with sideways travel, so the arc a wrist draws while steering is not a brake, and the
+            // rest point follows slow drift while the thumb is inside the dead zone. Never during an up flick's follow.
             if let dead = tuning.brakeDeadPt, let range = tuning.brakeRangePt, range > 0, thumb.follow == 0 {
-                let dy = thumb.position.y - thumb.origin.y - Double(dead)
-                if dy > 0 { brake = min(127, Int((dy / Double(range) * 127).rounded())) }
+                let off = thumb.position.y - thumb.restY
+                let zone = Double(dead) + abs(thumb.position.x - thumb.origin.x) * Double(tuning.brakeArcMilli ?? 0) / 1000
+                if off > zone { brake = min(127, Int(((off - zone) / Double(range) * 127).rounded())) }
+                else if abs(off) <= Double(dead), cooldown == 0 { thumb.restY += off * Double(tuning.brakeRecentreMilli ?? 0) / 1000 }
             }
             pointers[id] = thumb
         }

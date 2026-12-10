@@ -466,7 +466,7 @@ public final class FreeSim {
         } else if drag == 0 && gapMm < A.nearMm && cs > 0 && (life == nil || onFace) {
             // Wave life: only the face drives you clear, and only as hard as the wave still pushes there.
             let near = idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * hz)
-            dv += idiv((life != nil ? idiv(idiv(near * wavePower, Q10) * trimShare(sn), Q10) : near) * (Q10 - st.brakeW), Q10)
+            dv += idiv((life != nil ? idiv(idiv(near * wavePower, Q10) * trimShare(sn), Q10) : near) * (Q10 - idiv(st.brakeW * stallReach(), Q10)), Q10)
         }
         // The stall: a drag that grows with the brake and fades out just ahead of the white water, so the pocket
         // catches up and the board parks there (barrel setup) rather than being fed to the foam.
@@ -524,7 +524,9 @@ public final class FreeSim {
         // The wave's push (trough share, power) scales the drive forward. Running too far ahead is the shoulder
         // flattening out, which holds whatever the face angle (brakeFull), so the board settles back into the pocket.
         acc = idiv(acc * st.assistW, Q10)
-        if acc > 0 && st.brakeW > 0 { acc = idiv(acc * (Q10 - st.brakeW), Q10) }   // the drive never pushes against the brake
+        // The drive never pushes against the brake, until the board is down at the stall lead: there the wave carries it
+        // again, so a section that speeds up never runs a braking board down.
+        if acc > 0 && st.brakeW > 0 { acc = idiv(acc * (Q10 - idiv(st.brakeW * stallReach(), Q10)), Q10) }
         var share = trimShare(sn)
         // Riding zone: with a thumb on the board and the pocket closer than the lead, the catch-up is not left to the
         // trough's weak push (a rest low on the wave after a run of carves drifted back out too slowly).
@@ -728,6 +730,9 @@ public final class FreeSim {
         }
         if st.inTube != 0 {
             if tubePassive {
+                // Holding the brake under the lip: the wave holds the board at the pull-in depth, covered, clear of the
+                // foam ball, for as long as the brake is held (unscored until the player steers the line).
+                if st.brakeW > Q10 / 4 && st.tubeUnchosen == 0 { return max(0, st.peelMmps + pull(drive!.passiveTubeDriveMmps)) }
                 return max(st.peelMmps + T.exitDriftMmps + drive!.passiveTubeDriveMmps, st.peelMmps + T.exitDriftMmps + (tubeSweet - hq) * T.lineDriveMmpsPerHQ10)
             }
             // The pull carries on for pullInMs after the lip comes over; then the barrel drifts you out.
@@ -746,7 +751,7 @@ public final class FreeSim {
     var tubePassive: Bool {
         guard let D = drive, D.passiveTubeSteer > 0, st.inTube != 0 else { return false }
         if st.tubeUnchosen != 0 { return true }
-        if abs(st.steerNow) > D.passiveTubeSteer || st.dragNow != 0 || st.brakeW > Q10 / 4 { st.tubeActive = 1 }   // stalling into it is choosing it
+        if abs(st.steerNow) > D.passiveTubeSteer || st.dragNow != 0 { st.tubeActive = 1 }   // steering it is riding it; a stall alone is held and carried out
         return st.tubeActive == 0
     }
 
@@ -920,8 +925,7 @@ public final class FreeSim {
                     if st.hF >= st.setupH || st.setupT > AT.setupMaxTicks || (st.setupT > 3 && st.hF - hBefore < AT.setupMinClimbHQ10 * 64)
                         || na < 30 || na > 482 {
                         st.setupT = 0
-                        startTrick(&ev, tricks[2]!)
-                        moveStep(&ev, inp)
+                        startTrick(&ev, tricks[2]!)                  // physics already moved the board this tick: the swing starts on the next
                     }
                 } else if floating {
                     if live != 0 { ev.append(FreeEvent(type: "swipe_missed", tick: st.tick, values: ["swipe": live, "hQ10": hQ, "ang": a])) }
@@ -973,8 +977,8 @@ public final class FreeSim {
                     } else { st.floatDwell = 0 }
                 }
                 if st.mode != .ride { st.bufSwipe = 0; st.bufT = 0; st.relT = 0; st.airWait = 0; st.floatDwell = 0; st.setupT = 0 }
-                if st.mode == .ride && st.setupT == 0 && st.trAssist != 0 && T == nil { st.trAssist = 0 }
                 else if st.bufT > 0 { st.bufT -= 1; if st.bufT == 0 { st.bufSwipe = 0 } }
+                if st.mode == .ride && st.setupT == 0 && st.trAssist != 0 && T == nil { st.trAssist = 0 }
             }
             // Pumping: going back and forth. Every time the heading swings back by minSwing is a stroke; a stroke
             // that follows the last one in rhythm adds speed, and a longer chain makes each one worth more.

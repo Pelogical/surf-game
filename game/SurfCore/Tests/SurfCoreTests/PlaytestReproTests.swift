@@ -162,4 +162,54 @@ extension PlaytestReproTests {
         let t = try flickAt(Self.waves[0], 680, FreeOptions(assistedTurns: false))
         XCTAssertNil(t.events.first { $0.type == "turn_setup" })
     }
+
+    // MARK: independent review of PR 61 (2026-12-10)
+
+    /// Review finding 1: an up flick and the thumb's return to where it rested is not a pull down.
+    func testAnUpFlickAndTheReturnToRestNeverBrakes() {
+        var g = ThumbGesture(tuning: content.free.input)
+        g.pointerDown(1, at: ThumbPoint(200, 600)); for _ in 0..<30 { _ = g.sample() }
+        var swipe = 0, maxBrake = 0
+        for i in 1...4 { g.pointerMove(1, to: ThumbPoint(200, 600 - 150 * Double(i) / 4)); let s = g.sample(); swipe |= s.swipe; maxBrake = max(maxBrake, s.brake) }
+        for _ in 0..<6 { maxBrake = max(maxBrake, g.sample().brake) }
+        for i in 1...10 { g.pointerMove(1, to: ThumbPoint(200, 450 + 150 * Double(i) / 10)); maxBrake = max(maxBrake, g.sample().brake) }
+        for _ in 0..<60 { maxBrake = max(maxBrake, g.sample().brake) }
+        XCTAssertEqual(swipe, 1, "the up flick was read")
+        XCTAssertEqual(maxBrake, 0, "back at rest after an air flick the board is not stalled")
+        g.pointerMove(1, to: ThumbPoint(200, 700)); XCTAssertGreaterThan(g.sample().brake, 100, "a real pull down still brakes")
+    }
+
+    /// Review finding 2: the arc a wrist draws while steering, and slow drift, are not the brake.
+    func testSteeringArcsAndSlowDriftNeverBrake() {
+        for arc in [35.0, 50.0] {
+            var g = ThumbGesture(tuning: content.free.input)
+            g.pointerDown(1, at: ThumbPoint(200, 600)); _ = g.sample()
+            var maxBrake = 0
+            for i in 1...20 { g.pointerMove(1, to: ThumbPoint(200 + 90 * Double(i) / 20, 600 + arc * Double(i) / 20)); maxBrake = max(maxBrake, g.sample().brake) }
+            for _ in 0..<30 { maxBrake = max(maxBrake, g.sample().brake) }
+            XCTAssertEqual(maxBrake, 0, "a 90 pt steer with a \(arc) pt arc")
+        }
+        var g = ThumbGesture(tuning: content.free.input)
+        g.pointerDown(1, at: ThumbPoint(200, 600)); _ = g.sample()
+        var maxBrake = 0
+        for i in 1...600 { g.pointerMove(1, to: ThumbPoint(200, 600 + 40 * Double(i) / 600)); maxBrake = max(maxBrake, g.sample().brake) }
+        XCTAssertEqual(maxBrake, 0, "40 pt of drift over 10 s")
+        for i in 1...12 { g.pointerMove(1, to: ThumbPoint(200, 640 + 90 * Double(i) / 12)) ; _ = g.sample() }
+        XCTAssertGreaterThan(g.sample().brake, 90, "after drifting, a deliberate pull still brakes")
+    }
+
+    /// Review finding 3: the brake held from the takeoff, no steering, never ends the ride: under the lip the stall
+    /// lets go and the wave carries the board out, and a section that speeds up does not run it down.
+    func testHoldingTheBrakeAllRideNeverFalls() throws {
+        for path in Self.waves + ["data/waves/tube_lab.json"] {
+            let t = PhoneThumb(try sim(path))
+            t.touch(ThumbPoint(200, 500)); t.run(max: 30)
+            t.move(to: ThumbPoint(200, 600), ticks: 12); t.play()
+            t.run()
+            let minGap = t.log.dropFirst(120).map(\.gapMm).min() ?? 0
+            print("PLAYTEST|brake-all-ride|\(path)|outcome=\(t.sim.outcome)|fell=\(t.fell?.text ?? "-")|minGap=\(minGap)|tube=\(t.events.filter { $0.type == "tube_entered" }.count)")
+            XCTAssertNil(t.fell, "\(path): \(t.fell?.text ?? "")")
+            XCTAssertGreaterThan(minGap, 300, "\(path): the white water never reaches a braking board")
+        }
+    }
 }
