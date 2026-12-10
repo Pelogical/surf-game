@@ -354,9 +354,11 @@ final class WaterHUD: SKNode {
         let h = PixelLabel(head, scale: 2, color: r.outcome.isWipeout ? UI.coral : UI.mint, shadow: UI.ink)
         h.position = CGPoint(x: 0, y: 52)
         n.addChild(h)
-        let bigText = showScore ? Format.score(r.scoreMilli)
+        // While the tips run, an unscored wave shows how long they rode, not a big 0.0 (QA review).
+        let number = showScore && !(r.scoreMilli == 0 && ob.active)
+        let bigText = number ? Format.score(r.scoreMilli)
             : ob.config.firstWaveLine.replacingOccurrences(of: "%S", with: String(Int(ob.rideClock.rounded())))
-        let score = PixelLabel(bigText, scale: showScore ? 7 : 2.5, color: .white, shadow: UI.ink)
+        let score = PixelLabel(bigText, scale: number ? 7 : 2.5, color: .white, shadow: UI.ink)
         score.maxWidth = w - 20
         score.position = CGPoint(x: 0, y: 14)
         n.addChild(score)
