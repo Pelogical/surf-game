@@ -1,0 +1,54 @@
+name: mbmcp-probe
+# Probe only (not a gate, never merged): can MobileBuildMCP's CLI drive the SURF.EXE simulator build on a hosted Mac?
+# Each capability is judged by simulator evidence (simctl screenshots before/after, PSNR), not by the tool's exit code.
+# Runs on push to probe/mobilebuildmcp* only. No signing, no upload.
+on:
+  push:
+    branches: ['probe/mobilebuildmcp*']
+concurrency:
+  group: mbmcp-probe-${{ github.ref_name }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ${{ vars.IOS_RUNNER || 'macos-15-intel' }}
+    timeout-minutes: 75
+    env:
+      OUT: ${{ github.workspace }}/probe-out
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -n "$x" ] || x=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$x"; xcodebuild -version
+      - name: Tools
+        run: |
+          command -v xcodegen || brew install xcodegen
+          command -v ffmpeg || brew install ffmpeg
+          brew install getsentry/xcodebuildmcp/mobilebuildmcp || brew install mobilebuildmcp || npm i -g xcodebuildmcp@latest
+          (command -v mobilebuildmcp || command -v xcodebuildmcp) && (mobilebuildmcp --version || xcodebuildmcp --version) || true
+      - name: Generate the Xcode project
+        run: xcodegen generate --spec game/project.yml
+      - name: Boot a simulator
+        run: |
+          udid=$(game/ci/pick-simulator.sh); echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid" || true; xcrun simctl bootstatus "$udid" -b
+      - name: Probe
+        run: tools/mbmcp-probe/probe.sh "$UDID" "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mbmcp-probe, path: probe-out, retention-days: 7 }
+  publish:
+    needs: probe
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: mbmcp-probe, path: probe-out }
+      - env: { GITHUB_TOKEN: '${{ github.token }}' }
+        run: game/ci/publish-screens.sh probe-out "qa/screens/${GITHUB_REF_NAME//\//-}"
