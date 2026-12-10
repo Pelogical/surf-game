@@ -131,10 +131,12 @@ public final class RideScene {
     }
 
     /// A new ride that continues from the takeoff: the body and barrel state start over, the camera carries on.
+    /// The ride continues the takeoff's shot: same camera, and the body carries on from the takeoff's last pose (its
+    /// smoothed limbs and crouch) so the hand-off has no pose snap.
     public func continueRider() {
-        let cam = camS
-        rs = RiderState(); ts = TubeState(); BP = nil; barrel.reset()
-        camS = cam
+        let cam = camS, comp = rs.comp
+        rs = RiderState(); ts = TubeState(); barrel.reset()
+        camS = cam; rs.comp = comp; rs.reset = BP == nil
     }
 
     public func resetRider() {

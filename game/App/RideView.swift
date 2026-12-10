@@ -146,8 +146,15 @@ final class RideView: SKNode {
         ride.resetRider()
         ride.world.setSize(Double(wave.heightMm) / 304.8)
         shape(for: wave)
-        // A hollow wave throws its lip from the takeoff (the same record the ride uses).
-        if let h = hollow, h > 1.05 { let k = min(1, (h - 1.05) / 0.35); ride.world.hollowAt = { _ in k } } else { ride.world.hollowAt = nil }
+        // A hollow wave throws its lip from the takeoff. A composed ride decides it from its own first section (the
+        // ride the rules play), the catch record's hollow only scaling how hard it throws; older records use the catch.
+        var k: Double? = nil
+        if let h = hollow, h > 1.05 { k = min(1, (h - 1.05) / 0.35) }
+        if wave.design != nil, let first = wave.firstSection {
+            let throwsLip = first.barrel || first.design == "hollow"
+            k = throwsLip ? max(0.6, k ?? 0) : nil
+        }
+        if let k = k { ride.world.hollowAt = { _ in k } } else { ride.world.hollowAt = nil }
         ride.rs.X = 40
         cutscene = c
         return c
