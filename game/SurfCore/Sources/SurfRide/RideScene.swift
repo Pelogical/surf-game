@@ -541,7 +541,7 @@ public final class RideScene {
         }
         let sh = (rs.impact * rs.impact + camS.punchShake * punchK) * 0.22 * sz * (1 - b), R = sin(W.tms * 0.09), R2 = cos(W.tms * 0.13)
         lookAt(camS.p, V3(camS.t.x, camS.t.y + sh * R, camS.t.z + sh * R2))
-        W.cam.F = camS.F; W.cam.cy = Double(World.H) * cy
+        W.cam.F = camS.F * World.pixelScale; W.cam.cy = Double(World.H) * cy; W.cam.cx = Double(World.W) / 2
         W.cam.basis()
     }
 
@@ -773,7 +773,7 @@ public final class RideScene {
     /// One frame. Before calling, the caller sets the board's state in `rs` (X, s, phi, psi, v, omega, psiRate, roll,
     /// rail, air, ...) and `world.Xb`, then calls `placeOnFace()` (or sets p/vel when airborne). `dt` is the time
     /// since the last frame (0 = redraw without moving anything).
-    public func frame(dt: Double, body c: BodyCommand) {
+    public func frame(dt: Double, body c: BodyCommand, draw: Bool = true) {
         waterClipY = nil
         let W = world
         if dt > 0 {
@@ -792,7 +792,7 @@ public final class RideScene {
             emitLip(dt); stepParts(dt)
             if rs.spit > 0 { emitSpit(); rs.spit = 0 }
         }
-        render(B, pose)
+        if draw { render(B, pose) }
     }
 
     func render(_ B: BoardBasis, _ pose: RigPose) {

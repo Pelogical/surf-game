@@ -70,7 +70,7 @@ public struct Section {
 
 public struct Camera {
     public var x = 0.0, y = 5.6, z = 2.0, yaw = 0.38, pitch = 0.31, F = 160.0
-    public var cx = 65.0, cy = 282 * 0.40
+    public var cx = Double(World.W) / 2, cy = Double(World.H) * 0.40
     var f = V3(1, 0, 0), r = V3(0, 0, -1), u = V3(0, 1, 0)
     public mutating func basis() {
         let t = pitch, p2 = yaw, ct = cos(t), st = sin(t), cp = cos(p2), sp = sin(p2)
@@ -86,7 +86,11 @@ public struct Camera {
 }
 
 public final class World {
-    public static let W = 130, H = 282
+    /// The internal art-pixel grid. 130 x 282 is the approved look; the graphics evaluation (WS05 GPU branch) sets other
+    /// sizes before creating a scene to measure the CPU renderer at 1.5x, 2x and 3x. Set it before any World exists.
+    public static var W = 130, H = 282
+    /// Camera focal length scale for a grid other than 130 wide (1 for the approved look, so its pixels are unchanged).
+    public static var pixelScale: Double { Double(W) / 130 }
     public let W = World.W, H = World.H
     // wave size drives everything: height, how long a section takes to pitch, how fast the break peels
     public private(set) var waveFt = 6.0, H0 = 3.0, LP = 4.2, PEEL = 6.0, SZ = 1.0
