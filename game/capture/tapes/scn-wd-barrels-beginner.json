@@ -1,0 +1,16 @@
+{
+ "format": 1,
+ "name": "scn-wd-barrels-beginner",
+ "note": "Composed double-barrel exceptional wave (showcase_barrels)",
+ "source": "SurfCore/Scenarios.swift beginner seed 1",
+ "rulesVersion": "any",
+ "designWave": "showcase_barrels",
+ "stance": "regular",
+ "direction": "left",
+ "tailSeconds": 1.5,
+ "inputs": [],
+ "script": {
+  "kind": "beginner",
+  "seed": 1
+ }
+}
