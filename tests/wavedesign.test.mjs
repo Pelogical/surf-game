@@ -61,3 +61,20 @@ test('Swift golden cases are current', () => {
   execFileSync(process.execPath, [ROOT + '/tools/wavedesign/make-swift-fixtures.mjs'], { stdio: 'ignore' });
   assert.equal(readFileSync(ROOT + '/tests/fixtures/wavedesign/cases.json', 'utf8'), before, 'run node tools/wavedesign/make-swift-fixtures.mjs');
 });
+
+test('larger waves: exceptional waves ride 10 ft and up, curated heights stay fixed', () => {
+  for (let s = 0; s < 60; s++) {
+    const w = compose(D, { seed: s, heightMm: 1800, tier: 'exceptional', condition: 'clean_overhead' });
+    assert.ok(w.heightMm >= D.tiers.exceptional.minHeightMm, `seed ${s}: ${w.heightMm}`);
+  }
+  assert.equal(curated(D, 'first_wave').heightMm, 2000);
+});
+
+test('Career band: heights stay inside waveMm and the director holds the condition', () => {
+  const band = [2400, 3000];
+  const hs = [1800, 2200, 2600, 3000, 3700].map((h) => compose(D, { seed: 3, heightMm: h, tier: 'set', condition: 'powerful_sets', heightBand: band }).heightMm);
+  for (const h of hs) assert.ok(h >= band[0] && h <= band[1], String(hs));
+  assert.deepEqual([...hs].sort((a, b) => a - b), hs, 'bigger catches ride bigger');
+  const st = makeDirector(D, 9, 'hollow_offshore', true);
+  for (let i = 0; i < 40; i++) assert.equal(directorPlan(D, st, i % 4 === 0, false).condition, 'hollow_offshore');
+});

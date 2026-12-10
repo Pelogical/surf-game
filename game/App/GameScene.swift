@@ -494,11 +494,18 @@ final class GameScene: SKScene {
     /// `-waveDesign YES` (before/after filming). The director picks each wave's tier and Newport condition for the session.
     private let waveDesignOn = (RideView.waveDesign?.enabled ?? false) || UserDefaults.standard.bool(forKey: "waveDesign")
     private var waveDirector: WaveDirector?
+    /// A Career stop's waves (campaign.json waveCondition / waveMm): the condition holds for the whole session and heights
+    /// stay inside the band. nil in Free Surf. Set before the session's first wave; clearing it starts a new director.
+    var sessionWaves: (condition: String?, band: [Int]?)? { didSet { waveDirector = nil } }
     private func designedRide(_ l: CatchLineup, _ w: IncomingWave, streakSet: Bool) -> Wave {
-        guard waveDesignOn, let D = RideView.waveDesign else { return l.rideWave(w) }
-        if waveDirector == nil { waveDirector = WaveDirector(cfg: D, seed: w.rideSeed) }
+        let band = sessionWaves?.band
+        guard waveDesignOn, let D = RideView.waveDesign else { return l.rideWave(w, heightBand: band) }
+        if waveDirector == nil {
+            let c = sessionWaves?.condition
+            waveDirector = WaveDirector(cfg: D, seed: w.rideSeed, firstCondition: c, holdCondition: c != nil)
+        }
         let plan = waveDirector!.plan(isSet: w.wave.set, streakSet: streakSet)
-        return l.rideWave(w, design: D, plan: plan)
+        return l.rideWave(w, design: D, plan: plan, heightBand: band)
     }
 
     /// Free Surf's streak reward: every Nth wave of a streak is a set wave (data/wave_catching.json streakSetEvery).

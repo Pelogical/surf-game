@@ -215,17 +215,27 @@ public struct CatchLineup {
 
     // MARK: the ride record
 
+    /// The catch height mapped linearly from the break's range onto a Career band (same maths as WaveDesign.waveHeight).
+    public static func bandHeight(_ h0: Int, range H: [Int], band b: [Int]) -> Int {
+        let lo = clampi(b[0], H[0], H[1]), hi = clampi(max(b[0], b[1]), lo, H[1])
+        let t = clampi(h0, H[0], H[1]) - H[0]
+        return clampi((lo + idiv(t * (hi - lo), max(1, H[1] - H[0])) + 50) / 100 * 100, lo, hi)
+    }
+
     /// The ride record for an incoming wave: its seed picks the sections; its face height (clamped to the break's
     /// range) is the ride's wave height. Peel follows the catch record's peel factor.
-    public func rideWave(_ w: IncomingWave, design: WaveDesignConfig? = nil, plan: WavePlan? = nil) -> Wave {
+    /// `heightBand` [lo, hi] mm (a Career stop's waveMm): the break's size range maps onto the band (see
+    /// WaveDesign.waveHeight), with or without composed waves.
+    public func rideWave(_ w: IncomingWave, design: WaveDesignConfig? = nil, plan: WavePlan? = nil, heightBand: [Int]? = nil) -> Wave {
         let G = place.ride
-        let h = min(G.heightMm[1], max(G.heightMm[0], Int((w.wave.ft * 304.8 / 100).rounded()) * 100))
+        var h = min(G.heightMm[1], max(G.heightMm[0], Int((w.wave.ft * 304.8 / 100).rounded()) * 100))
         // Wave design (workstream 02): the ride is composed from readable sections for the director's tier and Newport
         // condition. Same seed, same catch record: the same wave.
         if let D = design, let p = plan {
             return WaveDesign.compose(D, seed: w.rideSeed, heightMm: h, tier: p.tier, condition: p.condition,
-                                      peelPermille: Int((w.wave.peel * 1000).rounded()), closeout: w.wave.closeout)
+                                      peelPermille: Int((w.wave.peel * 1000).rounded()), closeout: w.wave.closeout, heightBand: heightBand)
         }
+        if let b = heightBand, b.count >= 2 { h = CatchLineup.bandHeight(h, range: G.heightMm, band: b) }
         let base = WaveGen.generate(breakId: place.id, gen: G, sectionTypes: place.sectionTypes, seed: w.rideSeed, heightMm: h)
         var src = base.sections
         if w.wave.closeout, src.count > 2 {
