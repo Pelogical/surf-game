@@ -77,8 +77,7 @@ extension PlaytestFilmTests {
     func testBarrelAcceptanceFilms() throws {
         guard let d = ProcessInfo.processInfo.environment["LAB_FILM"], !d.isEmpty,
               ProcessInfo.processInfo.environment["LAB_SET"] == "barrel" else { throw XCTSkip("LAB_FILM and LAB_SET=barrel") }
-        if ProcessInfo.processInfo.environment["LAB_SHOT"] == "inside" { RideScene.barrelShot = .inside }
-        defer { RideScene.barrelShot = .mouth }
+        // LAB_SHOT_HOOK: on a branch with RideScene.barrelShot, tools/playtest-film/lab_shot.sh patches in LAB_SHOT=case.
         let only = ProcessInfo.processInfo.environment["LAB_ONLY"] ?? ""
         let boards = try BoardClasses.load(Self.repo.appendingPathComponent("data/board_classes.json"))
         // name, shape, ft, seed, goofy, right, pilot
@@ -107,9 +106,7 @@ extension PlaytestFilmTests {
     func testLabFilms() throws {
         guard let d = ProcessInfo.processInfo.environment["LAB_FILM"], !d.isEmpty else { throw XCTSkip("LAB_FILM not set") }
         let boards = try BoardClasses.load(Self.repo.appendingPathComponent("data/board_classes.json"))
-        // LAB_SHOT=inside films build 5's barrel shot on the same head (the camera thread's A/B switch).
-        if ProcessInfo.processInfo.environment["LAB_SHOT"] == "inside" { RideScene.barrelShot = .inside }
-        defer { RideScene.barrelShot = .mouth }
+        // LAB_SHOT_HOOK
         let cases: [(String, Int, Int, Bool, Bool)] = [   // shape, ft, seed, goofy, right
             ("newport", 8, 11, false, false), ("mixed", 11, 11, true, true), ("double_barrel", 8, 12, false, false), ("double_barrel", 11, 70_001, true, true),
         ]

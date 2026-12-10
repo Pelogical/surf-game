@@ -202,7 +202,7 @@ final class GameplayLab: XCTestCase {
     // MARK: one ride
 
     struct Ride: Codable {
-        var profile = "", board = "", stance = "", direction = "", sizeFt = 0, shape = "", seed = 0, heldOut = false
+        var rules = "", profile = "", board = "", stance = "", direction = "", sizeFt = 0, shape = "", seed = 0, heldOut = false
         var outcome = "", seconds = 0.0, judgedMilli = 0, rawMilli = 0, tricks = 0, pumps = 0, tubeTicks = 0, brakeTicks = 0
         var falls: [String] = [], fallContext: [String] = [], meanSpeedMmps = 0, maxSpeedMmps = 0, minGapMm = 0, checksum: UInt32 = 0
         var flags: [String] = []
@@ -257,7 +257,7 @@ final class GameplayLab: XCTestCase {
             if sim.st.v < 0 || sim.st.v > 40_000 { r.flags.append("speed out of range: \(sim.st.v) at \(sim.st.tick)") }
         }
         if sim.st.mode != .done { r.flags.append("did not end in \(maxTicks / sim.hz) s") }
-        r.outcome = sim.outcome; r.seconds = Double(sim.st.tick) / Double(sim.hz); r.judgedMilli = judge.scoreMilli
+        r.rules = sim.rulesStamp; r.outcome = sim.outcome; r.seconds = Double(sim.st.tick) / Double(sim.hz); r.judgedMilli = judge.scoreMilli
         r.rawMilli = sim.st.score; r.tricks = sim.st.nTricks; r.pumps = sim.st.nPumps
         r.meanSpeedMmps = vN > 0 ? vSum / vN : 0; r.minGapMm = minGap == Int.max ? 0 : minGap; r.checksum = sim.checksum()
         return (r, th)
@@ -272,11 +272,11 @@ final class GameplayLab: XCTestCase {
         guard let d = ProcessInfo.processInfo.environment["LAB_OUT"].map({ URL(fileURLWithPath: $0) }) else { return }
         try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         let e = JSONEncoder(); e.outputFormatting = [.sortedKeys]
-        try e.encode(Tape(ride: r, rulesVersion: content.free.rulesVersion, thumb: th.tape)).write(to: d.appendingPathComponent(name))
+        try e.encode(Tape(ride: r, rulesVersion: r.rules, thumb: th.tape)).write(to: d.appendingPathComponent(name))
     }
 
     /// Rides a tape again from its thumb points alone (no profile): the same pointer events the lab's thumb sent.
-    func replay(_ t: Tape) throws -> (checksum: UInt32, outcome: String) {
+    func replay(_ t: Tape) throws -> (checksum: UInt32, outcome: String, rules: String) {
         let r = t.ride, w = wave(shape: r.shape, ft: r.sizeFt, seed: r.seed)
         let ridden = try content.riding(boards[r.board]!, wave: w)
         let sim = try FreeSim(content: ridden, wave: w, options: FreeOptions())
@@ -294,7 +294,7 @@ final class GameplayLab: XCTestCase {
             if row.down { g.pointerMove(1, to: ThumbPoint(row.x, row.y)) }
             sim.step(g.sample())
         }
-        return (sim.checksum(), sim.outcome)
+        return (sim.checksum(), sim.outcome, sim.rulesStamp)
     }
 
     /// A tape is the whole input: every profile's ride, replayed from its thumb tape alone, is the same ride.
@@ -302,7 +302,7 @@ final class GameplayLab: XCTestCase {
         for p in Self.profiles { for seed in [11, 70_001] {
             let b = p.boards?.last ?? "fish"
             let (r, th) = try ride(p, board: b, goofy: false, right: true, ft: 11, shape: "double_barrel", seed: seed, heldOut: false)
-            let again = try replay(Tape(ride: r, rulesVersion: content.free.rulesVersion, thumb: th.tape))
+            let again = try replay(Tape(ride: r, rulesVersion: r.rules, thumb: th.tape))
             XCTAssertEqual(again.checksum, r.checksum, "\(p.name) seed \(seed): the tape does not replay the ride")
             XCTAssertEqual(again.outcome, r.outcome, p.name)
         } }
@@ -315,11 +315,11 @@ final class GameplayLab: XCTestCase {
         let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil))?.filter { $0.pathExtension == "json" } ?? []
         for f in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
             let t = try JSONDecoder().decode(Tape.self, from: Data(contentsOf: f))
-            let (sum, outcome) = try replay(t)
-            if t.rulesVersion == content.free.rulesVersion {
+            let (sum, outcome, stamp) = try replay(t)
+            if t.rulesVersion == stamp {
                 XCTAssertEqual(sum, t.ride.checksum, "\(f.lastPathComponent): the tape no longer rides the same ride")
             }
-            print("GAMEPLAY-LAB-TAPE \(f.lastPathComponent) recorded=\(t.ride.outcome) now=\(outcome) rules=\(t.rulesVersion)\(t.rulesVersion == content.free.rulesVersion ? "" : " (older rules)")")
+            print("GAMEPLAY-LAB-TAPE \(f.lastPathComponent) recorded=\(t.ride.outcome) now=\(outcome) rules=\(t.rulesVersion)\(t.rulesVersion == stamp ? "" : " (older rules: \(stamp) now)")")
         }
     }
 
@@ -399,7 +399,7 @@ final class GameplayLab: XCTestCase {
         let rides = try run(seeds: Self.tuningSeeds, heldOut: false, profiles: Self.profiles)
             + run(seeds: Self.heldOutSeeds, heldOut: true, profiles: Self.profiles)
         let e = JSONEncoder(); e.outputFormatting = [.sortedKeys]
-        print("GAMEPLAY-LAB-BEGIN rules=\(content.free.rulesVersion) rides=\(rides.count)")
+        print("GAMEPLAY-LAB-BEGIN rules=\(rides.first?.rules ?? "") rides=\(rides.count)")
         for r in rides { print(String(decoding: try e.encode(r), as: UTF8.self)) }
         print("GAMEPLAY-LAB-END")
         for held in [false, true] {
