@@ -173,9 +173,10 @@ def frontside():
                        hf=(0.3, 0.06, 0.0), hf_w=0.7, look=lk, sw=-10, rail='toe'),
     }
     F['lean'] = {
-        'open': entry(0.55, 0.0, (0, 0.04), (0.14, 0.24, 0.94), 0.8, kb=(0.22, 0.88, -0.1), kb_w=0.4, hb=drag, hb_w=0.4,
-                      hf=lead, hf_w=0.7, look=lk, sw=-10, rail='toe', drag=False,
-                      note='relaxed: tall enough to stand, chest open to the face; drag optional (speed control)'),
+        'open': entry(0.62, 0.0, (0, 0.04), (0.16, 0.26, 0.93), 0.8, kb=(0.24, 0.86, -0.14), kb_w=0.45, hb=drag, hb_w=0.75,
+                      hf=lead, hf_w=0.7, look=lk, sw=-10, rail='toe', drag=True,
+                      note='knees compressed, torso stable, chest open to the face, trailing hand trailing in the face '
+                           '(Jack 2026-12-10 barrel overhaul: frontside hand drag by default)'),
         'tight': entry(0.95, -0.015, (0, 0.06), (0.35, 0.45, 0.55), 0.95, kb=(0.35, 0.8, -0.3), kb_w=0.6, hb=drag, hb_w=0.9,
                        hf=(0.28, 0.05, -0.02), hf_w=0.8, look=lk, sw=-8, rail='toe', drag=True,
                        note='tight: folded at the waist toward the face, arms in, trailing hand on the face'),

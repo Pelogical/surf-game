@@ -40,6 +40,8 @@ public struct RiderState {
     /// Barrel camera blend 0..1 (written by the camera), head-top height (written by the pose).
     public internal(set) var tube = 0.0, headH = 1.5
     public var exitFlash = 0.0, spit = 0.0
+    /// 1 at the pull-in, decaying: the barrel shot squeezes in a touch (entry compression).
+    public var entryPunch = 0.0
     public internal(set) var camInHollow = false
     /// The momentum reserve 0..1 (rules: st.mom). The camera eases back as it builds, never per pump.
     public var momentum = 0.0
@@ -662,6 +664,7 @@ public final class RideScene {
             if L < mn { pos = hd + (L > 1e-3 ? dv : V3(-1, 0.3, 0)) * (mn / max(L, 1e-3)) }
         }
         if rs.exitFlash > 0 { F *= 1 - 0.12 * sin(min(1, 1 - rs.exitFlash) * Double.pi) }
+        if rs.entryPunch > 0 { F *= 1 + 0.07 * sin(min(1, 1 - rs.entryPunch) * Double.pi) }
         if mw > 0.001 { F *= 1 + maneuverTuning.zoom * mw * (1 - b) }
         var punchK = 0.0
         if camS.punchT > 0 && camS.punchDur > 0 {
@@ -968,6 +971,7 @@ public final class RideScene {
         if dt > 0 {
             W.tms += dt * 1000; W.flowT += dt * 1.5 * (W.H0 / 3).squareRoot(); W.propT += dt * 0.6
             rs.exitFlash = max(0, rs.exitFlash - dt * 1.6)
+            rs.entryPunch = max(0, rs.entryPunch - dt * 2.2)
         }
         W.newFrame()
         updateTube(dt: dt)

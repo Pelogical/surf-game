@@ -1048,31 +1048,31 @@
    },
    "lean": {
     "open": {
-     "comp": 0.55,
+     "comp": 0.62,
      "hipDrop": 0.0,
      "hipShift": [
       0,
       0.04
      ],
      "spine": [
-      0.143,
-      0.245,
-      0.959
+      0.163,
+      0.266,
+      0.95
      ],
      "spineWeight": 0.8,
      "kb": [
-      0.22,
-      0.88,
-      -0.1
+      0.24,
+      0.86,
+      -0.14
      ],
-     "kbWeight": 0.4,
+     "kbWeight": 0.45,
      "hb": [
       -0.12,
       0.34,
       -0.26
      ],
      "hbFrame": "hip",
-     "hbWeight": 0.4,
+     "hbWeight": 0.75,
      "hf": [
       0.36,
       0.1,
@@ -1088,10 +1088,10 @@
      "swDeg": -10,
      "hyDeg": 0,
      "rail": "toe",
-     "handDrag": false,
+     "handDrag": true,
      "railGrab": false,
-     "headTop": 0.789,
-     "note": "relaxed: tall enough to stand, chest open to the face; drag optional (speed control)"
+     "headTop": 0.768,
+     "note": "knees compressed, torso stable, chest open to the face, trailing hand trailing in the face (Jack 2026-12-10 barrel overhaul: frontside hand drag by default)"
     },
     "tight": {
      "comp": 0.95,
@@ -1142,31 +1142,31 @@
    },
    "hold": {
     "open": {
-     "comp": 0.55,
+     "comp": 0.62,
      "hipDrop": 0.0,
      "hipShift": [
       0,
       0.04
      ],
      "spine": [
-      0.143,
-      0.245,
-      0.959
+      0.163,
+      0.266,
+      0.95
      ],
      "spineWeight": 0.8,
      "kb": [
-      0.22,
-      0.88,
-      -0.1
+      0.24,
+      0.86,
+      -0.14
      ],
-     "kbWeight": 0.4,
+     "kbWeight": 0.45,
      "hb": [
       -0.12,
       0.34,
       -0.26
      ],
      "hbFrame": "hip",
-     "hbWeight": 0.4,
+     "hbWeight": 0.75,
      "hf": [
       0.36,
       0.1,
@@ -1182,10 +1182,10 @@
      "swDeg": -10,
      "hyDeg": 0,
      "rail": "toe",
-     "handDrag": false,
+     "handDrag": true,
      "railGrab": false,
-     "headTop": 0.789,
-     "note": "relaxed: tall enough to stand, chest open to the face; drag optional (speed control)",
+     "headTop": 0.768,
+     "note": "knees compressed, torso stable, chest open to the face, trailing hand trailing in the face (Jack 2026-12-10 barrel overhaul: frontside hand drag by default)",
      "adjust": {
       "byClearance": "blend open<->tight by ratio",
       "bySpeed": "too fast -> handDrag on (hb -> drag point, weight 1); too deep -> hb off the face, pump",

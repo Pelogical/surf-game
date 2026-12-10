@@ -14,6 +14,8 @@ import SurfCore
 public struct RideAdapter {
     public static let M_PER_WU = 0.6096
     var lastPhi: Double? = nil
+    /// Last apply's rules tube, for the pull-in squeeze and the exit spit (spray burst, camera flash).
+    var wasInBarrel = false
     var omegaS = 0.0
     var waveMm = -1
     /// The drawn pump phase (0..1, wrapping) and weight, eased toward the rules' each frame.
@@ -25,7 +27,7 @@ public struct RideAdapter {
 
     /// How far ahead of the rules' tube the lip starts to throw (m).
     static let pitchLeadM = 2.5
-    public mutating func reset() { lastPhi = nil; omegaS = 0; body = BodyCommand(); pumpPh = 0; pumpW = 0; maneuver.reset(); pitchReset = true }
+    public mutating func reset() { lastPhi = nil; omegaS = 0; body = BodyCommand(); pumpPh = 0; pumpW = 0; maneuver.reset(); pitchReset = true; wasInBarrel = false }
     /// The next apply drops the thrown lip at once (a new ride must not inherit the last ride's barrel).
     var pitchReset = false
 
@@ -88,6 +90,9 @@ public struct RideAdapter {
         rs.lowTurn = low && turning
         rs.barrelIntent = barrelAhead || inBarrel
         rs.rulesTube = inBarrel
+        if inBarrel && !wasInBarrel { rs.entryPunch = 1 }
+        if !inBarrel && wasInBarrel && !fell { rs.spit = 1; rs.exitFlash = 1 }   // made it out: the spit and the burst
+        wasInBarrel = inBarrel
         rs.wipe = fell ? max(0.001, fallT) : 0
         rs.momentum = Double(st.mom) / 65536
         if dt > 0 { maneuver.update(st, dt: dt) }
