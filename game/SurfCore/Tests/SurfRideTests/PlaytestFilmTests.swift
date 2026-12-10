@@ -346,8 +346,15 @@ final class PlaytestFilmTests: XCTestCase {
                 p.then { $0.hold(60); $0.to(cx, cy + 90, 14); $0.hold(240); $0.to(cx, cy, 10); $0.hold(180) }
             })
         }
+        // PLAYTEST_SHOTS=behind,ahead,shoulder,mouth films each chosen scenario once per barrel shot (NAME~shot).
+        let shots = (ProcessInfo.processInfo.environment["PLAYTEST_SHOTS"] ?? "").split(separator: ",").compactMap { RideScene.BarrelShot(rawValue: String($0)) }
+        defer { RideScene.barrelShot = .mouth }
         for s in all where only.isEmpty || only.split(separator: ",").contains(where: { s.name.contains($0) }) {
-            try film(s, into: root)
+            if shots.isEmpty { try film(s, into: root); continue }
+            for shot in shots {
+                RideScene.barrelShot = shot
+                try film(Scenario(name: "\(s.name)~\(shot.rawValue)", wave: s.wave, goofy: s.goofy, right: s.right, options: s.options, seconds: s.seconds, cam: s.cam, pocket: s.pocket, script: s.script), into: root)
+            }
         }
     }
 }

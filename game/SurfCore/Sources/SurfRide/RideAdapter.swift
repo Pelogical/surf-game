@@ -51,7 +51,7 @@ public struct RideAdapter {
         } else { W.hollowAt = nil }
         // The lip throws over the rules' tube while the surfer is in it or about to be (fast in, slower out as the barrel
         // closes behind). The build 5 barrel shot (.inside, the A/B switch) keeps the old lip.
-        let pitch = RideScene.barrelShot == .mouth && (inBarrel || pitchAhead)
+        let pitch = RideScene.barrelShot != .inside && (inBarrel || pitchAhead)
         if pitchReset { W.tubePitch = 0; pitchReset = false }
         if dt > 0 { W.tubePitch += ((pitch ? 1 : 0) - W.tubePitch) * min(1, dt / (pitch ? 0.2 : 0.6)) }
         let phi = Double(normAng(st.ang)) * 360 / 1024
