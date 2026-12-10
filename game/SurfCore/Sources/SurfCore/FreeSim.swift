@@ -755,7 +755,7 @@ public final class FreeSim {
                 st.lastTap = st.tick; st.nPumps += 1
                 var gain = idiv((quick ? F.pump.gainMmps : idiv(F.pump.gainMmps * F.pump.slowQ10, Q10)) * pumpQ, Q10)
                 if st.v + gain > F.pump.capMmps { gain = max(0, F.pump.capMmps - st.v) }
-                st.v += gain
+                if pastPocket { st.momPend += gain * 8 } else { st.v += gain }   // far ahead of the pocket it banks (Rhythm.swift)
                 ev.append(FreeEvent(type: "pump", tick: st.tick, values: ["gainMmps": gain, "quick": quick ? 1 : 0]))
             }
             if st.mode == .move {
@@ -864,7 +864,8 @@ public final class FreeSim {
                         st.flowN = min(st.flowN + 1, FL.maxLinks)
                         let swing = abs(normAng(st.flowExt - st.flowFrom))   // how wide this stroke was
                         let gain = idiv(idiv(keysAt(FL.gainBySwing, swing) * (Q10 + (st.flowN - 1) * FL.linkBonusQ10), Q10) * pushQ, Q10)
-                        st.v = clampi(st.v + gain, 0, F.vCapMmps); st.nPumps += 1
+                        if pastPocket { st.momPend += gain * 8 } else { st.v = clampi(st.v + gain, 0, F.vCapMmps) }   // banks far ahead
+                        st.nPumps += 1
                         ev.append(FreeEvent(type: "flow", tick: st.tick, values: ["links": st.flowN, "gainMmps": gain, "swing": swing]))
                     }
                     st.flowDir = -st.flowDir; st.flowFrom = st.flowExt; st.flowExt = st.ang; st.flowSide = min(st.flowSide + 1, FL.warmupReversals); st.flowT = 0; st.flowLo = sv; st.flowHi = sv
