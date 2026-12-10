@@ -118,7 +118,7 @@
                            "expect": { "rideMs": [16000, 30000], "hollowCount": [1, 1], "firstHollowMs": [6000, 14000] } },
     "showcase_runner":   { "purpose": "Marketing and comparison: 10 ft long runner with an air section", "condition": "sunset_glass", "tier": "exceptional", "personality": "runner", "heightMm": 3000, "seed": 0,
                            "expect": { "rideMs": [36000, 52000] } },
-    "showcase_barrels":  { "purpose": "Marketing and comparison: 11 ft double barrel", "condition": "dream_barrels", "tier": "exceptional", "personality": "double_barrel", "heightMm": 3400, "seed": 0,
+    "showcase_barrels":  { "purpose": "Marketing and comparison: 11 ft double barrel (heightMm is before the condition and tier size scaling: 3000 -> 3400 mm)", "condition": "dream_barrels", "tier": "exceptional", "personality": "double_barrel", "heightMm": 3000, "seed": 0,
                            "expect": { "hollowCount": [2, 3] } },
     "showcase_airs":     { "purpose": "Marketing and comparison: 8 ft air show", "condition": "fast_runners", "tier": "set", "personality": "air_show", "heightMm": 2400, "seed": 0,
                            "expect": { "aerialCountMin": 2 } },
