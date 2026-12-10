@@ -121,42 +121,52 @@ function evalSource(src) {
 }
 
 function evalReview() {
+  // Every reviewer's verdict on the exact head commit is collected; then any fail wins, then any pending, then pass.
+  // One reviewer's pass never overrides another's requested changes or unresolved findings.
   if (!pr) return { source: { pr_review: true }, status: 'not_run', reason: 'only evaluated with --pr' };
   const marker = registry.gates.find((g) => g.id === 'independent_review').marker;
   const comments = apiAll(`repos/${repo}/issues/${pr.number}/comments`);
   const reviews = apiAll(`repos/${repo}/pulls/${pr.number}/reviews`);
+  const verdicts = [];
+  // 1. Markers: <!-- surf-independent-review: reviewer=X verdict=approve|changes commit=SHA -->
   const allMarks = [...comments, ...reviews].filter((x) => (x.body || '').includes(marker)).map((x) => {
     const m = Object.fromEntries([...(x.body.split(marker)[1] || '').split('-->')[0].matchAll(/(\w+)=(\S+)/g)].map((y) => [y[1], y[2]]));
     return { ...m, url: x.html_url };
   });
-  const marks = allMarks.filter((m) => m.commit && m.commit.length >= 7 && sha.startsWith(m.commit));
-  if (marks.some((m) => m.verdict === 'changes')) return { source: { pr_review: true }, status: 'fail', reason: 'reviewer requested changes', url: marks.find((m) => m.verdict === 'changes').url };
-  const ok = marks.find((m) => m.verdict === 'approve');
-  if (ok) return { source: { pr_review: true }, status: 'pass', reason: null, reviewer: ok.reviewer, url: ok.url };
-  // Codex GitHub review: its summary comment carries <!-- codex-review-state:v1 {...} --> with the reviewed commit.
-  for (const c of comments.filter((x) => (x.body || '').includes('codex-review-state:v1')).reverse()) {
+  for (const m of allMarks.filter((m) => m.commit && m.commit.length >= 7 && sha.startsWith(m.commit))) {
+    if (m.verdict === 'changes') verdicts.push({ status: 'fail', reviewer: m.reviewer, reason: `${m.reviewer} requested changes`, url: m.url });
+    else if (m.verdict === 'approve') verdicts.push({ status: 'pass', reviewer: m.reviewer, reason: `${m.reviewer} approved`, url: m.url });
+  }
+  // 2. Codex GitHub review: summary comment with <!-- codex-review-state:v1 {...} --> for the reviewed commit.
+  for (const c of comments.filter((x) => (x.body || '').includes('codex-review-state:v1'))) {
     let st = null;
     try {
       const raw = c.body.split('codex-review-state:v1')[1].split('-->')[0].replace(/&#123;/g, '{').replace(/&#125;/g, '}');
       st = JSON.parse(raw).code_review;
     } catch { continue; }
-    if (!st || !st.commit_sha || st.commit_sha !== sha) continue;
-    const src = { source: { pr_review: true }, reviewer: 'codex (GitHub)', url: c.html_url };
-    if (st.status !== 'completed') return { ...src, status: 'pending', reason: `codex review ${st.status}` };
-    if (st.has_unresolved_findings) return { ...src, status: 'fail', reason: 'codex review has unresolved findings' };
-    if (st.has_unresolved_findings === false) return { ...src, status: 'pass', reason: `codex review completed, ${st.has_any_findings ? 'findings resolved' : 'no findings'}` };
+    if (!st || st.commit_sha !== sha) continue;
+    const v = { reviewer: 'codex (GitHub)', url: c.html_url };
+    if (st.status !== 'completed') verdicts.push({ ...v, status: 'pending', reason: `codex review ${st.status}` });
+    else if (st.has_unresolved_findings) verdicts.push({ ...v, status: 'fail', reason: 'codex review has unresolved findings' });
+    else if (st.has_unresolved_findings === false) verdicts.push({ ...v, status: 'pass', reason: `codex review completed, ${st.has_any_findings ? 'findings resolved' : 'no findings'}` });
   }
-  // A bot reviewer (e.g. chatgpt-codex-connector[bot]) on the head commit: APPROVED passes; COMMENTED passes only
-  // when neither the review nor its inline comments carry a P0/P1 finding; CHANGES_REQUESTED or P0/P1 fails.
+  // 3. Bot reviews on the head commit: CHANGES_REQUESTED or a P0/P1 finding (review or inline) fails;
+  //    APPROVED, or COMMENTED without P0/P1, passes.
   const bots = reviews.filter((r) => r.user?.type === 'Bot' && r.commit_id === sha);
   if (bots.length) {
     const inline = apiAll(`repos/${repo}/pulls/${pr.number}/comments`);
     const severe = (r) => [r.body || '', ...inline.filter((c) => c.pull_request_review_id === r.id).map((c) => c.body || '')]
       .some((b) => /\bP[01]\b/.test(b));
-    const bad = bots.find((r) => r.state === 'CHANGES_REQUESTED' || severe(r));
-    if (bad) return { source: { pr_review: true }, status: 'fail', reason: `bot ${bad.user.login} ${bad.state} with P0/P1 or changes`, url: bad.html_url };
-    const good = bots.find((r) => r.state === 'APPROVED' || r.state === 'COMMENTED');
-    if (good) return { source: { pr_review: true }, status: 'pass', reason: `bot ${good.user.login} ${good.state}, no P0/P1`, reviewer: good.user.login, url: good.html_url };
+    for (const r of bots) {
+      const v = { reviewer: r.user.login, url: r.html_url };
+      if (r.state === 'CHANGES_REQUESTED' || severe(r)) verdicts.push({ ...v, status: 'fail', reason: `${r.user.login} ${r.state} with P0/P1 or changes` });
+      else if (r.state === 'APPROVED' || r.state === 'COMMENTED') verdicts.push({ ...v, status: 'pass', reason: `${r.user.login} ${r.state}, no P0/P1` });
+    }
+  }
+  for (const want of ['fail', 'pending', 'pass']) {
+    const hit = verdicts.filter((v) => v.status === want);
+    if (hit.length) return { source: { pr_review: true }, status: want, reason: hit.map((v) => v.reason).join('; '),
+      reviewers: verdicts.map((v) => ({ reviewer: v.reviewer, status: v.status, url: v.url })), url: hit[0].url };
   }
   const stale = allMarks[allMarks.length - 1];
   return { source: { pr_review: true }, status: 'not_run', reason: stale

@@ -45,3 +45,7 @@ comment's `codex-review-state:v1` for the head commit is read directly: complete
 `claude-independent` (a separate Claude session) and `codex` markers. `verdict=changes` fails the gate; a marker for an older commit does not count. A bot account's review of the
 head commit (e.g. `chatgpt-codex-connector[bot]`) passes when APPROVED, or COMMENTED with no P0/P1 finding in the
 review or its inline comments; CHANGES_REQUESTED or any P0/P1 fails.
+
+All verdicts on the head commit are combined: any fail (a `changes` marker, Codex unresolved findings, a bot P0/P1)
+wins over every pass, then any pending; one reviewer's pass never overrides another's requested changes. Checked on
+PR 61 @ 7060a9a: Codex passed, claude-independent requested changes, gate = fail.
