@@ -7,8 +7,6 @@ import Foundation
 enum SessionMode: Equatable {
     /// Free Surf default: auto-paddle, hold to pop up, next wave arrives by itself.
     case arcade
-    /// Free Surf setting: sit in the lineup, pick a wave, paddle and pop up.
-    case fullSession
     /// Start already riding.
     case practice
     /// A Career challenge or contest at a break.
