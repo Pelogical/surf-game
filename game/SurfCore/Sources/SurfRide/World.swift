@@ -176,7 +176,7 @@ public final class World {
         // section pitches before it closes): otherwise a surfer deep in the rules' tube rides under open sky.
         let raw0 = rawPhase(X), pitchPh = hl * World.hollowPitch * tubePitch
         // A soft max: the thrown span eases into the unpitched shoulder instead of meeting it in a crease.
-        let sk = World.curlLip ? 0.3 * min(1, pitchPh / 0.2) : 0
+        let sk = World.curlLip ? 0.6 * min(1, pitchPh / 0.2) : 0
         let ph = min(World.SHOW_PH, 0.5 * (raw0 + pitchPh + ((raw0 - pitchPh) * (raw0 - pitchPh) + sk * sk).squareRoot()))
         let ahead = ph < 0 ? 1 + 0.16 * sin(X * 0.13) * sstep(-ph / 2) : 1
         var K = shape?.at(X) ?? WaveLookK()
@@ -310,7 +310,7 @@ public final class World {
         let fog = min(1, dist / 70)
         // Close to the lens a world-sized texture cell covers many art pixels (big checker blocks at 10-12 ft): the
         // curling lip's water and foam cells get finer near the camera so they stay about pixel-sized.
-        let zm = World.curlLip ? max(1, (8 / max(1, dist)).rounded(.down)) : 1
+        let zm = World.curlLip ? min(3, max(1, (8 / max(1, dist)).rounded(.down))) : 1   // capped: chunky pixel foam, not static
         let und = sin(X * 0.45 + z * 0.3 - propT * 1.3) * 0.5 + sin(X * 0.21 - z * 0.52 + propT * 0.8) * 0.5
         let lam = max(0, ny * World.LIGHT.y + nz * World.LIGHT.z) + und * 0.06 * (reg == 0 ? 1 : 0.3)
         let fwh = FWX(X)
@@ -324,9 +324,9 @@ public final class World {
             // The thrown lip is a sheet of water lit from above, not a white slab: shade it by its normal, with the
             // top of the curl brightest. The curtain near the tip glows (thin water, light through it). The face under
             // the lip, the chamber's back wall, sits in the lip's shadow.
-            if reg == 3 { v = 2.4 + lam * 1.9 + max(0, y) / H0 * 1.5 }
-            if reg == 4 { v = 0.5 + max(0, y) / H0 * 0.8 + 2.6 * exp(-w / (0.22 * H0)) * th }
-            if reg == 2 && y > 0.05 { v -= 1.3 * th * min(1, y / (0.5 * H0)) }
+            if reg == 3 { v = 2.6 + lam * 1.4 + max(0, y) / H0 * 0.6 }
+            if reg == 4 { v = 0.3 + max(0, y) / H0 * 0.5 + 2.8 * exp(-w / (0.3 * H0)) * th }
+            if reg == 2 && y > 0.05 { v -= 1.9 * th * min(1, y / (0.45 * H0)) }   // deeper toward the back wall
         }
         if reg == 2 || reg == 3 || reg == 4 {
             let laneF = X * 7 * zm, lane = laneF.rounded(.down), thin = laneF - lane < (World.curlLip && ph > 0 ? 0.2 : 0.36)
@@ -360,7 +360,7 @@ public final class World {
                 : 0.22 + 0.55 * min(1, ph) + 0.25 * vn(X * 1.4, 31)
             if w < edge {
                 let n = hsh((X * 6 * zm).rounded(.down), ((w + flowT * 0.6) * 9 * zm).rounded(.down))
-                if ph >= 0 || n > 0.55 { return (n > 0.5 ? p.foam[0] : p.foam[1], true) }
+                if (ph >= 0 && (!World.curlLip || n > 0.3)) || n > 0.55 { return (n > 0.5 ? p.foam[0] : p.foam[1], true) }
             }
             if ph > 0.05 && w < edge + (World.curlLip ? 0.25 * H0 / 3 : 0.35) {
                 let n = hsh((X * 8 * zm).rounded(.down), ((w + flowT) * 7 * zm).rounded(.down))
@@ -446,7 +446,9 @@ public final class World {
         let sil = silBuf
         let lipEdge = RR[min(RR.count - 1, 9)]
         for k in 0..<(W * H) where sil[k] && rbuf[k] != World.FOAM {
-            let c = readableCrest && rbuf[k] == 3 ? lipEdge : RR[1]
+            // The curling lip's own folds (lip over lip, lip over its underside) get a soft mid-tone line, not ink:
+            // inked folds read as a hard crease in the sheet.
+            let c = readableCrest && rbuf[k] == 3 ? lipEdge : World.curlLip && (rbuf[k] == 3 || rbuf[k] == 4) ? RR[min(RR.count - 1, 4)] : RR[1]
             let i = k * 4; buf[i] = byte(c.x); buf[i + 1] = byte(c.y); buf[i + 2] = byte(c.z)
         }
         for y in 1..<(H - 1) { for x in 1..<(W - 1) {
