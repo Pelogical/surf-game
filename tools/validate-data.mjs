@@ -224,6 +224,7 @@ export function validateFree(F) {
   // Founder playtest 2026-12-10 (optional, game rules only): the brake and the assisted top turn.
   if (F.stall) need('$.stall', F.stall, 'minLeadMm softMm dragMmps2 pushCutQ10 riseRate fallRate');
   if (F.ridingZone) need('$.ridingZone', F.ridingZone, 'pumpAheadMm pumpBankQ10 farFromLeadMm farDecelMmps2PerM powerMomQ10');
+  if (F.barrelAssist) need('$.barrelAssist', F.barrelAssist, 'trimGainQ10 trimMaxHQ10PerS steerFull bandHalfStartHQ10 bandHalfMinHQ10 graceMs settleTicks pullInDepthQ10 exitDriftMmps brakeMmps lineOutMmpsPerHQ10 lineInMmpsPerHQ10 deepMarginMm deepSoftMm deepOverMm');
   if (F.assistedTurn) need('$.assistedTurn', F.assistedTurn, 'apexHQ10 setupMaxTicks setupMinClimbHQ10 autoFromHQ10 reverseSteer reverseDecay powerSpeedLoMmps powerSpeedHiMmps powerSpeedQ10 powerSteepQ10 powerReachQ10');
   if (F.assistedTurn && F.assistedTurn.apexHQ10 > 1024) out.push('$.assistedTurn.apexHQ10 must not pass the drawn lip (1024)');
   if (F.input && (F.input.brakeDeadPt !== undefined || F.input.brakeRangePt !== undefined)) need('$.input', F.input, 'brakeDeadPt brakeRangePt');
