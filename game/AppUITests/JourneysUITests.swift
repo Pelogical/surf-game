@@ -102,7 +102,7 @@ final class JourneysUITests: XCTestCase {
         waitFor("the first wave ends on its own", timeout: 150) { (self.int(fe, "waves") ?? 0) >= 1 }
         Thread.sleep(forTimeInterval: 0.4)
         attach("j4-03-score-card")
-        XCTAssertGreaterThan(int(fe, "coins") ?? 0, 0, "even a first wave pays coins")
+        XCTAssertEqual(int(fe, "coins") ?? 0, 0, "a hands-off first wave pays nothing (idling earns nothing)")
 
         tap(app, fe, "pause")
         waitFor("pause sheet") { self.state(fe)["sheet"] == "pause" }
