@@ -1,0 +1,5 @@
+{
+  "metrics" : "tap=6.6,ride=6.6,input=9.4,move=-,clean=33.4,reward=103.7,done=-,rides=6,wipe=0,retry=0,nav=2,relaunch=0,skip=0",
+  "persona" : "newPlayer",
+  "state" : "screen=menu;sheet=none;waves=6;coins=4;level=1;tokens=0;xp=209;streak=none;packs=0;ob=ride7;lesson=energy;learned=move,express;open=waveScore,payout,menu,quiver,career;prompt=none;obm=tap=6.6,ride=6.6,input=9.4,move=-,clean=33.4,reward=103.7,done=-,rides=6,wipe=0,retry=0,nav=2,relaunch=0,skip=0"
+}
