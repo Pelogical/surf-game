@@ -408,6 +408,20 @@ public final class RideScene {
 
     // MARK: camera
 
+    /// Top of the water at (X, z): the highest outer surface over z (back, crest, lip top, face, flats), not the lip
+    /// underside. A camera below it and outside the open hollow is inside the wave.
+    func waterTop(_ X: Double, _ z: Double) -> Double {
+        let pts = world.section(X).pts
+        var top = 0.0
+        for i in 1..<pts.count {
+            let a = pts[i - 1], b = pts[i]
+            if a.reg == 4 || b.reg == 4 { continue }
+            if (a.z - z) * (b.z - z) > 0 || a.z == b.z { continue }
+            top = max(top, a.y + (b.y - a.y) * (z - a.z) / (b.z - a.z))
+        }
+        return top
+    }
+
     func underside(_ X: Double, _ z: Double) -> Double? {
         guard let poly = hollowPoly(X) else { return nil }
         var ceil: Double? = nil
@@ -538,6 +552,12 @@ public final class RideScene {
         do {
             let hd = V3(P0.x, P0.y + 0.9, P0.z), dv = camS.p - hd, L = len(dv), mn = lerp(2.2, 1.4, rs.tube)
             if L < mn { camS.p = hd + (L > 1e-3 ? dv : V3(-1, 0.3, 0)) * (mn / max(L, 1e-3)) }
+        }
+        // Never inside the water: leaving the barrel the blend can sweep the camera through the lip or under the face
+        // (BarrelScreenshot exit was all blue). Only a camera outside the open hollow is lifted; the tube framing is not.
+        if !inHollow(camS.p, 0) {
+            let top = waterTop(camS.p.x, camS.p.z) + 0.35 * sz
+            if camS.p.y < top { camS.p.y = top; camLifted += 1 }
         }
         let sh = (rs.impact * rs.impact + camS.punchShake * punchK) * 0.22 * sz * (1 - b), R = sin(W.tms * 0.09), R2 = cos(W.tms * 0.13)
         lookAt(camS.p, V3(camS.t.x, camS.t.y + sh * R, camS.t.z + sh * R2))
@@ -724,10 +744,49 @@ public final class RideScene {
     /// Sitting or lying in the water: rider pixels below this screen row (the water line at the board) are hidden,
     /// so dangling legs read as under the surface. Nil while riding.
     var waterClipY: Double? = nil
+    /// Frames on which the camera had to be lifted out of the water (tests: how often the shot would have clipped).
+    public internal(set) var camLifted = 0
+    /// Where the wipeout has thrown the rider (and board) from the face point, world units; zero while riding.
+    var wipeOff = V3(0, 0, 0)
+    /// Seconds after the fall when the rider is fully under and stops being drawn.
+    static let wipeGone = 1.15
+
+    /// The wipeout, rs.wipe seconds after the fall: the rider and board are bucked, thrown and tumble, then go under.
+    /// High on the face (over the top) the throw is out and down the face with a forward somersault; lower down (hit by
+    /// the lip or the foam) it is a sideways roll that is swallowed quicker. The body flails (arms up and out, knees
+    /// tucked) instead of keeping the riding pose. Presentation only: the rules have already ended the ride.
+    func wipeout(_ B: inout BoardBasis, _ pose: inout RigPose) {
+        let t = rs.wipe, overTop = rs.s < 0.35
+        let buck = sstep(min(1, t / 0.16)), fly = sstep(min(1, t / 0.85))
+        // tumble: the whole rig turns about the board's side axis (somersault) or its length (roll)
+        let a = (overTop ? -1.0 : 1.0) * (overTop ? 400.0 : 300.0) * Rig.D * fly + (overTop ? -0.35 : 0.25) * buck
+        let axis = overTop ? B.Y : B.H
+        func rot(_ v: V3) -> V3 { v * cos(a) + cross(axis, v) * sin(a) + axis * (dot(axis, v) * (1 - cos(a))) }
+        B = BoardBasis(H: norm(rot(B.H)), Y: norm(rot(B.Y)), Z: norm(rot(B.Z)))
+        // throw: out over the face and down it, with a short arc
+        let down = rs.U * -1, out = rs.N
+        let reach = overTop ? 2.6 : 1.4, arc = overTop ? 1.1 : 0.5
+        wipeOff = down * (reach * fly) + out * (arc * sin(Double.pi * min(1, t / 0.7))) + V3(rs.v * 0.12 * fly, 0, 0)
+        // flail: arms thrown up and out, knees folded, spine curled
+        let f = buck
+        pose.P = mix3(pose.P, V3(0, 0, 0.3), f)
+        pose.sp = norm(mix3(pose.sp, V3(0.5, 0.15, 0.85), f))
+        pose.hf = mix3(pose.hf, V3(0.3, 0.32, 0.62), f); pose.hb = mix3(pose.hb, V3(-0.28, 0.35, 0.66), f)
+        pose.fa = nil; pose.ba = nil
+        pose.kf = norm(V3(0.4, 0.9, 0.5)); pose.kb = norm(V3(-0.2, 0.9, 0.55))     // knees folded up toward the chest
+        pose.lk = norm(mix3(pose.lk, V3(0.4, 0.6, -0.5), f))
+        // under: the water line climbs the body from 0.55 s and covers it by wipeGone
+        let sink = clamp((t - (overTop ? 0.6 : 0.45)) / (RideScene.wipeGone - (overTop ? 0.6 : 0.45)), 0, 1)
+        if sink > 0 {
+            let q = rs.p + wipeOff, surf = waterTop(q.x, q.z)
+            if let w = world.cam.proj(q.x, surf + (rs.headH + 0.3) * sink - 0.2, q.z) { waterClipY = w.y }
+        }
+    }
 
     func drawRider(_ B: BoardBasis, _ pose: RigPose) {
         let W = World.W, H = World.H, RR = world.pal.ramp
-        guard let pr = world.cam.proj(rs.p.x, rs.p.y, rs.p.z) else { return }
+        let rp = rs.p + wipeOff
+        guard let pr = world.cam.proj(rp.x, rp.y, rp.z) else { return }
         let cam = world.cam
         let view = { (q: V3) -> V3 in let w = B.H * q.y + B.Y * q.x + B.Z * q.z; return V3(dot(w, cam.r), -dot(w, cam.u), dot(w, cam.f)) }
         let c = cam.f * -1, toCam = V3(dot(c, B.Y), dot(c, B.H), dot(c, B.Z))
@@ -784,7 +843,9 @@ public final class RideScene {
         updateTube(dt: dt)
         if dt > 0 { settleCompression(c, dt: dt) }
         pumpSpray = c.pump * pow(max(0, cos(2 * Double.pi * (c.pumpPhase - 0.42))), 6)
-        let B = boardFrame(), pose = buildPose(B, c, dt > 0 ? dt : 0.016)
+        var B = boardFrame(), pose = buildPose(B, c, dt > 0 ? dt : 0.016)
+        wipeOff = V3(0, 0, 0)
+        if rs.wipe > 0 { wipeout(&B, &pose) }
         lastPose = pose
         camera(dt > 0 ? dt : 0.016)
         if dt > 0 {
@@ -798,7 +859,7 @@ public final class RideScene {
     func render(_ B: BoardBasis, _ pose: RigPose) {
         let W = world
         W.drawSky(); W.drawWave(); drawContact(); drawWake()
-        if rs.wipe == 0 || rs.wipe < 0.55 { drawRider(B, pose) }
+        if rs.wipe == 0 || rs.wipe < RideScene.wipeGone { drawRider(B, pose) }
         drawParts()
         // light: the tube is in the lip's shadow; coming out, the light comes back with a brief lift
         let dk = rs.tube * 0.2 * clamp(ts.now.depth / 1.2, 0.3, 1), lift = rs.exitFlash * 0.16

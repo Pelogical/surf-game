@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "note": "Barrel stance targets for the Swift rider (RigPose). Barrel stance pose data (owner brief 2026-12-08, \"Authentic Barrel Riding Biomechanics\").",
  "space": {
   "axes": "x nose, y toes (side the rider faces), z up off the deck",
@@ -235,7 +235,7 @@
    },
    "grab": {
     "open": {
-     "comp": 0.7,
+     "comp": 0.64,
      "hipDrop": -0.03,
      "hipShift": [
       0,
@@ -248,11 +248,11 @@
      ],
      "spineWeight": 0.7,
      "kb": [
-      0.35,
-      0.55,
-      -0.9
+      0.2,
+      0.75,
+      -0.3
      ],
-     "kbWeight": 0.8,
+     "kbWeight": 0.45,
      "hb": [
       0.02,
       0.17,
@@ -277,7 +277,7 @@
      "rail": "heel",
      "handDrag": false,
      "railGrab": true,
-     "headTop": 0.717
+     "headTop": 0.733
     },
     "tight": {
      "comp": 0.95,
@@ -327,7 +327,7 @@
    },
    "lean": {
     "open": {
-     "comp": 0.62,
+     "comp": 0.56,
      "hipDrop": -0.03,
      "hipShift": [
       0,
@@ -340,11 +340,11 @@
      ],
      "spineWeight": 0.85,
      "kb": [
-      0.35,
-      0.55,
-      -0.9
+      0.2,
+      0.75,
+      -0.3
      ],
-     "kbWeight": 0.85,
+     "kbWeight": 0.45,
      "hb": [
       0.02,
       0.17,
@@ -369,8 +369,8 @@
      "rail": "heel",
      "handDrag": false,
      "railGrab": true,
-     "headTop": 0.732,
-     "note": "relaxed pig dog: room to sit taller, lean still into the face"
+     "headTop": 0.748,
+     "note": "rail grab (default, 2026-12-10): rear knee stays up, trailing hand on the outside rail, lean into the face"
     },
     "tight": {
      "comp": 1.0,
@@ -421,7 +421,7 @@
    },
    "hold": {
     "open": {
-     "comp": 0.62,
+     "comp": 0.56,
      "hipDrop": -0.03,
      "hipShift": [
       0,
@@ -434,11 +434,11 @@
      ],
      "spineWeight": 0.85,
      "kb": [
-      0.35,
-      0.55,
-      -0.9
+      0.2,
+      0.75,
+      -0.3
      ],
-     "kbWeight": 0.85,
+     "kbWeight": 0.45,
      "hb": [
       0.02,
       0.17,
@@ -463,8 +463,8 @@
      "rail": "heel",
      "handDrag": false,
      "railGrab": true,
-     "headTop": 0.732,
-     "note": "relaxed pig dog: room to sit taller, lean still into the face",
+     "headTop": 0.748,
+     "note": "rail grab (default, 2026-12-10): rear knee stays up, trailing hand on the outside rail, lean into the face",
      "adjust": {
       "byClearance": "blend open<->tight by ratio",
       "bySpeed": "too deep -> pump with the free arm; too fast -> drag free hand on the face (hf -> P+[-0.05,-0.30,-0.18])",
