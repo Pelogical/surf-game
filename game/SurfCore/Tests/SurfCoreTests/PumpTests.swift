@@ -93,6 +93,12 @@ final class PumpTests: XCTestCase {
         // Two whole cycles at 0.6 s are 1.2 s; the fourth extreme is seen a little after it happens.
         XCTAssertGreaterThan(after, 0.9, "it waits for intent: two cycles")
         XCTAssertLessThan(after, 1.6, "it does not wait much longer than two cycles")
+        // The same in the shipping rules (wave life and the pocket drive on).
+        let (_, game) = try ride(options: FreeOptions(), ticks: 300, pumping())
+        describe("two cycles, game rules", game)
+        let gameOn = try XCTUnwrap(game.first("pump_on"), "pumping is recognised with the pocket drive on too")
+        XCTAssertLessThan(abs(gameOn.tick - on.tick), 12, "at the same moment")
+        XCTAssertGreaterThan(game.paid(), 0, "and it pays")
         // The board answers the thumb from the first tick exactly as it does with the detector off.
         let firstMove = (Self.lead..<(Self.lead + 10)).first { r.ang[$0] != r.ang[Self.lead - 1] }
         XCTAssertNotNil(firstMove)
@@ -231,6 +237,32 @@ final class PumpTests: XCTestCase {
         // The board itself is back near the wave's pace (the wave eases a surfer who has run out ahead), but the energy is
         // still there for the next maneuver: the power it would be judged on stays above the trim tier.
         XCTAssertGreaterThanOrEqual(sim.tier, 1, "the stored momentum still powers the next turn")
+    }
+
+    /// With the pocket drive on, a pumper far out ahead of the pocket banks the stroke's speed in the reserve instead of
+    /// outrunning the wave (forward-drive thread 2026-12-10: pumpers were pinned on the 11 m limit and braked).
+    func testPumpingFarAheadOfThePocketBanksMomentum() throws {
+        let beyond = try XCTUnwrap(content.free.momentum?.bankBeyondMm)
+        let pump = pumping()
+        // The same tick twice, once with pumped speed waiting to be released: the difference is the release.
+        func release(gapMm: Int) throws -> (dv: Int, dPend: Int, past: Bool) {
+            let sims = try (0..<2).map { _ in try FreeSim(content: content, wave: newport) }   // shipping rules
+            for sim in sims { for t in 0..<200 { _ = sim.step(pump(t, sim)) } }
+            XCTAssertNotEqual(sims[0].st.pOn, 0, "pumping")
+            XCTAssertGreaterThan(sims[0].driveLead, 0)
+            for sim in sims { sim.st.s = sim.st.foam + mmToUnits(gapMm); sim.st.pDrive = 0 }
+            sims[1].st.pDrive = 4000
+            let past = sims[1].pastPocket
+            for sim in sims { _ = sim.step(pump(200, sim)) }
+            return (sims[1].st.v - sims[0].st.v, sims[1].st.momPend - sims[0].st.momPend, past)
+        }
+        let lead = try FreeSim(content: content, wave: newport).driveLead
+        let near = try release(gapMm: lead), far = try release(gapMm: lead + beyond + 1500)
+        print("pump release at the lead: dv \(near.dv) mm/s dPend \(near.dPend); \(beyond + 1500) mm past it: dv \(far.dv) dPend \(far.dPend)")
+        XCTAssertFalse(near.past); XCTAssertTrue(far.past)
+        XCTAssertGreaterThan(near.dv, 0, "in the pocket a stroke's speed goes into the board")
+        XCTAssertEqual(far.dv, 0, "far ahead it does not push the board further out")
+        XCTAssertGreaterThan(far.dPend, 8 * near.dv / 2, "it banks in the reserve instead")
     }
 
     func testWaveLifeDoesNotPunishARelaxedThumb() throws {

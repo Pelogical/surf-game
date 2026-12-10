@@ -179,8 +179,8 @@ public final class RideScene {
     func buildPose(_ B: BoardBasis, _ c: BodyCommand, _ dt: Double) -> RigPose {
         let st = style0, fs = isFS, D = Rig.D
         let rate = rs.psiRate, inside = rate >= 0 ? rs.Y : rs.Y * -1
-        // While pumping the board swings quickly but the body rides through it: far less lean into each swing.
-        let turnAcc = abs(rate) * D * rs.v * (1 - 0.7 * min(1, c.pump))
+        // While pumping the board swings quickly; the body still leans into each swing, a little less than in a carve.
+        let turnAcc = abs(rate) * D * rs.v * (1 - 0.45 * min(1, c.pump))
         let UPW = V3(0, 1, 0)
         let upEff = rs.air ? UPW : norm(UPW * 9.8 + inside * min(8.5, turnAcc))
         let up = toRig(B, upEff), rail = abs(rs.rail)
@@ -273,13 +273,13 @@ public final class RideScene {
         let fold = 0.5 + 0.5 * cos(tau * (ph + 0.03))                // 1 just before the top, 0 just before the bottom
         let drive = max(0, sin(tau * ph))                            // the down-pump: extension and front-foot pressure
         let bs = fs ? 0.0 : 1.0
-        let dComp = (fold - 0.45) * (0.15 + 0.04 * bs) * amp         // compression change, about -0.07..+0.1
+        let dComp = (fold - 0.45) * (0.34 + 0.06 * bs) * amp         // compression change, about -0.18..+0.22
         // hips down and back as the legs fold, up and over the front foot as they extend
-        pose.P = pose.P + V3(0.025 * drive * amp - 0.012 * fold * amp - 0.008 * bs * w, 0, -0.27 * dComp)
+        pose.P = pose.P + V3(0.04 * drive * amp - 0.02 * fold * amp - 0.008 * bs * w, 0, -0.42 * dComp)   // hip travel about ±8 cm
         pose.ba = (pose.ba ?? V3(-0.27, 0, 0.035)) + V3(0.025 * w, 0, 0)
         // rear knee in toward the front foot while loading; front knee forward with the extension
-        if let kb = pose.kb { pose.kb = norm(mix3(kb, V3(0.55, 0.85, -0.2), min(1, (0.15 + 0.35 * fold) * amp))) }
-        if let kf = pose.kf { pose.kf = norm(kf + V3(0.15 * drive * amp, 0, -0.06 * fold * amp)) }
+        if let kb = pose.kb { pose.kb = norm(mix3(kb, V3(0.55, 0.85, -0.2), min(1, (0.2 + 0.55 * fold) * amp))) }
+        if let kf = pose.kf { pose.kf = norm(kf + V3(0.25 * drive * amp, 0, -0.12 * fold * amp)) }
         // spine: a fold forward with the legs (more backside), tall through the drive
         pose.sp = norm(pose.sp + V3((0.06 + 0.04 * bs) * fold * amp - 0.03 * drive * amp, 0, 0))
         // subtle rotation: shoulders lead the board's swing, hips follow

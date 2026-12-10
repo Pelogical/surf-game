@@ -160,6 +160,7 @@ public struct FreeData: Codable {
         public let relaxedLossQ10: Int?
         /// A thumb within this of its touch point counts as relaxed for the losses above (optional).
         public let stillSteer: Int?
+        public let bankBeyondMm: Int?            // with the pocket drive on: further than this past its lead, pump speed banks as momentum
         public let chargeQ10, tubeExitGain, tubeFallLoss: Int
     }
     public struct Floater: Codable { public let code, enterHQ10, minPush, minAng, minMmps, dwellTicks, rideTicks, dropTicks, riseTicks, rideHQ10, dropAng, dragQ10, endSteer, baseMilli: Int }
