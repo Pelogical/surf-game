@@ -387,6 +387,7 @@ final class PumpTests: XCTestCase {
 
     func testMomentumStrengthensTheBottomTurnAndTheDriveOut() throws {
         let sim = try FreeSim(content: content, wave: newport)
+        sim.st.s = sim.st.foam + mmToUnits(sim.driveLead)           // in the pocket (the shipping rules bank far ahead of it)
         sim.st.mom = 0
         let charge0 = sim.momentumCharge(75), drive0 = sim.momentumDrive(1200), keep0 = sim.momentumKeep(800)
         sim.st.mom = MOM_MAX
@@ -394,6 +395,9 @@ final class PumpTests: XCTestCase {
         XCTAssertGreaterThan(sim.momentumDrive(1200), drive0, "and the drive out of a turn is stronger")
         XCTAssertGreaterThan(sim.momentumKeep(800), keep0, "and a turn keeps more of its speed")
         XCTAssertLessThanOrEqual(sim.momentumKeep(800), 1024)
+        // Far out ahead of the pocket the reserve adds no speed to a turn (it would only run the board onto the limit).
+        sim.st.s = sim.st.foam + mmToUnits(sim.driveLead + content.free.momentum!.bankBeyondMm! + 1000)
+        XCTAssertEqual(sim.momentumCharge(75), 75); XCTAssertEqual(sim.momentumDrive(1200), 1200)
     }
 
     func testPumpingResumesQuicklyAfterATurn() throws {
