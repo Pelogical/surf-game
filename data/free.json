@@ -506,7 +506,7 @@
     "franticLoss": 900,
     "dragLossPerS": 1500,
     "relaxedLossQ10": 250,
-    "bankBeyondMm": 1000,
+    "bankBeyondMm": 500,
     "stillSteer": 12,
     "chargeQ10": 350,
     "tubeExitGain": 3000,
