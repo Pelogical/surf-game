@@ -332,7 +332,7 @@ public final class RideScene {
         var poly: [V2] = []
         for i in tip..<S2.pts.count {
             poly.append(V2(S2.pts[i].z, S2.pts[i].y))
-            if S2.pts[i].y <= 0.001 && S2.pts[i].z > S2.FT.x { break }
+            if S2.pts[i].reg != 4 && S2.pts[i].y <= 0.001 && S2.pts[i].z > S2.FT.x { break }   // past the vault, down the face
         }
         poly.append(V2(S2.tz + 0.05, 0))
         return poly
