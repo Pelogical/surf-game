@@ -69,6 +69,7 @@ final class GraphicsLabViewController: UIViewController, MTKViewDelegate {
         let buttons = UIStackView(); buttons.axis = .horizontal; buttons.distribution = .fillEqually; buttons.spacing = 6
         buttons.addArrangedSubview(button("Benchmark") { [weak self] in self?.startBenchmark(sustained: false) })
         buttons.addArrangedSubview(button("3 min") { [weak self] in self?.startBenchmark(sustained: true) })
+        buttons.addArrangedSubview(button("Play report") { [weak self] in self?.showPlayReport() })
         buttons.addArrangedSubview(button("Copy") { [weak self] in UIPasteboard.general.string = self?.summary })
         buttons.addArrangedSubview(button("Close") { [weak self] in self?.close() })
         stack.addArrangedSubview(buttons)
@@ -87,6 +88,14 @@ final class GraphicsLabViewController: UIViewController, MTKViewDelegate {
         ])
         text.text = "Graphics Lab (experimental)\n\(deviceLine())\n\nBenchmark: about 60 s, same scripted 7 ft ride through the current CPU renderer and the Metal prototype. Keep the phone still and unplugged if you can. The Metal riding switch takes effect on the next ride."
             + (GPURideHost.active.map { "\n\nIn game: " + $0.readout() } ?? "")
+    }
+
+    /// Real play since launch (PlayPerf): frame times, hitches and what caused them, memory, thermal, load times.
+    private func showPlayReport() {
+        PlayPerf.shared.save()
+        summary = PlayPerf.shared.reportText()
+        UIPasteboard.general.string = summary
+        text.text = summary + "\n\nCopied to the clipboard. Saved in Documents/perf."
     }
 
     private func row(_ title: String, _ v: UIView) -> UIView {

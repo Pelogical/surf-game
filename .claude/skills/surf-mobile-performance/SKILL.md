@@ -15,6 +15,12 @@ being evaluated (`surf-metal-rendering`).
   (`game/ci/perf-report.sh`, app-size budget 200 MB). Simulator numbers are trends, not phone numbers.
 - Linux CI ride frame timing (e.g. drawWave memo took RideView from 11.0 to 6.4 ms per frame on Linux CI with
   identical pixels). Linux and Mac VM numbers are not phone numbers either.
+- **Real play, every build (PlayPerf):** frame interval, main-thread work and ride render cost per phase (riding,
+  barrel, takeoff, results, menus), hitches over 33 ms with the last game mark (ride_request, control, barrel_in,
+  results, resume), memory every 2 s with a trend, thermal changes, process start -> first frame, bundle size.
+  Core in SurfRide `PerfRecorder` (Linux tests); app glue `game/App/Ride/PlayPerf.swift` (signposts, MetricKit
+  payloads to Documents/perf). On the phone: Graphics Lab -> Play report.
+- Budgets: `game/ci/perf-budgets.json` (targets vs verified device numbers vs CI reference; never mix them).
 - Device: only Jack can capture (Instruments on his Mac with the phone, or a TestFlight build with a debug frame-time
   readout). Ask for it with one precise request, not a generic checklist.
 
@@ -61,3 +67,5 @@ being evaluated (`surf-metal-rendering`).
 - 2026-12-09: gpu-bench means over 7 ride/camera combos (Mac VM, not a phone): CPU render 6.4 / 12.6 / 19.9 / 41.9 ms
   at 130 / 195 / 260 / 390 wide; Metal GPU 1.8-2.1 ms, enhanced 3.0-3.2 ms, flat. Phone numbers come only from
   the Graphics Lab benchmark (three-finger long press in a ride) on a TestFlight build.
+- 2026-12-10: Real-play recorder added (PlayPerf + PerfRecorder): ask Jack for "Play report" after normal play, not
+  only the synthetic Graphics Lab benchmark. Spans use summed frame time, so pauses over 1 s are excluded.

@@ -14,6 +14,16 @@ final class GameScene: SKScene {
     private let debugButton = SKLabelNode(fontNamed: "Courier-Bold")
     private var lastSample = FreeInput()
     private var lastFrameInterval = 0.0
+    private var perfBarrelUp = false
+    /// What the performance lab files this frame under (budgets differ by phase).
+    private var perfPhase: String {
+        switch flow.screen {
+        case .riding: return takeoffHold > 0 ? "takeoff" : (perfBarrelUp ? "barrel" : "riding")
+        case .results: return "results"
+        case .lineup: return "lineup"
+        case .title: return "menus"
+        }
+    }
     #endif
     private let renderer: WaveRenderer
     /// The approved look (SurfRide), drawn from the rules; replaces `renderer` and `barrelView` while RideView.enabled.
@@ -508,6 +518,7 @@ final class GameScene: SKScene {
     }
 
     private func startRide(content next: GameContent? = nil, fromLineup: Bool = false, cutscene playCutscene: Bool = false) {
+        PlayPerf.shared.mark("ride_request")
         // Practice rides the chosen spot; the lineup brings its own wave.
         try? session?.restart(content: next ?? (settings.practice ? content.riding(practice: settings.spot.file) : content),
                               options: progress.map { p -> FreeOptions in
@@ -567,10 +578,13 @@ final class GameScene: SKScene {
 
     override func update(_ currentTime: TimeInterval) {
         guard let session = session else { return }
-        #if DEBUG
+        // Performance lab: every build records frame time, game work and hitches per phase (PlayPerf).
         let workStart = CACurrentMediaTime()
+        let frameInterval = lastTime.map { currentTime - $0 } ?? 0
+        defer { PlayPerf.shared.frame(interval: frameInterval, work: CACurrentMediaTime() - workStart, phase: perfPhase) }
+        #if DEBUG
         defer { debug.frameTime(interval: lastFrameInterval, work: CACurrentMediaTime() - workStart) }
-        lastFrameInterval = lastTime.map { currentTime - $0 } ?? 0
+        lastFrameInterval = frameInterval
         #endif
         var dt = lastTime.map { min(0.1, currentTime - $0) } ?? 0
         lastTime = currentTime
@@ -585,7 +599,7 @@ final class GameScene: SKScene {
         // lineup they also wait while the camera moves into the riding view.
         takeoffHold = max(0, takeoffHold - (flow.screen == .riding ? dt : takeoffHold))
         let ruling = flow.screen == .riding && takeoffHold == 0
-        if ruling && controlPending { controlPending = false; onRideEvent?(.controlGiven) }
+        if ruling && controlPending { controlPending = false; onRideEvent?(.controlGiven); PlayPerf.shared.mark("control") }
         // Slow motion runs fewer rules ticks per real second; each tick still reads the thumb once.
         session.timeScale = slow.scale
         let events = !ruling ? [] : session.advance(dt, input: {
@@ -649,6 +663,7 @@ final class GameScene: SKScene {
         // A replayed tape never pays: it is not the player's ride.
         if case .results(let r) = flow.screen, paidRide != r, capture.mode != .replay {
             paidRide = r
+            PlayPerf.shared.mark("results")
             lastRideWiped = !["completed", "closeout"].contains(r.outcome)
             progress?.finish(r, at: session.content.wave.breakId)
             if frontEndDriven { reportRide(r) }
@@ -669,6 +684,7 @@ final class GameScene: SKScene {
         // The renderers switch over on the pull-in and back on the exit: the riding view is not drawn while the
         // barrel view covers the screen, and the two cross-fade while the camera swings.
         let barrelUp = flow.screen == .riding && moment.showing
+        if barrelUp != perfBarrelUp { perfBarrelUp = barrelUp; PlayPerf.shared.mark(barrelUp ? "barrel_in" : "barrel_out") }
         renderer.isHidden = barrelUp && moment.view >= 0.999
         if !renderer.isHidden && !RideView.enabled { renderer.draw(session: session, dt: dt, time: currentTime, spray: spray, wipeout: wipeout, rider: look) }
         barrelView.isHidden = !barrelUp

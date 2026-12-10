@@ -120,7 +120,8 @@ public struct PerfRecorder {
         if thermal.last?.state != state { thermal.append((elapsed, state)) }
     }
 
-    /// Seconds between the first `from` mark and the first `to` mark after it, if both happened.
+    /// Recorded seconds (sum of frame intervals, pauses excluded) between the first `from` mark and the first `to`
+    /// mark after it, if both happened.
     public func span(from: String, to: String) -> Double? {
         guard let a = marks.firstIndex(where: { $0.name == from }),
               let b = marks[a...].first(where: { $0.name == to }) else { return nil }
@@ -155,8 +156,7 @@ public struct PerfRecorder {
                          + pad("\(f(p.work.mean))/\(f(p.work.quantile(0.99)))", 16)
                          + (p.render.n > 0 ? "\(f(p.render.mean))/\(f(p.render.quantile(0.99)))" : "-"))
         }
-        if let a = span(from: "launch", to: "title") { lines.append("load: launch -> title \(f(a)) s") }
-        if let a = span(from: "ride_request", to: "ride_start") { lines.append("load: ride request -> riding \(f(a)) s") }
+        if let a = span(from: "ride_request", to: "control") { lines.append("ride start -> player control (takeoff incl.) \(f(a)) s") }
         if let first = memoryMB.first, let peak = memoryMB.map(\.mb).max() {
             var m = "memory: start \(String(format: "%.0f", first.mb)) MB, peak \(String(format: "%.0f", peak)) MB"
             if let g = memoryGrowthPer10Min() { m += ", trend \(String(format: "%+.1f", g)) MB per 10 min" }
@@ -193,8 +193,7 @@ public struct PerfRecorder {
                                   "marks": marks.map { ["name": $0.name, "atS": $0.atS] }]
         if let peak = memoryMB.map(\.mb).max() { out["memoryPeakMB"] = peak }
         if let g = memoryGrowthPer10Min() { out["memoryGrowthMBPer10Min"] = g }
-        if let a = span(from: "launch", to: "title") { out["launchToTitleS"] = a }
-        if let a = span(from: "ride_request", to: "ride_start") { out["rideRequestToRidingS"] = a }
+        if let a = span(from: "ride_request", to: "control") { out["rideRequestToControlS"] = a }
         return out
     }
 }
