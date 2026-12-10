@@ -257,7 +257,7 @@ public final class World {
         let c = R[max(0, min(R.count - 1, Int((v + (bay - 0.5) * 0.35).rounded(.down))))]
         if reg == 3 && readableCrest && ph < 0 {
             // steepening ahead: a feathered light band on the crest, wider and brighter as the section nears pitching
-            let st = sstep(1 + ph / 1.6), band = 0.1 + 0.22 * st
+            let st = sstep(1 + ph / 1.6), band = (0.25 + 0.85 * st) * H0 / 3
             if w < band {
                 let n = hsh((X * 7).rounded(.down), ((w + flowT * 0.4) * 11).rounded(.down))
                 if n < 0.35 + 0.6 * st { return (n < 0.25 * st ? p.foam[1] : n < 0.5 * st + 0.1 ? p.foam[2] : R[min(R.count - 1, 9 + (n < 0.5 ? 1 : 0))], false) }
