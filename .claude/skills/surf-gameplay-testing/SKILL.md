@@ -58,3 +58,9 @@ CI artifacts cannot be downloaded from cloud sessions (blob host blocked): read 
 ## Field notes
 
 - 2026-12-09: `-skipTakeoff YES` for no-touch tests; QA launch hooks `-qaProfile/-qaReset/-qaRides N/-qaScore`.
+- 2026-12-10: Founder reports (game/App/Playtest, SurfCore PlaytestReport): in internal builds Jack shakes the phone
+  (or holds two fingers on a menu) and shares surfexe-report-<id>.zip. `python3 tools/founder-report/report.py summary
+  ZIP` reads it; `fixture ZIP --outcome-not fall_lip ...` makes a SurfCore regression test (Tests/SurfCoreTests/Reports,
+  run by PlaytestReportTests); `tape ZIP` makes a capture tape that films the reported wave on the reported options.
+  A report embeds the whole WaveRecord and every FreeOptions field (by reflection): a new option is recorded for free but
+  must be added to `PlaytestReport.Options.freeOptions()` to replay, or the fixture test fails on it.
