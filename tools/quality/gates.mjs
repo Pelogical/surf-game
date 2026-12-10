@@ -133,6 +133,19 @@ function evalReview() {
   if (marks.some((m) => m.verdict === 'changes')) return { source: { pr_review: true }, status: 'fail', reason: 'reviewer requested changes', url: marks.find((m) => m.verdict === 'changes').url };
   const ok = marks.find((m) => m.verdict === 'approve');
   if (ok) return { source: { pr_review: true }, status: 'pass', reason: null, reviewer: ok.reviewer, url: ok.url };
+  // Codex GitHub review: its summary comment carries <!-- codex-review-state:v1 {...} --> with the reviewed commit.
+  for (const c of comments.filter((x) => (x.body || '').includes('codex-review-state:v1')).reverse()) {
+    let st = null;
+    try {
+      const raw = c.body.split('codex-review-state:v1')[1].split('-->')[0].replace(/&#123;/g, '{').replace(/&#125;/g, '}');
+      st = JSON.parse(raw).code_review;
+    } catch { continue; }
+    if (!st || !st.commit_sha || st.commit_sha !== sha) continue;
+    const src = { source: { pr_review: true }, reviewer: 'codex (GitHub)', url: c.html_url };
+    if (st.status !== 'completed') return { ...src, status: 'pending', reason: `codex review ${st.status}` };
+    if (st.has_unresolved_findings) return { ...src, status: 'fail', reason: 'codex review has unresolved findings' };
+    if (st.has_unresolved_findings === false) return { ...src, status: 'pass', reason: `codex review completed, ${st.has_any_findings ? 'findings resolved' : 'no findings'}` };
+  }
   // A bot reviewer (e.g. chatgpt-codex-connector[bot]) on the head commit: APPROVED passes; COMMENTED passes only
   // when neither the review nor its inline comments carry a P0/P1 finding; CHANGES_REQUESTED or P0/P1 fails.
   const bots = reviews.filter((r) => r.user?.type === 'Bot' && r.commit_id === sha);

@@ -40,7 +40,8 @@ commit:
 
     <!-- surf-independent-review: reviewer=codex verdict=approve commit=<full or 7+ char sha> -->
 
-Reviewers today: `claude-independent` (a separate Claude session; Codex cannot reach OpenAI from cloud threads) and
-`codex`. `verdict=changes` fails the gate; a marker for an older commit does not count. A bot account's review of the
+Reviewers today: Codex's GitHub integration (reviews PRs when marked ready or on "@codex review"; its summary
+comment's `codex-review-state:v1` for the head commit is read directly: completed with no unresolved findings passes),
+`claude-independent` (a separate Claude session) and `codex` markers. `verdict=changes` fails the gate; a marker for an older commit does not count. A bot account's review of the
 head commit (e.g. `chatgpt-codex-connector[bot]`) passes when APPROVED, or COMMENTED with no P0/P1 finding in the
 review or its inline comments; CHANGES_REQUESTED or any P0/P1 fails.
