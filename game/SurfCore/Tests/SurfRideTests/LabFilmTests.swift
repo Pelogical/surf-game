@@ -36,9 +36,80 @@ extension PlaytestFilmTests {
         return WaveDesign.compose(D, seed: seed, heightMm: mm, tier: "set", condition: "clean_overhead", personality: shape)
     }
 
+    /// Barrel acceptance pilot (Jack's barrel overhaul, section 6): what a player does around a barrel, in ride-space
+    /// thumb points, reading only the screen (height, the hollow coming, covered, the tube line). Steps:
+    /// line = steer toward the tube line; stall = pull back as a hollow section comes; deep = pull back once inside;
+    /// drive = aim a little down the face once inside (toward the exit); turn = after the exit, bottom turn then a top
+    /// turn flick; neutral = thumb resting still all ride.
+    struct Pilot { var line = true, stall = false, deep = false, drive = false, turn = false, neutral = false }
+
+    static func barrelPilot(_ p: Player, _ c: Pilot) {
+        let cx = 195.0, cy = 600.0
+        var pos = ThumbPoint(cx, cy), tubeT = 0, exited = -1, turnStep = 0
+        p.then { $0.to(cx, cy, 1) }
+        if c.neutral { p.then { $0.hold(60 * 120) }; return }
+        p.then { pl in pl.follow = (60 * 120, { q in
+            let st = q.sim.st, h = idiv(st.hF, 64), inTube = st.inTube != 0
+            if inTube { tubeT += 1 } else if tubeT > 0 && exited < 0 { exited = st.tick }
+            var target = ThumbPoint(cx + max(-60, min(60, Double(h - 600) * 0.15)), cy)          // hold mid-face
+            let near = q.sim.hollowAhead().map { $0.distance < mmToUnits(c.stall ? 11_000 : 30_000) } ?? false
+            if (near || inTube) && c.line {
+                target = ThumbPoint(cx + max(-60, min(60, Double(h - q.sim.tubeSweet) * 0.9)), cy)
+                if c.stall && !inTube && near { target.y = cy + 80 }
+                if inTube && c.deep && tubeT < 75 { target.y = cy + 80 }
+                if inTube && c.drive && tubeT > 45 { target.x += 25 }
+            }
+            if c.turn && exited >= 0 && !inTube {
+                let since = st.tick - exited
+                if turnStep == 0 { target = ThumbPoint(cx + 55, cy); if h < 260 || since > 120 { turnStep = 1 } }
+                else if turnStep == 1 { target = ThumbPoint(cx - 70, cy); if h > 680 && normAng(st.ang) > 30 { turnStep = 2 } }
+                else if turnStep < 6 { turnStep += 1; pos = ThumbPoint(pos.x + 40, cy); return pos }     // the flick: 160 pt in 4 ticks
+                else { target = ThumbPoint(cx + 12, cy) }
+            }
+            let dx = target.x - pos.x, dy = target.y - pos.y, d = (dx * dx + dy * dy).squareRoot()
+            if d > 0 { let k = min(1, 8 / d); pos = ThumbPoint(pos.x + dx * k, pos.y + dy * k) }
+            return pos
+        }) }
+    }
+
+    /// LAB_FILM=dir LAB_SET=barrel: the barrel acceptance rides. Same seeds and scripts on every build, so any two
+    /// builds compare on identical inputs. Waves: composer fast_hollow and double_barrel (barrels after the takeoff; barrel_first's barrel comes in the first 4.5 s and is never scored) at 7-8 ft and 11 ft.
+    func testBarrelAcceptanceFilms() throws {
+        guard let d = ProcessInfo.processInfo.environment["LAB_FILM"], !d.isEmpty,
+              ProcessInfo.processInfo.environment["LAB_SET"] == "barrel" else { throw XCTSkip("LAB_FILM and LAB_SET=barrel") }
+        if ProcessInfo.processInfo.environment["LAB_SHOT"] == "inside" { RideScene.barrelShot = .inside }
+        defer { RideScene.barrelShot = .mouth }
+        let only = ProcessInfo.processInfo.environment["LAB_ONLY"] ?? ""
+        let boards = try BoardClasses.load(Self.repo.appendingPathComponent("data/board_classes.json"))
+        // name, shape, ft, seed, goofy, right, pilot
+        let set: [(String, String, Int, Int, Bool, Bool, Pilot)] = [
+            ("01_neutral_trim_fs_left_7ft", "fast_hollow", 7, 21, true, false, Pilot(line: false, neutral: true)),
+            ("02_stall_in_fs_left_7ft", "fast_hollow", 7, 21, true, false, Pilot(stall: true)),
+            ("03_shallow_bs_left_7ft", "fast_hollow", 7, 22, false, false, Pilot()),
+            ("04_deep_bs_left_7ft", "fast_hollow", 7, 22, false, false, Pilot(stall: true, deep: true)),
+            ("05_drive_to_exit_fs_right_7ft", "fast_hollow", 7, 23, false, true, Pilot(stall: true, drive: true)),
+            ("06_exit_into_turn_bs_right_7ft", "fast_hollow", 7, 23, true, true, Pilot(stall: true, drive: true, turn: true)),
+            ("07_neutral_trim_bs_right_11ft", "fast_hollow", 11, 24, true, true, Pilot(line: false, neutral: true)),
+            ("08_stall_in_fs_right_11ft", "fast_hollow", 11, 24, false, true, Pilot(stall: true)),
+            ("09_deep_fs_left_11ft", "fast_hollow", 11, 25, true, false, Pilot(stall: true, deep: true)),
+            ("10_two_barrels_bs_left_8ft", "double_barrel", 8, 26, false, false, Pilot(stall: true)),
+            ("11_two_barrels_fs_right_11ft", "double_barrel", 11, 27, false, true, Pilot(stall: true, drive: true)),
+            ("12_closeout_fs_left_8ft", "short_closer", 8, 28, true, false, Pilot(stall: true, deep: true)),
+        ]
+        for (name, shape, ft, seed, goofy, right, pilot) in set where only.isEmpty || name.contains(only) {
+            let w = try labWave(shape, ft: ft, seed: seed)
+            let sim = try FreeSim(content: try content.riding(boards["shortboard"]!, wave: w), wave: w, options: FreeOptions())
+            try filmLab(Scenario(name: name, wave: shape, goofy: goofy, right: right, options: FreeOptions(), seconds: 60, cam: true) { Self.barrelPilot($0, pilot) },
+                        wave: w, sim: sim, into: URL(fileURLWithPath: d))
+        }
+    }
+
     func testLabFilms() throws {
         guard let d = ProcessInfo.processInfo.environment["LAB_FILM"], !d.isEmpty else { throw XCTSkip("LAB_FILM not set") }
         let boards = try BoardClasses.load(Self.repo.appendingPathComponent("data/board_classes.json"))
+        // LAB_SHOT=inside films build 5's barrel shot on the same head (the camera thread's A/B switch).
+        if ProcessInfo.processInfo.environment["LAB_SHOT"] == "inside" { RideScene.barrelShot = .inside }
+        defer { RideScene.barrelShot = .mouth }
         let cases: [(String, Int, Int, Bool, Bool)] = [   // shape, ft, seed, goofy, right
             ("newport", 8, 11, false, false), ("mixed", 11, 11, true, true), ("double_barrel", 8, 12, false, false), ("double_barrel", 11, 70_001, true, true),
         ]
