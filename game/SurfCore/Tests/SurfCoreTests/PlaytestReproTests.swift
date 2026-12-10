@@ -196,20 +196,90 @@ extension PlaytestReproTests {
         XCTAssertEqual(maxBrake, 0, "40 pt of drift over 10 s")
         for i in 1...12 { g.pointerMove(1, to: ThumbPoint(200, 640 + 90 * Double(i) / 12)) ; _ = g.sample() }
         XCTAssertGreaterThan(g.sample().brake, 90, "after drifting, a deliberate pull still brakes")
+        // Review follow-up: a slow deliberate pull (30 pt/s) is not swallowed as drift.
+        var slow = ThumbGesture(tuning: content.free.input)
+        slow.pointerDown(1, at: ThumbPoint(200, 600)); _ = slow.sample()
+        for i in 1...180 { slow.pointerMove(1, to: ThumbPoint(200, 600 + 90 * Double(i) / 180)); _ = slow.sample() }
+        XCTAssertGreaterThan(slow.sample().brake, 60, "90 pt pulled over 3 s brakes")
+    }
+
+    /// Second review, finding 1: a sideways flick drawn with a downward wrist arc, then a still thumb, is not a brake
+    /// (the flick resets the steering neutral, which used to take the arc allowance with it). A brake held before
+    /// the flick is still held after it.
+    func testAFlickWithAnArcThenAStillThumbNeverBrakes() {
+        for dx in [150.0, -150.0] {
+            var g = ThumbGesture(tuning: content.free.input)
+            g.pointerDown(1, at: ThumbPoint(200, 600)); _ = g.sample()
+            var maxBrake = 0, flicked = false
+            for i in 1...4 { g.pointerMove(1, to: ThumbPoint(200 + dx * Double(i) / 4, 600 + 50 * Double(i) / 4)); let o = g.sample(); maxBrake = max(maxBrake, o.brake); flicked = flicked || o.swipe != 0 }
+            for _ in 0..<60 { let o = g.sample(); maxBrake = max(maxBrake, o.brake); flicked = flicked || o.swipe != 0 }
+            XCTAssertTrue(flicked, "the swipe is a flick")
+            XCTAssertEqual(maxBrake, 0, "flick \(dx) with a 50 pt arc, then still")
+            for i in 1...12 { g.pointerMove(1, to: ThumbPoint(200 + dx, 650 + 90 * Double(i) / 12)); _ = g.sample() }
+            XCTAssertGreaterThan(g.sample().brake, 90, "a pull down after the flick still brakes")
+        }
+        // Re-review of 7060a9a: a brake pulled straight after a level flick (cutback, then stall) is not swallowed.
+        for (wait, pull, ticks) in [(0, 80.0, 8), (4, 80.0, 8), (4, 100.0, 15), (10, 100.0, 15)] {
+            var q = ThumbGesture(tuning: content.free.input)
+            q.pointerDown(1, at: ThumbPoint(200, 600)); _ = q.sample()
+            for i in 1...4 { q.pointerMove(1, to: ThumbPoint(200 + 150 * Double(i) / 4, 600)); _ = q.sample() }
+            for _ in 0..<wait { _ = q.sample() }
+            for i in 1...ticks { q.pointerMove(1, to: ThumbPoint(350, 600 + pull * Double(i) / Double(ticks))); _ = q.sample() }
+            var least = 127
+            for _ in 0..<60 { least = min(least, q.sample().brake) }
+            XCTAssertGreaterThan(least, pull >= 100 ? 90 : 55, "\(pull) pt pulled \(wait) ticks after a flick, held 1 s")
+        }
+        var g = ThumbGesture(tuning: content.free.input)
+        g.pointerDown(1, at: ThumbPoint(200, 500)); _ = g.sample()
+        for i in 1...12 { g.pointerMove(1, to: ThumbPoint(200, 500 + 100 * Double(i) / 12)); _ = g.sample() }
+        let before = g.sample().brake
+        for i in 1...4 { g.pointerMove(1, to: ThumbPoint(200 + 150 * Double(i) / 4, 600)); _ = g.sample() }
+        for _ in 0..<30 { _ = g.sample() }
+        XCTAssertGreaterThan(before, 120)
+        XCTAssertGreaterThan(g.sample().brake, 90, "a brake held through a level flick is still held (less the steering allowance)")
+    }
+
+    /// Second review, finding 2: the climb a flick remembers does not outlive the turn it started, so a second right
+    /// flick after an assisted top turn reads the heading the board has now.
+    func testTheRememberedClimbEndsWithTheTurn() throws {
+        let t = PhoneThumb(try sim("data/waves/newport_rep.json"))
+        t.touch(ThumbPoint(200, 600)); t.run(max: 40)
+        t.move(to: ThumbPoint(140, 600), ticks: 10)
+        var turns = 0, checked = 0
+        for _ in 0..<(60 * 20) where !t.done {
+            if t.sim.st.mode == .ride && t.sim.st.setupT == 0 && t.queued.isEmpty && t.hQ > 600 && t.a >= 30 && t.a <= 482 {
+                t.move(to: ThumbPoint(t.p.x + 150, 600), ticks: 4); t.hold(50); t.move(to: ThumbPoint(140, 600), ticks: 10); turns += 1
+            }
+            t.tick()
+            if t.sim.st.mode == .move { checked += 1; XCTAssertEqual(t.sim.st.upT, 0, "tick \(t.sim.st.tick)") }
+        }
+        XCTAssertGreaterThan(turns, 0); XCTAssertGreaterThan(checked, 0)
     }
 
     /// Review finding 3: the brake held from the takeoff, no steering, never ends the ride: under the lip the stall
     /// lets go and the wave carries the board out, and a section that speeds up does not run it down.
     func testHoldingTheBrakeAllRideNeverFalls() throws {
-        for path in Self.waves + ["data/waves/tube_lab.json"] {
-            let t = PhoneThumb(try sim(path))
-            t.touch(ThumbPoint(200, 500)); t.run(max: 30)
-            t.move(to: ThumbPoint(200, 600), ticks: 12); t.play()
-            t.run()
-            let minGap = t.log.dropFirst(120).map(\.gapMm).min() ?? 0
-            print("PLAYTEST|brake-all-ride|\(path)|outcome=\(t.sim.outcome)|fell=\(t.fell?.text ?? "-")|minGap=\(minGap)|tube=\(t.events.filter { $0.type == "tube_entered" }.count)")
-            XCTAssertNil(t.fell, "\(path): \(t.fell?.text ?? "")")
-            XCTAssertGreaterThan(minGap, 300, "\(path): the white water never reaches a braking board")
+        // (rules, pull in points): build 5's barrel with the brake fully held; the assisted barrel with a part brake.
+        // Barrel overhaul (Jack 2026-12-10: "meaningful risk when excessively deep"): under the assisted barrel a FULL
+        // brake held for seconds inside is too deep, and may end in the foam ball, but never sooner than 2 s covered
+        // and never for any other reason.
+        for (name, opt, pull) in [("build5-barrel full", FreeOptions(assistedBarrel: false), 100.0), ("assist part", FreeOptions(), 62.0), ("assist full", FreeOptions(), 100.0)] {
+            for path in Self.waves + ["data/waves/tube_lab.json"] {
+                let t = PhoneThumb(try sim(path, opt))
+                t.touch(ThumbPoint(200, 500)); t.run(max: 30)
+                t.move(to: ThumbPoint(200, 500 + pull), ticks: 12); t.play()
+                t.run()
+                let minGap = t.log.dropFirst(120).map(\.gapMm).min() ?? 0
+                let fall = t.events.first { $0.type == "tube_fall" }
+                print("PLAYTEST|brake-all-ride|\(name)|\(path)|outcome=\(t.sim.outcome)|fell=\(t.fell?.text ?? "-")|minGap=\(minGap)|tube=\(t.events.filter { $0.type == "tube_entered" }.count)|coveredTicks=\(t.sim.st.tubeT)")
+                if name == "assist full", t.fell != nil {
+                    XCTAssertEqual(fall?.text, "foam", "\(path): \(t.fell?.text ?? "")")
+                    XCTAssertGreaterThanOrEqual(t.sim.st.tubeT, 120, "\(path): too deep takes time")
+                } else {
+                    XCTAssertNil(t.fell, "\(name) \(path): \(t.fell?.text ?? "")")
+                    XCTAssertGreaterThan(minGap, 300, "\(name) \(path): the white water never reaches a braking board")
+                }
+            }
         }
     }
 }

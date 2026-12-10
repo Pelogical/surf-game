@@ -201,3 +201,19 @@ Changes requested: 1 high, 2 medium, 2 low. All five addressed; gameRulesVersion
 5. **Low:** the setup's commit tick no longer runs the first swing step after physics.
 
 Full Swift suite after the fixes: 135 tests, 0 failures, 9 skipped.
+
+### Gameplay lab and second review follow-ups (game-1.3.2)
+
+- Cutbacks near the white water rebound off it (`ridingZone.reboundMm` 1300, `reboundTicks` 20, `reboundFloorMm` 350):
+  inside that distance the cutback's swing is cut short and redirected to the drive line instead of running back into
+  the foam. ZONECUT table: 6 of 36 cutback-then-still rides ended in foam before, 0 of 36 after.
+- `pocketDrive.unchosenEntryAng` went 100 to 40 in 7060a9a and back to 100 in game-1.3.3: at 40 the gameplay lab's
+  barrel specialist (brakes ahead, steers to the line) was never paid, because its entries counted as not chosen. The
+  carving rider's barrel falls this was meant to stop are fixed properly by the assisted barrel (branch
+  gameplay/barrel-assist), not here.
+- Brake reading: the rest point follows drift only inside half the dead zone (a slow deliberate pull brakes),
+  `brakeArcMilli` 350, a sideways flick's wrist arc moves the rest point with it (a curved flick then a still thumb
+  read brake 39), and the remembered climb (`upT`) is cleared when a maneuver commits, so the next flick reads the
+  board's heading now.
+- A brake pulled straight after a sideways flick (cutback, then stall) reads: only the tail of the flick's own arc
+  (half the dead zone at most) moves the rest point (re-review of 7060a9a).

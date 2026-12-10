@@ -1,0 +1,48 @@
+# Barrel mechanics (Jack's "Barrel Experience Overhaul", 2026-12-10, sections 3 and 5)
+
+Owner: thread "Fix pocket braking and assisted top turns" (FreeSim tube rules). Camera, poses, audio: the barrel camera
+thread. Geometry: the wave thread. Recordings and the gameplay lab: QA.
+
+## Why both supplied clips ended in fall_tube (section 5)
+
+Not justified by the rider's position. Under the build 5 rules any steering above 12/127 inside the barrel made it
+"active": a safe band of +-190 HQ10 round one line, narrowing to +-80 (8% of the face) in 2.5 s, 0.45 s of grace
+outside it, and a steady drift up the wall. The carving rider in both clips (8 ft Newport, 11 ft double barrel) carved
+down for about 2 s, crossed the LOW edge at 0.31-0.34 of the face and fell with "the lip landed on you", 2.4-3.4 m from
+the white water and nowhere near the foam ball. A resting thumb had the opposite problem: "passive", pushed out after
+0.35 s, unscored. There was no middle ground. QA's tick trace: /mnt/project-files/qa/barrel-overhaul/tube-trace-7a4ae8e.txt.
+
+## The assisted barrel (section 3)
+
+`FreeOptions.assistedBarrel` (default on; off = the build 5 band rules; launch arg `-assistedBarrel NO`, Graphics Lab
+switch "Assisted barrel"). Numbers in data/free.json `barrelAssist`; rule stamp game-1.4.0.
+
+- Entry: with a thumb on the screen every covered stretch is the rider's barrel and is scored. Stalling (thumb down)
+  ahead of a hollow section parks the board where the lip covers it. A lifted thumb the whole way is carried and spat
+  out unscored, as before.
+- Neutral thumb: eased to the sweet line; pulled in to 42% of the barrel's depth, then drifted out at 1 m/s. An
+  ordinary barrel needs no input and lasts 2-3 s.
+- Deeper: the brake works against the drift. A part brake parks deep and safe; a full brake's stop point is inside the
+  foam ball, so everything held back for seconds (3.5 s or more in the test waves) is too deep and falls.
+- Exit: a line below sweet (steer down the face) runs out toward the mouth.
+- Risk that remains: the roof (above the band for 0.7 s, or far above it at once; not judged in the first 40 ticks or
+  while a committed turn finishes) and the foam ball. Nothing falls for being low.
+- Reward: the pot was already depth x time x wave size; `tube_exited` now reports the average depth and the judge
+  scales the barrel's value by it (`trick_scoring.json` tube.depthPermilleByQ10; deep_tube_spit needs spitMinDepthQ10).
+
+Not modelled yet: "too slow" as its own risk; a closeout inside the barrel (a section that ends lets the rider out).
+All numbers are provisional until a phone playtest.
+
+## Evidence (phone thumb reader, BarrelAssistTests, BARREL| rows)
+
+8 scripts x newport 6 and 8 ft, barrel_first 8 ft, double_barrel 11 ft x seeds 10, 11, 70001, old rules against new.
+New rules: neutral, stall-in, run-out and carver never fall; high-line falls ("high") on 10 of 15 rides; a full brake
+held throughout fell once (foam, after 4 s). Old rules on the same scripts: 0.3-0.8 s barrels, unscored. Judged ride
+score at seed 11 (8 ft Newport / 8 ft barrel_first / 11 ft double barrel): neutral 3.98 / 3.71 / 4.71, part brake
+7.88 / 7.21 / 8.92, full brake 10.00 / 9.33 / 10.00.
+
+Tests that changed on purpose: testRelaxedPlayersAreNotEatenByBarrelsTheyDidNotChoose keeps "no pay" for the old rules
+and allows a resting thumb a basic score (under 4.0) under the new ones; testHoldingTheBrakeAllRideNeverFalls keeps
+"never falls" for the old rules and for a part brake, and allows a full brake only a foam-ball fall after 2 s covered.
+
+`sim.tubeView` gives the camera and renderer the barrel per tick (depth, roof, danger, exit, closing rate), read-only.

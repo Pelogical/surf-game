@@ -122,4 +122,26 @@ final class RidingZoneTests: XCTestCase {
             }
         }
     }
+
+    /// Gameplay lab finding (2026-12-10): one right flick while trimming (a cutback), then a still thumb, ended the ride
+    /// in the white water within a second. A cutback comes back off the white water instead.
+    func testACutbackThenAStillThumbIsNotRunDown() throws {
+        var rides = 0, lost = 0
+        for ft in [6, 8, 11] {
+            for seed in [4242, 4243, 4244, 4245] {
+                for at in [15, 120, 300] {
+                    let t = try thumb(ft, FreeOptions(), seed: seed)
+                    t.touch(ThumbPoint(Self.cx, Self.cy)); t.run(max: at)
+                    t.move(to: ThumbPoint(Self.cx + 150, Self.cy), ticks: 4); t.hold(60 * 4); t.play()
+                    rides += 1
+                    let trick = t.events.first { $0.type == "trick_started" }
+                    let minGap = t.log.map(\.gapMm).min() ?? 0
+                    if t.done { lost += 1 }
+                    print("ZONECUT|\(ft)ft|seed=\(seed)|flickAt=\(at)|trick=\(trick?.name ?? "-")|rebound=\(t.events.contains { $0.type == "foam_rebound" })|outcome=\(t.sim.outcome)|endTick=\(t.sim.st.tick)|minGap=\(minGap)|gapEnd=\(t.gapMm)")
+                    XCTAssertFalse(t.done, "\(ft) ft seed \(seed) flick at \(at): \(t.sim.outcome)")
+                }
+            }
+        }
+        print("ZONECUT|rides=\(rides)|ended=\(lost)")
+    }
 }

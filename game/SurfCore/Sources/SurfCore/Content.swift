@@ -113,6 +113,10 @@ public struct FreeData: Codable {
         /// Ahead of a hollow section (where the older near/far band sets the pace) the far brake starts this far past
         /// the lead instead of at assist.farMm.
         public let hollowFarAheadMm: Int?
+        /// A cutback that reaches the white water comes back off it: closer than reboundMm the swing turns into a
+        /// reboundTicks swing back down the line, and the white water carries the board (never closer than
+        /// reboundFloorMm) until the cutback is over.
+        public let reboundMm: Int?, reboundTicks: Int?, reboundFloorMm: Int?
     }
     /// Braking (thumb pulled down): the pocket drive's lead shrinks and a stall drag lets the pocket catch up.
     public struct Stall: Codable { public let minLeadMm, softMm, dragMmps2, pushCutQ10, riseRate, fallRate: Int }
@@ -226,6 +230,12 @@ public struct FreeData: Codable {
     /// Founder playtest 2026-12-10: deliberate braking and the assisted top turn (game rules only).
     public let stall: Stall?
     public let ridingZone: RidingZone?
+    /// The assisted barrel (Jack 2026-12-10, data/free.json `barrelAssist`).
+    public struct BarrelAssist: Codable {
+        public let trimGainQ10, trimMaxHQ10PerS, steerFull, bandHalfStartHQ10, bandHalfMinHQ10, graceMs, settleTicks: Int
+        public let pullInDepthQ10, exitDriftMmps, brakeMmps, lineOutMmpsPerHQ10, lineInMmpsPerHQ10, deepMarginMm, deepSoftMm, deepOverMm: Int
+    }
+    public let barrelAssist: BarrelAssist?
     public let assistedTurn: AssistedTurn?
     public let tricks: [String: Trick]
     public let animations: Animations

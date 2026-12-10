@@ -1,5 +1,6 @@
 // Founder playtest A/B switches (2026-12-10), kept between launches. Set in the Graphics Lab (three-finger long press)
-// or with launch arguments (-assistedTurns NO, -thumbBrake NO, -maneuverCam NO, -pocketFraming NO, -ridingZone NO, -mouthBarrelCam NO). All default on.
+// or with launch arguments (-assistedTurns NO, -thumbBrake NO, -maneuverCam NO, -pocketFraming NO, -ridingZone NO,
+// -mouthBarrelCam NO, -assistedBarrel NO). All default on.
 import Foundation
 
 enum PlaytestSwitches {
@@ -21,4 +22,6 @@ enum PlaytestSwitches {
     /// lip thrown over the rules' tube. Key name kept from the first version (the mouth shot).
     /// Off plays build 5's barrel camera (.inside search, no extra lip throw).
     static var mouthBarrelCam: Bool { get { get("mouthBarrelCam") } set { set("mouthBarrelCam", newValue) } }
+    /// The assisted barrel (FreeOptions.assistedBarrel): neutral thumb holds the line, brake = deeper, low line = exit.
+    static var assistedBarrel: Bool { get { get("assistedBarrel") } set { set("assistedBarrel", newValue) } }
 }

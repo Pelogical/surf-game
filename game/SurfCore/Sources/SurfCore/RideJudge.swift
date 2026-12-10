@@ -5,7 +5,7 @@ import Foundation
 
 public struct JudgeData: Codable {
     public struct Move: Codable { public let x10: Int; public let family: String }
-    public struct Tube: Codable { public let baseX10, perSecondX10, capX10, spitMinTicks, spitX10, stallSpeedMmps: Int }
+    public struct Tube: Codable { public let baseX10, perSecondX10, capX10, spitMinTicks, spitX10, stallSpeedMmps: Int; public let depthPermilleByQ10: [[Int]]?; public let spitMinDepthQ10: Int? }
     public struct Rules: Codable {
         public let carve360Turn, carve360WindowTicks, alleyOopLaunchAng, reverseLaunchAng, grabAirHQ10: Int
         public let foamReboundMm, longFloaterTicks, foamClimbMm: Int
@@ -170,8 +170,10 @@ public final class RideJudge {
             case "tube_exited":
                 let ticks = e.values["ticks"] ?? 0
                 let T = data.tube
-                let id = ticks >= T.spitMinTicks ? "deep_tube_spit" : backside ? "rail_grab" : tubeMinV <= T.stallSpeedMmps ? "tube_stall" : "tube_crouch"
-                var x10 = min(T.capX10, T.baseX10 + T.perSecondX10 * ticks / 60)
+                let id = ticks >= T.spitMinTicks && (e.values["depthQ10"] ?? Q10) >= (T.spitMinDepthQ10 ?? 0) ? "deep_tube_spit" : backside ? "rail_grab" : tubeMinV <= T.stallSpeedMmps ? "tube_stall" : "tube_crouch"
+                // Depth counts: the barrel's value scales with how deep the rider sat on average (assisted barrel).
+                let depth = e.values["depthQ10"].flatMap { d in T.depthPermilleByQ10.map { keysAt($0, d) } } ?? 1000
+                var x10 = min(T.capX10, (T.baseX10 + T.perSecondX10 * ticks / 60) * depth / 1000)
                 if id == "deep_tube_spit" { x10 = min(T.capX10 + T.spitX10, x10 + T.spitX10) }
                 add(id, tick: e.tick, x10: x10, pocket: false, st: st)
                 tubeMinV = Int.max
