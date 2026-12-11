@@ -63,6 +63,8 @@ public struct ContestRules: Decodable, Equatable {
         /// Fewest and most waves they ride in a heat.
         public let waves: [Int]
         public let specialty: String
+        /// One line of personality for the contest card.
+        public let bio: String?
     }
     public struct Rewards: Decodable, Equatable {
         public let clearXp: [Int]
@@ -119,6 +121,29 @@ public struct JudgedWave: Codable, Equatable {
     }
 }
 
+/// A Career stop's own contest set-up (data/campaign.json `contest`), over its tier's format. What makes two stops at
+/// the same break different contests: heat length, wave count, a named field whose specialties the day favours, and
+/// how high the field scores.
+public struct StopContest: Decodable, Equatable {
+    public let heatSeconds: Int?
+    public let maxWaves: Int?
+    /// Added to every rival's mean (milli): the judging bar of the event.
+    public let fieldMeanShiftMilli: Int?
+    /// A fixed field (rival ids), drawn in this order; nil = drawn from the tier's pool.
+    public let rivals: [String]?
+    /// Rival specialties the conditions suit ("tubes", "airs"...): those rivals score `favorBonusMilli` more.
+    public let favors: [String]?
+    public let favorBonusMilli: Int?
+    /// One line for the contest card ("Dawn barrels on the south side. Nalu lives for these.").
+    public let headline: String?
+
+    public init(heatSeconds: Int? = nil, maxWaves: Int? = nil, fieldMeanShiftMilli: Int? = nil, rivals: [String]? = nil,
+                favors: [String]? = nil, favorBonusMilli: Int? = nil, headline: String? = nil) {
+        self.heatSeconds = heatSeconds; self.maxWaves = maxWaves; self.fieldMeanShiftMilli = fieldMeanShiftMilli
+        self.rivals = rivals; self.favors = favors; self.favorBonusMilli = favorBonusMilli; self.headline = headline
+    }
+}
+
 /// One heat. Competitor 0 is the player. The clock runs in heat seconds; the app advances it and reports the
 /// player's waves, and rival rides happen on their seeded schedule.
 public struct Heat: Codable, Equatable {
@@ -163,23 +188,32 @@ public struct Heat: Codable, Equatable {
     private var nextRide = 0
 
     /// Draws the field and the rivals' rides for a heat at `breakId` (Career tier `tier`).
-    public init(breakId: String, tier: Int, seed: UInt64, rules: ContestRules, playerName: String = "YOU") {
+    public init(breakId: String, tier: Int, seed: UInt64, rules: ContestRules, playerName: String = "YOU",
+                stop: StopContest? = nil) {
         let f = rules.format(tier: tier)
-        self.breakId = breakId; self.tier = tier; seconds = f.heatSeconds; maxWaves = f.maxWaves
+        let heatSeconds = stop?.heatSeconds ?? f.heatSeconds, waveCap = stop?.maxWaves ?? f.maxWaves
+        let shift = stop?.fieldMeanShiftMilli ?? f.fieldMeanShiftMilli
+        self.breakId = breakId; self.tier = tier; seconds = heatSeconds; maxWaves = waveCap
         counting = rules.judging.countingWaves
         var r = SplitMix64(seed: seed)
-        var pool = rules.rivals.filter { $0.tiers.count == 2 && $0.tiers[0] <= tier && tier <= $0.tiers[1] }
         var field: [ContestRules.Rival] = []
-        while field.count < f.rivals, !pool.isEmpty { field.append(pool.remove(at: r.nextInt(pool.count))) }
+        if let ids = stop?.rivals {
+            field = ids.compactMap { id in rules.rivals.first { $0.id == id } }
+        } else {
+            var pool = rules.rivals.filter { $0.tiers.count == 2 && $0.tiers[0] <= tier && tier <= $0.tiers[1] }
+            while field.count < f.rivals, !pool.isEmpty { field.append(pool.remove(at: r.nextInt(pool.count))) }
+        }
+        let favoured = Set(stop?.favors ?? []), bonus = stop?.favorBonusMilli ?? 500
         competitors = [Competitor(id: "player", name: playerName, isPlayer: true)]
             + field.map { Competitor(id: $0.id, name: $0.name, isPlayer: false) }
         var rides: [RivalRide] = []
         for (i, rv) in field.enumerated() {
             let lo = rv.waves.first ?? 3, hi = max(lo, rv.waves.last ?? lo)
-            let n = min(f.maxWaves, lo + r.nextInt(hi - lo + 1))
+            let n = min(waveCap, lo + r.nextInt(hi - lo + 1))
+            let mean = rv.meanMilli + shift + (favoured.contains(rv.specialty) ? bonus : 0)
             for _ in 0..<n {
-                let at = 10 + r.nextInt(max(1, f.heatSeconds - 20))
-                let raw = Int(Double(rv.meanMilli + f.fieldMeanShiftMilli) + r.gaussian() * Double(rv.spreadMilli))
+                let at = 10 + r.nextInt(max(1, heatSeconds - 20))
+                let raw = Int(Double(mean) + r.gaussian() * Double(rv.spreadMilli))
                 rides.append(RivalRide(atSec: at, competitor: i + 1,
                                        wave: JudgedWave.judge(min(raw, rules.judging.scale.maxMilli - 100), rules: rules.judging, rng: &r)))
             }

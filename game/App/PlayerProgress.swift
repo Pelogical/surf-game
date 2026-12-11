@@ -125,14 +125,33 @@ final class PlayerProgress {
     /// The streak label for the HUD (x1 ... x5), or nil outside a session.
     var streakLabel: String? { session.map { $0.label(rules) } }
 
+    /// The judge's move families (data/trick_scoring.json), loaded once: what Career challenges and goals count.
+    static let judgeFamilies: [String: String] = {
+        guard let url = Bundle.main.url(forResource: "trick_scoring", withExtension: "json"),
+              let d = try? JudgeData.load(url) else { return [:] }
+        return d.moves.mapValues(\.family)
+    }()
+
+    /// The goal family of a landed move: judged moves by their trick-library family (bottom turns, style moves and
+    /// exits count for nothing), FreeSim names by their wording.
+    static func goalFamily(_ name: String, families: [String: String] = judgeFamilies) -> String? {
+        let n = name.lowercased()
+        if let f = families[n.replacingOccurrences(of: " ", with: "_")] {
+            switch f {
+            case "top_turn", "cutback", "carve": return "turn"
+            case "air": return "air"
+            case "tube": return "barrel"
+            case "floater": return "floater"
+            default: return nil
+            }
+        }
+        return n.contains("air") ? "air" : (n.contains("tube") || n.contains("barrel")) ? "barrel"
+            : n.contains("floater") ? "floater" : "turn"
+    }
+
     static func report(_ r: RideResult, waveMilli: Int, boardClass: String, style: String?) -> RideReport {
         var families: [String: Int] = [:]
-        for t in r.tricks {
-            let n = t.name.lowercased()
-            let f = n.contains("air") ? "air" : (n.contains("tube") || n.contains("barrel")) ? "barrel"
-                : n.contains("floater") ? "floater" : "turn"
-            families[f, default: 0] += 1
-        }
+        for t in r.tricks { if let f = goalFamily(t.name) { families[f, default: 0] += 1 } }
         return RideReport(outcome: r.outcome, scoreMilli: waveMilli, maneuvers: families,
                           barrels: families["barrel"] ?? 0, boardClass: boardClass, ridingStyle: style)
     }
@@ -314,7 +333,7 @@ final class PlayerProgress {
         var needs: [String] = []
         if g.needsLevel { needs.append("LVL \(g.next.level)") }
         if let at = g.needsPerfectAt { needs.append("A 10 AT \(at.uppercased())") }
-        let name = g.next.name.uppercased()
+        let name = g.next.eventName.uppercased()
         return needs.isEmpty ? "\(name) UNLOCKED" : "NEXT: \(name)  " + needs.joined(separator: " + ")
     }
 

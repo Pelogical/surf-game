@@ -4,7 +4,8 @@
 import Foundation
 
 enum PlaytestSwitches {
-    private static func get(_ key: String) -> Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+    /// Unset = on. A launch argument (-assistedBarrel NO) arrives as the string "NO", which only bool(forKey:) reads.
+    private static func get(_ key: String) -> Bool { UserDefaults.standard.object(forKey: key) == nil ? true : UserDefaults.standard.bool(forKey: key) }
     private static func set(_ key: String, _ v: Bool) { UserDefaults.standard.set(v, forKey: key) }
 
     /// The assisted top turn (FreeOptions.assistedTurns). Off plays build 5's manual turns.
