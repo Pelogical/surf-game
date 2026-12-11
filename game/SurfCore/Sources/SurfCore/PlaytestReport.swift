@@ -200,6 +200,9 @@ extension PlaytestReport.Options {
             case "rhythmPump": o.rhythmPump = v
             case "waveLife": o.waveLife = v
             case "pocketDrive": o.pocketDrive = v
+            case "assistedTurns": o.assistedTurns = v
+            case "stall": o.stall = v
+            case "ridingZone": o.ridingZone = v
             default: if defaults.flags[k] != v { unapplied.append(k) }
             }
         }

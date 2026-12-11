@@ -90,7 +90,7 @@ public struct FeelDirector {
 
     public init(tuning: FeelTuning) { self.tuning = tuning }
 
-    public mutating func reset() { milestone = -1; airPower = 0; lastHapticMs = -1e9; lastHapticIntensity = 0; clockMs = 0 }
+    public mutating func reset() { turnPower = nil; milestone = -1; airPower = 0; lastHapticMs = -1e9; lastHapticIntensity = 0; clockMs = 0 }
 
     // MARK: power
 
@@ -108,10 +108,16 @@ public struct FeelDirector {
 
     /// The beats one rules event makes. `momentum` is the reserve 0..1 (st.mom / 65536 when rhythm pumping is on).
     public mutating func beats(for e: FreeEvent, speedMmps: Int, vCapMmps: Int, waveMm: Int, momentum: Double) -> [FeelBeat] {
-        func pw(_ tier: Int) -> Double { power(tier: tier, speedMmps: speedMmps, vCapMmps: vCapMmps, waveMm: waveMm, momentum: momentum) }
+        // An assisted top turn carries its own power (FreeSim trPower: speed, approach, reach used at the lip); it leads
+        // the mix for that turn so a weak turn is subtle on every channel and a powerful one spectacular.
+        func pw(_ tier: Int) -> Double {
+            let base = power(tier: tier, speedMmps: speedMmps, vCapMmps: vCapMmps, waveMm: waveMm, momentum: momentum)
+            return turnPower.map { min(1, max(0, 0.35 * base + 0.65 * $0)) } ?? base
+        }
         switch e.type {
         case "trick_started":
-            if e.name == "floater" { return [FeelBeat(kind: .floater, power: pw(0), name: e.name)] }
+            if e.name == "floater" { turnPower = nil; return [FeelBeat(kind: .floater, power: pw(0), name: e.name)] }
+            turnPower = e.values["powerQ10"].map { Double($0) / 1024 }
             return [FeelBeat(kind: .railEngage, power: pw(e.tier), tier: e.tier, name: e.name)]
         case "trick_hit":
             return [FeelBeat(kind: .whip, power: pw(e.tier), tier: e.tier, name: e.name)]
@@ -126,6 +132,7 @@ public struct FeelDirector {
                 : e.name == "snap" || e.name.contains("hack") ? .snapRelease : .turnRelease
             // Air scores arrive with air_landed, which already made the landing beat.
             if airPower > 0 && airIds.contains(e.name) { airPower = 0; return [] }
+            defer { turnPower = nil }
             return [FeelBeat(kind: k, power: pw(e.tier), tier: e.tier, name: e.name)]
         case "pump_on": return [FeelBeat(kind: .pumpOn, power: 0.4)]
         case "pump_stroke" where e.values["on"] == 1 && e.values["bottom"] == 1: return [FeelBeat(kind: .pumpStroke, power: 0.3)]
@@ -137,6 +144,9 @@ public struct FeelDirector {
         default: return []
         }
     }
+
+    /// The committed assisted turn's power (0..1), from its trick_started until it scores.
+    public private(set) var turnPower: Double? = nil
 
     /// Air names the scoring event uses (data/free.json air.names; the app sets them from the loaded rules).
     public var airIds: Set<String> = ["pop", "air", "big spin"]

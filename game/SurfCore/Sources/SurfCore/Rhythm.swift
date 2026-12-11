@@ -77,9 +77,16 @@ extension FreeSim {
             else {
                 let r = min(st.pDrive, max(1, idiv(st.pDrive * R.releaseQ10, Q10)))
                 st.pDrive -= r
-                // Far out ahead of the pocket the board can't use more speed (the drive would only brake it), so the
-                // stroke banks it in the momentum reserve for the next turn instead, at the rate a stroke charges it.
-                if pastPocket { st.momPend += r * 8 }
+                // Riding zone: a stroke's drive is speed inside the zone; past it more and more of it is banked as
+                // maneuver energy (the momentum reserve) instead of carrying the board away from the pocket.
+                if let Z = zone, let M = F.momentum {
+                    let pay = idiv(r * keysAt(Z.pumpSpeedQ10ByAheadMm, unitsToMm(st.s - st.foam) - driveLead), Q10)
+                    st.momPend += idiv(idiv((r - pay) * 8 * M.perStrokeQ10, Q10) * Z.pumpBankQ10, Q10)
+                    st.v = clampi(st.v + pay, 0, F.vCapMmps)
+                }
+                // Without the zone (build 5 spacing): far out ahead of the pocket the board can't use more speed, so
+                // the stroke banks it in the momentum reserve for the next turn, at the rate a stroke charges it.
+                else if pastPocket { st.momPend += r * 8 }
                 else { st.v = clampi(st.v + r, 0, F.vCapMmps) }
             }
         }
