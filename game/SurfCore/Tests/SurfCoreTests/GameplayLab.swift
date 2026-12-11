@@ -1,4 +1,4 @@
-// Gameplay laboratory (Jack's 12-10 brief, section 5): ten simulated player profiles ride the shipping rules through
+// Gameplay laboratory (Jack's 12-10 brief, section 5): ten simulated player profiles (plus a thumb-still reference) ride the shipping rules through
 // the phone's own thumb reader (ThumbGesture), across every board class, both stances, left and right waves, three
 // wave sizes and the composer's section personalities. Players only see what the screen shows: their height on the
 // face, their heading, their speed, the white water behind them, a hollow section coming, and whether they are
@@ -119,6 +119,10 @@ final class GameplayLab: XCTestCase {
     }
 
     static let profiles: [Profile] = [
+        Profile(name: "thumb-still", boards: nil, reactTicks: 1000) { _, th, _ in
+            // The thumb rests where it landed all ride: the neutral-input reference.
+            th.press()
+        },
         Profile(name: "first-time", boards: ["shortboard", "fish", "longboard"], reactTicks: 40) { v, th, r in
             // Hesitant: mostly a still thumb, small slow drags toward the middle, sometimes lets go and lands again.
             th.maxPtPerTick = 3

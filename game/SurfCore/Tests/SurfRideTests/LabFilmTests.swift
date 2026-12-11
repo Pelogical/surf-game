@@ -39,9 +39,9 @@ extension PlaytestFilmTests {
     /// Barrel acceptance pilot (Jack's barrel overhaul, section 6): what a player does around a barrel, in ride-space
     /// thumb points, reading only the screen (height, the hollow coming, covered, the tube line). Steps:
     /// line = steer toward the tube line; stall = pull back as a hollow section comes; deep = pull back once inside;
-    /// drive = aim a little down the face once inside (toward the exit); turn = after the exit, bottom turn then a top
+    /// drive = aim a little down the face once inside (toward the exit); fullBrake = pull all the way back inside and hold; turn = after the exit, bottom turn then a top
     /// turn flick; neutral = thumb resting still all ride.
-    struct Pilot { var line = true, stall = false, deep = false, drive = false, turn = false, neutral = false }
+    struct Pilot { var line = true, stall = false, deep = false, drive = false, turn = false, neutral = false, fullBrake = false }
 
     static func barrelPilot(_ p: Player, _ c: Pilot) {
         let cx = 195.0, cy = 600.0
@@ -56,7 +56,8 @@ extension PlaytestFilmTests {
             if (near || inTube) && c.line {
                 target = ThumbPoint(cx + max(-60, min(60, Double(h - q.sim.tubeSweet) * 0.9)), cy)
                 if c.stall && !inTube && near { target.y = cy + 80 }
-                if inTube && c.deep && tubeT < 75 { target.y = cy + 80 }
+                if inTube && c.deep && tubeT < 75 { target.y = cy + 57 }                       // about half a pull: deeper
+                if inTube && c.fullBrake { target.y = cy + 100 }                                 // full pull, held: too deep
                 if inTube && c.drive && tubeT > 45 { target.x += 25 }
             }
             if c.turn && exited >= 0 && !inTube {
@@ -93,7 +94,7 @@ extension PlaytestFilmTests {
             ("09_deep_fs_left_11ft", "fast_hollow", 11, 25, true, false, Pilot(stall: true, deep: true)),
             ("10_two_barrels_bs_left_8ft", "double_barrel", 8, 26, false, false, Pilot(stall: true)),
             ("11_two_barrels_fs_right_11ft", "double_barrel", 11, 27, false, true, Pilot(stall: true, drive: true)),
-            ("12_closeout_fs_left_8ft", "short_closer", 8, 28, true, false, Pilot(stall: true, deep: true)),
+            ("12_wipeout_too_deep_fs_left_8ft", "barrel_first", 8, 70_001, true, false, Pilot(stall: true, fullBrake: true)),
         ]
         for (name, shape, ft, seed, goofy, right, pilot) in set where only.isEmpty || name.contains(only) {
             let w = try labWave(shape, ft: ft, seed: seed)
@@ -176,7 +177,9 @@ extension PlaytestFilmTests {
                 "camB": sc.rs.tube, "camIn": sc.rs.camInHollow ? 1 : 0, "camF": sc.camS.F, "camBack": sc.camS.candBack ?? -1,
                 "camHead": len(sc.camS.p - V3(sc.rs.p.x, sc.rs.p.y + 0.9, sc.rs.p.z)), "riderPx": sc.riderScale,
                 "lipAbove": sc.underside(sc.rs.p.x, sc.rs.p.z).map { $0 - sc.rs.p.y } ?? -1, "covered": sc.ts.now.covered ? 1 : 0,
-                "inTube": st.inTube != 0 ? 1 : 0, "camWater": sc.camS.p.y - sc.waterTop(sc.camS.p.x, sc.camS.p.z),
+                "inTube": st.inTube != 0 ? 1 : 0, "riderHidden": { () -> Int in   // approximate: line of sight from the camera to head and hip through the rules' hollow
+                    let P = sc.rs.p, head = V3(P.x, P.y + sc.rs.headH * 0.85, P.z), hip = V3(P.x, P.y + sc.rs.headH * 0.45, P.z)
+                    return sc.clearLine(sc.camS.p, head, 0.02) || sc.clearLine(sc.camS.p, hip, 0.02) ? 0 : 1 }(), "camWater": sc.camS.p.y - sc.waterTop(sc.camS.p.x, sc.camS.p.z),
             ]
             rows.append(json)
             lines.append(String(data: try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys]), encoding: .utf8)!)
