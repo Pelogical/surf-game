@@ -91,20 +91,26 @@ Wikipedia "Trestles".
 - `wave_design.json` `openFace.look` (steep 0.64, reach 0.60, thick 0.90, crumble 0.65) multiplies each section's look
   outside the rules' hollow spans: a flatter, longer face. Crumbling sections spill whitewater down the top of the
   face instead of throwing a dark curl.
-- `RideScene.barrelCamOnRulesOnly`: the barrel camera swings only for the rules' tube or lining up for one; a drawn lip
-  alone does not (agreed with the barrel camera thread).
-- Camera distance/height/FOV for the bigger waves: not changed yet (see limitations).
+- `RideScene.barrelCamOnRulesOnly`: the barrel camera comes in only for the rules' tube or a drawn lip already over the
+  rider (the thrown curtain hides a chase camera outside it), never for cover that is only ahead; it cuts straight in
+  instead of easing across the back of the wave (agreed with the barrel camera thread).
+- `RideScene.chaseScale` 0.72 under free movement: the chase camera sits closer, so the surfer is bigger on the 8-12 ft
+  face without being scaled up.
 
 ## Prototypes
 
 `openFace.prototypes`: A = proto_open (open face, crumbling, no barrel), B = proto_dynamic (one hollow section),
-C = proto_advanced (bigger, varied, two hollow sections). FreeMovementFilmTests films each with the same combo and
+C = proto_advanced (bigger, varied; its personality has two hollow slots, but the filmed seed came out with no
+hollow section, not yet traced). FreeMovementFilmTests films each with the same combo and
 S-line thumbs. Recommendation: B's mix is what the Trestles rights use; A is what most lefts feel like.
 
 ## Known limitations
 
 - No device play yet. Every number above is the simulation through the phone's input reader.
-- Camera not re-tuned for 8-12 ft; the surfer is small on the open face in the films.
+- Independent visual QA (2026-12-11, before the camera fix): open items are back-and-forth at 2x reaching only mid-face
+  on 8 ft, the neutral thumb settling low in the trough after a cutback, the blocky crumbling lip and thin unbroken
+  crest, rights vs lefts only partly distinct, the trestle/bluffs drawn beyond the crest from some angles, and an
+  unexplained light sprite near the lip.
 - The crumbling whitewater is a first pass (blocky).
 - Fast drags read as flicks still chain carves into the foam (all configs, including build 7).
 - Board differences are modest; tune `board_classes.json` after device play.
