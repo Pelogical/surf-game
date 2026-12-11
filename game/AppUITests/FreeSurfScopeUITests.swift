@@ -95,7 +95,9 @@ final class FreeSurfScopeUITests: XCTestCase {
         if let next = hits(fe)["nextWave"] {
             let tapped = Date()
             tap(app, next)
-            waitFor("next wave", timeout: 3) { self.state(game)["screen"] == "riding" && Int(self.state(game)["tick"] ?? "99") ?? 99 < 60 }
+            // A new ride restarts the sim clock. The finished ride ran for many seconds, so a tick under 4 s (240) can
+            // only be the next wave. (A window of 1 s was too short for XCTest's ~1 s predicate polling.)
+            waitFor("next wave", timeout: 3) { self.state(game)["screen"] == "riding" && (Int(self.state(game)["tick"] ?? "") ?? Int.max) < 240 }
             XCTAssertLessThan(Date().timeIntervalSince(tapped), 3, "the card's tap goes straight to the next wave")
         }
         XCTAssertEqual(state(fe)["coins"], "0", "no coins are paid while currency is paused")
