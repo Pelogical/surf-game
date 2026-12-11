@@ -61,7 +61,7 @@ and allows a resting thumb a basic score (under 4.0) under the new ones; testHol
 - Still open from QA: perfect 10s are more common for the lab's completionist profile (4 to 37 of 630 on 62f30ac);
   at 11 ft a half brake holds depth but does not make the barrel last longer than a neutral one.
 
-## Carving without flicks scored nothing (game-1.4.2)
+## Carving without flicks scored nothing (game-1.4.3; 1.4.2 was the first draft of this PR)
 
 QA's Newport Tour journeys (2026-12-11) found that lab players who steer but never flick scored 0 on every wave
 without a barrel. Cause: the judge only counted a bottom turn when a flick had re-armed the rules, and no top turn

@@ -1,6 +1,6 @@
 {
   "rulesVersion": "free-0.15.0",
-  "gameRulesVersion": "game-1.4.2",
+  "gameRulesVersion": "game-1.4.3",
   "gameRulesNote": "The shipping rule set (rhythm pumping + wave life + pocket drive on). Shown on the debug overlay and stamped on recorded tapes. Bump when default play changes (game-1.1.0: PR 42 pump spam limits, minHalfTicks 11 and minPumpSwing 11). rulesVersion is the reference rules the JS fixtures replay.",
   "note": "Free-carve control experiment requested by the project owner on 2026-12-04. Lean to steer, swipe for tricks, tap to pump. Every number is a first guess.",
   "faceLenQ10": 5120,
