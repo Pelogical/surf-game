@@ -116,6 +116,8 @@ public final class RideScene {
         var hybW = 0.0, hybRamp = false, dt = 1.0 / 60
         /// Hybrid shot: B's last open-air offset from the chest, kept when the chamber ahead closes so the orbit eases on.
         var hybOff: V3? = nil, hybTgt: V3? = nil, hybF = 96.0, hybMin = 3.0
+        /// Set by a shot that changes angle outright this frame (the hybrid's A -> B at the pull-in): no smoothing lag.
+        var cutNow = false
         /// Board speed averaged over about a second, and the smoothed pull-back it and momentum ask for (world units / sz).
         var vSlow = 6.0, pull = 0.0, pocket = 0.0
         /// A camera punch from a feel beat (Feel.swift): a short push in and a little shake that ease out.
@@ -477,7 +479,7 @@ public final class RideScene {
     /// lip tip, looking in and down the line, so the lip arcs over the top of the frame, the face rises beside the
     /// surfer and the surfer stays a readable size; it never sits in the water or the lip. .inside is build 5's search
     /// for a spot in the hollow behind the surfer (kept for comparison).
-    public static var barrelShot = BarrelShot.behind
+    public static var barrelShot = BarrelShot.hybrid
     static let mouthBack = 3.0, mouthOut = 1.0, mouthF = 86.0
 
     /// The mouth shot for the surfer at P0: (camera, aim).
@@ -564,7 +566,15 @@ public final class RideScene {
             let a = barrelProto(.behind, P0), bb0 = barrelProto(.ahead, P0)
             if rs.tube < 0.05 { camS.hybW = 0; camS.hybRamp = false; camS.hybOff = nil; camS.hybTgt = nil }
             var bb = bb0
-            if bb0.pos.x >= P0.x {
+            // A short chamber (7 ft) puts B within 3 m: the orbit then fills the frame with the rider on flat-looking water
+            // (QA acceptance 01-06). Those barrels stay on A; the swing is for chambers with room to look back into.
+            let roomy = bb0.pos.x >= P0.x && len(bb0.pos - chest) >= 3.0
+            if camS.hybOff == nil && !roomy {
+                if rs.rulesTube && rs.tubeT > 0.25 { camS.hybW = 1 }   // no swing this barrel: never start one late
+                return a
+            }
+            if roomy {
+                if camS.hybOff == nil { camS.cutNow = true }
                 camS.hybOff = bb0.pos - chest; camS.hybTgt = bb0.tgt - chest; camS.hybF = bb0.F; camS.hybMin = bb0.minHead
             } else if let off = camS.hybOff, let to = camS.hybTgt {
                 // The chamber ahead closed (a second barrel, an 8 ft section): keep B's last offset and ease on round to A
@@ -588,7 +598,7 @@ public final class RideScene {
             let want = V3(chest.x + cos(ang) * r, chest.y + lerp(vb.y, va.y, w), chest.z + sin(ang) * r)
             let pos = keepInHollow(chest, want, 0.12)
             let tg = V3(lerp(bb.tgt.x, a.tgt.x, w), lerp(bb.tgt.y, a.tgt.y, w), lerp(bb.tgt.z, a.tgt.z, w))
-            return (pos, tg, lerp(bb.F, a.F, w) * (0.75 + 0.25 * tuck), max(1.0, tuck * lerp(bb.minHead, a.minHead, w)), inHollow(pos, 0.1))
+            return (pos, tg, lerp(bb.F, a.F, w) * max(0.45, tuck), max(1.0, tuck * lerp(bb.minHead, a.minHead, w)), inHollow(pos, 0.1))
         default:
             let m = mouthCam(P0)
             return (m.pos, m.tgt, RideScene.mouthF, RideScene.tubeCamMinHead, true)
@@ -748,12 +758,14 @@ public final class RideScene {
         let et = 1 - exp(-dt * (4 + b * 8))
         camS.t = V3(camS.t.x + (tgt.x - camS.t.x) * max(et, fast * 0.6), camS.t.y + (tgt.y - camS.t.y) * et, camS.t.z + (tgt.z - camS.t.z) * et)
         camS.F += (F - camS.F) * (1 - exp(-dt * 8))
+        if camS.cutNow { camS.cutNow = false; if b > 0.5 { camS.p = pos; camS.t = tgt; camS.F = F } }
         // Shots inside the tube: the smoothed camera must not lag into the wall or the lip.
         if b > 0.5 && RideScene.barrelShot != .mouth && RideScene.barrelShot != .inside && ts.now.covered && !inHollow(camS.p, 0.05) {
             // The smoothed camera lags on the straight line from the ride camera, which for a shot ahead of the surfer
             // crosses the thrown curtain (QA ride 10, 8 ft BS: B sat in the water for 1.8 s). If the shot's own point is
             // open air, cut to it: a cut into the tube reads; a camera outside the curtain shows a bare wall.
-            camS.p = inHollow(pos, 0.08) ? pos : keepInHollow(V3(P0.x, P0.y + rs.headH * 0.6, P0.z), camS.p, 0.08)
+            if inHollow(pos, 0.08) { camS.p = pos; camS.t = tgt; camS.F = F }   // a cut takes the shot's aim and lens too
+            else { camS.p = keepInHollow(V3(P0.x, P0.y + rs.headH * 0.6, P0.z), camS.p, 0.08) }
         }
         do {
             let hd = V3(P0.x, P0.y + 0.9, P0.z), dv = camS.p - hd, L = len(dv), mn = lerp(2.2, min(RideScene.tubeCamMinHead - 0.2, RideScene.barrelShot == .shoulder ? 1.6 : RideScene.barrelShot == .ahead || RideScene.barrelShot == .hybrid ? minHead - 0.05 : 9), rs.tube)

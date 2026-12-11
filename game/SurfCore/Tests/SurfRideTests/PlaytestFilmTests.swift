@@ -348,7 +348,7 @@ final class PlaytestFilmTests: XCTestCase {
         }
         // PLAYTEST_SHOTS=behind,ahead,shoulder,mouth films each chosen scenario once per barrel shot (NAME~shot).
         let shots = (ProcessInfo.processInfo.environment["PLAYTEST_SHOTS"] ?? "").split(separator: ",").compactMap { RideScene.BarrelShot(rawValue: String($0)) }
-        defer { RideScene.barrelShot = .behind }
+        defer { RideScene.barrelShot = .hybrid }
         for s in all where only.isEmpty || only.split(separator: ",").contains(where: { s.name.contains($0) }) {
             if shots.isEmpty { try film(s, into: root); continue }
             for shot in shots {
