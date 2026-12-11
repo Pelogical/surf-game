@@ -624,15 +624,23 @@ public final class FreeSim {
         let gap = unitsToMm(st.s - st.foam)
         // The lead: shrinks toward the stall lead on the brake (the pocket is allowed to catch up).
         let lead = stallData.map { driveLead - idiv((driveLead - min(driveLead, stallLeadMm($0))) * st.brakeW, Q10) } ?? driveLead
-        var target = clampi(st.peelMmps + idiv((lead - gap) * 1000, M.carryTauMs), st.peelMmps - M.carryBackMmps, st.peelMmps + M.carryAheadMmps)
+        let cw = clampi(idiv((cs - M.cutCosLo) * Q10, max(1, M.cutCosHi - M.cutCosLo)), 0, Q10)
+        let k = idiv(st.assistW * smoothQ(cw), Q10)
+        // Closing on the white water, the carry aims at where the board will stop, not where it is (no overshoot into
+        // the foam when the brake parks it at the stall lead, or when a section speeds up).
+        let rel = idiv(st.v * cs, Q10) + idiv(k * (st.carryV - idiv(st.cruiseV * max(cs, 0), Q10)), Q10) - st.peelMmps
+        let gapEff = rel < 0 ? gap - idiv(rel * rel, 2 * max(1, M.carryAccMmps2)) : gap
+        var target = clampi(st.peelMmps + idiv((lead - gapEff) * 1000, M.carryTauMs), st.peelMmps - M.carryBackMmps, st.peelMmps + M.carryAheadMmps)
         if gap > lead + M.shoulderFromMm { target -= idiv((gap - lead - M.shoulderFromMm) * M.shoulderMmpsPerM, 1000) }
         let acc = idiv(M.carryAccMmps2, hz)
         // The carry moves with the peel: a section that speeds up (or slows) carries the board with it at once.
-        if st.carryPeel != 0 { st.carryV += st.peelMmps - st.carryPeel }
+        // (The board's speed moves with it too, so its cruise reference does not suddenly read as falling behind.)
+        if st.carryPeel != 0 && st.peelMmps != st.carryPeel {
+            st.carryV += st.peelMmps - st.carryPeel
+            st.v = clampi(st.v + idiv((st.peelMmps - st.carryPeel) * M.cruiseQ10, Q10), 0, F.vCapMmps)
+        }
         st.carryPeel = st.peelMmps
         st.carryV += clampi(target - st.carryV, -acc, acc)
-        let cw = clampi(idiv((cs - M.cutCosLo) * Q10, max(1, M.cutCosHi - M.cutCosLo)), 0, Q10)
-        let k = idiv(st.assistW * smoothQ(cw), Q10)
         return idiv(st.v * cs, Q10) + idiv(k * (st.carryV - idiv(st.cruiseV * max(cs, 0), Q10)), Q10)
     }
 
