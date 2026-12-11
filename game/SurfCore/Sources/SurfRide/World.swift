@@ -205,8 +205,8 @@ public final class World {
             // opposite the face, a ring around the mouth) without closing in on the surfer.
             let mo = hl * (mouthAt.map { min(1, max(0, $0(X))) } ?? 0)
             let hc = hl * sstep(q * 1.6) * (1 - mo)
-            let tzC = tz * (1 + 0.45 * hc - 0.05 * mo), tyC = max(0.02 * h + thick, ty * (1 - 0.7 * hc)) + 0.32 * h * mo
-            let u = sstep(min(1, q * 2.2)), lift = h * (0.06 + 0.18 * hl) * u, drop = h - tyC
+            let tzC = tz * (1 + 0.45 * hc - 0.05 * mo), tyC = max(0.02 * h + thick, ty * (1 - 0.7 * hc)) + 0.45 * h * mo
+            let u = sstep(min(1, q * 2.2)), lift = h * (0.06 + 0.18 * hl + 0.30 * mo) * u, drop = h - tyC
             let T = V2(tzC + 0.25 * thick, tyC)
             let P1 = V2(crest.x + 0.45 * tzC, h + lift * 1.6), P2 = V2(T.x + 0.05 * tzC, T.y + 0.7 * drop + lift)
             for i in 1...World.LIP_N { let b = bez3(crest, P1, P2, T, Double(i) / Double(World.LIP_N)); P.append((b.x, b.y, 3)) }
@@ -336,7 +336,9 @@ public final class World {
         // exit reads as a bright opening ringed by the darker curl, not a window cut in a wall.
         if World.curlLip, let mA = mouthAt, (reg == 0 || reg == 2) {
             let m = min(1, max(0, mA(X))), hX = hollowAt.map { min(1, max(0, $0(X))) } ?? 0
-            if m > 0 { v += 1.3 * m * (1 - 0.7 * hX) * (1 - fog) }
+            if m > 0 { v += 1.3 * m * (1 - hX) * (1 - fog) }
+            // Water seen under the lifted curtain sits in the curl's shadow: no pale flat wedge beside the rider.
+            if reg == 0 && hX > 0 { v -= 1.4 * hX * (1 - fog) }
         }
         if World.curlLip && ph > 0 {
             let th = sstep(min(1, ph) * 2)
