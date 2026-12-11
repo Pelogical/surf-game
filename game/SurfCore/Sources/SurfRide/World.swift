@@ -325,7 +325,9 @@ public final class World {
             // top of the curl brightest. The curtain near the tip glows (thin water, light through it). The face under
             // the lip, the chamber's back wall, sits in the lip's shadow.
             if reg == 3 { v = 2.6 + lam * 1.4 + max(0, y) / H0 * 0.6 }
-            if reg == 4 { v = 0.3 + max(0, y) / H0 * 0.5 + 2.8 * exp(-w / (0.3 * H0)) * th }
+            // Ceiling: bright where the curtain is thin (near the tip), darkest at the vault, lighter again as it turns
+            // down into the back wall: the curvature reads from inside.
+            if reg == 4 { v = 0.4 + 2.8 * exp(-w / (0.3 * H0)) * th + 1.4 * sstep((w - 0.9 * H0) / (1.1 * H0)) + max(0, y) / H0 * 0.3 }
             if reg == 2 && y > 0.05 { v -= 1.9 * th * min(1, y / (0.45 * H0)) }   // deeper toward the back wall
         }
         if reg == 2 || reg == 3 || reg == 4 {
@@ -334,6 +336,8 @@ public final class World {
             let k = (w + flowT * spd) * zm / segL, sk = k.rounded(.down), fr = k - sk, sv = hsh(lane, sk)
             let near = sstep(1 + ph * 1.2) * (0.35 + 0.65 * min(1, max(0, y) / (0.9 * H0)))
             if thin && fr < 0.7 && sv > 0.82 - 0.3 * near { v += 1.5 + near }
+            // Water running up the back wall and over the ceiling: steady moving streaks overhead inside the tube.
+            if World.curlLip && reg == 4 && thin && fr < 0.55 && sv > 0.55 { v += 1.3 }
             if thin && sv < 0.04 { v -= 1.2 }
         }
         if reg == 0 || reg == 1 || (reg == 2 && y < 0.25) {
