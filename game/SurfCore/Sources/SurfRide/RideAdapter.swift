@@ -55,7 +55,7 @@ public struct RideAdapter {
             // The lip starts to throw just before the rules call the tube, so it is over the rider on the first tube frame.
             pitchAhead = x0 - X < RideAdapter.pitchLeadM / RideAdapter.M_PER_WU && X < x1
             W.hollowAt = { X in sstep(min((X - x0) / ramp + 1, (x1 - X) / RideAdapter.mouthRampWU + 1)) }   // eased: no crease where the barrel starts
-            let mw = min(RideAdapter.mouthOpenM / RideAdapter.M_PER_WU, 0.55 * max(0, x1 - x0))
+            let mw = min(RideAdapter.mouthOpenM / RideAdapter.M_PER_WU, 0.4 * max(0, x1 - x0))
             W.mouthAt = { X in mw > 0 ? sstep(1 - (x1 - X) / mw) : 0 }   // the curtain lifts and opens toward the exit
         } else { W.hollowAt = nil; W.mouthAt = nil }
         // The lip throws over the rules' tube while the surfer is in it or about to be (fast in, slower out as the barrel
