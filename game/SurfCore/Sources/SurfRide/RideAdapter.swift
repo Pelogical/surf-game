@@ -27,6 +27,9 @@ public struct RideAdapter {
     static let pitchLeadM = 2.5
     /// The last metres of the rules' tube over which the thrown curtain lifts and opens (World.mouthAt).
     static let mouthOpenM = 4.5
+    /// The thrown lip ends this quickly past the rules' tube end (world units), so the mouth keeps the full curl's
+    /// outline (a ring) instead of a stack of ever smaller lips that read as a flat-topped window.
+    static let mouthRampWU = 0.9
     public mutating func reset() { lastPhi = nil; omegaS = 0; body = BodyCommand(); pumpPh = 0; pumpW = 0; maneuver.reset(); pitchReset = true }
     /// The next apply drops the thrown lip at once (a new ride must not inherit the last ride's barrel).
     var pitchReset = false
@@ -49,7 +52,7 @@ public struct RideAdapter {
             let x0 = foamX + Double(a) / 609.6, x1 = foamX + Double(b) / 609.6, ramp = 2.5
             // The lip starts to throw just before the rules call the tube, so it is over the rider on the first tube frame.
             pitchAhead = x0 - X < RideAdapter.pitchLeadM / RideAdapter.M_PER_WU && X < x1
-            W.hollowAt = { X in sstep(min((X - x0) / ramp + 1, (x1 - X) / ramp + 1)) }   // eased: no crease where the barrel starts
+            W.hollowAt = { X in sstep(min((X - x0) / ramp + 1, (x1 - X) / RideAdapter.mouthRampWU + 1)) }   // eased: no crease where the barrel starts
             let mw = min(RideAdapter.mouthOpenM / RideAdapter.M_PER_WU, 0.55 * max(0, x1 - x0))
             W.mouthAt = { X in mw > 0 ? sstep(1 - (x1 - X) / mw) : 0 }   // the curtain lifts and opens toward the exit
         } else { W.hollowAt = nil; W.mouthAt = nil }
