@@ -1,0 +1,130 @@
+{
+  "schema": "surf.quality-gates/1",
+  "about": "One registry for SURF.EXE quality gates. Each gate names the existing CI job(s) that produce its evidence and the paths whose content that evidence covers. tools/quality/gates.mjs evaluates a commit or PR against it. A gate passes only on a completed, successful job (latest attempt) whose listed steps all report success, for this commit or for an ancestor with byte-identical content in the gate's paths. Skipped, missing, pending, cancelled or failed evidence is never a pass.",
+  "statuses": {
+    "pass": "evidence exists and succeeded",
+    "fail": "evidence exists and failed (or was cancelled)",
+    "pending": "a run is queued or in progress",
+    "not_run": "no run, a skipped job/step, or the gate's automation is not built yet",
+    "not_applicable": "the gate's paths have no content in this tree"
+  },
+  "gates": [
+    {
+      "id": "compile",
+      "title": "Compilation (simulator app + tests; Release device build)",
+      "required_for": ["pr", "rc", "testflight"],
+      "automation": "enforced",
+      "owner": "WS06 quality gates",
+      "evidence": [
+        { "workflow": "ios-native", "job": "ios", "steps": ["Compile (app, unit tests, UI tests)"], "paths": ["game", "data", "art"] },
+        { "workflow": "ios-native", "job": "ios", "steps": ["Release build for a device (unsigned; what an archive compiles)"], "paths": ["game", "data", "art"], "stages": ["rc", "testflight"] }
+      ]
+    },
+    {
+      "id": "unit_tests",
+      "title": "Unit tests (app on simulator; SurfMeta, SurfFrontEnd on Linux)",
+      "required_for": ["pr", "rc", "testflight"],
+      "automation": "enforced",
+      "owner": "WS06 quality gates",
+      "evidence": [
+        { "workflow": "ios-native", "job": "ios", "steps": ["Unit tests", "Fail if any tests failed"], "paths": ["game", "data", "art"] },
+        { "workflow": "surf-meta", "job": "test", "paths": ["game/SurfMeta", "data"] },
+        { "workflow": "surf-frontend", "job": "test", "paths": ["game/SurfFrontEnd"] }
+      ]
+    },
+    {
+      "id": "gameplay_invariants",
+      "title": "Gameplay invariants (SurfCore rules, bots, scenario harness)",
+      "required_for": ["pr", "rc", "testflight"],
+      "automation": "enforced",
+      "owner": "core gameplay lead; harness: QA thread",
+      "evidence": [
+        { "workflow": "swift-core", "job": "test", "paths": ["game/SurfCore", "data", "tests/fixtures"] }
+      ]
+    },
+    {
+      "id": "replay_compatibility",
+      "title": "Deterministic replay compatibility (cross-language fixtures, capture-tape rules)",
+      "required_for": ["pr", "rc", "testflight"],
+      "automation": "enforced",
+      "owner": "core gameplay lead",
+      "evidence": [
+        { "workflow": "swift-core", "job": "test", "paths": ["game/SurfCore", "data", "tests/fixtures"] },
+        { "workflow": "quality-gates", "job": "data", "steps": ["Node tests (sim, fixtures, harness)"], "paths": ["prototype", "data", "tests", "tools"] }
+      ]
+    },
+    {
+      "id": "data_assets",
+      "title": "Data and asset validation (data schema/hash, sprites, privacy manifest)",
+      "required_for": ["pr", "rc", "testflight"],
+      "automation": "enforced",
+      "owner": "WS06 quality gates",
+      "evidence": [
+        { "workflow": "quality-gates", "job": "data", "steps": ["Validate data", "Validate sprites"], "paths": ["data", "art", "tools"] },
+        { "workflow": "release-readiness", "job": "check", "paths": ["game", "tools/release"] }
+      ]
+    },
+    {
+      "id": "native_simulator",
+      "title": "Native simulator UI tests (SurfExeUITests, recorded)",
+      "required_for": ["rc", "testflight"],
+      "automation": "enforced",
+      "owner": "WS06 quality gates",
+      "evidence": [
+        { "workflow": "ios-native", "job": "ios", "steps": ["Simulator UI tests (recorded)", "Fail if any tests failed"], "paths": ["game", "data", "art"] }
+      ]
+    },
+    {
+      "id": "ui_journeys",
+      "title": "Application journeys (clean install to replay, relaunch, persistence)",
+      "required_for": ["rc", "testflight"],
+      "automation": "partial",
+      "note": "Today the journeys are part of SurfExeUITests, so this shares the native_simulator evidence. A per-journey verdict needs the journey list from the QA thread.",
+      "owner": "QA thread (Polish integrated SURF.EXE via simulator journeys)",
+      "evidence": [
+        { "workflow": "ios-native", "job": "ios", "steps": ["Simulator UI tests (recorded)", "Fail if any tests failed"], "paths": ["game", "data", "art"] }
+      ]
+    },
+    {
+      "id": "visual_regression",
+      "title": "Visual regression (capture tapes against approved baselines, motion clips)",
+      "required_for": [],
+      "automation": "manual",
+      "note": "ios-capture films tapes on dispatch; there is no approved-baseline comparison yet. Never auto-replace a baseline.",
+      "owner": "QA thread",
+      "evidence": [
+        { "workflow": "ios-capture", "job": "capture", "paths": ["game", "data", "art"] }
+      ]
+    },
+    {
+      "id": "performance",
+      "title": "Performance regression (frame time, memory, app size against budgets)",
+      "required_for": [],
+      "automation": "not_built",
+      "note": "ios-native prints app size and XCTest metrics with no budget verdict; device budgets come from the performance thread.",
+      "owner": "performance thread (Measure and budget iPhone performance)",
+      "evidence": []
+    },
+    {
+      "id": "independent_review",
+      "title": "Independent code review (not the implementing agent)",
+      "required_for": [],
+      "automation": "partial",
+      "note": "All agents push as the same GitHub user, so the author's login cannot tell reviewers apart. Evidence is a review or comment by a bot account, or a comment carrying the marker below, on the PR. Required for gameplay, rendering, save, monetization and release-engineering PRs once the review thread turns it on.",
+      "marker": "<!-- surf-independent-review:",
+      "owner": "review thread (Set up independent AI code review)",
+      "evidence": [ { "pr_review": true } ]
+    },
+    {
+      "id": "release_readiness",
+      "title": "Release readiness (privacy/networking check; TestFlight native-evidence gate)",
+      "required_for": ["testflight"],
+      "automation": "enforced",
+      "owner": "WS06 quality gates",
+      "evidence": [
+        { "workflow": "release-readiness", "job": "check", "paths": ["game", "tools/release"] },
+        { "native_evidence": true }
+      ]
+    }
+  ]
+}

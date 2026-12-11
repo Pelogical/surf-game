@@ -34,6 +34,8 @@ public struct WaveDesignConfig: Decodable {
         public let rideMs: [Int]
         public let heightPermille, lengthPermille, maxHollow: Int
         public let closeSoftPermille: Int?
+        /// Smallest wave of this tier (owner 2026-12-10, larger waves): a promoted ordinary catch still rides big.
+        public let minHeightMm: Int?
         /// Section types an ordinary wave may open with (ordinary waves never open with a barrel at the takeoff).
         public let firstAllowed: [String]?
         /// Scales free-chain barrel odds for this tier (ordinary waves keep barrels rarer).
@@ -236,17 +238,36 @@ public enum WaveDesign {
         return out
     }
 
+    /// The ridden wave's face height (waveHeight in wavedesign.mjs). Director waves: catch height x condition x tier, never
+    /// below the tier's minHeightMm (owner 2026-12-10, larger waves). A fixed personality (curated waves) keeps its height.
+    /// `band` [lo, hi] (a Career stop's waveMm): the catch range maps linearly onto the band (ordinary catches low, sets
+    /// high); condition and tier multipliers don't apply.
+    public static func waveHeight(_ D: WaveDesignConfig, _ h0: Int, _ T: WaveDesignConfig.Tier, _ C: WaveDesignConfig.Condition, band: [Int]?, fixed: Bool) -> Int {
+        let H = D.heightMm
+        if let b = band, b.count >= 2 {
+            let lo = clampi(b[0], H[0], H[1]), hi = clampi(max(b[0], b[1]), lo, H[1])
+            let t = clampi(h0, H[0], H[1]) - H[0]
+            return clampi(round100(lo + idiv(t * (hi - lo), max(1, H[1] - H[0]))), lo, hi)
+        }
+        let h = clampi(round100(idiv(idiv(h0 * C.sizePermille, 1000) * T.heightPermille, 1000)), H[0], H[1])
+        let f = T.minHeightMm ?? 0
+        if fixed || f <= H[0] { return h }
+        // The break's range squeezed onto [minHeightMm, top]: small catches ride at the floor, bigger ones keep their order.
+        return clampi(round100(f + idiv((h - H[0]) * (H[1] - f), max(1, H[1] - H[0]))), f, H[1])
+    }
+
     /// Composes a ride. `heightMm` is the catch record's face height (the condition and tier scale it); `peelPermille`
     /// the catch record's peel factor; `closeout` a catch record that shuts down (a short closer).
     public static func compose(_ D: WaveDesignConfig, seed: Int, heightMm: Int?, tier: String = "ordinary", condition: String = "clean_overhead",
-                               personality: String? = nil, closing: String? = nil, peelPermille: Int? = nil, closeout: Bool = false) -> Wave {
+                               personality: String? = nil, closing: String? = nil, peelPermille: Int? = nil, closeout: Bool = false,
+                               heightBand: [Int]? = nil) -> Wave {
         let T = D.tiers[tier] ?? D.tiers["ordinary"]!
         let C = D.conditions[condition] ?? D.conditions["clean_overhead"]!
         let tierId = D.tiers[tier] == nil ? "ordinary" : tier, condId = D.conditions[condition] == nil ? "clean_overhead" : condition
         let s32 = UInt32(truncatingIfNeeded: Int32(truncatingIfNeeded: seed))
         var rng = Prng(seed: s32 ^ hashStr(hashInit(), "wd:" + condId + ":" + tierId))
         let h0 = heightMm ?? D.heightMm[0]
-        let h = clampi(round100(idiv(idiv(h0 * C.sizePermille, 1000) * T.heightPermille, 1000)), D.heightMm[0], D.heightMm[1])
+        let h = waveHeight(D, h0, T, C, band: heightBand, fixed: personality != nil)
 
         var pid = personality
         if pid == nil {
@@ -309,17 +330,22 @@ public struct WaveDirector {
     public private(set) var condition: String
     var left = 0
 
-    public init(cfg: WaveDesignConfig, seed: Int, firstCondition: String? = nil) {
+    /// Keeps `condition` for the whole session (a Career stop's waveCondition).
+    public let hold: Bool
+
+    /// `holdCondition`: a Career session keeps `firstCondition` for every wave instead of rotating Newport's conditions.
+    public init(cfg: WaveDesignConfig, seed: Int, firstCondition: String? = nil, holdCondition: Bool = false) {
         self.cfg = cfg
         rng = Prng(seed: UInt32(truncatingIfNeeded: Int32(truncatingIfNeeded: seed)) ^ hashStr(hashInit(), "wd:director"))
         condition = firstCondition ?? cfg.director.firstCondition
+        hold = holdCondition && firstCondition.map { cfg.conditions[$0] != nil } == true
         left = rng.range(cfg.director.conditionWaves[0], cfg.director.conditionWaves[1])
     }
 
     /// The next wave's plan. `isSet`: the catch stream brought a set wave; `streakSet`: the streak's set-wave reward.
     public mutating func plan(isSet: Bool, streakSet: Bool) -> WavePlan {
         let G = cfg.director
-        if left <= 0 {
+        if left <= 0 && !hold {
             var w: [String: Int] = [:]
             for (k, c) in cfg.conditions where c.free > 0 { w[k] = c.free }
             w[condition] = 0

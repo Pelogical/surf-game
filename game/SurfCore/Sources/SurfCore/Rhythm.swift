@@ -79,12 +79,15 @@ extension FreeSim {
                 st.pDrive -= r
                 // Riding zone: a stroke's drive is speed inside the zone; past it more and more of it is banked as
                 // maneuver energy (the momentum reserve) instead of carrying the board away from the pocket.
-                var pay = r
                 if let Z = zone, let M = F.momentum {
-                    pay = idiv(r * keysAt(Z.pumpSpeedQ10ByAheadMm, unitsToMm(st.s - st.foam) - driveLead), Q10)
+                    let pay = idiv(r * keysAt(Z.pumpSpeedQ10ByAheadMm, unitsToMm(st.s - st.foam) - driveLead), Q10)
                     st.momPend += idiv(idiv((r - pay) * 8 * M.perStrokeQ10, Q10) * Z.pumpBankQ10, Q10)
+                    st.v = clampi(st.v + pay, 0, F.vCapMmps)
                 }
-                st.v = clampi(st.v + pay, 0, F.vCapMmps)
+                // Without the zone (build 5 spacing): far out ahead of the pocket the board can't use more speed, so
+                // the stroke banks it in the momentum reserve for the next turn, at the rate a stroke charges it.
+                else if pastPocket { st.momPend += r * 8 }
+                else { st.v = clampi(st.v + r, 0, F.vCapMmps) }
             }
         }
         // Thrashing the board side to side scrubs speed instead of making it (brief 1.8: no reward for spam).
@@ -222,7 +225,7 @@ extension FreeSim {
             }
             // The reserve holds the trim line's speed up (not the climb: gravity still takes its share going up).
             let a = normAng(st.ang)
-            if a >= -256 && a <= 64 && st.v < ms - M.bandMmps && unitsToMm(st.s - st.foam) <= F.assist.farMm {
+            if a >= -256 && a <= 64 && st.v < ms - M.bandMmps && unitsToMm(st.s - st.foam) <= F.assist.farMm && !pastPocket {
                 st.v = min(F.vCapMmps, st.v + max(1, idiv((ms - M.bandMmps - st.v) * M.sustainPerS, 1000 * hz)))
             }
         }
@@ -260,11 +263,17 @@ extension FreeSim {
 
     /// The drive out of a maneuver, stronger with momentum behind it.
     func momentumDrive(_ boost: Int) -> Int {
-        boost + idiv(idiv(boost * momentumQ10, Q10) * F.momentum!.driveQ10, Q10)
+        if pastPocket { return boost }                 // far ahead of the pocket the reserve adds no speed
+        return boost + idiv(idiv(boost * momentumQ10, Q10) * F.momentum!.driveQ10, Q10)
     }
 
     /// Bottom-turn drive: a turn up the face from low on it pulls more out of the wave with momentum behind it.
-    func momentumCharge(_ dv: Int) -> Int { dv + idiv(idiv(dv * momentumQ10, Q10) * F.momentum!.chargeQ10, Q10) }
+    /// With the pocket drive on: the board is more than momentum.bankBeyondMm past the drive's lead.
+    var pastPocket: Bool {
+        guard rhythmOn, driveLead > 0, let b = F.momentum?.bankBeyondMm else { return false }
+        return unitsToMm(st.s - st.foam) > driveLead + b
+    }
+    func momentumCharge(_ dv: Int) -> Int { pastPocket ? dv : dv + idiv(idiv(dv * momentumQ10, Q10) * F.momentum!.chargeQ10, Q10) }
 
     /// A landed maneuver: momentum carries through and is held for a moment.
     func momentumLanded(_ tier: Int) {

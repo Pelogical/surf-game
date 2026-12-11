@@ -129,8 +129,26 @@ function pacePoints(D, rng, design, prevPeel, peel) {
   return clean;
 }
 
+/// The ridden wave's face height. Director waves: the catch height scaled by condition and tier, never below the tier's
+/// minHeightMm (owner 2026-12-10, larger waves: a promoted ordinary catch still rides big). A fixed personality (curated
+/// waves) keeps its own height. heightBand [lo, hi] (a Career stop's waveMm): the catch range maps linearly onto the
+/// band, so ordinary catches ride low in it and sets high; condition and tier multipliers don't apply.
+export function waveHeight(D, h0, T, C, band, fixed) {
+  const H = sizeRange(D);
+  if (band) {
+    const lo = clamp(band[0], H[0], H[1]), hi = clamp(Math.max(band[0], band[1]), lo, H[1]);
+    const t = clamp(h0, H[0], H[1]) - H[0];
+    return clamp(round100(lo + idiv(t * (hi - lo), Math.max(1, H[1] - H[0]))), lo, hi);
+  }
+  const h = clamp(round100(idiv(idiv(h0 * C.sizePermille, 1000) * T.heightPermille, 1000)), H[0], H[1]);
+  const f = T.minHeightMm || 0;
+  if (fixed || f <= H[0]) return h;
+  // The break's range squeezed onto [minHeightMm, top]: small catches ride at the floor, bigger ones keep their order.
+  return clamp(round100(f + idiv((h - H[0]) * (H[1] - f), Math.max(1, H[1] - H[0]))), f, H[1]);
+}
+
 /// compose(D, opts) -> { wave, info }. opts: seed, heightMm, tier, condition, personality?, closing?, peelPermille?,
-/// closeout? (the catch record shuts down: a short closer).
+/// closeout? (the catch record shuts down: a short closer), heightBand? ([lo, hi] mm, a Career stop's waveMm).
 export function compose(D, opts) {
   const tier = opts.tier || 'ordinary', condition = opts.condition || 'clean_overhead';
   const T = D.tiers[tier], C = D.conditions[condition];
@@ -139,7 +157,7 @@ export function compose(D, opts) {
   const rng = prngSeed(((opts.seed | 0) ^ hashStr(hashInit(), 'wd:' + condition + ':' + tier)) >>> 0);
   const H = sizeRange(D);
   const h0 = opts.heightMm || H[0];
-  const heightMm = clamp(round100(idiv(idiv(h0 * C.sizePermille, 1000) * T.heightPermille, 1000)), H[0], H[1]);
+  const heightMm = waveHeight(D, h0, T, C, opts.heightBand, !!opts.personality);
 
   let pid = opts.personality;
   if (!pid) {
@@ -188,10 +206,11 @@ export function sectionMs(sec) {
 }
 
 /// Session director: which tier and condition the next Free Surf wave gets. Mutable state, deterministic from seed.
-export function makeDirector(D, seed, firstCondition) {
+/// hold: keep firstCondition for the whole session (a Career stop's waveCondition).
+export function makeDirector(D, seed, firstCondition, hold = false) {
   const G = D.director;
   const st = { rng: prngSeed((seed ^ hashStr(hashInit(), 'wd:director')) >>> 0), waves: 0, since: 0, exceptional: 0,
-    condition: firstCondition || G.firstCondition, left: 0 };
+    condition: firstCondition || G.firstCondition, left: 0, hold: !!hold && !!D.conditions[firstCondition] };
   st.left = prngRange(st.rng, G.conditionWaves[0], G.conditionWaves[1]);
   return st;
 }
@@ -201,7 +220,7 @@ function freeConditions(D) { const w = {}; for (const k of keysOf(D.conditions))
 /// plan(st, isSet, streakSet) -> { tier, condition }
 export function directorPlan(D, st, isSet, streakSet) {
   const G = D.director;
-  if (st.left <= 0) {
+  if (st.left <= 0 && !st.hold) {
     const w = freeConditions(D);
     w[st.condition] = 0;                                         // Newport changes: never the same condition again
     st.condition = pickKey(st.rng, keysOf(w), w) || G.firstCondition;
