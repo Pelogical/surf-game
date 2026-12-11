@@ -69,5 +69,8 @@ existed without a flick. `RideJudge` now reads rail turns off the face-height sw
 (`trick_scoring.json` `rules.drawnCarve`): a steered climb of at least 260/1024 of the face to 600 or higher scores
 rail_carve / down_carve / power_carve by speed once the board comes back down, and the turn at the bottom scores a
 bottom turn. A resting thumb, a line-holding beginner and a rhythm pumper draw none. Measured (Linux, bots, no
-device): a carver's wave judges 3.4 to 4.6 at 6, 8 and 11 ft (it was 0 without a barrel); one flicked snap alone is 3.5.
+device): a carver's wave judges 3.0 to 4.5 at 6, 8 and 11 ft (it was 0 without a barrel); one flicked snap alone is 3.5.
+After review and the lab: the steer must reverse within the swing (a thumb parked off-centre earns nothing), and a
+drawn carve is worth its own value only (it neither links with, sets up, nor breaks the run of flicked moves; the lab's
+completionist had gone from 37 to 101 perfect 10s in 630 waves).
 The numbers are provisional. The Tour's tier 1 field still needs tuning against judged rides (career thread).

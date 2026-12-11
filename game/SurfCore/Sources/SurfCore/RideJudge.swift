@@ -17,7 +17,7 @@ public struct JudgeData: Codable {
         /// closer to the curl than that (Operation One More Wave 1.17: assistance itself is not rewarded).
         public let trimPocketAssistedMm: Int?
         /// Drawn carves (assisted rules): rail turns the player steers up and down the face without a flick. A climb of
-        /// at least minSwingQ10 to topQ10 or higher, steered at least minSteer, inside windowTicks, scores `tiers`
+        /// at least minSwingQ10 to topQ10 or higher, steered at least minSteer both ways (into the turn and back out of it), inside windowTicks, scores `tiers`
         /// by speed once the board has come back down turnBackQ10; the turn at the bottom scores a bottom turn.
         public struct DrawnCarve: Codable { public let minSwingQ10, topQ10, turnBackQ10, minSteer, windowTicks: Int; public let tiers: [String] }
         public let drawnCarve: DrawnCarve?
@@ -81,7 +81,7 @@ public final class RideJudge {
     private var tubeMinV = Int.max
     let assisted: Bool
     // Drawn carves: the swing being tracked (dir 0 none, 1 climbing, -1 dropping), its extreme, where it started.
-    private var swingDir = 0, swingExt = 0, swingFrom = 0, swingTick = 0, swingSteer = 0
+    private var swingDir = 0, swingExt = 0, swingFrom = 0, swingTick = 0, swingSteerLo = 0, swingSteerHi = 0
 
     /// Speed tiers as the rules count them (FreeData.tierSpeedMmps).
     let tierSpeeds: [Int]
@@ -111,11 +111,16 @@ public final class RideJudge {
     }
 
     /// Adds a move worth its table value (or `x10`), scaled for the pocket, setup, repeats and family.
-    private func add(_ id: String, tick: Int, x10: Int? = nil, pocket: Bool = true, st: FreeState? = nil, counts asMove: Bool = true) {
+    /// `drawn`: a carve read off the board's line, not a commanded move. It is worth its own value (with repeats) but
+    /// neither links with, sets up, nor breaks the family run of the moves the player commands.
+    private func add(_ id: String, tick: Int, x10: Int? = nil, pocket: Bool = true, st: FreeState? = nil, counts asMove: Bool = true, drawn: Bool = false) {
         guard let m = data.moves[id] else { return }
         var v = (x10 ?? m.x10) * 100   // milli
         if pocket, let st { v = v * pocketPermille(st) / 1000 }
-        if asMove && m.x10 > 0 {
+        if drawn {
+            for _ in 0..<(counts[id] ?? 0) { v = v * data.wave.repeatPermille / 1000 }
+            counts[id, default: 0] += 1
+        } else if asMove && m.x10 > 0 {
             if !setUp && m.family != "bottom_turn" && m.family != "tube" { v = v * data.wave.unsetPermille / 1000 }
             for _ in 0..<(counts[id] ?? 0) { v = v * data.wave.repeatPermille / 1000 }
             if m.family == lastFamily && m.family != "tube" { v = v * data.wave.sameFamilyPermille / 1000 }
@@ -207,15 +212,15 @@ public final class RideJudge {
         // Drawn carves: a rail turn steered up the face and back down without a flick (assisted rules).
         if assisted, let C = R.drawnCarve {
             if st.mode == .ride && st.inTube == 0 {
-                if swingDir == 0 { swingDir = 1; swingExt = face; swingFrom = face; swingTick = st.tick; swingSteer = 0 }
-                swingSteer = max(swingSteer, abs(st.steerNow))
+                if swingDir == 0 { swingDir = 1; swingExt = face; swingFrom = face; swingTick = st.tick; swingSteerLo = 0; swingSteerHi = 0 }
+                swingSteerLo = min(swingSteerLo, st.steerNow); swingSteerHi = max(swingSteerHi, st.steerNow)
                 if (face - swingExt) * swingDir > 0 { swingExt = face }
                 else if (swingExt - face) * swingDir >= C.turnBackQ10 {
-                    let drawn = (swingExt - swingFrom) * swingDir >= C.minSwingQ10 && swingSteer >= C.minSteer && st.tick - swingTick <= C.windowTicks
+                    let drawn = (swingExt - swingFrom) * swingDir >= C.minSwingQ10 && swingSteerLo <= -C.minSteer && swingSteerHi >= C.minSteer && st.tick - swingTick <= C.windowTicks
                     let tier = max(0, tierIndex(st.v))
-                    if drawn && swingDir == 1 && swingExt >= C.topQ10 && !C.tiers.isEmpty { add(C.tiers[min(C.tiers.count - 1, tier)], tick: st.tick, st: st) }
-                    if drawn && swingDir == -1 && !setUp { add(R.bottomTurnTiers[min(R.bottomTurnTiers.count - 1, tier)], tick: st.tick, st: st) }
-                    swingFrom = swingExt; swingDir = -swingDir; swingExt = face; swingTick = st.tick; swingSteer = abs(st.steerNow)
+                    if drawn && swingDir == 1 && swingExt >= C.topQ10 && !C.tiers.isEmpty { add(C.tiers[min(C.tiers.count - 1, tier)], tick: st.tick, st: st, drawn: true) }
+                    if drawn && swingDir == -1 { add(R.bottomTurnTiers[min(R.bottomTurnTiers.count - 1, tier)], tick: st.tick, st: st, drawn: true) }
+                    swingFrom = swingExt; swingDir = -swingDir; swingExt = face; swingTick = st.tick; swingSteerLo = min(0, st.steerNow); swingSteerHi = max(0, st.steerNow)
                 }
             } else { swingDir = 0 }
         }

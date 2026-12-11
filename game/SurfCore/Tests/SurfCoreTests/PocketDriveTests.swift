@@ -65,8 +65,10 @@ final class PocketDriveTests: XCTestCase {
         for ft in [6, 8, 11] {
             for seed in [11, 12, 70001] {
                 let w = WaveGen.generate(breakId: "newport", gen: brk.generator, sectionTypes: content.sectionTypes, seed: seed, heightMm: ft * 3048 / 10)
-                for name in ["hands-off", "thumb-still", "beginner", "rhythm-pumper", "pumper", "carver"] {
-                    let r = try ride(w, board: "shortboard", options: Self.game, bot: RideBots.named(name))
+                for name in ["hands-off", "thumb-still", "held-high", "held-low", "beginner", "rhythm-pumper", "pumper", "carver"] {
+                    // A thumb parked off-centre and never moved: the wave moves the board, the player turns nothing.
+                    let held: RideBots.Bot? = name == "held-high" ? { _, _ in FreeInput(steer: -38, thumb: 1) } : name == "held-low" ? { _, _ in FreeInput(steer: 38, thumb: 1) } : nil
+                    let r = try ride(w, board: "shortboard", options: Self.game, bot: held ?? RideBots.named(name))
                     let n = r.moves.filter(drawn.contains).count
                     print("CARVE| \(ft) ft s\(seed) | \(name) | \(r.outcome) | \(r.judged) | \(n) | \(Dictionary(r.moves.map { ($0, 1) }, uniquingKeysWith: +).sorted { $0.key < $1.key }.map { "\($0.key)x\($0.value)" }.joined(separator: " "))")
                     if name == "carver" {
