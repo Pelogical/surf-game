@@ -1,5 +1,5 @@
 // The barrel view in each of its states, for the owner to look at without the phone (sprint A). A Debug-build bot steers
-// with ordinary inputs and the game freezes on the named state (GameScene barrelBot / barrelShot). Writes
+// with ordinary inputs and the game freezes on the named state (SurfCore BarrelBots, GameScene barrelShot). Writes
 // art/sprites/review/barrel/*.png only when the runner has WRITE_SCREENSHOTS=1 (xcodebuild: TEST_RUNNER_WRITE_SCREENSHOTS=1).
 // Run it on a 390 x 844 simulator (iPhone 16e). Simulator screenshots: not a phone, no haptics.
 import XCTest
@@ -27,6 +27,9 @@ final class BarrelScreenshotUITests: XCTestCase {
         for (file, bot, state, stance) in shots where only?.contains(file) ?? true {
             let app = XCUIApplication()
             app.launchArguments = ["-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES", "-spot", "tube_lab", "-stance", stance, "-wave", "left", "-barrelBot", bot, "-barrelShot", state]
+            // The assisted barrel (game-1.4.0) has no low fall: a rider on the low line runs out of the barrel instead of
+            // being hit by the lip. That fall only exists under the build 5 rules, still in the game behind the A/B switch.
+            if state == "fallLow" { app.launchArguments += ["-assistedBarrel", "NO"] }
             app.launch()
             let game = app.otherElements["game"]
             XCTAssertTrue(game.waitForExistence(timeout: 20))

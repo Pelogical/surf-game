@@ -143,27 +143,8 @@ final class GameScene: SKScene {
     // place of the thumb, and a state to freeze the frame on. Debug builds only.
     private lazy var barrelBot: ((FreeSim) -> FreeInput)? = {
         guard let kind = UserDefaults.standard.string(forKey: "barrelBot") else { return nil }
-        return { sim in
-            let st = sim.st, band = Double(sim.tubeBandHalf(st.tubeT))
-            let offset: Double
-            switch kind {
-            case "none": return FreeInput(steer: 0, swipe: 0, drag: 0, hold: 0, thumb: 1)
-            // Assisted barrel: the roof only takes a rider pushing up hard, so the high-fall shot pushes all the way.
-            case "high" where sim.barrelAssist != nil && st.inTube != 0 && st.tubeT > sim.tubePullTicks:
-                return FreeInput(steer: -127, swipe: 0, drag: 0, hold: 0, thumb: 1)
-            case "edgeHigh": offset = st.inTube != 0 ? band * 1.05 : 0
-            case "edgeLow": offset = st.inTube != 0 ? -band * 1.05 : 0
-            // Rides above the band once the pull-in is over: a high fall. (A rider who never steers is now spat out
-            // of the barrel by the pocket drive, so "none" no longer falls.)
-            case "high": offset = st.inTube != 0 && st.tubeT > sim.tubePullTicks ? band * 1.6 : 0
-            case "low": offset = st.inTube != 0 && st.tubeT > sim.tubePullTicks ? -band * 1.6 : 0
-            case "foam": offset = st.inTube != 0 ? Double(sim.tubeBandHalf(st.tubeT + 20)) * 0.85 : 0      // as the barrel_fall_foam fixture
-            default: offset = 0
-            }
-            let err = Double(st.h - sim.tubeSweet) - offset
-            let steer = Int(max(-127, min(127, (err * 0.9 + (st.inTube != 0 ? 25 : 0)).rounded())))
-            return FreeInput(steer: steer, swipe: 0, drag: 0, hold: 0, thumb: 1)
-        }
+        let shot = UserDefaults.standard.string(forKey: "barrelShot")
+        return { sim in BarrelBots.input(kind: kind, shot: shot, sim: sim) }   // SurfCore, proven by BarrelBotTests
     }()
     private lazy var barrelShot = UserDefaults.standard.string(forKey: "barrelShot")
     private var frozen = false
@@ -207,7 +188,7 @@ final class GameScene: SKScene {
     override func didMove(to view: SKView) {
         guard session == nil else { return }
         progress?.defaultTurns = content.surf.free.loadout.turn
-        do { session = try GameSession(content: content, options: progress?.rideOptions ?? FreeOptions()) } catch {
+        do { session = try GameSession(content: content, options: progress?.rideOptions ?? FreeOptions(assistedBarrel: PlaytestSwitches.assistedBarrel)) } catch {
             errorLabel.text = "Failed to start: \(error)"
         }
         addChild(renderer)
