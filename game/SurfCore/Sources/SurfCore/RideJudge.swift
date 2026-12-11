@@ -69,6 +69,7 @@ public final class RideJudge {
     private var links = 0
     private var setUp = true            // a bottom turn (or the drop) since the last scored move
     private var wasArmed = 1
+    private var lastArmedTick = -100_000   // the last bottom turn the rules re-armed on
     private var angHistory: [(tick: Int, ang: Int)] = []
     private var lastAng: Int?
     private var turned = 0              // signed heading change since riding on the face, for the 360
@@ -206,6 +207,7 @@ public final class RideJudge {
             let tiers = R.bottomTurnTiers
             let tier = min(tiers.count - 1, max(0, tierIndex(st.v)))
             add(tiers[tier], tick: st.tick, st: st)
+            lastArmedTick = st.tick
         }
         wasArmed = st.armed
 
@@ -222,7 +224,7 @@ public final class RideJudge {
                     let drawn = (swingExt - swingFrom) * swingDir >= C.minSwingQ10 && swingSteerLo <= -C.minSteer && swingSteerHi >= C.minSteer && st.tick - swingTick <= C.windowTicks
                     let tier = max(0, tierIndex(st.v))
                     if drawn && swingDir == 1 && swingExt >= C.topQ10 && !C.tiers.isEmpty { add(C.tiers[min(C.tiers.count - 1, tier)], tick: st.tick, st: st, drawn: true) }
-                    if drawn && swingDir == -1 { add(R.bottomTurnTiers[min(R.bottomTurnTiers.count - 1, tier)], tick: st.tick, st: st, drawn: true) }
+                    if drawn && swingDir == -1 && lastArmedTick < swingTick { add(R.bottomTurnTiers[min(R.bottomTurnTiers.count - 1, tier)], tick: st.tick, st: st, drawn: true) }
                     swingFrom = swingExt; swingDir = -swingDir; swingExt = face; swingTick = st.tick; swingSteerLo = min(0, st.steerNow); swingSteerHi = max(0, st.steerNow)
                 }
             } else { swingDir = 0 }

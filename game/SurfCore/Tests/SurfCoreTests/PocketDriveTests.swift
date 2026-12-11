@@ -16,7 +16,7 @@ final class PocketDriveTests: XCTestCase {
     static let lifeOnly = FreeOptions(waveLife: true, pocketDrive: false)
     static let game = FreeOptions()
 
-    struct Run { var moves: [String] = []; let outcome: String; let seconds: Double; let judged: Int; let maxStepMmps: Int; let minGapMm: Int; var meanGapMm = 0; var clampShare = 0.0 }
+    struct Run { var moves: [String] = []; var bottomTicks: [Int] = []; let outcome: String; let seconds: Double; let judged: Int; let maxStepMmps: Int; let minGapMm: Int; var meanGapMm = 0; var clampShare = 0.0 }
 
     func ride(_ wave: Wave, board: String, options: FreeOptions, bot: RideBots.Bot, maxSeconds: Int = 90) throws -> Run {
         let ridden = try content.riding(boards[board]!, wave: wave)
@@ -34,7 +34,7 @@ final class PocketDriveTests: XCTestCase {
                 if g >= ahead - 50 { clamped += 1 }
             }
         }
-        return Run(moves: judge.names, outcome: sim.outcome, seconds: Double(sim.st.tick) / Double(sim.hz), judged: judge.scoreMilli, maxStepMmps: maxStep,
+        return Run(moves: judge.names, bottomTicks: judge.moves.filter { judgeData.moves[$0.id]?.family == "bottom_turn" }.map(\.tick), outcome: sim.outcome, seconds: Double(sim.st.tick) / Double(sim.hz), judged: judge.scoreMilli, maxStepMmps: maxStep,
                    minGapMm: minGap, meanGapMm: gapN > 0 ? gapSum / gapN : 0, clampShare: gapN > 0 ? Double(clamped) / Double(gapN) : 0)
     }
 
@@ -65,7 +65,7 @@ final class PocketDriveTests: XCTestCase {
         for ft in [6, 8, 11] {
             for seed in [11, 12, 70001] {
                 let w = WaveGen.generate(breakId: "newport", gen: brk.generator, sectionTypes: content.sectionTypes, seed: seed, heightMm: ft * 3048 / 10)
-                for name in ["hands-off", "thumb-still", "held-high", "held-low", "beginner", "rhythm-pumper", "pumper", "carver", "late-carver"] {
+                for name in ["hands-off", "thumb-still", "held-high", "held-low", "beginner", "rhythm-pumper", "pumper", "carver", "late-carver", "ripper"] {
                     // A thumb parked off-centre and never moved: the wave moves the board, the player turns nothing.
                     let held: RideBots.Bot? = name == "held-high" ? { _, _ in FreeInput(steer: -38, thumb: 1) } : name == "held-low" ? { _, _ in FreeInput(steer: 38, thumb: 1) } : nil
                     // Holds a line for five seconds, then carves: the trim before it does not cost the carves.
@@ -73,11 +73,12 @@ final class PocketDriveTests: XCTestCase {
                     let r = try ride(w, board: "shortboard", options: Self.game, bot: held ?? late ?? RideBots.named(name))
                     let n = r.moves.filter(drawn.contains).count
                     print("CARVE| \(ft) ft s\(seed) | \(name) | \(r.outcome) | \(r.judged) | \(n) | \(Dictionary(r.moves.map { ($0, 1) }, uniquingKeysWith: +).sorted { $0.key < $1.key }.map { "\($0.key)x\($0.value)" }.joined(separator: " "))")
+                    for (a, b) in zip(r.bottomTicks, r.bottomTicks.dropFirst()) { XCTAssertGreaterThan(b - a, 45, "\(ft) ft seed \(seed) \(name): one bottom turn paid twice (\(a), \(b))") }
                     if name == "late-carver" { XCTAssertGreaterThanOrEqual(n, 1, "\(ft) ft seed \(seed): a carve after a long trim still scores") }
                     else if name == "carver" {
                         XCTAssertGreaterThanOrEqual(n, 2, "\(ft) ft seed \(seed): a carved wave has scored turns")
                         XCTAssertGreaterThan(r.judged, 1000, "\(ft) ft seed \(seed): carving scores")
-                    } else if name != "pumper" {
+                    } else if name != "pumper" && name != "ripper" {
                         XCTAssertEqual(n, 0, "\(ft) ft seed \(seed) \(name): no carve was drawn")
                     }
                 }
