@@ -1154,6 +1154,10 @@ extension GameScene: GameHost {
         #endif
         if auto != autoPaddle { autoPaddle = auto; catchLineup = nil }
         curatedWaveId = config.curatedWave
+        // Newport Tour: a Career stop surfs its own condition and face band; Free Surf goes back to the open stream.
+        let stopWaves: (condition: String?, band: [Int]?)? =
+            (config.waveCondition != nil || config.waveMm != nil) ? (config.waveCondition, config.waveMm) : nil
+        if stopWaves?.condition != sessionWaves?.condition || stopWaves?.band != sessionWaves?.band { sessionWaves = stopWaves }
         takeoffSkippable = config.takeoffSkippable
         rideAssistQ10 = config.assistQ10
         founder.mode = "\(config.mode)"

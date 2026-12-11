@@ -307,11 +307,13 @@ final class WaterHUD: SKNode {
     private func showObjective(_ breakId: String) {
         let text: String
         switch fe.port.career.next {
-        case .challenge(_, let i, let s): text = "CHALLENGE \(i + 1)/3: " + s.uppercased()
+        case .challenge(let stop, let i, let s):
+            let n = fe.port.career.stops.first { $0.breakId == stop }?.challenges.count ?? 3
+            text = "CHALLENGE \(i + 1)/\(n): " + s.uppercased()
         case .contest(_, let s): text = "CONTEST: " + s.uppercased()
         case .waiting(let s): text = s.uppercased()
         }
-        let name = fe.port.breakInfo(breakId)?.name.uppercased() ?? Format.label(breakId)
+        let name = (fe.port.career.stops.first { $0.breakId == breakId }?.name ?? fe.port.breakInfo(breakId)?.name)?.uppercased() ?? Format.label(breakId)
         let w = min(size.width - 40, 330)
         let back = UI.panelNode(CGSize(width: w, height: 70), fill: UI.night, border: UI.ink, highlight: SKColor(hex: 0x2E3B6B))
         objective.addChild(back)
