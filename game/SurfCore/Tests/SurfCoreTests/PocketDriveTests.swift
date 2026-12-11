@@ -157,7 +157,8 @@ final class PocketDriveTests: XCTestCase {
                 for b in boards.classes.map(\.id) {
                     for name in Self.relaxed {
                         var old = Self.game; old.assistedBarrel = false; old.freeMovement = false
-                        for (rules, opt, most) in [("build5 barrel", old, 1000), ("assisted barrel", Self.game, 4000)] {
+                        var b7 = Self.game; b7.freeMovement = false   // build 7's assisted barrel; free movement's barrel is a balance and can throw a resting thumb (BarrelBalanceTests)
+                        for (rules, opt, most) in [("build5 barrel", old, 1000), ("assisted barrel", b7, 4000)] {
                             let r = try ride(w, board: b, options: opt, bot: RideBots.named(name))
                             XCTAssertNotEqual(r.outcome, "fall_tube", "\(rules) \(ft) ft seed \(seed) \(b) \(name)")
                             XCTAssertNotEqual(r.outcome, "foam", "\(rules) \(ft) ft seed \(seed) \(b) \(name)")
