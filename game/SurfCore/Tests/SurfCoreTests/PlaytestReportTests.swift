@@ -53,6 +53,29 @@ final class PlaytestReportTests: XCTestCase {
         }
     }
 
+    /// The thumb brake is part of the ride: a report of a braked ride replays to the same place (Codex on PR 61: the
+    /// brake was not recorded, so the replay rode 3.5 m further from the white water).
+    func testABrakedRideReplaysExactly() throws {
+        let content = try SurfContent(dataDir: Self.dataDir)
+        let wave = try SurfContent.loadWave(Self.dataDir.appendingPathComponent("waves/newport_rep.json"))
+        let sim = try FreeSim(content: content, wave: wave)
+        let build = PlaytestReport.Build(version: "test", build: "0", commit: "test", configuration: "Test", device: "linux", os: "linux")
+        let ride = PlaytestReport.Ride(wave: wave, waveSource: "practice:newport_rep.json", options: .init(FreeOptions()), stance: "regular",
+                                       direction: "left", side: "BS", boardClass: "shortboard", boardDesign: nil, mode: "practice")
+        let rec = PlaytestRecorder(report: PlaytestReport(id: "test-brake", createdAt: "2026-12-10T00:00:00Z", build: build,
+                                                          rules: PlaytestReport.rules(for: sim, dataDir: Self.dataDir), ride: ride))
+        for t in 0..<600 {
+            let input = FreeInput(steer: 0, thumb: 1, brake: t > 120 ? 127 : 0)
+            rec.observe(input, sim.step(input), sim: sim)
+        }
+        let report = try JSONDecoder().decode(PlaytestReport.self, from: rec.close(sim: sim, wipeout: nil).encoded())
+        XCTAssertEqual(report.inputs[60].count, 7, "no brake: the seven-field row")
+        XCTAssertEqual(report.inputs[300].count, 8)
+        let r = try report.replay(content: content, dataDir: Self.dataDir)
+        XCTAssertTrue(r.matches, r.firstDifference ?? "")
+        XCTAssertEqual(r.sim.st.s - r.sim.st.foam, sim.st.s - sim.st.foam, "same distance from the white water")
+    }
+
     func testMidRideReportReplaysToTheSameTick() throws {
         let content = try SurfContent(dataDir: Self.dataDir)
         let (report, sim) = try Self.record(.pumpRhythm, stopAt: 400)
