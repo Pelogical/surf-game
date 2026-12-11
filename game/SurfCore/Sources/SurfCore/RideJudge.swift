@@ -16,6 +16,11 @@ public struct JudgeData: Codable {
         /// With the pocket drive the board trims at its lead without the player: trim moves then need the board held
         /// closer to the curl than that (Operation One More Wave 1.17: assistance itself is not rewarded).
         public let trimPocketAssistedMm: Int?
+        /// Drawn carves (assisted rules): rail turns the player steers up and down the face without a flick. A climb of
+        /// at least minSwingQ10 to topQ10 or higher, steered at least minSteer, inside windowTicks, scores `tiers`
+        /// by speed once the board has come back down turnBackQ10; the turn at the bottom scores a bottom turn.
+        public struct DrawnCarve: Codable { public let minSwingQ10, topQ10, turnBackQ10, minSteer, windowTicks: Int; public let tiers: [String] }
+        public let drawnCarve: DrawnCarve?
     }
     public struct WaveRules: Codable {
         public let weightsPermille: [Int]
@@ -74,6 +79,9 @@ public final class RideJudge {
     private var straightTicks = 0
     private var floaterTicks = 0
     private var tubeMinV = Int.max
+    let assisted: Bool
+    // Drawn carves: the swing being tracked (dir 0 none, 1 climbing, -1 dropping), its extreme, where it started.
+    private var swingDir = 0, swingExt = 0, swingFrom = 0, swingTick = 0, swingSteer = 0
 
     /// Speed tiers as the rules count them (FreeData.tierSpeedMmps).
     let tierSpeeds: [Int]
@@ -81,6 +89,7 @@ public final class RideJudge {
     public init(data: JudgeData, wave: Wave, boardClass: String = "shortboard", backside: Bool = false, lateDrop: Double = 0,
                 tierSpeeds: [Int] = [0, 8600, 11100], assisted: Bool = false) {
         self.tierSpeeds = tierSpeeds
+        self.assisted = assisted
         trimPocketMm = assisted ? (data.rules.trimPocketAssistedMm ?? data.rules.trimPocketMm) : data.rules.trimPocketMm
         self.data = data; longboard = boardClass == "longboard"; self.backside = backside; heightMm = wave.heightMm
         if lateDrop >= 0.6 { add("late_drop", tick: 0, pocket: false) }
@@ -194,6 +203,22 @@ public final class RideJudge {
             add(tiers[tier], tick: st.tick, st: st)
         }
         wasArmed = st.armed
+
+        // Drawn carves: a rail turn steered up the face and back down without a flick (assisted rules).
+        if assisted, let C = R.drawnCarve {
+            if st.mode == .ride && st.inTube == 0 {
+                if swingDir == 0 { swingDir = 1; swingExt = face; swingFrom = face; swingTick = st.tick; swingSteer = 0 }
+                swingSteer = max(swingSteer, abs(st.steerNow))
+                if (face - swingExt) * swingDir > 0 { swingExt = face }
+                else if (swingExt - face) * swingDir >= C.turnBackQ10 {
+                    let drawn = (swingExt - swingFrom) * swingDir >= C.minSwingQ10 && swingSteer >= C.minSteer && st.tick - swingTick <= C.windowTicks
+                    let tier = max(0, tierIndex(st.v))
+                    if drawn && swingDir == 1 && swingExt >= C.topQ10 && !C.tiers.isEmpty { add(C.tiers[min(C.tiers.count - 1, tier)], tick: st.tick, st: st) }
+                    if drawn && swingDir == -1 && !setUp { add(R.bottomTurnTiers[min(R.bottomTurnTiers.count - 1, tier)], tick: st.tick, st: st) }
+                    swingFrom = swingExt; swingDir = -swingDir; swingExt = face; swingTick = st.tick; swingSteer = abs(st.steerNow)
+                }
+            } else { swingDir = 0 }
+        }
 
         // A 360 carve: a full turn of heading on the face (not in the air) inside the window.
         if st.mode == .ride || st.mode == .move {

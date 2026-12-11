@@ -16,7 +16,7 @@ final class PocketDriveTests: XCTestCase {
     static let lifeOnly = FreeOptions(waveLife: true, pocketDrive: false)
     static let game = FreeOptions()
 
-    struct Run { let outcome: String; let seconds: Double; let judged: Int; let maxStepMmps: Int; let minGapMm: Int; var meanGapMm = 0; var clampShare = 0.0 }
+    struct Run { var moves: [String] = []; let outcome: String; let seconds: Double; let judged: Int; let maxStepMmps: Int; let minGapMm: Int; var meanGapMm = 0; var clampShare = 0.0 }
 
     func ride(_ wave: Wave, board: String, options: FreeOptions, bot: RideBots.Bot, maxSeconds: Int = 90) throws -> Run {
         let ridden = try content.riding(boards[board]!, wave: wave)
@@ -34,7 +34,7 @@ final class PocketDriveTests: XCTestCase {
                 if g >= ahead - 50 { clamped += 1 }
             }
         }
-        return Run(outcome: sim.outcome, seconds: Double(sim.st.tick) / Double(sim.hz), judged: judge.scoreMilli, maxStepMmps: maxStep,
+        return Run(moves: judge.names, outcome: sim.outcome, seconds: Double(sim.st.tick) / Double(sim.hz), judged: judge.scoreMilli, maxStepMmps: maxStep,
                    minGapMm: minGap, meanGapMm: gapN > 0 ? gapSum / gapN : 0, clampShare: gapN > 0 ? Double(clamped) / Double(gapN) : 0)
     }
 
@@ -51,6 +51,30 @@ final class PocketDriveTests: XCTestCase {
                 for name in Self.relaxed {
                     let r = try ride(w, board: b, options: Self.game, bot: RideBots.named(name))
                     XCTAssertTrue(["completed", "closeout"].contains(r.outcome), "\(path) \(b) \(name): \(r.outcome) at \(r.seconds) s")
+                }
+            }
+        }
+    }
+
+    /// Carving without flicks is surfing: a rider who draws rail turns up and down the face is scored for them, well
+    /// under what flicked maneuvers earn. A resting or pumping thumb draws none (assistance itself is not rewarded).
+    func testDrawnCarvesScoreWithoutFlicks() throws {
+        let brk = try WaveGen.loadBreaks(Self.repo.appendingPathComponent("data/breaks.json")).first { $0.id == "newport" }!
+        let drawn = Set(judgeData.rules.drawnCarve!.tiers)
+        print("CARVE| wave | player | outcome | judged | drawn carves | moves")
+        for ft in [6, 8, 11] {
+            for seed in [11, 12, 70001] {
+                let w = WaveGen.generate(breakId: "newport", gen: brk.generator, sectionTypes: content.sectionTypes, seed: seed, heightMm: ft * 3048 / 10)
+                for name in ["hands-off", "thumb-still", "beginner", "rhythm-pumper", "pumper", "carver"] {
+                    let r = try ride(w, board: "shortboard", options: Self.game, bot: RideBots.named(name))
+                    let n = r.moves.filter(drawn.contains).count
+                    print("CARVE| \(ft) ft s\(seed) | \(name) | \(r.outcome) | \(r.judged) | \(n) | \(Dictionary(r.moves.map { ($0, 1) }, uniquingKeysWith: +).sorted { $0.key < $1.key }.map { "\($0.key)x\($0.value)" }.joined(separator: " "))")
+                    if name == "carver" {
+                        XCTAssertGreaterThanOrEqual(n, 2, "\(ft) ft seed \(seed): a carved wave has scored turns")
+                        XCTAssertGreaterThan(r.judged, 1000, "\(ft) ft seed \(seed): carving scores")
+                    } else if name != "pumper" {
+                        XCTAssertEqual(n, 0, "\(ft) ft seed \(seed) \(name): no carve was drawn")
+                    }
                 }
             }
         }
