@@ -324,7 +324,12 @@ public final class World {
         let fwh = FWX(X)
         var v = reg == 0 ? 5.5 + lam * 0.6 - 2.0 * exp(-max(0, z - fwh) / 2.6) : 2.3 + lam * 1.2
         if reg == 2 || reg == 3 { v += max(0, y) / H0 * (reg == 3 && ph > 0 ? 3.0 : 4.4) }
-        if reg == 2 && z > fwh { v = 5.5 + lam * 0.6 - 2.0 * exp(-(z - fwh) / 2.6) + min(0, y) * 4 }
+        if reg == 2 {
+            // The face eases into the trough's shading across a band around the foot instead of switching at it: a
+            // hard switch drew a long straight seam under the surfer (QA 2026-12-11, faceted face).
+            let t = World.curlLip ? sstep((z - fwh) / (0.6 * H0) + 0.5) : (z > fwh ? 1 : 0)
+            if t > 0 { v = lerp(v, 5.5 + lam * 0.6 - 2.0 * exp(-max(0, z - fwh) / 2.6) + min(0, y) * 4, t) }
+        }
         if reg == 1 { v = 3.2 + lam * 1.4 - (z < -2 ? 0.5 : 0) }
         if reg == 4 { v = 0.4 + max(0, y) / H0 * 1.2 }
         if World.curlLip && ph > 0 {
@@ -348,12 +353,14 @@ public final class World {
             if World.curlLip && reg == 4 && thin && fr < 0.55 && sv > 0.55 { v += 1.3 }
             if thin && sv < 0.04 { v -= 1.2 }
         }
-        if reg == 0 || reg == 1 || (reg == 2 && y < 0.25) {
+        // Surface ripples: the face fades them out going up instead of cutting them off at a fixed height (a contour seam).
+        let rg = reg == 2 ? (World.curlLip ? sstep((0.4 - y) / 0.3) : (y < 0.25 ? 1 : 0)) : 1
+        if reg == 0 || reg == 1 || (reg == 2 && rg > 0) {
             let rz = z * 2.2 - propT * 2 + sin(X * 0.7) * 0.6, rp = rz - rz.rounded(.down)
             let dens = 1 - fog * 0.9, cell = hsh((X * (1.6 - fog)).rounded(.down), rz.rounded(.down))
             let xs2 = X * (1.6 - fog) - (X * (1.6 - fog)).rounded(.down)
-            if rp < 0.18 && xs2 < 0.45 && cell < 0.45 * dens { v += 1.4 * dens }
-            if rp > 0.55 && rp < 0.65 && cell > 0.85 { v -= 0.8 * dens }
+            if rp < 0.18 && xs2 < 0.45 && cell < 0.45 * dens * rg { v += 1.4 * dens }
+            if rp > 0.55 && rp < 0.65 && cell > 1 - 0.15 * rg { v -= 0.8 * dens }
         }
         v = lerp(v, 5.3, fog * 0.75)
         let c = R[max(0, min(R.count - 1, Int((v + (bay - 0.5) * 0.35).rounded(.down))))]
@@ -392,7 +399,29 @@ public final class World {
     }
 
     /// A projected vertex: screen x, y, depth, then the attributes interpolated across the triangle.
-    struct Vtx { var sx, sy, zc, X, w, z, y: Double; var reg: Int; var ny, nz, ph, raw: Double }
+    struct Vtx { var sx, sy, zc, X, w, z, y: Double; var reg: Int; var ny, nz, ph, raw: Double; var ok = true }
+
+    /// A triangle with a corner behind the camera's near plane: cut it at the plane (attributes interpolated in the
+    /// world) and draw what is in front.
+    func clipTri(_ a: Vtx, _ b: Vtx, _ c: Vtx) {
+        let nearZ = 0.25
+        @inline(__always) func depth(_ v: Vtx) -> Double { (v.X - cam.x) * cam.f.x + (v.y - cam.y) * cam.f.y + (v.z - cam.z) * cam.f.z }
+        @inline(__always) func mix(_ p: Vtx, _ q: Vtx, _ t: Double) -> Vtx? {
+            let X = p.X + (q.X - p.X) * t, y = p.y + (q.y - p.y) * t, z = p.z + (q.z - p.z) * t
+            guard let pr = cam.proj(X, y, z) else { return nil }
+            return Vtx(sx: pr.x, sy: pr.y, zc: pr.z, X: X, w: p.w + (q.w - p.w) * t, z: z, y: y, reg: p.reg,
+                       ny: p.ny + (q.ny - p.ny) * t, nz: p.nz + (q.nz - p.nz) * t, ph: p.ph + (q.ph - p.ph) * t, raw: p.raw + (q.raw - p.raw) * t)
+        }
+        let vs = [a, b, c], ds = vs.map(depth)
+        var poly: [Vtx] = []
+        for i in 0..<3 {
+            let p = vs[i], q = vs[(i + 1) % 3], dp = ds[i], dq = ds[(i + 1) % 3]
+            if dp >= nearZ, let v = mix(p, p, 0) { poly.append(v) }
+            if (dp >= nearZ) != (dq >= nearZ), let v = mix(p, q, (nearZ - dp) / (dq - dp)) { poly.append(v) }
+        }
+        if poly.count < 3 { return }
+        for i in 1..<(poly.count - 1) { tri(poly[0], poly[i], poly[i + 1]) }
+    }
 
     func tri(_ a: Vtx, _ b: Vtx, _ c: Vtx) {
         let minX = max(0, Int(min(a.sx, b.sx, c.sx).rounded(.down))), maxX = min(W - 1, Int(max(a.sx, b.sx, c.sx).rounded(.up)))
@@ -425,21 +454,30 @@ public final class World {
         // of the surfer looking back into the tube) they march both ways, so the wave behind the camera X is there too.
         let cx = cos(cam.yaw)
         let dirs: [Double] = abs(cx) < 0.35 ? [1, -1] : [cx >= 0 ? 1 : -1]
+        // Every slice vertex keeps its world point; one behind the near plane has no screen position (ok false).
+        func rowAt(_ X: Double) -> [Vtx] {
+            let S2 = section(X)
+            return S2.pts.map { v in
+                let pr = cam.proj(X, v.y, v.z)
+                return Vtx(sx: pr?.x ?? 0, sy: pr?.y ?? 0, zc: pr?.z ?? 0, X: X, w: v.w, z: v.z, y: v.y, reg: v.reg, ny: v.ny, nz: v.nz,
+                           ph: S2.ph, raw: S2.raw, ok: pr != nil)
+            }
+        }
         for dir in dirs {
-        var prev: [Vtx?]? = nil
+        // The march starts one slice behind the camera's X (marching both ways, from the other pass's first slice) and
+        // triangles that cross the near plane are clipped, not dropped: dropping them left flat triangles of the sea
+        // backdrop at the foot of the frame where the face passes under the camera (QA 2026-12-11, faceted face).
+        var prev: [Vtx]? = dirs.count > 1 ? (dir < 0 ? rowAt(cam.x + 0.6) : nil) : rowAt(cam.x - dir * 0.6)
         for i in 0..<(dirs.count > 1 ? 64 : 84) {
             let X = cam.x + dir * (0.6 + 0.05 * pow(Double(i), 1.74))
-            let S2 = section(X)
-            let row: [Vtx?] = S2.pts.map { v in
-                guard let pr = cam.proj(X, v.y, v.z) else { return nil }
-                return Vtx(sx: pr.x, sy: pr.y, zc: pr.z, X: X, w: v.w, z: v.z, y: v.y, reg: v.reg, ny: v.ny, nz: v.nz, ph: S2.ph, raw: S2.raw)
-            }
+            let row = rowAt(X)
             if let prev = prev {
                 for j in 0..<(row.count - 1) {
-                    guard var A = prev[j], var B = prev[j + 1], var C = row[j], var D = row[j + 1] else { continue }
+                    var A = prev[j], B = prev[j + 1], C = row[j], D = row[j + 1]
                     let reg = B.reg
                     A.reg = reg; B.reg = reg; C.reg = reg; D.reg = reg
-                    tri(A, B, C); tri(B, D, C)
+                    if A.ok && B.ok && C.ok && D.ok { tri(A, B, C); tri(B, D, C) }
+                    else if A.ok || B.ok || C.ok || D.ok { clipTri(A, B, C); clipTri(B, D, C) }
                 }
             }
             prev = row
