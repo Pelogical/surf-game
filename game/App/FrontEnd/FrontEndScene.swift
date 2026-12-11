@@ -61,6 +61,7 @@ class Page: SKNode {
 
     /// Coins and level, small and quiet.
     func wallet(y: CGFloat) {
+        guard fe.scope.systems.currency else { return }     // coins paused (product scope 2026-12-11)
         let p = fe.port.player
         let coins = PixelLabel("© " + Format.grouped(p.coins), scale: 2, color: UI.gold, align: .right, shadow: UI.ink)
         coins.position = CGPoint(x: size.width - 16, y: y)

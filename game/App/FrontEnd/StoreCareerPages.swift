@@ -406,8 +406,9 @@ final class SettingsPage: Page {
             fe.replayTips()
             (self?.scene as? FrontEndScene)?.toast("TIPS ON AGAIN", detail: "THE FIRST-WAVE LESSONS PLAY ON YOUR NEXT WAVES")
         }
-        heading("PURCHASES")
-        let note = PixelLabel("REMOVE ADS AND COIN PACKS ARE NOT AVAILABLE IN THE BETA. COINS ARE EARNED BY SURFING.", scale: 1.5, color: UI.foam, align: .left)
+        heading(fe.scope.systems.currency ? "PURCHASES" : "BETA")
+        let note = PixelLabel(fe.scope.systems.currency ? "REMOVE ADS AND COIN PACKS ARE NOT AVAILABLE IN THE BETA. COINS ARE EARNED BY SURFING."
+                              : "EVERY BOARD, OUTFIT AND STYLE IS OPEN IN THE BETA. NOTHING IS SOLD.", scale: 1.5, color: UI.foam, align: .left)
         note.maxWidth = w
         note.position = CGPoint(x: -w / 2, y: y - 10)
         s.content.addChild(note)
