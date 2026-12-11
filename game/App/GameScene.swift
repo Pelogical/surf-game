@@ -444,7 +444,7 @@ final class GameScene: SKScene {
             let streakSet = catchLineup != nil && streakSetNext
             if var l = catchLineup { l.rideEnded(wiped: lastRideWiped, setNext: streakSetNext); catchLineup = l }
             else { waveDirector = nil; catchLineup = CatchLineup(cfg: cfg, place: place, seed: Int(Date().timeIntervalSince1970) & 0xFFFFFF,
-                                             stoke: progress.map { $0.profile.surferStats($0.rules).speed } ?? 0, auto: autoPaddle) }
+                                             stoke: progress.map { $0.surferStats.speed } ?? 0, auto: autoPaddle) }
             catchTouches = [:]; catchHeld = false; catchStrokes = 0; catchSinceStroke = nil
             dressRider()
             if cutsceneOn, RideView.cutsceneData != nil, var l = catchLineup {
@@ -994,6 +994,11 @@ final class GameScene: SKScene {
     private func dressRider() {
         let o = progress?.profile.economy?.outfit
         rideView.wear(slots: o?.slots ?? [:], hair: o?.hair, hairColour: o?.hairColour, skin: o?.skin)
+        // The equipped board's graphic and colours, and the equipped riding style (body expression only, never physics).
+        if let p = progress {
+            rideView.board(p.profile.equippedBoard(p.profile.rideClass)?.board)
+            rideView.ridingStyle(p.storeRules.map { p.profile.activeStyle($0) } ?? "fundamentals")
+        }
     }
 
     /// The judge's moves as they land: the name, and what it added to the wave score.

@@ -120,6 +120,9 @@ export function validateAll() {
   catch (e) { err('store.json', 'cannot parse: ' + e.message); }
   try { for (const e of validateStyleUnlocks(readJson('data/riding_styles.json'))) err('riding_styles.json', e); }
   catch (e) { err('riding_styles.json', 'cannot parse: ' + e.message); }
+  // product_scope.json (owner 2026-12-11): what the player sees; breaks it names must exist.
+  try { for (const e of validateProductScope(readJson('data/product_scope.json'), readJson('data/breaks.json'), readJson('data/campaign.json'))) err('product_scope.json', e); }
+  catch (e) { err('product_scope.json', e.message); }
   try { for (const e of validateMonetization(readJson('data/monetization.json'))) err('monetization.json', e); }
   catch (e) { err('monetization.json', 'cannot parse: ' + e.message); }
   try {
@@ -572,5 +575,26 @@ export function validateMonetization(M) {
   if (M.adsEnabled !== false) out.push('adsEnabled must be false');
   if (M.earnedOnly !== true) out.push('earnedOnly must be true');
   for (const a of M.adPlacements) if (a.format !== 'rewarded') out.push(`ad ${a.id}: rewarded ads only`);
+  return out;
+}
+
+// data/product_scope.json: every system switch is a boolean; the play break is a known break; the fallback and hidden
+// breaks have wave data (they are what Play Now surfs until the play break has waves, and what regression tests ride).
+export function validateProductScope(P, B, C) {
+  const out = [];
+  const systems = ['career', 'contests', 'xp', 'attributes', 'currency', 'packs', 'shop', 'progressionUnlocks', 'dailyGoals', 'extraBreaks'];
+  for (const k of systems) if (typeof P.systems?.[k] !== 'boolean') out.push(`systems.${k} must be boolean`);
+  for (const k of Object.keys(P.systems || {})) if (!systems.includes(k)) out.push(`systems.${k} is not a known system`);
+  if (typeof P.allContentFree !== 'boolean') out.push('allContentFree must be boolean');
+  for (const k of ['id', 'playBreak', 'playBreakName', 'fallbackBreak']) if (typeof P[k] !== 'string' || !P[k]) out.push(`${k} must be a non-empty string`);
+  const playable = new Set(B.breaks.filter(b => b.status === 'playable').map(b => b.id));
+  const known = new Set([...B.breaks.map(b => b.id), ...C.breaks.map(b => b.id)]);
+  if (!known.has(P.playBreak)) out.push(`playBreak ${P.playBreak} is not in breaks.json or campaign.json`);
+  if (!playable.has(P.fallbackBreak)) out.push(`fallbackBreak ${P.fallbackBreak} has no wave data (breaks.json status playable)`);
+  if (!Array.isArray(P.hiddenBreaks)) out.push('hiddenBreaks must be an array');
+  else for (const h of P.hiddenBreaks) {
+    if (!B.breaks.some(b => b.id === h)) out.push(`hidden break ${h} is not in breaks.json: hidden breaks are kept, never deleted`);
+    if (h === P.playBreak) out.push(`playBreak ${h} cannot be hidden`);
+  }
   return out;
 }

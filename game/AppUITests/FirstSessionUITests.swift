@@ -41,7 +41,8 @@ final class FirstSessionUITests: XCTestCase {
 
     private func launch(_ profile: String, persona: String?, rides: Int = 3, reset: Bool = true) -> (XCUIApplication, XCUIElement) {
         let app = XCUIApplication()
-        var args = ["-skipIntro", "YES", "-skipTakeoff", "YES", "-qaProfile", profile]
+        // The first five minutes as built for the full game (reveals Career and the shop): `-fullGame YES`.
+        var args = ["-skipIntro", "YES", "-skipTakeoff", "YES", "-fullGame", "YES", "-qaProfile", profile]
         if reset { args += ["-qaReset", "YES"] }
         if let p = persona { args += ["-persona", p, "-personaRides", String(rides)] }
         app.launchArguments = args

@@ -38,8 +38,10 @@ final class SurferPage: Page {
         let fe = self.fe
         header("MY SURFER")
         // Category tabs.
-        let tabs = SurferTab.allCases
-        let chipW = (size.width - 32 - 3 * 6) / 4
+        // SKILLS is hidden while attributes are paused (product scope 2026-12-11).
+        let tabs = fe.scope.surferTabs
+        let n = CGFloat(tabs.count)
+        let chipW = (size.width - 32 - (n - 1) * 6) / n
         for (i, t) in tabs.enumerated() {
             let c = ChipButton(t.label, width: chipW, height: 34) { fe.switchTo(.mySurfer(t)) }
             c.selected = t == tab
@@ -53,7 +55,7 @@ final class SurferPage: Page {
         case .character: buildCharacter(stageTop)
         case .quiver: buildQuiver(stageTop)
         case .style: buildStyle(stageTop)
-        case .attributes: buildSkills(stageTop)
+        case .attributes: if tabs.contains(.attributes) { buildSkills(stageTop) } else { buildCharacter(stageTop) }
         }
     }
 

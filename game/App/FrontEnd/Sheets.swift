@@ -112,7 +112,9 @@ final class SheetNode: Page {
         }
         if !classes.isEmpty { y -= 46 }
         var rows: [(String, String, () -> Void)] = []
-        if ob.isRevealed(.menu) { rows.append(("CHANGE BREAK", "changeBreak", { fe.present(.breakPicker) })) }
+        if ob.isRevealed(.menu) {
+            rows.append((fe.scope.systems.extraBreaks ? "CHANGE BREAK" : "CONDITIONS", "changeBreak", { fe.present(.breakPicker) }))
+        }
         if ob.isRevealed(.menu) || ob.isRevealed(.attributes) {
             rows.append(("MY SURFER", "pauseSurfer", { fe.leavePaused(to: .mySurfer(ob.isRevealed(.menu) ? fe.prefs.surferTab : .attributes)) }))
         }
@@ -134,7 +136,7 @@ final class SheetNode: Page {
     private func buildBreaks() {
         let fe = self.fe
         let h = min(size.height - 60, 620)
-        var y = panel(h, title: "WHERE TO SURF")
+        var y = panel(h, title: fe.scope.systems.extraBreaks ? "WHERE TO SURF" : "CONDITIONS")
         let w = panelW
         // Conditions and takeoff, saved the moment they change.
         func chips(_ items: [(String, Bool, () -> Void)], at yy: CGFloat) {
@@ -168,7 +170,7 @@ final class SheetNode: Page {
             let name = PixelLabel((b.surfable ? "" : "🔒 ") + b.name.uppercased(), scale: 2.5, color: b.surfable ? .white : UI.grey, align: .left)
             name.position = CGPoint(x: -w / 2 + 14, y: 12)
             n.addChild(name)
-            let sub = b.surfable ? "\(b.region.uppercased()) · SUGGESTED LV \(b.suggestedLevel)"
+            let sub = b.surfable ? (fe.scope.showsProgression ? "\(b.region.uppercased()) · SUGGESTED LV \(b.suggestedLevel)" : b.region.uppercased())
                 : (b.playable ? "UNLOCK IN CAREER · OR ALL BREAKS PASS" : (b.lockedReason ?? "COMING IN A LATER BUILD").uppercased())
             let l = PixelLabel(sub, scale: 1, color: UI.foam, align: .left)
             l.maxWidth = w - 28

@@ -64,7 +64,9 @@ final class JourneysUITests: XCTestCase {
 
     private func launch(_ profile: String, _ extra: [String] = []) -> (XCUIApplication, XCUIElement, XCUIElement) {
         let app = XCUIApplication()
-        app.launchArguments = ["-skipIntro", "YES", "-skipTakeoff", "YES", "-qaProfile", profile] + extra
+        // These journeys cover the full game (Career, coins, packs, the shop), paused for players since 2026-12-11:
+        // `-fullGame YES` brings it back for regression. The free-surf product is covered by FreeSurfScopeUITests.
+        app.launchArguments = ["-skipIntro", "YES", "-skipTakeoff", "YES", "-fullGame", "YES", "-qaProfile", profile] + extra
         app.launch()
         let fe = app.otherElements["frontEnd"]
         XCTAssertTrue(fe.waitForExistence(timeout: 25))

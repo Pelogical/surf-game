@@ -35,6 +35,9 @@ public struct EconomyState: Codable, Equatable {
     public var coinsRefunded = 0
     /// Coins bought with real money. Always 0 in the beta (earned-only).
     public var coinsPurchased = 0
+    /// Riding styles opened by beta access (product scope 2026-12-11), so they can be taken back without touching a
+    /// style the player bought or earned. Items opened by beta access carry `source == "beta"` instead.
+    public var betaStyles: [String] = []
 
     public static let ledgerLimit = 200
 
@@ -49,7 +52,7 @@ public struct EconomyState: Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case designs, claimedSets, titles, ownedStyles, equippedStyle, styleTrial, store, pendingReveal
-        case earnedPackChancePermille, outfit, passes, ledger, coinsSpent, coinsRefunded, coinsPurchased
+        case earnedPackChancePermille, outfit, passes, ledger, coinsSpent, coinsRefunded, coinsPurchased, betaStyles
     }
 
     public init(from decoder: Decoder) throws {
@@ -69,6 +72,7 @@ public struct EconomyState: Codable, Equatable {
         coinsSpent = try c.decodeIfPresent(Int.self, forKey: .coinsSpent) ?? 0
         coinsRefunded = try c.decodeIfPresent(Int.self, forKey: .coinsRefunded) ?? 0
         coinsPurchased = try c.decodeIfPresent(Int.self, forKey: .coinsPurchased) ?? 0
+        betaStyles = try c.decodeIfPresent([String].self, forKey: .betaStyles) ?? []
     }
 }
 
