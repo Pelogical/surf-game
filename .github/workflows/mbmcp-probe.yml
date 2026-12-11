@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   probe:
-    runs-on: ${{ vars.IOS_RUNNER || 'macos-15-intel' }}
+    runs-on: ${{ vars.IOS_RUNNER || 'macos-15' }}
     timeout-minutes: 75
     env:
       OUT: ${{ github.workspace }}/probe-out
@@ -36,6 +36,7 @@ jobs:
       - name: Generate the Xcode project
         run: xcodegen generate --spec game/project.yml
       - name: Boot a simulator
+        timeout-minutes: 12
         run: |
           udid=$(game/ci/pick-simulator.sh); echo "UDID=$udid" >> "$GITHUB_ENV"
           xcrun simctl boot "$udid" || true; xcrun simctl bootstatus "$udid" -b
