@@ -118,6 +118,8 @@ public final class RideScene {
         var hybOff: V3? = nil, hybTgt: V3? = nil, hybF = 96.0, hybMin = 3.0
         /// Set by a shot that changes angle outright this frame (the hybrid's A -> B at the pull-in): no smoothing lag.
         var cutNow = false
+        /// This frame's prototype camera point before the blend through the mouth door (nil outside the prototypes).
+        var protoPos: V3? = nil, protoTgt: V3? = nil
         /// Board speed averaged over about a second, and the smoothed pull-back it and momentum ask for (world units / sz).
         var vSlow = 6.0, pull = 0.0, pocket = 0.0
         /// A camera punch from a feel beat (Feel.swift): a short push in and a little shake that ease out.
@@ -593,12 +595,15 @@ public final class RideScene {
             var aa = atan2(va.z, va.x); let ab = atan2(vb.z, vb.x)
             if aa < ab { aa += 2 * Double.pi }
             // Mid-orbit the arc tucks in close beside the surfer: at 8 ft the curtain side has no room 2.4 m out (QA ride 10).
-            let tuck = 1 - 0.55 * sin(Double.pi * w)
+            let tuck = 1 - 0.4 * sin(Double.pi * w)
             let ang = lerp(ab, aa, w), r = tuck * lerp((vb.x * vb.x + vb.z * vb.z).squareRoot(), (va.x * va.x + va.z * va.z).squareRoot(), w)
-            let want = V3(chest.x + cos(ang) * r, chest.y + lerp(vb.y, va.y, w), chest.z + sin(ang) * r)
+            // Mid-swing the camera stays near chest height: with the lifted vault it rose overhead and looked straight
+            // down, so the crouched rider read as lying prone on the board (QA 08 f382, 09 f371, 10 f781).
+            let sw = sin(Double.pi * w)
+            let want = V3(chest.x + cos(ang) * r, chest.y + lerp(vb.y, va.y, w) * (1 - sw) + 0.15 * sw, chest.z + sin(ang) * r)
             let pos = keepInHollow(chest, want, 0.12)
-            let tg = V3(lerp(bb.tgt.x, a.tgt.x, w), lerp(bb.tgt.y, a.tgt.y, w), lerp(bb.tgt.z, a.tgt.z, w))
-            return (pos, tg, lerp(bb.F, a.F, w) * max(0.45, tuck), max(1.0, tuck * lerp(bb.minHead, a.minHead, w)), inHollow(pos, 0.1))
+            let tg = V3(lerp(bb.tgt.x, a.tgt.x, w), lerp(bb.tgt.y, a.tgt.y, w) + 0.1 * sw, lerp(bb.tgt.z, a.tgt.z, w))
+            return (pos, tg, lerp(bb.F, a.F, w) * max(0.4, tuck * (1 - 0.35 * sin(Double.pi * w))), max(1.0, tuck * lerp(bb.minHead, a.minHead, w)), inHollow(pos, 0.1))
         default:
             let m = mouthCam(P0)
             return (m.pos, m.tgt, RideScene.mouthF, RideScene.tubeCamMinHead, true)
@@ -708,6 +713,7 @@ public final class RideScene {
                      V3(lerp(mo.tgt.x, m.tgt.x, k), lerp(mo.tgt.y, m.tgt.y, k), lerp(mo.tgt.z, m.tgt.z, k)),
                      lerp(RideScene.mouthF, m.F, k), lerp(RideScene.tubeCamMinHead, m.minHead, k), m.inside)
             }
+            camS.protoPos = m.inside ? m.pos : nil; camS.protoTgt = m.tgt
             do {
                 let door = mouthCam(P0).pos, u = 1 - b
                 pos = pos * (u * u) + door * (2 * u * b) + m.pos * (b * b)
@@ -765,6 +771,10 @@ public final class RideScene {
             // crosses the thrown curtain (QA ride 10, 8 ft BS: B sat in the water for 1.8 s). If the shot's own point is
             // open air, cut to it: a cut into the tube reads; a camera outside the curtain shows a bare wall.
             if inHollow(pos, 0.08) { camS.p = pos; camS.t = tgt; camS.F = F }   // a cut takes the shot's aim and lens too
+            else if let pp = camS.protoPos, inHollow(pp, 0.08) {
+                // the last few per cent of the blend through the mouth door can still sit in the lip: take the shot itself
+                camS.p = pp; camS.t = camS.protoTgt ?? tgt; camS.F = F
+            }
             else { camS.p = keepInHollow(V3(P0.x, P0.y + rs.headH * 0.6, P0.z), camS.p, 0.08) }
         }
         do {
