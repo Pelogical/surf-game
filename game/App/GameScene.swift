@@ -120,6 +120,8 @@ final class GameScene: SKScene {
     var hudReveal = HUDReveal()
     /// The barrel's sound cover 0 (open) ... 1 (covered), eased so the mix closes in and opens out over a moment.
     private var cover = 0.0
+    /// How deep in the tube (tubeView depthQ10, eased 0...1): the roar and the haptic rumble build with it.
+    private var tubeDepth = 0.0
     /// The pop's rank (0 small, 1 normal, 2 big) and how long it stays.
     private var popFade = 1.2
     /// Names and scores the ride 0-10 (the score on screen and in the results); FreeSim's own points stay raw.
@@ -143,27 +145,8 @@ final class GameScene: SKScene {
     // place of the thumb, and a state to freeze the frame on. Debug builds only.
     private lazy var barrelBot: ((FreeSim) -> FreeInput)? = {
         guard let kind = UserDefaults.standard.string(forKey: "barrelBot") else { return nil }
-        return { sim in
-            let st = sim.st, band = Double(sim.tubeBandHalf(st.tubeT))
-            let offset: Double
-            switch kind {
-            case "none": return FreeInput(steer: 0, swipe: 0, drag: 0, hold: 0, thumb: 1)
-            // Assisted barrel: the roof only takes a rider pushing up hard, so the high-fall shot pushes all the way.
-            case "high" where sim.barrelAssist != nil && st.inTube != 0 && st.tubeT > sim.tubePullTicks:
-                return FreeInput(steer: -127, swipe: 0, drag: 0, hold: 0, thumb: 1)
-            case "edgeHigh": offset = st.inTube != 0 ? band * 1.05 : 0
-            case "edgeLow": offset = st.inTube != 0 ? -band * 1.05 : 0
-            // Rides above the band once the pull-in is over: a high fall. (A rider who never steers is now spat out
-            // of the barrel by the pocket drive, so "none" no longer falls.)
-            case "high": offset = st.inTube != 0 && st.tubeT > sim.tubePullTicks ? band * 1.6 : 0
-            case "low": offset = st.inTube != 0 && st.tubeT > sim.tubePullTicks ? -band * 1.6 : 0
-            case "foam": offset = st.inTube != 0 ? Double(sim.tubeBandHalf(st.tubeT + 20)) * 0.85 : 0      // as the barrel_fall_foam fixture
-            default: offset = 0
-            }
-            let err = Double(st.h - sim.tubeSweet) - offset
-            let steer = Int(max(-127, min(127, (err * 0.9 + (st.inTube != 0 ? 25 : 0)).rounded())))
-            return FreeInput(steer: steer, swipe: 0, drag: 0, hold: 0, thumb: 1)
-        }
+        let shot = UserDefaults.standard.string(forKey: "barrelShot")
+        return { sim in BarrelBots.input(kind: kind, shot: shot, sim: sim) }   // SurfCore, proven by BarrelBotTests
     }()
     private lazy var barrelShot = UserDefaults.standard.string(forKey: "barrelShot")
     private var frozen = false
@@ -207,7 +190,7 @@ final class GameScene: SKScene {
     override func didMove(to view: SKView) {
         guard session == nil else { return }
         progress?.defaultTurns = content.surf.free.loadout.turn
-        do { session = try GameSession(content: content, options: progress?.rideOptions ?? FreeOptions()) } catch {
+        do { session = try GameSession(content: content, options: progress?.rideOptions ?? FreeOptions(assistedBarrel: PlaytestSwitches.assistedBarrel)) } catch {
             errorLabel.text = "Failed to start: \(error)"
         }
         addChild(renderer)
@@ -562,7 +545,7 @@ final class GameScene: SKScene {
         airLanded = false
         kick = CameraKick()
         feel?.reset()
-        cover = 0
+        cover = 0; tubeDepth = 0
         if let t = feel?.tuning { rideView.ride.maxParticles = t.spray.maxParticles; rideView.ride.weakTurnLoad = t.spray.weakTurnLoad }
         wipeout = nil
         spray = Spray(tuning: content.presentation.spray)
@@ -627,7 +610,9 @@ final class GameScene: SKScene {
         showJudged()
         let ridingNow = flow.screen == .riding && !session.finished
         cover += ((session.sim.st.inTube != 0 && ridingNow ? 1 : 0) - cover) * min(1, dt * (session.sim.st.inTube != 0 ? 7 : 3))
-        cueSink?.setLoops(RideCues.loops(session.sim.st, riding: ridingNow, vCapMmps: session.sim.F.vCapMmps, covered: cover))
+        let depthNow = session.sim.st.inTube != 0 && ridingNow ? Double(session.sim.tubeView.depthQ10) / 1024 : 0
+        tubeDepth += (min(1, max(0, depthNow)) - tubeDepth) * min(1, dt * 4)
+        cueSink?.setLoops(RideCues.loops(session.sim.st, riding: ridingNow, vCapMmps: session.sim.F.vCapMmps, covered: cover, depth: tubeDepth))
         cueSink?.setCover(cover)
         let hapticsOn = cueSink?.hapticsOn ?? true
         haptics?.enabled = hapticsOn
@@ -951,7 +936,7 @@ final class GameScene: SKScene {
         slow.advance(dt, settled: st.inTube != 0 && st.tubeT >= sim.tubePullTicks && st.tubeSide == 0)
         if st.inTube != 0 {
             let band = Double(max(1, sim.tubeBandHalf(st.tubeT)))
-            barrelHaptics?.setEdge(st.tubeSide != 0 ? 1 : abs(Double(st.h - sim.tubeSweet)) / band)
+            barrelHaptics?.setEdge(st.tubeSide != 0 ? 1 : abs(Double(st.h - sim.tubeSweet)) / band, depth: tubeDepth)
         }
         // The tell: from leadMs before the foam reaches a hollow section until the rider is covered or it has passed.
         var k = 0.0
@@ -1154,6 +1139,10 @@ extension GameScene: GameHost {
         #endif
         if auto != autoPaddle { autoPaddle = auto; catchLineup = nil }
         curatedWaveId = config.curatedWave
+        // Newport Tour: a Career stop surfs its own condition and face band; Free Surf goes back to the open stream.
+        let stopWaves: (condition: String?, band: [Int]?)? =
+            (config.waveCondition != nil || config.waveMm != nil) ? (config.waveCondition, config.waveMm) : nil
+        if stopWaves?.condition != sessionWaves?.condition || stopWaves?.band != sessionWaves?.band { sessionWaves = stopWaves }
         takeoffSkippable = config.takeoffSkippable
         rideAssistQ10 = config.assistQ10
         founder.mode = "\(config.mode)"

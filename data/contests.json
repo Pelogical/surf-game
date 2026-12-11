@@ -97,7 +97,8 @@
         4,
         7
       ],
-      "specialty": "trim"
+      "specialty": "trim",
+      "bio": "Old-school log rider. Never hurries, never falls, always smiling."
     },
     {
       "id": "marlo_reyes",
@@ -114,7 +115,8 @@
         5,
         8
       ],
-      "specialty": "speed"
+      "specialty": "speed",
+      "bio": "Fish-board speedster who races every section to the shore."
     },
     {
       "id": "juno_okafor",
@@ -131,7 +133,8 @@
         4,
         6
       ],
-      "specialty": "turns"
+      "specialty": "turns",
+      "bio": "Clean, sharp turns; competes like it's a training session."
     },
     {
       "id": "tamsin_hale",
@@ -148,7 +151,8 @@
         5,
         7
       ],
-      "specialty": "rail"
+      "specialty": "rail",
+      "bio": "Midlength stylist with the longest rail lines in California."
     },
     {
       "id": "ollie_brandt",
@@ -165,7 +169,8 @@
         5,
         8
       ],
-      "specialty": "airs"
+      "specialty": "airs",
+      "bio": "Air kid. If there's a ramp, he's leaving the water."
     },
     {
       "id": "paz_ito",
@@ -182,7 +187,8 @@
         4,
         6
       ],
-      "specialty": "turns"
+      "specialty": "turns",
+      "bio": "Compact power surfer; every turn throws spray."
     },
     {
       "id": "rafa_quint",
@@ -199,7 +205,8 @@
         6,
         9
       ],
-      "specialty": "speed"
+      "specialty": "speed",
+      "bio": "Wave-count grinder who rides everything and out-hustles you."
     },
     {
       "id": "nalu_ferro",
@@ -216,7 +223,8 @@
         4,
         6
       ],
-      "specialty": "tubes"
+      "specialty": "tubes",
+      "bio": "Patient tube hunter. Waits all heat for the one barrel."
     },
     {
       "id": "sunny_achebe",
@@ -233,7 +241,8 @@
         5,
         7
       ],
-      "specialty": "tubes"
+      "specialty": "tubes",
+      "bio": "Deep-pit specialist who loves dawn offshores."
     },
     {
       "id": "wren_takoda",
@@ -250,7 +259,8 @@
         3,
         5
       ],
-      "specialty": "rail"
+      "specialty": "rail",
+      "bio": "Smooth rail surfer; picks only the best few waves."
     },
     {
       "id": "bodhi_lark",
@@ -267,7 +277,8 @@
         3,
         5
       ],
-      "specialty": "big drops"
+      "specialty": "big drops",
+      "bio": "Big-wave charger. Takes off where nobody else will."
     },
     {
       "id": "coral_nash",
@@ -284,7 +295,8 @@
         3,
         4
       ],
-      "specialty": "big drops"
+      "specialty": "big drops",
+      "bio": "Reigning champ. Huge drops, cold nerve, few mistakes."
     },
     {
       "id": "ike_morrow",
@@ -301,7 +313,8 @@
         3,
         5
       ],
-      "specialty": "survival lines"
+      "specialty": "survival lines",
+      "bio": "Survival-line veteran; makes the wave every time."
     }
   ],
   "rewards": {
@@ -757,6 +770,233 @@
         },
         {
           "id": "mavs_5",
+          "label": "Score a 9.0",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 1,
+            "scope": "session",
+            "scoreMilli": 9000
+          }
+        }
+      ],
+      "newport_jetty_jam": [
+        {
+          "id": "jetty_1",
+          "label": "Ride 5 waves without falling",
+          "goal": {
+            "kind": "clean_finishes",
+            "target": 5,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "jetty_2",
+          "label": "Link 3 turns on one wave",
+          "goal": {
+            "kind": "maneuvers",
+            "target": 3,
+            "scope": "wave",
+            "maneuver": "turn"
+          }
+        },
+        {
+          "id": "jetty_3",
+          "label": "Score 6.5 on a longboard",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 1,
+            "scope": "session",
+            "scoreMilli": 6500,
+            "boardClass": "longboard"
+          }
+        }
+      ],
+      "newport_pier_pro": [
+        {
+          "id": "pierpro_1",
+          "label": "Land an air",
+          "goal": {
+            "kind": "maneuvers",
+            "target": 1,
+            "scope": "wave",
+            "maneuver": "air"
+          }
+        },
+        {
+          "id": "pierpro_2",
+          "label": "Reach a x3 streak",
+          "goal": {
+            "kind": "streak_step",
+            "target": 3,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "pierpro_3",
+          "label": "Score 7.0 on a fish",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 1,
+            "scope": "session",
+            "scoreMilli": 7000,
+            "boardClass": "fish"
+          }
+        }
+      ],
+      "newport_southside": [
+        {
+          "id": "southside_1",
+          "label": "Ride 2 set waves",
+          "goal": {
+            "kind": "set_waves",
+            "target": 2,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "southside_2",
+          "label": "Link 4 turns on one wave",
+          "goal": {
+            "kind": "maneuvers",
+            "target": 4,
+            "scope": "wave",
+            "maneuver": "turn"
+          }
+        },
+        {
+          "id": "southside_3",
+          "label": "Score a 7.5",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 1,
+            "scope": "session",
+            "scoreMilli": 7500
+          }
+        }
+      ],
+      "newport_sunset_series": [
+        {
+          "id": "sunset_1",
+          "label": "Land 2 airs in one session",
+          "goal": {
+            "kind": "maneuvers",
+            "target": 2,
+            "scope": "session",
+            "maneuver": "air"
+          }
+        },
+        {
+          "id": "sunset_2",
+          "label": "Reach a x4 streak",
+          "goal": {
+            "kind": "streak_step",
+            "target": 4,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "sunset_3",
+          "label": "Land a floater",
+          "goal": {
+            "kind": "maneuvers",
+            "target": 1,
+            "scope": "wave",
+            "maneuver": "floater"
+          }
+        },
+        {
+          "id": "sunset_4",
+          "label": "Score an 8.0",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 1,
+            "scope": "session",
+            "scoreMilli": 8000
+          }
+        }
+      ],
+      "newport_open": [
+        {
+          "id": "npopen_1",
+          "label": "Get barreled twice",
+          "goal": {
+            "kind": "barrels",
+            "target": 2,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "npopen_2",
+          "label": "Ride 8 waves without falling",
+          "goal": {
+            "kind": "clean_finishes",
+            "target": 8,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "npopen_3",
+          "label": "Score 7.5 on the midlength",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 1,
+            "scope": "session",
+            "scoreMilli": 7500,
+            "boardClass": "midlength"
+          }
+        },
+        {
+          "id": "npopen_4",
+          "label": "Score an 8.5",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 1,
+            "scope": "session",
+            "scoreMilli": 8500
+          }
+        }
+      ],
+      "newport_championship": [
+        {
+          "id": "npchamp_1",
+          "label": "Score 8.0 on the gun",
+          "goal": {
+            "kind": "waves_at_least",
+            "target": 1,
+            "scope": "session",
+            "scoreMilli": 8000,
+            "boardClass": "gun"
+          }
+        },
+        {
+          "id": "npchamp_2",
+          "label": "Get barreled 3 times",
+          "goal": {
+            "kind": "barrels",
+            "target": 3,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "npchamp_3",
+          "label": "Ride 3 set waves",
+          "goal": {
+            "kind": "set_waves",
+            "target": 3,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "npchamp_4",
+          "label": "Reach a x5 streak",
+          "goal": {
+            "kind": "streak_step",
+            "target": 5,
+            "scope": "session"
+          }
+        },
+        {
+          "id": "npchamp_5",
           "label": "Score a 9.0",
           "goal": {
             "kind": "waves_at_least",

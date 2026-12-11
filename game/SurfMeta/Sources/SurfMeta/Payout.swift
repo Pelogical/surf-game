@@ -155,7 +155,11 @@ extension PlayerProfile {
         self.coins += coins
         var out = addXP(xp, rules: rules)
         out.coins += coins
-        if context.mode != .practice { out.grants += countMastery(ride, rules: rules) }
+        if context.mode != .practice {
+            let ranks = countMastery(ride, rules: rules)
+            out.grants += ranks
+            if let c = rules.mastery.coinsPerRank, c > 0, !ranks.isEmpty { self.coins += c * ranks.count; out.coins += c * ranks.count }
+        }
         return out
     }
 
@@ -285,7 +289,7 @@ extension PlayerProfile {
     public func masteryRank(_ track: String, rules: ProgressionRules) -> Int {
         let m = rules.mastery
         let most = track.hasPrefix("class:") ? m.classRanks : m.styleRanks
-        return min(most, (prog.masteryWaves[track] ?? 0) / max(1, m.wavesPerRank))
+        return m.rank(waves: prog.masteryWaves[track] ?? 0, most: most)
     }
 
     mutating func countMastery(_ ride: RideReport, rules: ProgressionRules) -> [Grant] {

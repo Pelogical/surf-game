@@ -43,6 +43,8 @@ public struct PacingSim {
         public var legendLevelsAtEnd = 0
         public var events: [Event] = []
         public var bestStreakSeen = 0
+        /// The day the last stop the run could play was cleared.
+        public var tourDoneDay: Int?
 
         /// Longest stretch of play (minutes) with no major reward between `from` and `to` minutes.
         /// With `packs`, free packs (level track, earned chance) count as rewards too.
@@ -66,6 +68,8 @@ public struct PacingSim {
 
     /// With pack rules, Free Surf waves roll the earned free-pack chance as the app does.
     public var packs: PackRules?
+    /// Only Career stops playable in this build (the launch scope); false plays every stop as if built.
+    public var playableOnly = false
 
     public init(rules: ProgressionRules, career: CareerRules, wavesPerHour: Double = 50) {
         self.rules = rules; self.career = career; self.wavesPerHour = wavesPerHour
@@ -141,7 +145,7 @@ public struct PacingSim {
         }
 
         func nextContest() -> CampaignRules.Break? {
-            c.breaks.first { me.isUnlocked($0.id, campaign: c) && !me.isCleared($0.id) }
+            c.breaks.first { (!playableOnly || $0.playable) && me.isUnlocked($0.id, campaign: c) && !me.isCleared($0.id) }
         }
 
         func surfHeat(_ b: CampaignRules.Break, day: Int) {
@@ -161,6 +165,9 @@ public struct PacingSim {
                 rep.firstAttemptClears[b.tier] = f
             }
             if o.cleared && rep.clearDay[b.id] == nil { rep.clearDay[b.id] = day }
+            if o.cleared, rep.tourDoneDay == nil, !c.breaks.contains(where: { (!playableOnly || $0.playable) && !me.isCleared($0.id) }) {
+                rep.tourDoneDay = day
+            }
             note(o.payout.grants, day: day)
             spendTokens(day: day)
         }
@@ -170,8 +177,12 @@ public struct PacingSim {
             let budget = Double(day == 1 ? player.firstDayMinutes : player.minutesPerDay)
             let end = minute + budget
             // Surf the newest open stop in Free Surf.
-            let open = c.breaks.filter { me.isUnlocked($0.id, campaign: c) }
-            let here = open.last ?? c.breaks[0]
+            let open = c.breaks.filter { me.isUnlocked($0.id, campaign: c) && (!playableOnly || $0.playable) }
+            let newest = open.last ?? c.breaks[0]
+            // Free Surf happens at a break (a contest stop's venue). The player follows Continue Career,
+            // which surfs the first open stop that still has challenges (the app's session runs under that stop's id).
+            var here = c.breakInfo(newest.venueId) ?? newest
+            if case .stop(let b, let next, _) = me.careerStep(career), next != nil { here = b }
             var session = FreeSurfSession(breakId: here.id, payTier: me.payTier(at: here.id, campaign: c), day: day)
             var contestsToday = 0
             var w = 0
@@ -206,6 +217,13 @@ public struct PacingSim {
                 }
                 note(me.announceOpenings(c), day: day)
                 spendTokens(day: day)
+                // Continue Career again once this stop's challenges are done: a new session at the next one.
+                if case .stop(let b, let next, _) = me.careerStep(career), next != nil, b.id != here.id,
+                   (career.contests.challenges.breaks[here.id] ?? []).allSatisfy({ me.isChallengeDone($0.id) }) {
+                    _ = session.end(profile: &me)
+                    here = b
+                    session = FreeSurfSession(breakId: here.id, payTier: me.payTier(at: here.id, campaign: c), day: day)
+                }
                 if let st = styles.first(where: { !owned.contains($0.id) }), me.rank("style") >= st.styleRank, me.coins >= st.coins {
                     me.coins -= st.coins
                     owned.append(st.id)
@@ -222,12 +240,12 @@ public struct PacingSim {
 
     /// A plain-text table for the console and the PR.
     public static func table(_ reports: [Report], rules: ProgressionRules) -> String {
-        var s = "player   | lv5 | lv10 | lv13 | lv19 | lv25 | hours to 25 | Mavericks | coins at 25 | legend lv d365 | coins d365\n"
+        var s = "player   | lv5 | lv10 | lv13 | lv19 | lv25 | hours to 25 | tour done | coins at 25 | legend lv d365 | coins d365\n"
         for r in reports {
             func d(_ l: Int) -> String { r.firstDayAtLevel[l].map { "d\($0)" } ?? "-" }
             let h = r.minutesToCap.map { String(format: "%.1f", $0 / 60) } ?? "-"
             s += "\(r.player.padding(toLength: 8, withPad: " ", startingAt: 0)) | \(d(5)) | \(d(10)) | \(d(13)) | \(d(19)) | \(d(25)) | \(h) | "
-            s += "\(r.clearDay["mavericks"].map { "d\($0)" } ?? "-") | \(r.coinsAtCap.map(String.init) ?? "-") | \(r.legendLevelsAtEnd) | \(r.coinsAtEnd)\n"
+            s += "\(r.tourDoneDay.map { "d\($0)" } ?? "-") | \(r.coinsAtCap.map(String.init) ?? "-") | \(r.legendLevelsAtEnd) | \(r.coinsAtEnd)\n"
         }
         return s
     }
