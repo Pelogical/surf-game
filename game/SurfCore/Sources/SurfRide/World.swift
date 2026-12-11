@@ -215,7 +215,7 @@ public final class World {
             var dz = fw - FT.x, dy = -2 * FT.y
             let dl = max(1e-6, hypot(dz, dy)); dz /= dl; dy /= dl
             let k2 = 0.38 * h * u + 0.12 * h
-            let Q1 = V2(S.x + 0.02 * tzC, S.y + 0.62 * drop + lift - thick * 2.2), Q2 = V2(FT.x - dz * k2, FT.y - dy * k2)
+            let Q1 = V2(S.x + 0.02 * tzC, S.y + 0.62 * drop + lift - thick * 2.2 + 0.30 * h * mo), Q2 = V2(FT.x - dz * k2, FT.y - dy * k2)
             for i in 1...World.UNDER_N {
                 let b = bez3(S, Q1, Q2, FT, Double(i) / Double(World.UNDER_N))
                 P.append((b.x, b.y, q > 0.02 ? 4 : 2))
@@ -332,6 +332,12 @@ public final class World {
         }
         if reg == 1 { v = 3.2 + lam * 1.4 - (z < -2 ? 0.5 : 0) }
         if reg == 4 { v = 0.4 + max(0, y) / H0 * 1.2 }
+        // Light at the end of the tube: past the mouth (World.mouthAt) the open face and water ahead are lit, so the
+        // exit reads as a bright opening ringed by the darker curl, not a window cut in a wall.
+        if World.curlLip, let mA = mouthAt, (reg == 0 || reg == 2) {
+            let m = min(1, max(0, mA(X))), hX = hollowAt.map { min(1, max(0, $0(X))) } ?? 0
+            if m > 0 { v += 1.3 * m * (1 - 0.7 * hX) * (1 - fog) }
+        }
         if World.curlLip && ph > 0 {
             let th = sstep(min(1, ph) * 2)
             // The thrown lip is a sheet of water lit from above, not a white slab: shade it by its normal, with the
@@ -370,6 +376,14 @@ public final class World {
             if w < band {
                 let n = hsh((X * 7).rounded(.down), ((w + flowT * 0.4) * 11).rounded(.down))
                 if n < 0.35 + 0.6 * st { return (n < 0.25 * st ? p.foam[1] : n < 0.5 * st + 0.1 ? p.foam[2] : R[min(R.count - 1, 9 + (n < 0.5 ? 1 : 0))], false) }
+            }
+        }
+        if World.curlLip && reg == 4 && ph > 0, let mA = mouthAt {
+            // The mouth's rim: the inside of the lip near the tip feathers white as the curtain opens toward the exit.
+            let m = min(1, max(0, mA(X))) * (hollowAt.map { min(1, max(0, $0(X))) } ?? 0)
+            if m > 0.15 && w < (0.06 + 0.22 * m) * H0 {
+                let n = hsh((X * 6 * zm).rounded(.down), ((w + flowT * 0.6) * 9 * zm).rounded(.down))
+                if n > 0.75 - 0.4 * m * (1 - w / ((0.06 + 0.22 * m) * H0)) { return (n > 0.85 ? p.foam[0] : p.foam[1], true) }
             }
         }
         if reg == 3 {
