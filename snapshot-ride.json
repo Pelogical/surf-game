@@ -1,0 +1,29 @@
+{
+  "schema": "mobilebuildmcp.output.capture-result",
+  "schemaVersion": "2",
+  "didError": false,
+  "error": null,
+  "data": {
+    "summary": {
+      "status": "SUCCEEDED"
+    },
+    "artifacts": {
+      "simulatorId": "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF"
+    },
+    "capture": {
+      "type": "runtime-snapshot",
+      "rs": "1",
+      "screenHash": "10ck5hr",
+      "seq": 2,
+      "count": 77,
+      "targets": [],
+      "scroll": [],
+      "udid": "BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF"
+    }
+  },
+  "nextSteps": [
+    "Refresh after layout changes: mobilebuildmcp ui-automation snapshot-ui --simulator-id BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF",
+    "Wait for UI to settle: mobilebuildmcp ui-automation wait-for-ui --simulator-id BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF --predicate settled",
+    "Take screenshot for verification: mobilebuildmcp ui-automation screenshot --simulator-id BE90A0DD-4E58-45F4-8BB6-C93A3D1E28AF"
+  ]
+}
