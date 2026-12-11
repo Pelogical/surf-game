@@ -339,6 +339,29 @@ public final class FreeSim {
         return t
     }
 
+    /// The barrel balance rules (free movement + assisted barrel only).
+    var bal: FreeData.BarrelBalance? { barrelAssist != nil ? fm?.barrel : nil }
+    /// A throwing barrel the carry is taking the rider into (thumb down, within reach of its mouth).
+    func balPull(_ B: FreeData.BarrelBalance) -> Int? {
+        let barrel = barrelLen(st.foam, st.fSec)
+        guard barrel > 0, st.tubeSpent == 0, st.thumbNow != 0, st.mode == .ride, st.inTube == 0 else { return nil }
+        let bm = unitsToMm(barrel), gap = unitsToMm(st.s - st.foam)
+        guard gap > 0, gap < bm + B.pullInMm else { return nil }
+        return max(F.tube.foamBallMm + 600, bm - idiv(bm * B.pullDepthQ10, Q10))
+    }
+    /// The carry is taking the rider under a throwing lip this tick (read-only, for the camera).
+    public var barrelPullingIn: Bool { bal.flatMap { balPull($0) } != nil }
+    /// The updraft this tick (hF units): ramps in over the settle, grows with time covered, gusts.
+    func balUpdraftF(_ B: FreeData.BarrelBalance) -> Int {
+        let t = st.tubeT
+        var up = min(B.updraftMaxHQ10PerS, B.updraftHQ10PerS + idiv(B.updraftRampHQ10PerS2 * t, hz))
+        let per = max(4, rdiv(B.gustPeriodMs * hz, 1000)), ph = (t + tubeSweet * 7) % per
+        let tri = ph * 2 < per ? idiv(ph * 4 * Q10, per) - Q10 : 3 * Q10 - idiv(ph * 4 * Q10, per)   // -Q10..Q10
+        up += idiv(B.gustHQ10PerS * tri, Q10)
+        up = idiv(up * min(t, max(1, B.settleTicks)), max(1, B.settleTicks))
+        return idiv(up * 64, hz)
+    }
+
     /// Length of the covered barrel ahead of the foam, in units.
     public var barrelLength: Int { barrelLen(st.foam, st.fSec) }
 
@@ -372,7 +395,7 @@ public final class FreeSim {
         let T = F.tube, barrel = barrelLen(st.foam, st.fSec)
         let half = tubeBandHalf(st.tubeT), hi = tubeSweet + half
         let depth = unitsToMm(st.foam + barrel - st.s)
-        let graceTicks = barrelAssist.map { max(1, rdiv($0.graceMs * hz, 1000)) } ?? tubeGraceTicks
+        let graceTicks = barrelAssist.map { max(1, rdiv((bal?.graceMs ?? $0.graceMs) * hz, 1000)) } ?? tubeGraceTicks
         return TubeView(covered: st.inTube != 0, chosen: st.inTube != 0 && st.tubeActive != 0 && st.tubeUnchosen == 0,
                         barrelMm: unitsToMm(barrel), closingMmps: unitsToMm(st.tubeClosing),
                         depthMm: depth, depthQ10: barrel > 0 ? clampi(idiv((st.foam + barrel - st.s) * Q10, barrel), 0, Q10) : 0,
@@ -625,7 +648,9 @@ public final class FreeSim {
         st.assistW += clampi(want - st.assistW, -M.relaxRate, M.restoreRate)
         let gap = unitsToMm(st.s - st.foam)
         // The lead: shrinks toward the stall lead on the brake (the pocket is allowed to catch up).
-        let lead = stallData.map { driveLead - idiv((driveLead - min(driveLead, stallLeadMm($0))) * st.brakeW, Q10) } ?? driveLead
+        var lead = stallData.map { driveLead - idiv((driveLead - min(driveLead, stallLeadMm($0))) * st.brakeW, Q10) } ?? driveLead
+        // A barrel is throwing and the thumb is down: the carry takes the board under the lip (easy to pull in).
+        if let B = bal, let inLead = balPull(B) { lead = min(lead, inLead) }
         let cw = clampi(idiv((cs - M.cutCosLo) * Q10, max(1, M.cutCosHi - M.cutCosLo)), 0, Q10)
         let k = idiv(st.assistW * smoothQ(cw), Q10)
         // Closing on the white water, the carry aims at where the board will stop, not where it is (no overshoot into
@@ -962,6 +987,11 @@ public final class FreeSim {
         st.tubeClosing = (st.tubeLenPrev - barrel) * hz; st.tubeLenPrev = barrel
         let covered = barrel > 0 && st.s < st.foam + barrel && st.s > st.foam + (st.inTube != 0 ? 0 : ball)
         if st.inTube != 0 && st.s - st.foam <= ball { tubeFall(&ev, "foam"); return }
+        if !covered, st.inTube == 0, let B = bal, balPull(B) != nil {
+            // Pulling in: the board is eased to the barrel's line on the way.
+            let cap = idiv(B.pullHeightHQ10PerS * 64, hz)
+            st.hF += clampi(tubeSweet * 64 - st.hF, -cap, cap)
+        }
         if !covered {
             if st.inTube != 0 {
                 let spitOut = drive.map { $0.passiveTubeSteer > 0 } == true && (st.tubeActive == 0 || st.tubeUnchosen != 0)   // a barrel nobody rode
@@ -976,13 +1006,20 @@ public final class FreeSim {
         if st.inTube == 0 {
             st.inTube = 1; st.tubeAcc = 0; st.tubeT = 0; st.tubeGrace = 0; st.tubeSide = 0; st.tubeActive = 0; st.tubeDepthAcc = 0
             // Swung into the barrel mid-carve (heading far off the line): not a barrel the rider chose. Spat out, unscored.
-            st.tubeUnchosen = (drive.map { ($0.unchosenEntryAng > 0 && abs(normAng(st.ang)) > $0.unchosenEntryAng) || st.tick < $0.unchosenBeforeTicks } ?? false) ? 1 : 0
+            st.tubeUnchosen = bal != nil ? 0 : (drive.map { ($0.unchosenEntryAng > 0 && abs(normAng(st.ang)) > $0.unchosenEntryAng) || st.tick < $0.unchosenBeforeTicks } ?? false) ? 1 : 0
             ev.append(FreeEvent(type: "tube_entered", tick: st.tick, text: "free",
                                 values: ["depthMm": unitsToMm(st.foam + barrel - st.s), "sweetHQ10": tubeSweet, "bandHalfHQ10": tubeBandHalf(0)]))
         } else {
             st.tubeT += 1
             if st.mode == .ride && !tubePassive {
-                if let B = barrelAssist {
+                if let B = barrelAssist, let U = bal {
+                    // Balance: the water running up the wall lifts the board; the line-holding spring is weak, so
+                    // the thumb has to hold it down (too far down runs out of the barrel, too high is thrown over).
+                    let w = Q10 - min(Q10, idiv(abs(st.steerNow) * Q10, max(1, B.steerFull)))
+                    let cap = idiv(B.trimMaxHQ10PerS * 64, hz)
+                    st.hF += idiv(clampi(idiv(idiv(idiv((tubeSweet * 64 - st.hF) * B.trimGainQ10, Q10) * w, Q10), hz), -cap, cap) * U.trimQ10, Q10)
+                    st.hF += balUpdraftF(U)
+                } else if let B = barrelAssist {
                     // A neutral thumb is eased to the sweet line; the wall only draws the board up as far as it is steered.
                     let w = Q10 - min(Q10, idiv(abs(st.steerNow) * Q10, max(1, B.steerFull)))
                     let cap = idiv(B.trimMaxHQ10PerS * 64, hz)
@@ -999,14 +1036,15 @@ public final class FreeSim {
             // still settling in, or finishing a committed turn, is not judged yet.
             // and the roof only takes a rider who is pushing up into it: with less than roofSteer of up-steer the
             // board is eased back under the roof and the grace does not run (a carving line is not a fall).
-            let settled = st.tubeT >= B.settleTicks && st.mode == .ride
-            let pushing = st.steerNow <= -B.roofSteer
+            let U = bal
+            let settled = st.tubeT >= (U?.settleTicks ?? B.settleTicks) && st.mode == .ride
+            let pushing = U != nil || st.steerNow <= -B.roofSteer
             if hq > hi && !pushing && st.mode == .ride {
                 st.hF -= min(st.hF - hi * 64, idiv(B.roofEaseHQ10PerS * 64, hz))
             }
             let side = hq > hi ? (pushing ? 1 : 0) : hq < lo ? -1 : 0
             if side != st.tubeSide {
-                if side > 0 { st.tubeGrace = max(1, rdiv(B.graceMs * hz, 1000)) }
+                if side > 0 { st.tubeGrace = max(1, rdiv((U?.graceMs ?? B.graceMs) * hz, 1000)) }
                 ev.append(FreeEvent(type: "tube_band", tick: st.tick, text: (side != 0 ? side : st.tubeSide) > 0 ? "high" : "low", values: ["inside": side == 0 ? 1 : 0]))
                 st.tubeSide = side
             }

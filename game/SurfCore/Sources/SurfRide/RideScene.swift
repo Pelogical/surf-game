@@ -36,7 +36,7 @@ public struct RiderState {
     public var H = V3(1, 0, 0), Y = V3(0, 0, -1), Z = V3(0, 1, 0), U = V3(0, 1, 0), N = V3(0, 0, 1)
     /// Camera cues from the move: a drop or bottom turn lowers the camera; barrel intent lets the barrel camera start
     /// on the forecast before the surfer is covered.
-    public var lowTurn = false, barrelIntent = false, rulesTube = false
+    public var lowTurn = false, barrelIntent = false, rulesTube = false, pullingIn = false
     /// From FreeSim.tubeView (eased, 0 outside): depth share, nearness to the mouth, lip closing (-1...1), roof danger.
     public var tubeDepth = 0.0, tubeExit = 0.0, tubeClosing = 0.0, tubeDanger = 0.0
     /// Barrel camera blend 0..1 (written by the camera), head-top height (written by the pose).
@@ -118,6 +118,7 @@ public final class RideScene {
         var hybOff: V3? = nil, hybTgt: V3? = nil, hybF = 96.0, hybMin = 3.0
         /// Set by a shot that changes angle outright this frame (the hybrid's A -> B at the pull-in): no smoothing lag.
         var cutNow = false
+        var leadHold = 0.0
         /// This frame's prototype camera point before the blend through the mouth door (nil outside the prototypes).
         var protoPos: V3? = nil, protoTgt: V3? = nil
         /// Board speed averaged over about a second, and the smoothed pull-back it and momentum ask for (world units / sz).
@@ -687,7 +688,15 @@ public final class RideScene {
         // Under free movement the drawn lip already over the rider still counts (the thrown curtain hides a chase camera
         // outside it), but not a cover that is only ahead of them (that was the tube shot on the open wall).
         let drawnNow = ts.now.covered && ts.now.cls != .noRoom
-        let wantB = rs.wipe == 0 && (camInside || rs.rulesTube || (barrelCamOnRulesOnly ? drawnNow : drawnCover))
+        var wantB = rs.wipe == 0 && (camInside || rs.rulesTube || (barrelCamOnRulesOnly ? drawnNow || rs.pullingIn : drawnCover))
+        if barrelCamOnRulesOnly {
+            // On the way in the cover comes and goes for a moment (lip over the rider, then the barrel proper): the
+            // camera stays with the barrel for 1.5 s rather than flicking out and back. After a barrel it leaves at once.
+            if rs.rulesTube || rs.wipe != 0 { camS.leadHold = 0 } else if wantB { camS.leadHold = 1.5 }
+            else if camS.leadHold > 0 { camS.leadHold -= dt; wantB = true }
+        }
+        // Jack 2026-12-11: the view from behind, down the barrel, is the shot; no look-back swing through the wave.
+        let shot: BarrelShot = barrelCamOnRulesOnly && RideScene.barrelShot == .hybrid ? .behind : RideScene.barrelShot
         let want: Double = wantB ? 1 : 0
         // Free movement: the rules' barrel starts with the rider already covered, so an eased swing in from the chase
         // camera crossed the back of the wave for ~1 s and lost the rider (QA lowers_right_101 f395-455). Cut straight in.
@@ -705,23 +714,24 @@ public final class RideScene {
         rs.tube = b
         var F = 150.0, cy = 0.40
         var minHead = RideScene.tubeCamMinHead
-        if b > 0.001 && RideScene.barrelShot == .mouth {
+        if b > 0.001 && shot == .mouth {
             let m = mouthCam(P0)
             pos = V3(lerp(pos.x, m.pos.x, b), lerp(pos.y, m.pos.y, b), lerp(pos.z, m.pos.z, b))
             tgt = V3(lerp(tgt.x, m.tgt.x, b), lerp(tgt.y, m.tgt.y, b), lerp(tgt.z, m.tgt.z, b))
             F = lerp(150, RideScene.mouthF, b); cy = lerp(0.40, 0.46, b)
             rs.camInHollow = inHollow(camS.p, 0); camS.cand = nil; camS.candBack = nil
-        } else if b > 0.001 && RideScene.barrelShot != .inside {
+        } else if b > 0.001 && shot != .inside {
             // Prototypes A/B/C: shots inside the tube come in through the mouth (a curve via the mouth shot), so the
             // camera never sweeps through the lip or the back of the wave; every prototype now comes through it (pass 5b closes the curtain, so nothing stays outside).
             camS.dt = max(1e-3, dt)
-            var m = barrelProto(RideScene.barrelShot, P0)
+            var m = barrelProto(shot, P0)
             do {
                 // Into the chamber only where it has room for the camera; until then (and as it closes) the mouth shot.
                 camS.inW += ((m.inside ? 1 : 0) - camS.inW) * (1 - exp(-dt / 0.18))
                 // B and D look back from ahead of the surfer: a blend from the mouth shot crosses the curtain (QA ride 10),
                 // so once their point is open air they take it outright.
-                if m.inside && (RideScene.barrelShot == .ahead || RideScene.barrelShot == .hybrid) { camS.inW = 1 }
+                if m.inside && (shot == .ahead || shot == .hybrid) { camS.inW = 1 }
+                if m.inside && barrelCamOnRulesOnly && camS.inW < 0.5 { camS.inW = 1; camS.cutNow = true }   // cut in, never a sweep through the curtain
                 let mo = mouthCam(P0), k = camS.inW
                 m = (V3(lerp(mo.pos.x, m.pos.x, k), lerp(mo.pos.y, m.pos.y, k), lerp(mo.pos.z, m.pos.z, k)),
                      V3(lerp(mo.tgt.x, m.tgt.x, k), lerp(mo.tgt.y, m.tgt.y, k), lerp(mo.tgt.z, m.tgt.z, k)),
@@ -780,7 +790,7 @@ public final class RideScene {
         camS.F += (F - camS.F) * (1 - exp(-dt * 8))
         if camS.cutNow { camS.cutNow = false; if b > 0.5 { camS.p = pos; camS.t = tgt; camS.F = F } }
         // Shots inside the tube: the smoothed camera must not lag into the wall or the lip.
-        if b > 0.5 && RideScene.barrelShot != .mouth && RideScene.barrelShot != .inside && ts.now.covered && !inHollow(camS.p, 0.05) {
+        if b > 0.5 && shot != .mouth && shot != .inside && ts.now.covered && !inHollow(camS.p, 0.05) {
             // The smoothed camera lags on the straight line from the ride camera, which for a shot ahead of the surfer
             // crosses the thrown curtain (QA ride 10, 8 ft BS: B sat in the water for 1.8 s). If the shot's own point is
             // open air, cut to it: a cut into the tube reads; a camera outside the curtain shows a bare wall.
@@ -792,7 +802,7 @@ public final class RideScene {
             else { camS.p = keepInHollow(V3(P0.x, P0.y + rs.headH * 0.6, P0.z), camS.p, 0.08) }
         }
         do {
-            let hd = V3(P0.x, P0.y + 0.9, P0.z), dv = camS.p - hd, L = len(dv), mn = lerp(2.2, min(RideScene.tubeCamMinHead - 0.2, RideScene.barrelShot == .shoulder ? 1.6 : RideScene.barrelShot == .ahead || RideScene.barrelShot == .hybrid ? minHead - 0.05 : 9), rs.tube)
+            let hd = V3(P0.x, P0.y + 0.9, P0.z), dv = camS.p - hd, L = len(dv), mn = lerp(2.2, min(RideScene.tubeCamMinHead - 0.2, shot == .shoulder ? 1.6 : shot == .ahead || shot == .hybrid ? minHead - 0.05 : 9), rs.tube)
             if L < mn { camS.p = hd + (L > 1e-3 ? dv : V3(-1, 0.3, 0)) * (mn / max(L, 1e-3)) }
         }
         // Never inside the water: leaving the barrel the blend can sweep the camera through the lip or under the face

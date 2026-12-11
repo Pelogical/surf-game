@@ -92,6 +92,7 @@ final class FreeMovementFilmTests: XCTestCase {
             let span: (Int, Int)? = sim.barrelLength > 0 ? (0, unitsToMm(sim.barrelLength) + 3000) : sim.hollowAhead().map { (unitsToMm($0.distance), unitsToMm($0.distance) + 30000) }
             ad.apply(st, waveHeightMm: w.heightMm, inBarrel: st.inTube != 0, barrelAhead: sim.hollowAhead() != nil, fell: fell, fallT: fallT,
                      barrelSpanMm: span, to: sc, dt: 1 / fps)
+            sc.rs.pullingIn = sim.barrelPullingIn
             sc.frame(dt: 1 / fps, body: ad.body)
             let buf = sc.world.buf, W = World.W, H = World.H
             var rgba = [UInt8](repeating: 255, count: W * H * 4)
@@ -169,6 +170,17 @@ final class FreeMovementFilmTests: XCTestCase {
         topTurn(p, at: 700); p.then { $0.hold(30) }
         topTurn(p, at: 700, push: 85); p.then { $0.hold(120) }
     }
+    /// Rides to the barrel, then holds the board against the lift (thumb moves against where the board is drifting).
+    static func balance(_ p: Player) {
+        p.then { $0.to(cx, cy, 1); $0.hold(30) }
+        p.then { $0.follow = (60 * 60, { pl in
+            let off = Double(idiv(pl.sim.st.hF, 64) - pl.sim.tubeSweet)
+            let x = pl.sim.st.inTube != 0 ? cx + max(-60, min(60, off * 0.6)) : cx
+            return ThumbPoint(pl.p.x + max(-9, min(9, x - pl.p.x)), cy)
+        }) }
+    }
+    /// Thumb resting the whole way: pulled in, then lifted up the wall and thrown over.
+    static func rest(_ p: Player) { p.then { $0.to(cx, cy, 1); $0.hold(60 * 60) } }
     static func stall(_ p: Player) {
         p.then { $0.to(cx, cy, 1); $0.hold(120); $0.to(cx, cy + 90, 14); $0.hold(60 * 3); $0.to(cx, cy, 10); $0.hold(60 * 6) }
     }
@@ -199,6 +211,9 @@ final class FreeMovementFilmTests: XCTestCase {
                                 goofy: goofy, right: right, seconds: 30, script: Self.combo))
         }
         all += [
+            Scenario(name: "barrel_balance_right", wave: "design:lowers_right_hollow:10:16", right: true, seconds: 40, script: Self.balance),
+            Scenario(name: "barrel_rest_thrown_right", wave: "design:lowers_right_hollow:10:16", right: true, seconds: 40, script: Self.rest),
+            Scenario(name: "barrel_balance_left", wave: "design:lowers_left_hollow:9:15", seconds: 40, script: Self.balance),
             Scenario(name: "acc_pump_cutback", wave: "proto:A", seconds: 14, script: Self.pumpCutback),
             Scenario(name: "acc_stall", wave: "proto:A", seconds: 14, script: Self.stall),
             Scenario(name: "acc_right_goofy_combo", wave: "proto:A", goofy: true, right: true, seconds: 25, script: Self.combo),

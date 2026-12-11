@@ -213,7 +213,11 @@ final class PocketDriveTests: XCTestCase {
                 return FreeInput(steer: Int(max(-127, min(127, (err * 0.9 + (st.inTube != 0 ? 25 : 0)).rounded()))), thumb: 1)
             }
         }
-        XCTAssertNotEqual(try ride(w, board: "shortboard", options: Self.game, bot: bot(false)).outcome, "fall_tube")
+        // Build 7's assisted barrel (free movement off): a thumb that never steers is carried through. Under free
+        // movement the barrel is a balance (BarrelBalanceTests): a resting thumb can be thrown over.
+        var b7 = Self.game; b7.freeMovement = false
+        XCTAssertNotEqual(try ride(w, board: "shortboard", options: b7, bot: bot(false)).outcome, "fall_tube")
+        XCTAssertEqual(try ride(w, board: "shortboard", options: b7, bot: bot(true)).outcome, "fall_tube")
         XCTAssertEqual(try ride(w, board: "shortboard", options: Self.game, bot: bot(true)).outcome, "fall_tube")
         var old = Self.game; old.assistedBarrel = false                     // build 5's barrel: riding above the band falls
         XCTAssertNotEqual(try ride(w, board: "shortboard", options: old, bot: bot(false)).outcome, "fall_tube")

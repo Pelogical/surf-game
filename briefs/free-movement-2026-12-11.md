@@ -97,6 +97,27 @@ Wikipedia "Trestles".
 - `RideScene.chaseScale` 0.72 under free movement: the chase camera sits closer, so the surfer is bigger on the 8-12 ft
   face without being scaled up.
 
+## Barrel: easy in, balance to stay (Jack 2026-12-11 21:07Z)
+
+Jack on the first films: the view from behind down the barrel "is what we've been missing"; switch to it automatically
+when the wave is going to barrel (no clipping through the wave); make pulling in super easy; the challenge is
+controlling side to side against the upflowing barrel trying to flip you over.
+
+- Rules: `free.json` `freeMovement.barrel` (gameRulesVersion game-2.1.0; only with free movement + assisted barrel).
+  - Pull-in: with a thumb down, from 7 m past a throwing barrel's mouth the wave's carry takes the board to 42% deep and
+    eases it to the barrel's line. Every covered stretch is the rider's barrel (no "unchosen" entries).
+  - Balance: covered, the water running up the wall lifts the board (60 HQ10/s growing 45/s each second to 280, gusts
+    of +-70 every 1.3 s); the neutral line-holding spring keeps 30% of its strength. Over the roof band for 0.6 s =
+    thrown over with the lip. Leaning down the face runs out of the barrel early (safe, pays less).
+  - BarrelBalanceTests (12 hollow Trestles waves, phone thumb): pulled in 12/12 for every script; resting thumb rides
+    7 out, thrown on 5 (at ~3.0 s); a thumb that works against the lift rides 12/12 (mean 3.1 s, ~1.9x the points of
+    resting); leaning down exits at ~1.8 s; leaning up is thrown 12/12 at ~1.5 s.
+- Camera (free movement): the barrel shot is the view from behind (no look-back swing); it comes in when the carry starts
+  pulling the rider in, the drawn lip is over them, or the rules have them covered, cuts instead of sweeping across the
+  curtain, and holds 1.5 s through the lead-in so it does not flick out and back.
+- Not done: no on-screen cue for the lift beyond the board's height (pose lean, HUD, sound are the feel work); numbers
+  are untested on a phone.
+
 ## Prototypes
 
 `openFace.prototypes`: A = proto_open (open face, crumbling, no barrel), B = proto_dynamic (one hollow section),

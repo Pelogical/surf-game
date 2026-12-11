@@ -263,7 +263,7 @@ extension PlaytestReproTests {
         // Barrel overhaul (Jack 2026-12-10: "meaningful risk when excessively deep"): under the assisted barrel a FULL
         // brake held for seconds inside is too deep, and may end in the foam ball, but never sooner than 2 s covered
         // and never for any other reason.
-        for (name, opt, pull) in [("build5-barrel full", FreeOptions(assistedBarrel: false, freeMovement: false), 100.0), ("assist part", FreeOptions(), 62.0), ("assist full", FreeOptions(), 100.0)] {
+        for (name, opt, pull) in [("build5-barrel full", FreeOptions(assistedBarrel: false, freeMovement: false), 100.0), ("assist part", FreeOptions(freeMovement: false), 62.0), ("assist full", FreeOptions(freeMovement: false), 100.0)] {   // build 7 rules; under free movement the barrel is a balance (BarrelBalanceTests)
             for path in Self.waves + ["data/waves/tube_lab.json"] {
                 let t = PhoneThumb(try sim(path, opt))
                 t.touch(ThumbPoint(200, 500)); t.run(max: 30)

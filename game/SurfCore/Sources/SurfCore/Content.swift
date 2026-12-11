@@ -152,6 +152,18 @@ public struct FreeData: Codable {
         public let bankBeyondMm: Int
         /// A released board (no thumb for releasedGraceTicks): cruise x releasedCruiseQ10, carry x releasedCarryQ10.
         public let releasedGraceTicks: Int?, releasedCruiseQ10: Int?, releasedCarryQ10: Int?
+        /// The barrel under free movement (Jack 2026-12-11): pulled in for you, then a balance against the updraft.
+        public let barrel: BarrelBalance?
+    }
+    /// Easy in, hard to stay: with a thumb down the carry takes the board under a throwing lip from pullInMm past its
+    /// mouth (to pullDepthQ10 of the barrel, eased to the sweet line at pullHeightHQ10PerS). Covered, the water
+    /// running up the wall lifts the board (updraftHQ10PerS, growing by updraftRampHQ10PerS2 each second to
+    /// updraftMaxHQ10PerS, with gusts of +-gustHQ10PerS every gustPeriodMs); the neutral line-holding spring keeps
+    /// only trimQ10 of its strength, so the thumb has to hold the board down. Over the roof for graceMs = thrown over.
+    public struct BarrelBalance: Codable {
+        public let pullInMm, pullDepthQ10, pullHeightHQ10PerS: Int
+        public let updraftHQ10PerS, updraftRampHQ10PerS2, updraftMaxHQ10PerS, gustHQ10PerS, gustPeriodMs: Int
+        public let trimQ10, graceMs, settleTicks: Int
     }
     /// Braking (thumb pulled down): the pocket drive's lead shrinks and a stall drag lets the pocket catch up.
     public struct Stall: Codable { public let minLeadMm, softMm, dragMmps2, pushCutQ10, riseRate, fallRate: Int }

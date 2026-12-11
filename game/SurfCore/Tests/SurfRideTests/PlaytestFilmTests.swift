@@ -225,7 +225,7 @@ final class PlaytestFilmTests: XCTestCase {
         for (wv, secs) in [("tube_lab", 10.0), ("generated/newport-s34", 28.0), ("newport-8@10", 30.0), ("newport-10@10", 30.0), ("newport-12@10", 30.0)] {
             for goofy in [true, false] {
                 let name = "\(wv) \(goofy ? "bs" : "fs")"
-                let rows = try film(Scenario(name: name, wave: wv, goofy: goofy, right: false, options: FreeOptions(), seconds: secs, cam: true) { Self.barrelLine($0) }, into: nil)
+                let rows = try film(Scenario(name: name, wave: wv, goofy: goofy, right: false, options: FreeOptions(freeMovement: false), seconds: secs, cam: true) { Self.barrelLine($0) }, into: nil)   // the Newport barrel camera with build 7 rules; free movement films its own barrels (FreeMovementFilmTests barrel_*)
                 func n(_ r: [String: Any], _ k: String) -> Double { (r[k] as? Double) ?? Double(r[k] as? Int ?? 0) }
                 // Every frame the rules count as tube must show the lip over the rider (review: count them all, not just
                 // the settled shot); the rider-size check is for the settled shot only (camB > 0.9).

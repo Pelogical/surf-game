@@ -240,6 +240,7 @@ final class RideView: SKNode {
         fallT = fell ? fallT + dt : 0
         adapter.apply(st, waveHeightMm: session.content.wave.heightMm, inBarrel: st.inTube != 0, barrelAhead: sim.hollowAhead() != nil,
                       fell: fell, fallT: fallT, barrelSpanMm: barrelSpan(sim), tube: sim.tubeView, to: ride, dt: dt)
+        ride.rs.pullingIn = sim.barrelPullingIn
         if ride.ts.lipContact && fell && fallT == dt { ride.wipeoutBurst() }
         // The experimental Metal view (Graphics Lab) draws the same frame itself; the CPU then only updates the scene.
         ride.frame(dt: dt, body: adapter.body, draw: GPURideHost.active == nil)
