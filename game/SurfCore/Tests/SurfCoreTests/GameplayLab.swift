@@ -210,6 +210,8 @@ final class GameplayLab: XCTestCase {
         var outcome = "", seconds = 0.0, judgedMilli = 0, rawMilli = 0, tricks = 0, pumps = 0, tubeTicks = 0, brakeTicks = 0
         var falls: [String] = [], fallContext: [String] = [], meanSpeedMmps = 0, maxSpeedMmps = 0, minGapMm = 0, checksum: UInt32 = 0
         var flags: [String] = []
+        /// Goal families of the judged moves that scored (turn, air, barrel, floater), as PlayerProgress.report counts them.
+        var families: [String: Int]? = nil
     }
 
     func wave(shape: String, ft: Int, seed: Int) -> Wave {
@@ -219,7 +221,22 @@ final class GameplayLab: XCTestCase {
     }
 
     func ride(_ p: Profile, board: String, goofy: Bool, right: Bool, ft: Int, shape: String, seed: Int, heldOut: Bool) throws -> (Ride, Thumb) {
-        let w = wave(shape: shape, ft: ft, seed: seed)
+        try ride(p, board: board, goofy: goofy, right: right, wave: wave(shape: shape, ft: ft, seed: seed), ft: ft, shape: shape, seed: seed, heldOut: heldOut)
+    }
+
+    /// PlayerProgress.goalFamily for a judge move id (the app's mapping; App code is not importable here).
+    func goalFamily(_ id: String) -> String? {
+        switch judgeData.moves[id]?.family {
+        case "top_turn", "cutback", "carve": return "turn"
+        case "air": return "air"
+        case "tube": return "barrel"
+        case "floater": return "floater"
+        case .some: return nil
+        case .none: return id.contains("air") ? "air" : (id.contains("tube") || id.contains("barrel")) ? "barrel" : id.contains("floater") ? "floater" : "turn"
+        }
+    }
+
+    func ride(_ p: Profile, board: String, goofy: Bool, right: Bool, wave w: Wave, ft: Int, shape: String, seed: Int, heldOut: Bool) throws -> (Ride, Thumb) {
         let ridden = try content.riding(boards[board]!, wave: w)
         let sim = try FreeSim(content: ridden, wave: w, options: FreeOptions())
         // Regular on a left (and goofy on a right) is backside.
@@ -262,6 +279,9 @@ final class GameplayLab: XCTestCase {
         }
         if sim.st.mode != .done { r.flags.append("did not end in \(maxTicks / sim.hz) s") }
         r.rules = sim.rulesStamp; r.outcome = sim.outcome; r.seconds = Double(sim.st.tick) / Double(sim.hz); r.judgedMilli = judge.scoreMilli
+        var fam: [String: Int] = [:]
+        for m in judge.moves where m.valueMilli > 0 { if let f = goalFamily(m.id) { fam[f, default: 0] += 1 } }
+        r.families = fam
         r.rawMilli = sim.st.score; r.tricks = sim.st.nTricks; r.pumps = sim.st.nPumps
         r.meanSpeedMmps = vN > 0 ? vSum / vN : 0; r.minGapMm = minGap == Int.max ? 0 : minGap; r.checksum = sim.checksum()
         return (r, th)
