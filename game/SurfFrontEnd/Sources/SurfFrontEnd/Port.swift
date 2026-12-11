@@ -328,6 +328,8 @@ public struct HeatResult: Equatable {
 }
 
 public protocol GameDataPort: AnyObject {
+    /// What the player sees (data/product_scope.json). Default: the full game.
+    var scope: ProductScope { get }
     var player: PlayerSummary { get }
     /// XP from outside a ride (lesson grants); the lines for what it unlocked. Default: nothing.
     func grantXP(_ amount: Int) -> [String]
@@ -399,6 +401,7 @@ public protocol GameDataPort: AnyObject {
 }
 
 public extension GameDataPort {
+    var scope: ProductScope { .fullGame }
     /// XP from outside a ride (lesson grants); returns the lines for what it unlocked (levels, items).
     func grantXP(_ amount: Int) -> [String] { [] }
     func resumeReveal() -> [PackCard]? { nil }
