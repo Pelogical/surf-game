@@ -176,6 +176,8 @@ final class PocketDriveTests: XCTestCase {
             { sim, _ in
                 let st = sim.st, band = Double(sim.tubeBandHalf(st.tubeT))
                 if !high { return FreeInput(steer: 0, thumb: 1) }
+                // Assisted barrel: the roof only takes a rider pushing up hard (as GameScene's bot does).
+                if sim.barrelAssist != nil && st.inTube != 0 && st.tubeT > sim.tubePullTicks { return FreeInput(steer: -127, thumb: 1) }
                 let offset = st.inTube != 0 && st.tubeT > sim.tubePullTicks ? band * 1.6 : 0
                 let err = Double(st.h - sim.tubeSweet) - offset
                 return FreeInput(steer: Int(max(-127, min(127, (err * 0.9 + (st.inTube != 0 ? 25 : 0)).rounded()))), thumb: 1)
@@ -183,6 +185,9 @@ final class PocketDriveTests: XCTestCase {
         }
         XCTAssertNotEqual(try ride(w, board: "shortboard", options: Self.game, bot: bot(false)).outcome, "fall_tube")
         XCTAssertEqual(try ride(w, board: "shortboard", options: Self.game, bot: bot(true)).outcome, "fall_tube")
+        var old = Self.game; old.assistedBarrel = false                     // build 5's barrel: riding above the band falls
+        XCTAssertNotEqual(try ride(w, board: "shortboard", options: old, bot: bot(false)).outcome, "fall_tube")
+        XCTAssertEqual(try ride(w, board: "shortboard", options: old, bot: bot(true)).outcome, "fall_tube")
     }
 
     /// Stoke: more Speed launches faster off the takeoff; the lowest still gets the full base start. Only under the
