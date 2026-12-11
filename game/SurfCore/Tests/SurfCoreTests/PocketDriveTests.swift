@@ -65,13 +65,16 @@ final class PocketDriveTests: XCTestCase {
         for ft in [6, 8, 11] {
             for seed in [11, 12, 70001] {
                 let w = WaveGen.generate(breakId: "newport", gen: brk.generator, sectionTypes: content.sectionTypes, seed: seed, heightMm: ft * 3048 / 10)
-                for name in ["hands-off", "thumb-still", "held-high", "held-low", "beginner", "rhythm-pumper", "pumper", "carver"] {
+                for name in ["hands-off", "thumb-still", "held-high", "held-low", "beginner", "rhythm-pumper", "pumper", "carver", "late-carver"] {
                     // A thumb parked off-centre and never moved: the wave moves the board, the player turns nothing.
                     let held: RideBots.Bot? = name == "held-high" ? { _, _ in FreeInput(steer: -38, thumb: 1) } : name == "held-low" ? { _, _ in FreeInput(steer: 38, thumb: 1) } : nil
-                    let r = try ride(w, board: "shortboard", options: Self.game, bot: held ?? RideBots.named(name))
+                    // Holds a line for five seconds, then carves: the trim before it does not cost the carves.
+                    let late: RideBots.Bot? = name == "late-carver" ? { sim, t in t < 300 ? RideBots.named("beginner")(sim, t) : RideBots.named("carver")(sim, t) } : nil
+                    let r = try ride(w, board: "shortboard", options: Self.game, bot: held ?? late ?? RideBots.named(name))
                     let n = r.moves.filter(drawn.contains).count
                     print("CARVE| \(ft) ft s\(seed) | \(name) | \(r.outcome) | \(r.judged) | \(n) | \(Dictionary(r.moves.map { ($0, 1) }, uniquingKeysWith: +).sorted { $0.key < $1.key }.map { "\($0.key)x\($0.value)" }.joined(separator: " "))")
-                    if name == "carver" {
+                    if name == "late-carver" { XCTAssertGreaterThanOrEqual(n, 1, "\(ft) ft seed \(seed): a carve after a long trim still scores") }
+                    else if name == "carver" {
                         XCTAssertGreaterThanOrEqual(n, 2, "\(ft) ft seed \(seed): a carved wave has scored turns")
                         XCTAssertGreaterThan(r.judged, 1000, "\(ft) ft seed \(seed): carving scores")
                     } else if name != "pumper" {

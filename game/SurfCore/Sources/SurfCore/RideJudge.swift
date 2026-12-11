@@ -213,6 +213,9 @@ public final class RideJudge {
         if assisted, let C = R.drawnCarve {
             if st.mode == .ride && st.inTube == 0 {
                 if swingDir == 0 { swingDir = 1; swingExt = face; swingFrom = face; swingTick = st.tick; swingSteerLo = 0; swingSteerHi = 0 }
+                // The window and the steer count from when the board leaves where the swing began: time spent trimming
+                // there first does not cost the carve that follows.
+                if abs(face - swingFrom) < C.turnBackQ10 { swingTick = st.tick; swingSteerLo = 0; swingSteerHi = 0 }
                 swingSteerLo = min(swingSteerLo, st.steerNow); swingSteerHi = max(swingSteerHi, st.steerNow)
                 if (face - swingExt) * swingDir > 0 { swingExt = face }
                 else if (swingExt - face) * swingDir >= C.turnBackQ10 {
