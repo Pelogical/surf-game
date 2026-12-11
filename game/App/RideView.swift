@@ -17,10 +17,19 @@ final class RideView: SKNode {
     private var lastTick = -1
     private var lastSize = CGSize.zero
 
+    /// The assisted top turn's slowdown (game seconds per real second); 1 when none (GameScene folds it into the
+    /// session's time scale).
+    var maneuverTimeScale: Double { adapter.maneuver.timeScale }
+
     override init() {
         super.init()
         sprite.anchorPoint = CGPoint(x: 0.5, y: 0.5)
         addChild(sprite)
+        // The assisted top turn's camera move and slowdown (data/maneuver_camera.json); the A/B switch turns both off.
+        if let t = Bundle.main.url(forResource: "maneuver_camera", withExtension: "json").flatMap({ try? Data(contentsOf: $0) })
+            .flatMap({ try? ManeuverCamTuning.load($0) }) {
+            adapter.maneuver.tuning = t; ride.maneuverTuning = t
+        }
         // Frontside / backside barrel stances (art/production/anim/barrel_poses.json, bundled as the anim folder). Without the file the v5 tube
         // pose is used.
         if let url = Bundle.main.url(forResource: "barrel_poses", withExtension: "json", subdirectory: "anim")
@@ -215,6 +224,8 @@ final class RideView: SKNode {
             fromTakeoff = false
         } else if st.tick < lastTick { restart() }
         lastTick = st.tick
+        adapter.maneuver.enabled = PlaytestSwitches.maneuverCam
+        ride.pocketFraming = PlaytestSwitches.pocketFraming
         shape(for: session.content.wave)
         ride.stance = goofy ? .goofy : .regular
         ride.waveDir = right ? .right : .left

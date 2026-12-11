@@ -58,3 +58,8 @@ every number in `data/free.json` `input` (and `steer`, `release`, `charge`).
 ## Field notes
 
 - 2026-12-08: Jack confirmed one thumb, touch point neutral, drag to steer, flicks = tricks, back-and-forth = pump.
+- 2026-12-10: the thumb reader is `SurfCore/ThumbGesture.swift` (the app's `ThumbInput` wraps it). Test with
+  `PhoneThumb` (SurfCoreTests) so rides use touch points, not hand-written `FreeInput`. Lifted on the phone is
+  steer 0, thumb 0. Brake = thumb pulled down past `brakeDeadPt`.
+- 2026-12-10: a flick takes 4-6 ticks to register and the thumb steers during them, so judge the flick's context
+  (climbing or not) from a few ticks earlier (`st.upT`), or an intended top turn becomes a cutback.

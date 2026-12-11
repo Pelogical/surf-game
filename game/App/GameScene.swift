@@ -601,7 +601,7 @@ final class GameScene: SKScene {
         let ruling = flow.screen == .riding && takeoffHold == 0
         if ruling && controlPending { controlPending = false; onRideEvent?(.controlGiven) }
         // Slow motion runs fewer rules ticks per real second; each tick still reads the thumb once.
-        session.timeScale = slow.scale
+        session.timeScale = RideView.enabled ? min(slow.scale, rideView.maneuverTimeScale) : slow.scale
         let events = !ruling ? [] : session.advance(dt, input: {
             if let taped = capture.nextInput() { return taped }
             #if DEBUG

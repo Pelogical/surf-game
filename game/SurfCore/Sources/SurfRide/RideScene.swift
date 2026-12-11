@@ -43,6 +43,8 @@ public struct RiderState {
     public internal(set) var camInHollow = false
     /// The momentum reserve 0..1 (rules: st.mom). The camera eases back as it builds, never per pump.
     public var momentum = 0.0
+    /// The assisted top turn's camera blend 0..1 (ManeuverCam.weight, already scaled by the turn's power).
+    public var maneuverW = 0.0
     var reset = true
     public init() {}
 }
@@ -105,11 +107,15 @@ public final class RideScene {
         var want = false, exitClamp = 0.0, exitX: Double? = nil
         var initialised = false
         /// Board speed averaged over about a second, and the smoothed pull-back it and momentum ask for (world units / sz).
-        var vSlow = 6.0, pull = 0.0
+        var vSlow = 6.0, pull = 0.0, pocket = 0.0
         /// A camera punch from a feel beat (Feel.swift): a short push in and a little shake that ease out.
         var punchZ = 0.0, punchShake = 0.0, punchT = 0.0, punchDur = 0.0
     }
     var camS = CamS()
+    /// The top-turn camera move (data/maneuver_camera.json); its weight comes in through rs.maneuverW.
+    public var maneuverTuning = ManeuverCamTuning()
+    /// The A/B switch for the pocket-in-frame pull-back (maneuverTuning.pocket*).
+    public var pocketFraming = true
     var tintCache: [Int: RGB] = [:]
 
     public init() {}
@@ -487,12 +493,28 @@ public final class RideScene {
         camS.vSlow += (rs.v - camS.vSlow) * (1 - exp(-dt / 1.1))
         camS.pull += (clamp((camS.vSlow / PEEL - 1.05) * 2.2 + rs.momentum * 1.1, 0, 2.2) - camS.pull) * (1 - exp(-dt / 1.6))
         dist += camS.pull * sz; hgt += camS.pull * 0.18 * sz
+        // Keep the breaking section in frame: far ahead of the white water the camera eases back (slowly: never a zoom).
+        if pocketFraming, let from = maneuverTuning.pocketFromWU, let k = maneuverTuning.pocketPull, let mx = maneuverTuning.pocketMaxWU {
+            let gap = rs.X - (W.Xb - W.LP)
+            // Not in the barrel: the barrel shot owns the framing there (last frame's barrel weight).
+            camS.pocket += (clamp((gap - from * sz) * k, 0, mx * sz) * (1 - sstep(camS.tb)) - camS.pocket) * (1 - exp(-dt / 0.9))
+            dist += camS.pocket; hgt += camS.pocket * 0.12
+        } else { camS.pocket = 0 }
         if rs.lowTurn { hgt -= 0.7 * sz; aimY += 0.25 * H0 }
         if rs.air { dist += 2.2 * sz; hgt += 0.8 * sz; aimY += 0.3 * H0 }
         if rs.wipe > 0 { dist += 1.5 * sz; hgt += 1.2 * sz }
         var pos = V3(P0.x - dist, hgt + P0.y * 0.3, P0.z * 0.45 + side)
         var tgt = V3(P0.x + ahead, aimY + P0.y * 0.35, P0.z * 0.55 - 0.6 * sz)
         if rs.wipe > 0 { pos.x = camS.p.x + PEEL * 0.4 * dt; tgt.x = camS.t.x + PEEL * 0.4 * dt }
+        // Assisted top turn: come in closer, drop toward the water and swing shoreward, looking up at the surfer.
+        let mw = rs.wipe > 0 || rs.air ? 0 : rs.maneuverW * (1 - sstep(camS.tb))   // fades out as the barrel shot comes in
+        if mw > 0.001 {
+            let M = maneuverTuning
+            let mpos = V3(P0.x - dist * (1 - M.back), max(0.3 * sz, (hgt + P0.y * 0.3) * (1 - M.descend)), P0.z * 0.45 + side + M.shore * sz)
+            let mtgt = V3(P0.x + ahead * M.ahead, P0.y + rs.headH * M.lookUp, P0.z)
+            pos = V3(lerp(pos.x, mpos.x, mw), lerp(pos.y, mpos.y, mw), lerp(pos.z, mpos.z, mw))
+            tgt = V3(lerp(tgt.x, mtgt.x, mw), lerp(tgt.y, mtgt.y, mw), lerp(tgt.z, mtgt.z, mw))
+        }
         let Sc = W.section(camS.p.x), camInside = camS.want && camS.tb > 0.6 && Sc.q >= 0.08 && Sc.tz > camS.p.z - 0.3
         let fore = ts.fore
         let wantB = rs.wipe == 0 && (camInside || rs.rulesTube || (ts.now.covered && ts.now.cls != .noRoom)
@@ -539,6 +561,7 @@ public final class RideScene {
             if L < mn { pos = hd + (L > 1e-3 ? dv : V3(-1, 0.3, 0)) * (mn / max(L, 1e-3)) }
         }
         if rs.exitFlash > 0 { F *= 1 - 0.12 * sin(min(1, 1 - rs.exitFlash) * Double.pi) }
+        if mw > 0.001 { F *= 1 + maneuverTuning.zoom * mw * (1 - b) }
         var punchK = 0.0
         if camS.punchT > 0 && camS.punchDur > 0 {
             punchK = camS.punchT / camS.punchDur; punchK *= punchK
