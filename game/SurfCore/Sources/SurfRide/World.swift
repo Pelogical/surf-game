@@ -105,6 +105,9 @@ public final class World {
     /// How hollow the lip throws at X, 0..1 (1 on the sections the rules make barrels): the lip pitches further out and
     /// holds its height longer, so there is real room under it. This is the wave's shape, not a scaled rider or tube.
     public var hollowAt: ((Double) -> Double)? = nil
+    /// 0..1, how open the barrel's mouth is at X (1 over the last metres before the rules' tube ends, 0 deeper in):
+    /// there the curtain lifts and pulls back so the view down the line shows a ring of open water and sky.
+    public var mouthAt: ((Double) -> Double)? = nil
     public var hollowReach = 0.75, hollowHold = 0.3
     /// 0..1, eased up while the rules have the surfer in the tube (RideAdapter): the barrel span's lip is thrown over
     /// the tube ahead of the break point too. 0 = the approved shape (only the break point pitches).
@@ -198,16 +201,21 @@ public final class World {
             // vaulted ceiling and down into the face at FT with the face's own slope, so the inner wall, ceiling and
             // curtain are one continuous curve around a real chamber. The face (FT to fw) is untouched: it is where the
             // rules put the surfer (RideScene.faceFrame).
-            let u = sstep(min(1, q * 2.2)), lift = h * (0.06 + 0.10 * hl) * u, drop = h - ty
-            let T = V2(tz + 0.25 * thick, ty)
-            let P1 = V2(crest.x + 0.45 * tz, h + lift * 1.6), P2 = V2(T.x + 0.05 * tz, T.y + 0.7 * drop + lift)
+            // A hollow lip throws further out and taller, so its curtain can fall all the way to the water (a water wall
+            // opposite the face, a ring around the mouth) without closing in on the surfer.
+            let mo = hl * (mouthAt.map { min(1, max(0, $0(X))) } ?? 0)
+            let hc = hl * sstep(q * 1.6) * (1 - mo)
+            let tzC = tz * (1 + 0.45 * hc - 0.05 * mo), tyC = max(0.02 * h + thick, ty * (1 - 0.7 * hc)) + 0.32 * h * mo
+            let u = sstep(min(1, q * 2.2)), lift = h * (0.06 + 0.18 * hl) * u, drop = h - tyC
+            let T = V2(tzC + 0.25 * thick, tyC)
+            let P1 = V2(crest.x + 0.45 * tzC, h + lift * 1.6), P2 = V2(T.x + 0.05 * tzC, T.y + 0.7 * drop + lift)
             for i in 1...World.LIP_N { let b = bez3(crest, P1, P2, T, Double(i) / Double(World.LIP_N)); P.append((b.x, b.y, 3)) }
             P.append((T.x - 0.15 * thick, T.y - 0.6 * thick, 3))
             let S = V2(T.x - thick * 0.9, T.y - 0.3 * thick)
             var dz = fw - FT.x, dy = -2 * FT.y
             let dl = max(1e-6, hypot(dz, dy)); dz /= dl; dy /= dl
             let k2 = 0.38 * h * u + 0.12 * h
-            let Q1 = V2(S.x + 0.02 * tz, S.y + 0.62 * drop + lift - thick * 2.2), Q2 = V2(FT.x - dz * k2, FT.y - dy * k2)
+            let Q1 = V2(S.x + 0.02 * tzC, S.y + 0.62 * drop + lift - thick * 2.2), Q2 = V2(FT.x - dz * k2, FT.y - dy * k2)
             for i in 1...World.UNDER_N {
                 let b = bez3(S, Q1, Q2, FT, Double(i) / Double(World.UNDER_N))
                 P.append((b.x, b.y, q > 0.02 ? 4 : 2))
