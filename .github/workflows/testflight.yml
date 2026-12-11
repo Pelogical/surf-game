@@ -1,7 +1,8 @@
 name: testflight
 # Archives SURF.EXE and uploads it to App Store Connect for TestFlight. Runs ONLY when a commit is pushed to the
 # branch release/testflight (a deliberate act: `git push origin integration/rc:release/testflight`), and only if
-# its app code (game/, data/, art/) is identical to a commit that passed ios-native. Never runs on pull requests.
+# its app code (game/, data/, art/) is identical to a commit with full native evidence (game/ci/native-evidence.sh).
+# Never runs on pull requests.
 #
 # Needs three repository secrets that only the owner can create (game/SHIPPING.md, "Upload from CI"):
 #   ASC_KEY_ID      App Store Connect API key id
@@ -35,25 +36,19 @@ jobs:
         with:
           fetch-depth: 50
 
-      # The commit itself passed ios-native, or the app's files (game/, data/, art/, minus *.md) are identical to a
-      # recent commit that did (a docs- or workflow-only commit on top of a green build).
-      - name: Only ship app code that passed ios-native
+      # Ship only app code (game/, data/, art/, minus *.md and game/ci/) that is identical to a commit with complete
+      # native evidence: an ios-native push or dispatch on integration/rc or production whose ios job passed compile,
+      # the Release device build, unit tests and simulator UI tests. A skipped or missing step does not count.
+      # The same check runs without uploading in release-readiness.yml (job testflight-gate). game/ci/native-evidence.sh
+      - name: Only ship app code with full native evidence
         env:
           GH_TOKEN: ${{ github.token }}
+          EVIDENCE_JSON: ${{ runner.temp }}/native-evidence.json
         run: |
-          green() {
-            gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=$1&status=success&per_page=50" \
-              --jq '[.workflow_runs[] | select(.name=="ios-native")] | length'
-          }
-          for c in $(git rev-list --first-parent -n 30 HEAD); do
-            if git diff --quiet "$c" HEAD -- game data art ':(exclude)*.md' ':(exclude)game/ci/**' && [ "$(green "$c")" -ge 1 ]; then
-              echo "App code matches $c, which passed ios-native."
-              echo "Shipping app code verified on \`$c\`." >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-          done
-          echo "::error::No commit with the same app code has passed ios-native. Push a green integration/rc commit."
-          exit 1
+          # The default run shell has no pipefail: without this, tee would hide a failed check and the upload would go on.
+          set -o pipefail
+          game/ci/native-evidence.sh HEAD | tee -a "$GITHUB_STEP_SUMMARY"
+          jq -r '"Shipping app code verified on `\(.app_commit)`: \(.run_url)"' "$EVIDENCE_JSON" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check the App Store Connect secrets
         env:
@@ -83,7 +78,10 @@ jobs:
           command -v xcodegen || brew install xcodegen
           xcodegen generate --spec game/project.yml
 
-      - name: Archive (Release, automatic signing via the API key)
+      # Archive unsigned, then sign once at export with Apple's cloud-managed distribution certificate.
+      # Signing during archive made a per-machine Apple Development certificate; on a fresh hosted runner whose
+      # machine name repeats, Xcode then refuses ("Revoke certificate ... private key is not installed").
+      - name: Archive (Release, unsigned; signed at export)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -91,9 +89,7 @@ jobs:
           set -o pipefail
           xcodebuild archive -project game/SurfExe.xcodeproj -scheme SURF.EXE -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_FILE" \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             2>&1 | xcbeautify --renderer github-actions
 

@@ -58,3 +58,16 @@ CI artifacts cannot be downloaded from cloud sessions (blob host blocked): read 
 ## Field notes
 
 - 2026-12-09: `-skipTakeoff YES` for no-touch tests; QA launch hooks `-qaProfile/-qaReset/-qaRides N/-qaScore`.
+- 2026-12-10: films without a Mac: `PLAYTEST_FILM=/dir swift test --filter PlaytestFilmTests` writes RideScene frames
+  and state per frame; `tools/playtest-film/compose.py DIR OUT.mp4` adds the thumb panel. Local Swift: `sudo -n dockerd &`,
+  `docker run --rm -v $PWD:/w -w /w swift:6.0 swift test --package-path game/SurfCore` (full suite about 14 min; delete
+  `.build` after changing a public initializer or the link fails).
+- 2026-12-10: a passing bot suite hid three founder-reported defects. Reproduce owner reports through `PhoneThumb`
+  and sweep the gesture (push, height, flick speed) before touching physics; log the `fell` reason.
+- 2026-12-10: `RidingZoneTests` prints `ZONE|` rows (distance ahead by wave size and thumb script, zone on/off); `tools/playtest-film/measure.py DIR...` measures filmed clips, including whether the breaking section is in the rendered frame.
+- 2026-12-10: Founder reports (game/App/Playtest, SurfCore PlaytestReport): in internal builds Jack shakes the phone
+  (or holds two fingers on a menu) and shares surfexe-report-<id>.zip. `python3 tools/founder-report/report.py summary
+  ZIP` reads it; `fixture ZIP --outcome-not fall_lip ...` makes a SurfCore regression test (Tests/SurfCoreTests/Reports,
+  run by PlaytestReportTests); `tape ZIP` makes a capture tape that films the reported wave on the reported options.
+  A report embeds the whole WaveRecord and every FreeOptions field (by reflection): a new option is recorded for free but
+  must be added to `PlaytestReport.Options.freeOptions()` to replay, or the fixture test fails on it.

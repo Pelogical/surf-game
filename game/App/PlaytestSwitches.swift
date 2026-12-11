@@ -1,0 +1,20 @@
+// Founder playtest A/B switches (2026-12-10), kept between launches. Set in the Graphics Lab (three-finger long press)
+// or with launch arguments (-assistedTurns NO, -thumbBrake NO, -maneuverCam NO, -pocketFraming NO, -ridingZone NO). All default on.
+import Foundation
+
+enum PlaytestSwitches {
+    private static func get(_ key: String) -> Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+    private static func set(_ key: String, _ v: Bool) { UserDefaults.standard.set(v, forKey: key) }
+
+    /// The assisted top turn (FreeOptions.assistedTurns). Off plays build 5's manual turns.
+    static var assistedTurns: Bool { get { get("assistedTurns") } set { set("assistedTurns", newValue) } }
+    /// Pulling the thumb down brakes (FreeOptions.stall).
+    static var thumbBrake: Bool { get { get("thumbBrake") } set { set("thumbBrake", newValue) } }
+    /// The top-turn camera move and its short slowdown (presentation only).
+    static var maneuverCam: Bool { get { get("maneuverCam") } set { set("maneuverCam", newValue) } }
+    /// The camera eases back when the board is far ahead of the white water, so the breaking section stays in frame.
+    static var pocketFraming: Bool { get { get("pocketFraming") } set { set("pocketFraming", newValue) } }
+    /// The riding zone (FreeOptions.ridingZone): neutral position near the pocket, fading shoulder, pumping banks energy.
+    /// Off rides build 5's spacing, 8 to 10 m ahead of the white water.
+    static var ridingZone: Bool { get { get("ridingZone") } set { set("ridingZone", newValue) } }
+}

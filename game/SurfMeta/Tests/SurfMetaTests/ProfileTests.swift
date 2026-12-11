@@ -54,8 +54,15 @@ final class ProfileTests: XCTestCase {
     func testACleanFinishNobodySurfedPaysNothing() {
         var p = newPlayer()
         let idle = p.award(outcome: "completed", scoreMilli: 300, rules: rules)
-        XCTAssertEqual(idle.xp, 300 * rules.ride.xpPerScorePoint / 1000, "only its own points")
+        XCTAssertEqual(idle.xp, 0, "not even its own points")
         XCTAssertEqual(idle.coins, 0)
+        var f = newPlayer()
+        let drift = f.award(outcome: "foam", scoreMilli: 999, rules: rules)
+        XCTAssertEqual(drift.xp, 0, "a hands-off board that drifts into the foam earns nothing")
+        XCTAssertEqual(drift.coins, 0)
+        var w = newPlayer()
+        XCTAssertEqual(w.award(outcome: "wipeout", scoreMilli: 0, rules: rules).coins, rules.ride.coinsBase["default"]!,
+                       "a wipeout is something the player did and keeps its base")
         var z = newPlayer()
         let none = z.award(outcome: "kick_out", scoreMilli: 0, rules: rules)
         XCTAssertEqual(none.xp, 0, "a hands-off ride earns nothing")

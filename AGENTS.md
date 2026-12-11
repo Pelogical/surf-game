@@ -44,6 +44,10 @@ date. Report any disagreement; do not silently resolve it.
   forward drive and pocket assistance; momentum is a reserve separate from velocity; rhythm pumping after ~two cycles;
   bigger waves (6-8 ft standard). Decisions brief section 0a. Where old fixtures enforce behaviour this changes, set
   new native baselines instead of preserving the old behaviour.
+- **Larger waves, standing requirement (owner, 2026-12-10)**: standard waves ~6-8 ft, 8-12 ft and larger at advanced
+  events or breaks; never small beginner waves for career progression; bigger waves mean more room to rip, not just
+  survival. Career = Newport Tour across four tiers (data-driven, more breaks slot in later). Thumb pulled down =
+  brake/stall. Decisions brief section 0b.
 - Internal TestFlight uploads are approved (`.github/workflows/testflight.yml`); public App Store submission is not.
 - Five board classes (owner, 2026-12-08): shortboard, fish, midlength, longboard, gun. Only the class changes how a
   board rides. Starters: shortboard, fish, longboard; midlength and gun are earned. See decisions brief section 0.
@@ -92,6 +96,10 @@ built), add a dated field note to the matching skill, as `.claude/skills/surf-sk
   free-carve rules or data. Changes to the app also need its simulator tests (`game/README.md`).
 - A change that alters simulation results must bump `simVersion` in `data/sim.json`
   and regenerate fixtures with `npm run fixtures`; the fixture diff is part of the commit.
+  This covers the reference rules (the JavaScript sim and `FreeSim` with the game options off), which the golden
+  fixtures replay. A change to the native game's default play that sits behind a `FreeOptions` switch and leaves
+  the reference replays identical bumps `gameRulesVersion` in `data/free.json` instead (shown by
+  `FreeSim.rulesStamp`); no fixture changes, and `FixtureTests` must still pass unchanged.
 - Report results in four separate categories and never merge them:
   automated tests, mocked interface tests, actual browser tests, actual human/device tests.
 - Never claim mobile performance or human gameplay validation that was not measured.
