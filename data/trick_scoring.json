@@ -62,7 +62,8 @@
     "trimAng": 56, "trimFaceLo": 350, "trimFaceHi": 850, "trimPocketMm": 6000,
     "trimPocketAssistedMm": 3100,
     "crossStepTicks": 50, "cheaterTicks": 90, "cheaterPocketMm": 2500, "hangFiveTicks": 100, "hangTenTicks": 170,
-    "handDragTicks": 30, "soulArchTicks": 70, "soulArchAfterMoveTicks": 60
+    "handDragTicks": 30, "soulArchTicks": 70, "soulArchAfterMoveTicks": 60,
+    "drawnCarve": { "minSwingQ10": 260, "topQ10": 600, "turnBackQ10": 110, "minSteer": 30, "windowTicks": 240, "tiers": ["rail_carve", "down_carve", "power_carve"] }
   },
   "wave": {
     "weightsPermille": [1000, 300, 150, 100, 70, 50, 40],
