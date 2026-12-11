@@ -27,7 +27,7 @@ public struct PlaytestReport: Codable {
     public var build: Build
     public var rules: Rules
     public var ride: Ride
-    /// One row per rules tick, the capture-tape format: lean, steer (nil = none), tap, swipe, drag, hold, thumb.
+    /// One row per rules tick, the capture-tape format: lean, steer (nil = none), tap, swipe, drag, hold, thumb, and brake when it is not 0.
     public var inputs: [[Int?]]
     /// Every rules event (tricks, pumps, barrel, wipeout ...), as the rules emitted them.
     public var events: [Event]
@@ -278,7 +278,8 @@ public final class PlaytestRecorder {
 
     /// One rules tick: the input it read and the events it emitted, with the state after it.
     public func observe(_ input: FreeInput, _ events: [FreeEvent], sim: FreeSim) {
-        report.inputs.append([input.lean, input.steer, input.tap, input.swipe, input.drag, input.hold, input.thumb])
+        report.inputs.append(input.brake != 0 ? [input.lean, input.steer, input.tap, input.swipe, input.drag, input.hold, input.thumb, input.brake]
+                             : [input.lean, input.steer, input.tap, input.swipe, input.drag, input.hold, input.thumb])   // brake only when used, as CaptureTape
         for e in events { report.events.append(PlaytestReport.Event(e)) }
         lastSteer = input.steer
         let st = sim.st
@@ -338,7 +339,7 @@ extension PlaytestReport {
         while sim.st.mode != .done && t < cap {
             let r = t < inputs.count ? inputs[t] : []
             func at(_ i: Int) -> Int { i < r.count ? (r[i] ?? 0) : 0 }
-            let input = FreeInput(lean: at(0), steer: r.count > 1 ? r[1] : nil, tap: at(2), swipe: at(3), drag: at(4), hold: at(5), thumb: at(6))
+            let input = FreeInput(lean: at(0), steer: r.count > 1 ? r[1] : nil, tap: at(2), swipe: at(3), drag: at(4), hold: at(5), thumb: at(6), brake: at(7))
             evs += sim.step(input).map(Event.init)
             t += 1
         }
