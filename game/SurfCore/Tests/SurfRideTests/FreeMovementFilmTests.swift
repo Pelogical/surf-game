@@ -60,6 +60,7 @@ final class FreeMovementFilmTests: XCTestCase {
         if sc0.open, let o = design.openFace { sc.world.openFace = WaveLookK(o.look) }
         if w.breakId == "lower_trestles" { sc.world.scenery = .trestles }
         sc.barrelCamOnRulesOnly = sc0.open
+        sc.chaseScale = sc0.open ? 0.72 : 1
         var ad = RideAdapter()
         ad.maneuver.tuning = camTuning
         ad.maneuver.enabled = true

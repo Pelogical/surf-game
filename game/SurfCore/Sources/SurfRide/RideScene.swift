@@ -132,6 +132,9 @@ public final class RideScene {
     public var maneuverTuning = ManeuverCamTuning()
     /// Free movement: the barrel camera answers the rules' hollow sections only (not a drawn lip over a crumbling one).
     public var barrelCamOnRulesOnly = false
+    /// The chase camera's distance, height and side offset (1 = build 7). Free movement brings it in on the 8-12 ft waves
+    /// so the surfer stays readable on a phone (QA 2026-12-11: 10 px tall at 1).
+    public var chaseScale = 1.0
     /// The A/B switch for the pocket-in-frame pull-back (maneuverTuning.pocket*).
     public var pocketFraming = true
     var tintCache: [Int: RGB] = [:]
@@ -646,8 +649,8 @@ public final class RideScene {
     /// spot inside the hollow, widening the field of view when it gets tight (tube.js camera3).
     func camera(_ dt: Double) {
         let W = world, sz = W.SZ, P0 = rs.p, along = max(0.25, cos(rs.psi * Rig.D)), H0 = W.H0, PEEL = W.PEEL
-        var dist = 10.6 * sz, hgt = 4.5 * sz
-        let side = 4.4 * sz, ahead = 4.5 * sz * (0.5 + 0.5 * along)
+        var dist = 10.6 * sz * chaseScale, hgt = 4.5 * sz * chaseScale
+        let side = 4.4 * sz * chaseScale, ahead = 4.5 * sz * (0.5 + 0.5 * along)
         var aimY = 0.3 * H0
         // Pull back as speed and momentum build: from slow averages, so a single pump or carve never zooms the shot.
         camS.vSlow += (rs.v - camS.vSlow) * (1 - exp(-dt / 1.1))
@@ -678,11 +681,17 @@ public final class RideScene {
         let Sc = W.section(camS.p.x), camInside = camS.want && camS.tb > 0.6 && Sc.q >= 0.08 && Sc.tz > camS.p.z - 0.3
         let fore = ts.fore
         // Free movement (Jack 2026-12-11: "barrel camera only with real hollow geometry, never during crumbling sections"):
-        // only the rules' barrel, or lining up for one the rules will throw, swings the camera; a drawn lip alone does not.
+        // only the rules' barrel swings the camera (QA: lining up for one cut to a tube shot on the open wall before it).
         let drawnCover = (ts.now.covered && ts.now.cls != .noRoom)
             || (!ts.now.covered && fore != nil && fore!.covered && fore!.cls != .noRoom && rs.barrelIntent)
-        let wantB = rs.wipe == 0 && (camInside || rs.rulesTube || (barrelCamOnRulesOnly ? rs.barrelIntent && fore?.covered == true : drawnCover))
+        // Under free movement the drawn lip already over the rider still counts (the thrown curtain hides a chase camera
+        // outside it), but not a cover that is only ahead of them (that was the tube shot on the open wall).
+        let drawnNow = ts.now.covered && ts.now.cls != .noRoom
+        let wantB = rs.wipe == 0 && (camInside || rs.rulesTube || (barrelCamOnRulesOnly ? drawnNow : drawnCover))
         let want: Double = wantB ? 1 : 0
+        // Free movement: the rules' barrel starts with the rider already covered, so an eased swing in from the chase
+        // camera crossed the back of the wave for ~1 s and lost the rider (QA lowers_right_101 f395-455). Cut straight in.
+        if barrelCamOnRulesOnly && wantB && !camS.want && camS.tb < 0.5 { camS.tb = 1; camS.tbv = 0; camS.cutNow = true }
         if !wantB && camS.want { camS.exitClamp = 1; camS.exitX = camS.p.x }
         camS.want = wantB; camS.exitClamp = max(0, camS.exitClamp - dt / 1.8)
         if camS.exitClamp > 0, let ex = camS.exitX {

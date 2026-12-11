@@ -63,6 +63,7 @@ final class RideView: SKNode {
         if ride.world.openFace != open { ride.world.openFace = open }
         ride.world.scenery = wave.breakId == "lower_trestles" ? .trestles : .newport
         ride.barrelCamOnRulesOnly = PlaytestSwitches.freeMovement
+        ride.chaseScale = PlaytestSwitches.freeMovement ? 0.72 : 1
         guard let D = Self.waveDesign, wave.design != nil else { ride.world.shape = nil; ride.world.readableCrest = false; ride.world.palette = .day; return }
         ride.world.shape = WaveShape(wave: wave, design: D)
         ride.world.readableCrest = true   // composed waves only (behind the wave-design flag) until the owner approves the look
