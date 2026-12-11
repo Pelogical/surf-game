@@ -35,6 +35,8 @@ struct SessionConfig: Equatable {
     var takeoffSkippable = true
     /// Whether the in-ride momentum bar shows (GameScene.hudReveal.momentumBar); hidden in the first lessons.
     var momentumBar = true
+    /// Whether the in-ride score shows (GameScene.hudReveal.score); hidden until the first wave has been scored.
+    var scoreHUD = true
 }
 
 /// What happens during a ride that the front end teaches from (lessons, first-session metrics). Read-only.

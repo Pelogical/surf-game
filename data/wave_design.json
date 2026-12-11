@@ -79,11 +79,12 @@
     "lesson_pump":  { "name": "Onboarding: long open wall for pumping", "tiers": [], "slots": ["open_wall", "open_wall", "open_wall", "performance", "shoulder", "@close"] },
     "short_closer": { "name": "Short wave that shuts down", "tiers": [], "slots": [{ "pick": { "open_wall": 2, "fast": 1 } }, { "pick": { "performance": 1, "aerial": 1 } }, "closeout"] }
   },
+  "_tiers": "minHeightMm (owner 2026-12-10, larger waves): the smallest exceptional wave; the break range is squeezed onto [minHeightMm, top] so a promoted ordinary catch still rides 10 ft and bigger catches keep their order. Set catches are already 8-12 ft (wave_catching.json). Curated waves (fixed personality) and Career bands (heightBand) keep their own heights.",
   "closings": { "closeout": 3, "close_soft": 2 },
   "tiers": {
     "ordinary":    { "rideMs": [16000, 30000], "heightPermille": 1000, "lengthPermille": 1000, "maxHollow": 1, "hollowPermille": 600, "firstAllowed": ["open_wall", "performance"], "personalities": { "mixed": 6, "runner": 2, "carver": 2, "air_show": 2, "fast_hollow": 1 } },
     "set":         { "rideMs": [22000, 38000], "heightPermille": 1000, "lengthPermille": 1100, "maxHollow": 2, "personalities": { "mixed": 3, "runner": 3, "carver": 1, "air_show": 2, "fast_hollow": 1, "barrel_first": 2, "building_set": 3 } },
-    "exceptional": { "rideMs": [32000, 52000], "heightPermille": 1080, "lengthPermille": 1200, "maxHollow": 3, "closeSoftPermille": 600, "personalities": { "runner": 3, "air_show": 2, "barrel_first": 3, "building_set": 3, "double_barrel": 3 } }
+    "exceptional": { "minHeightMm": 3000, "rideMs": [32000, 52000], "heightPermille": 1080, "lengthPermille": 1200, "maxHollow": 3, "closeSoftPermille": 600, "personalities": { "runner": 3, "air_show": 2, "barrel_first": 3, "building_set": 3, "double_barrel": 3 } }
   },
   "_conditions": "Newport conditions. Sizes, peel and barrels change how the waves ride, not just the colours. palette maps onto SurfRide's palettes (day, gold); texture, wind and ambience are ids for the game-feel thread (surface chop, offshore spray, sound bed). free: rotates through Free Surf sessions; contest conditions are for Career.",
   "conditions": {

@@ -825,7 +825,8 @@ public final class FreeSim {
     var tubePassive: Bool {
         guard let D = drive, D.passiveTubeSteer > 0, st.inTube != 0 else { return false }
         if barrelAssist != nil {                                             // a thumb on the screen is riding it
-            if st.thumbNow != 0 { st.tubeActive = 1; st.tubeUnchosen = 0 }
+            // (a barrel entered in the ride's first takeoffTicks is the takeoff's: carried and unscored)
+            if st.thumbNow != 0 && st.tick - st.tubeT >= (barrelAssist?.takeoffTicks ?? 0) { st.tubeActive = 1; st.tubeUnchosen = 0 }
             return st.tubeActive == 0
         }
         if st.tubeUnchosen != 0 { return true }
@@ -856,7 +857,7 @@ public final class FreeSim {
                 let pts = tubePot
                 st.score += pts
                 let depthAvg = idiv(st.tubeDepthAcc, max(1, st.tubeT))
-                ev.append(FreeEvent(type: "tube_exited", tick: st.tick, pointsMilli: pts, values: spitOut ? ["clean": 1, "ticks": st.tubeT, "passive": 1] : ["clean": 1, "ticks": st.tubeT, "depthQ10": depthAvg]))
+                ev.append(FreeEvent(type: "tube_exited", tick: st.tick, pointsMilli: pts, values: spitOut ? ["clean": 1, "ticks": st.tubeT, "passive": 1] : barrelAssist != nil ? ["clean": 1, "ticks": st.tubeT, "depthQ10": depthAvg] : ["clean": 1, "ticks": st.tubeT]))   // depth is judged only under the assisted barrel: the build 5 control scores as it did
             }
             return
         }
@@ -884,8 +885,14 @@ public final class FreeSim {
         if let B = barrelAssist {
             // Only the roof ends it: nothing lands on a rider low in the trough (a low line just runs out), and a rider
             // still settling in, or finishing a committed turn, is not judged yet.
+            // and the roof only takes a rider who is pushing up into it: with less than roofSteer of up-steer the
+            // board is eased back under the roof and the grace does not run (a carving line is not a fall).
             let settled = st.tubeT >= B.settleTicks && st.mode == .ride
-            let side = hq > hi ? 1 : hq < lo ? -1 : 0
+            let pushing = st.steerNow <= -B.roofSteer
+            if hq > hi && !pushing && st.mode == .ride {
+                st.hF -= min(st.hF - hi * 64, idiv(B.roofEaseHQ10PerS * 64, hz))
+            }
+            let side = hq > hi ? (pushing ? 1 : 0) : hq < lo ? -1 : 0
             if side != st.tubeSide {
                 if side > 0 { st.tubeGrace = max(1, rdiv(B.graceMs * hz, 1000)) }
                 ev.append(FreeEvent(type: "tube_band", tick: st.tick, text: (side != 0 ? side : st.tubeSide) > 0 ? "high" : "low", values: ["inside": side == 0 ? 1 : 0]))
@@ -955,7 +962,7 @@ public final class FreeSim {
                 st.lastTap = st.tick; st.nPumps += 1
                 var gain = idiv((quick ? F.pump.gainMmps : idiv(F.pump.gainMmps * F.pump.slowQ10, Q10)) * pumpQ, Q10)
                 if st.v + gain > F.pump.capMmps { gain = max(0, F.pump.capMmps - st.v) }
-                st.v += gain
+                if pastPocket { st.momPend += gain * 8 } else { st.v += gain }   // far ahead of the pocket it banks (Rhythm.swift)
                 ev.append(FreeEvent(type: "pump", tick: st.tick, values: ["gainMmps": gain, "quick": quick ? 1 : 0]))
             }
             if st.mode == .move {
@@ -1107,7 +1114,8 @@ public final class FreeSim {
                         st.flowN = min(st.flowN + 1, FL.maxLinks)
                         let swing = abs(normAng(st.flowExt - st.flowFrom))   // how wide this stroke was
                         let gain = idiv(idiv(keysAt(FL.gainBySwing, swing) * (Q10 + (st.flowN - 1) * FL.linkBonusQ10), Q10) * pushQ, Q10)
-                        st.v = clampi(st.v + gain, 0, F.vCapMmps); st.nPumps += 1
+                        if pastPocket { st.momPend += gain * 8 } else { st.v = clampi(st.v + gain, 0, F.vCapMmps) }   // banks far ahead
+                        st.nPumps += 1
                         ev.append(FreeEvent(type: "flow", tick: st.tick, values: ["links": st.flowN, "gainMmps": gain, "swing": swing]))
                     }
                     st.flowDir = -st.flowDir; st.flowFrom = st.flowExt; st.flowExt = st.ang; st.flowSide = min(st.flowSide + 1, FL.warmupReversals); st.flowT = 0; st.flowLo = sv; st.flowHi = sv

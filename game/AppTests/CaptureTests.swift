@@ -12,7 +12,9 @@ final class CaptureTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(names.count, 9, "the tapes folder is bundled")
         for name in names {
             let tape = try XCTUnwrap(CaptureTape.bundled(name), name)
-            if tape.script != nil {
+            if tape.script != nil || tape.waveRecord != nil {
+                // Scenario tapes and founder-report tapes (their own WaveRecord, tools/founder-report) ride whatever the
+                // rules do now: they only have to finish. The capture run warns when a report tape no longer rides as reported.
                 // Scenario tapes ride whatever the rules do now: they only have to finish on a wave the app carries.
                 let c = try XCTUnwrap(content.riding(tape: tape), "\(name): the app carries its wave")
                 let sim = try FreeSim(content: c.surf, wave: c.wave, options: tape.options)

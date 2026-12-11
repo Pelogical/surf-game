@@ -217,3 +217,7 @@ Full Swift suite after the fixes: 135 tests, 0 failures, 9 skipped.
   board's heading now.
 - A brake pulled straight after a sideways flick (cutback, then stall) reads: only the tail of the flick's own arc
   (half the dead zone at most) moves the rest point (re-review of 7060a9a).
+- Merge with integration/rc (PR 56, pump banking past the pocket): with the riding zone on, the zone's own curve does
+  the banking; its far end now reaches 0 (`pumpSpeedQ10ByAheadMm` last key [2500, 220] to [2000, 0]), so 2 m past the lead a stroke
+  adds no speed and all of it is banked, which is what PR 56's test asserts. Without the zone PR 56's rule applies as
+  merged. game-1.3.4.

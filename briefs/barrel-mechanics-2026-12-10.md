@@ -46,3 +46,17 @@ and allows a resting thumb a basic score (under 4.0) under the new ones; testHol
 "never falls" for the old rules and for a part brake, and allows a full brake only a foam-ball fall after 2 s covered.
 
 `sim.tubeView` gives the camera and renderer the barrel per tick (depth, roof, danger, exit, closing rate), read-only.
+
+## Follow-ups from review and the gameplay lab (game-1.4.1)
+
+- The old-rules control scores exactly as before: `depthQ10` is only reported under the assisted barrel (Codex and
+  the independent reviewer).
+- Gameplay lab on 62f30ac: roof falls rose from 125 to 331 of 5,670 rides, mostly riders carving up into the lip with
+  56 to 90 of 127 up-steer, unaware of the barrel. Now the roof only takes a rider pushing up with `roofSteer` (96) or
+  more; with less the board is eased back under the roof. BARREL| table: a 60 pt lean up completes, a 130 pt push up
+  falls in 0.7 s (10 of 15 rides; the rest had no barrel).
+- A line above sweet no longer buys depth (`lineInMmpsPerHQ10` 0): depth is the brake's job.
+- A right flick under the lip (reviewer: thrown 24 of 24) now completes in the table's flick-inside script.
+- `takeoffTicks` exists but is 0: barrel_first waves cover the rider within a second by design.
+- Still open from QA: perfect 10s are more common for the lab's completionist profile (4 to 37 of 630 on 62f30ac);
+  at 11 ft a half brake holds depth but does not make the barrel last longer than a neutral one.

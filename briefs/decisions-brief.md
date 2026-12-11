@@ -12,6 +12,26 @@ what has been settled. Detail and history live in the files listed at the end.
 
 ---
 
+## 0b. Owner decisions of 2026-12-10 (these supersede 0a and 0 where they differ)
+
+- **Larger waves are a standing requirement for every workstream.** Standard waves are about 6-8 ft, progressing to
+  8-12 ft and larger at advanced breaks or events. Never revert to small beginner waves for career progression.
+  Larger waves should open more room for radical maneuvers, not just be harder to survive. Career difficulty comes
+  from wave shape, section speed, barrel opportunities, rival ability and scoring expectations.
+- Keep the pocket positioning, automatic forward drive, pumping and stalling work. **Thumb pulled down (back) is the
+  brake/stall gesture.**
+- **Career = Newport Tour (Option A).** A complete career of six-plus events across four difficulty tiers at Newport,
+  so career is not blocked by new breaks. Events differ in conditions, time of day, rivals, judging expectations,
+  challenges, heat formats and rewards. Every essential board class is earnable with launch content; every event
+  has a meaningful reward; perfect 10s rare but achievable and never required to advance; Free Surf never forced
+  into Career; unlockable animations and styles are part of long-term progression; frequent rewards in the first
+  sessions. Career is data-driven so added breaks slot in without breaking saved progression.
+- **Launch break count is not final.** Newport may be the only launch break; the wave team is investigating more
+  genuinely distinct breaks that would not significantly delay release.
+- Assisted, intent-based maneuvers (founder playtest 2026-12-10): the player signals intent, the game completes a
+  convincing maneuver; start with the top turn. "Easy to surf. Fun to rip. Rewarding to master."
+- Critical path and open owner decisions: https://claude.ai/artifact/QYLGV5jFsAWFoHyagX3LhR
+
 ## 0a. Owner decisions of 2026-12-09, "Operation One More Wave" (these supersede section 0 where they differ)
 
 **Decided** by Jack on 2026-12-09 after playing TestFlight build 0.1.0 (3) on his iPhone. Governing principle:

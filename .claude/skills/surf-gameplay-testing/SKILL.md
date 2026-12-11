@@ -65,3 +65,9 @@ CI artifacts cannot be downloaded from cloud sessions (blob host blocked): read 
 - 2026-12-10: a passing bot suite hid three founder-reported defects. Reproduce owner reports through `PhoneThumb`
   and sweep the gesture (push, height, flick speed) before touching physics; log the `fell` reason.
 - 2026-12-10: `RidingZoneTests` prints `ZONE|` rows (distance ahead by wave size and thumb script, zone on/off); `tools/playtest-film/measure.py DIR...` measures filmed clips, including whether the breaking section is in the rendered frame.
+- 2026-12-10: Founder reports (game/App/Playtest, SurfCore PlaytestReport): in internal builds Jack shakes the phone
+  (or holds two fingers on a menu) and shares surfexe-report-<id>.zip. `python3 tools/founder-report/report.py summary
+  ZIP` reads it; `fixture ZIP --outcome-not fall_lip ...` makes a SurfCore regression test (Tests/SurfCoreTests/Reports,
+  run by PlaytestReportTests); `tape ZIP` makes a capture tape that films the reported wave on the reported options.
+  A report embeds the whole WaveRecord and every FreeOptions field (by reflection): a new option is recorded for free but
+  must be added to `PlaytestReport.Options.freeOptions()` to replay, or the fixture test fails on it.
