@@ -148,6 +148,9 @@ final class GameScene: SKScene {
             let offset: Double
             switch kind {
             case "none": return FreeInput(steer: 0, swipe: 0, drag: 0, hold: 0, thumb: 1)
+            // Assisted barrel: the roof only takes a rider pushing up hard, so the high-fall shot pushes all the way.
+            case "high" where sim.barrelAssist != nil && st.inTube != 0 && st.tubeT > sim.tubePullTicks:
+                return FreeInput(steer: -127, swipe: 0, drag: 0, hold: 0, thumb: 1)
             case "edgeHigh": offset = st.inTube != 0 ? band * 1.05 : 0
             case "edgeLow": offset = st.inTube != 0 ? -band * 1.05 : 0
             // Rides above the band once the pull-in is over: a high fall. (A rider who never steers is now spat out
@@ -1151,6 +1154,10 @@ extension GameScene: GameHost {
         #endif
         if auto != autoPaddle { autoPaddle = auto; catchLineup = nil }
         curatedWaveId = config.curatedWave
+        // Newport Tour: a Career stop surfs its own condition and face band; Free Surf goes back to the open stream.
+        let stopWaves: (condition: String?, band: [Int]?)? =
+            (config.waveCondition != nil || config.waveMm != nil) ? (config.waveCondition, config.waveMm) : nil
+        if stopWaves?.condition != sessionWaves?.condition || stopWaves?.band != sessionWaves?.band { sessionWaves = stopWaves }
         takeoffSkippable = config.takeoffSkippable
         rideAssistQ10 = config.assistQ10
         founder.mode = "\(config.mode)"

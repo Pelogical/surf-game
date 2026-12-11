@@ -259,15 +259,27 @@ extension PlaytestReproTests {
     /// Review finding 3: the brake held from the takeoff, no steering, never ends the ride: under the lip the stall
     /// lets go and the wave carries the board out, and a section that speeds up does not run it down.
     func testHoldingTheBrakeAllRideNeverFalls() throws {
-        for path in Self.waves + ["data/waves/tube_lab.json"] {
-            let t = PhoneThumb(try sim(path))
-            t.touch(ThumbPoint(200, 500)); t.run(max: 30)
-            t.move(to: ThumbPoint(200, 600), ticks: 12); t.play()
-            t.run()
-            let minGap = t.log.dropFirst(120).map(\.gapMm).min() ?? 0
-            print("PLAYTEST|brake-all-ride|\(path)|outcome=\(t.sim.outcome)|fell=\(t.fell?.text ?? "-")|minGap=\(minGap)|tube=\(t.events.filter { $0.type == "tube_entered" }.count)")
-            XCTAssertNil(t.fell, "\(path): \(t.fell?.text ?? "")")
-            XCTAssertGreaterThan(minGap, 300, "\(path): the white water never reaches a braking board")
+        // (rules, pull in points): build 5's barrel with the brake fully held; the assisted barrel with a part brake.
+        // Barrel overhaul (Jack 2026-12-10: "meaningful risk when excessively deep"): under the assisted barrel a FULL
+        // brake held for seconds inside is too deep, and may end in the foam ball, but never sooner than 2 s covered
+        // and never for any other reason.
+        for (name, opt, pull) in [("build5-barrel full", FreeOptions(assistedBarrel: false), 100.0), ("assist part", FreeOptions(), 62.0), ("assist full", FreeOptions(), 100.0)] {
+            for path in Self.waves + ["data/waves/tube_lab.json"] {
+                let t = PhoneThumb(try sim(path, opt))
+                t.touch(ThumbPoint(200, 500)); t.run(max: 30)
+                t.move(to: ThumbPoint(200, 500 + pull), ticks: 12); t.play()
+                t.run()
+                let minGap = t.log.dropFirst(120).map(\.gapMm).min() ?? 0
+                let fall = t.events.first { $0.type == "tube_fall" }
+                print("PLAYTEST|brake-all-ride|\(name)|\(path)|outcome=\(t.sim.outcome)|fell=\(t.fell?.text ?? "-")|minGap=\(minGap)|tube=\(t.events.filter { $0.type == "tube_entered" }.count)|coveredTicks=\(t.sim.st.tubeT)")
+                if name == "assist full", t.fell != nil {
+                    XCTAssertEqual(fall?.text, "foam", "\(path): \(t.fell?.text ?? "")")
+                    XCTAssertGreaterThanOrEqual(t.sim.st.tubeT, 120, "\(path): too deep takes time")
+                } else {
+                    XCTAssertNil(t.fell, "\(name) \(path): \(t.fell?.text ?? "")")
+                    XCTAssertGreaterThan(minGap, 300, "\(name) \(path): the white water never reaches a braking board")
+                }
+            }
         }
     }
 }

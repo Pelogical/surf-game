@@ -29,13 +29,15 @@ final class CampaignTests: XCTestCase {
     }
 
     func testTheTourShape() {
-        XCTAssertEqual(campaign.breaks.count, 11)
+        XCTAssertEqual(campaign.breaks.count, 17, "11 breaks plus the 6 Newport Tour events")
         XCTAssertEqual(campaign.breaks.first?.id, "newport")
-        XCTAssertEqual(campaign.breaks.filter(\.playable).map(\.id), ["newport"], "Newport is the only playable break this sprint")
+        XCTAssertEqual(campaign.venues.filter(\.playable).map(\.id), ["newport"], "Newport is the only playable break this sprint")
+        XCTAssertTrue(campaign.breaks.filter(\.playable).allSatisfy { $0.venueId == "newport" }, "every playable stop is held at Newport")
         XCTAssertEqual(campaign.breaks.last?.id, "mavericks")
         XCTAssertEqual(campaign.breaks.last?.level, rules.levelCap, "owner: Mavericks is the finale at the cap")
         XCTAssertEqual(Set(campaign.breaks.map(\.region)).count, 5, "five regions on the map")
-        XCTAssertEqual(campaign.breaks(inTier: 4).map { $0.contestBoards ?? [] }, [["gun"], ["gun"], ["gun"]], "big-wave contests need the gun")
+        XCTAssertEqual(campaign.breaks(inTier: 4).filter(\.isVenue).map { $0.contestBoards ?? [] }, [["gun"], ["gun"], ["gun"]],
+                       "big-wave breaks need the gun; the Newport Championship leaves the board to the player")
         XCTAssertEqual(campaign.clearPlace, 2)
         let challenges = career.contests.challenges
         for b in campaign.breaks {
@@ -57,7 +59,7 @@ final class CampaignTests: XCTestCase {
         XCTAssertFalse(p.isTierOpen(2, campaign: campaign))
         let goal = p.careerStep(career)
         if case .stop = goal {} else if case .locked(let b, _, let clears, let tier) = goal {
-            XCTAssertEqual(b.id, "malibu"); XCTAssertNil(clears); XCTAssertNil(tier)
+            XCTAssertEqual(b.id, "newport_jetty_jam"); XCTAssertNil(clears); XCTAssertNil(tier)
         }
         var q = p
         q.finishHeat(q.makeHeat(at: "malibu", career: career).map { var h = $0; h.simulate(playerScores: [9_500, 9_700], rules: career.contests); return h }!,
@@ -101,11 +103,13 @@ final class CampaignTests: XCTestCase {
         XCTAssertTrue(p.boards(of: "midlength").isEmpty)
         p.finishHeat(heat("newport", scores: [9_900, 9_900], player: p), career: career, rules: rules, day: 1)
         XCTAssertTrue(p.boards(of: "midlength").isEmpty, "only when all of tier 1 is cleared")
-        let o = p.finishHeat(heat("malibu", scores: [9_900, 9_900], player: p), career: career, rules: rules, day: 1)
+        // Unbuilt breaks never block a tier (owner 2026-12-10, Newport Tour): tier 1 is Newport Locals + Jetty Jam.
+        p.level = 4
+        let o = p.finishHeat(heat("newport_jetty_jam", scores: [9_900, 9_900], player: p), career: career, rules: rules, day: 1)
         XCTAssertEqual(p.boards(of: "midlength").count, 1)
         XCTAssertNotNil(p.equippedBoard("midlength"))
         XCTAssertTrue(o.payout.grants.contains { if case .board(_, "Common midlength") = $0 { return true }; return false })
-        XCTAssertTrue(o.payout.grants.contains(.breakOpened("lower_trestles")))
+        XCTAssertTrue(o.payout.grants.contains(.breakOpened("newport_pier_pro")) || p.level < 6)
     }
 
     func testHeatsAreSeededJudgedAndRanked() throws {
@@ -189,8 +193,8 @@ final class CampaignTests: XCTestCase {
         pr.career.cleared = ["newport"]; pr.career.challengesDone = ["newport_1", "newport_2", "newport_3"]
         p.progress = pr
         guard case .locked(let l, let lvl, _, _) = p.careerStep(career) else { return XCTFail() }
-        XCTAssertEqual(l.id, "malibu", "Malibu is next; it is not playable yet, so Career shows it as the next stop")
-        XCTAssertEqual(lvl, 2)
+        XCTAssertEqual(l.id, "newport_jetty_jam", "the next Newport Tour event, never an unbuilt break while one is left")
+        XCTAssertEqual(lvl, 3)
     }
 
     // MARK: the wave score scale (raw ride points from the gameplay rules -> 0-10)

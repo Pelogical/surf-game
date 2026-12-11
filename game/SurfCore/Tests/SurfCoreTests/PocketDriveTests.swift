@@ -117,7 +117,9 @@ class PocketDriveTests: XCTestCase {
     }
 
     /// Barrel accessibility at Jack's sizes: a player who is only holding a line is never eaten by a barrel they did not
-    /// choose, and is not paid for it either. (Steering in the barrel keeps its full risk: see the ripper rows.)
+    /// choose. Under build 5's barrel rules they are not paid for it either. Under the assisted barrel (Jack's barrel
+    /// overhaul, 2026-12-10: "easy to get a basic barrel") a thumb resting on the screen rides a short shallow barrel
+    /// that is worth a little: never more than a basic score, and nothing with the thumb lifted.
     func testRelaxedPlayersAreNotEatenByBarrelsTheyDidNotChoose() throws {
         let brk = try WaveGen.loadBreaks(Self.repo.appendingPathComponent("data/breaks.json")).first { $0.id == "newport" }!
         for ft in [5, 7, 9, 11] {
@@ -125,10 +127,14 @@ class PocketDriveTests: XCTestCase {
                 let w = WaveGen.generate(breakId: "newport", gen: brk.generator, sectionTypes: content.sectionTypes, seed: seed, heightMm: ft * 3048 / 10)
                 for b in boards.classes.map(\.id) {
                     for name in Self.relaxed {
-                        let r = try ride(w, board: b, options: Self.game, bot: RideBots.named(name))
-                        XCTAssertNotEqual(r.outcome, "fall_tube", "\(ft) ft seed \(seed) \(b) \(name)")
-                        XCTAssertNotEqual(r.outcome, "foam", "\(ft) ft seed \(seed) \(b) \(name)")
-                        XCTAssertLessThan(r.judged, 1000, "\(ft) ft seed \(seed) \(b) \(name): no pay for a barrel nobody rode")
+                        var old = Self.game; old.assistedBarrel = false
+                        for (rules, opt, most) in [("build5 barrel", old, 1000), ("assisted barrel", Self.game, 4000)] {
+                            let r = try ride(w, board: b, options: opt, bot: RideBots.named(name))
+                            XCTAssertNotEqual(r.outcome, "fall_tube", "\(rules) \(ft) ft seed \(seed) \(b) \(name)")
+                            XCTAssertNotEqual(r.outcome, "foam", "\(rules) \(ft) ft seed \(seed) \(b) \(name)")
+                            XCTAssertLessThan(r.judged, most, "\(rules) \(ft) ft seed \(seed) \(b) \(name): \(most == 1000 ? "no pay for a barrel nobody rode" : "a resting thumb's barrel is a basic score at most")")
+                            if b == "shortboard" { print("RELAXED| \(rules) | \(ft) ft s\(seed) | \(name) | \(r.outcome) | judged \(r.judged)") }
+                        }
                     }
                 }
             }
@@ -171,6 +177,8 @@ class PocketDriveTests: XCTestCase {
             { sim, _ in
                 let st = sim.st, band = Double(sim.tubeBandHalf(st.tubeT))
                 if !high { return FreeInput(steer: 0, thumb: 1) }
+                // Assisted barrel: the roof only takes a rider pushing up hard (as GameScene's bot does).
+                if sim.barrelAssist != nil && st.inTube != 0 && st.tubeT > sim.tubePullTicks { return FreeInput(steer: -127, thumb: 1) }
                 let offset = st.inTube != 0 && st.tubeT > sim.tubePullTicks ? band * 1.6 : 0
                 let err = Double(st.h - sim.tubeSweet) - offset
                 return FreeInput(steer: Int(max(-127, min(127, (err * 0.9 + (st.inTube != 0 ? 25 : 0)).rounded()))), thumb: 1)
@@ -178,6 +186,9 @@ class PocketDriveTests: XCTestCase {
         }
         XCTAssertNotEqual(try ride(w, board: "shortboard", options: Self.game, bot: bot(false)).outcome, "fall_tube")
         XCTAssertEqual(try ride(w, board: "shortboard", options: Self.game, bot: bot(true)).outcome, "fall_tube")
+        var old = Self.game; old.assistedBarrel = false                     // build 5's barrel: riding above the band falls
+        XCTAssertNotEqual(try ride(w, board: "shortboard", options: old, bot: bot(false)).outcome, "fall_tube")
+        XCTAssertEqual(try ride(w, board: "shortboard", options: old, bot: bot(true)).outcome, "fall_tube")
     }
 
     /// Stoke: more Speed launches faster off the takeoff; the lowest still gets the full base start. Only under the

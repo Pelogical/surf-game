@@ -203,6 +203,7 @@ extension PlaytestReport.Options {
             case "assistedTurns": o.assistedTurns = v
             case "stall": o.stall = v
             case "ridingZone": o.ridingZone = v
+            case "assistedBarrel": o.assistedBarrel = v
             default: if defaults.flags[k] != v { unapplied.append(k) }
             }
         }

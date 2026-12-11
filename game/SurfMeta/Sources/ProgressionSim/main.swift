@@ -9,9 +9,12 @@ let data = root.appendingPathComponent("data")
 let rules = try ProgressionRules.load(data.appendingPathComponent("progression.json"))
 let career = try CareerRules.load(campaign: data.appendingPathComponent("campaign.json"),
                                   contests: data.appendingPathComponent("contests.json"))
-let days = CommandLine.arguments.dropFirst().first.flatMap(Int.init) ?? 365
+let days = CommandLine.arguments.dropFirst().compactMap(Int.init).first ?? 365
 var sim = PacingSim(rules: rules, career: career)
 sim.packs = try PackRules.load(data.appendingPathComponent("packs.json"))
+// Launch scope by default (only stops built in this build); --all plays every stop as if built.
+sim.playableOnly = !CommandLine.arguments.contains("--all")
+print(sim.playableOnly ? "Career scope: playable stops only (this build). Pass --all for the full tour." : "Career scope: every stop, as if built.")
 let players: [PacingSim.Player] = [.casual, .regular, .core]
 let reports = players.map { sim.run($0, days: days) }
 print(PacingSim.table(reports, rules: rules))

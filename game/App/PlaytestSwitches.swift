@@ -1,5 +1,5 @@
 // Founder playtest A/B switches (2026-12-10), kept between launches. Set in the Graphics Lab (three-finger long press)
-// or with launch arguments (-assistedTurns NO, -thumbBrake NO, -maneuverCam NO, -pocketFraming NO, -ridingZone NO). All default on.
+// or with launch arguments (-assistedTurns NO, -thumbBrake NO, -maneuverCam NO, -pocketFraming NO, -ridingZone NO, -assistedBarrel NO). All default on.
 import Foundation
 
 enum PlaytestSwitches {
@@ -17,4 +17,6 @@ enum PlaytestSwitches {
     /// The riding zone (FreeOptions.ridingZone): neutral position near the pocket, fading shoulder, pumping banks energy.
     /// Off rides build 5's spacing, 8 to 10 m ahead of the white water.
     static var ridingZone: Bool { get { get("ridingZone") } set { set("ridingZone", newValue) } }
+    /// The assisted barrel (FreeOptions.assistedBarrel): neutral thumb holds the line, brake = deeper, low line = exit.
+    static var assistedBarrel: Bool { get { get("assistedBarrel") } set { set("assistedBarrel", newValue) } }
 }
