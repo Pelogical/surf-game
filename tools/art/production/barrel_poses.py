@@ -102,11 +102,11 @@ def backside():
         'tight': entry(0.55, -0.01, (0, -0.02), (0.14, -0.10, 1), 0.4, look=lk, sw=-32, hy=-12, rail='heel'),
     }
     B['compress'] = {
-        'open': entry(0.62, -0.02, (0, -0.03), (0.18, -0.14, 0.95), 0.5, kb=(0.15, 0.75, -0.3), kb_w=0.4, look=lk, sw=-28, rail='heel'),
+        'open': entry(0.68, -0.02, (0, -0.03), (0.2, -0.16, 0.93), 0.55, kb=(0.15, 0.75, -0.3), kb_w=0.45, look=lk, sw=-28, rail='heel'),
         'tight': entry(0.82, -0.03, (0, -0.04), (0.24, -0.22, 0.85), 0.6, kb=(0.25, 0.65, -0.6), kb_w=0.6, look=lk, sw=-26, rail='heel'),
     }
     B['engage'] = {
-        'open': entry(0.66, -0.025, (0, -0.04), (0.18, -0.18, 0.92), 0.6, kb=(0.25, 0.65, -0.55), kb_w=0.6, look=lk, sw=-24, rail='heel'),
+        'open': entry(0.72, -0.025, (0, -0.04), (0.2, -0.22, 0.9), 0.65, kb=(0.25, 0.65, -0.55), kb_w=0.6, look=lk, sw=-24, rail='heel'),
         'tight': entry(0.9, -0.035, (0, -0.05), (0.26, -0.28, 0.78), 0.7, kb=(0.32, 0.58, -0.8), kb_w=0.75, look=lk, sw=-22, rail='heel'),
     }
     # The default backside barrel is a rail grab (decision): rear knee bent but up off the deck. The pig dog (knee to
@@ -114,14 +114,14 @@ def backside():
     RAIL_GRAB_KB = (0.2, 0.75, -0.3)
     grab = (0.02, 0.17, 0.06)   # deck point on the outside (toe) rail beside the front foot (v5)
     B['grab'] = {
-        'open': entry(0.64, -0.03, (0, -0.05), (0.2, -0.2, 0.9), 0.7, kb=RAIL_GRAB_KB, kb_w=0.45, hb=grab, hb_frame='deck', hb_w=0.9,
+        'open': entry(0.72, -0.03, (0, -0.05), (0.22, -0.24, 0.88), 0.75, kb=RAIL_GRAB_KB, kb_w=0.5, hb=grab, hb_frame='deck', hb_w=0.9,
                       hf=(0.34, -0.12, 0.10), hf_w=0.5, look=lk, sw=-18, hy=-6, rail='heel', grab=True),
         'tight': entry(0.95, -0.04, (0, -0.06), (0.3, -0.32, 0.72), 0.8, kb=(0.35, 0.55, -0.9), kb_w=0.85, hb=grab, hb_frame='deck', hb_w=1.0,
                        hf=(0.32, -0.16, 0.04), hf_w=0.6, look=lk, sw=-16, hy=-6, rail='heel', grab=True),
     }
     # lean: the defining move. Spine tips toward the face (-y) and down; hips go heel-side and low.
     B['lean'] = {
-        'open': entry(0.56, -0.03, (0, -0.07), (0.15, -0.32, 0.9), 0.85, kb=RAIL_GRAB_KB, kb_w=0.45, hb=grab, hb_frame='deck', hb_w=1.0,
+        'open': entry(0.76, -0.035, (0, -0.07), (0.22, -0.38, 0.86), 0.9, kb=RAIL_GRAB_KB, kb_w=0.55, hb=grab, hb_frame='deck', hb_w=1.0,
                       hf=(0.36, -0.22, 0.12), hf_w=0.6, look=lk, sw=-14, hy=-4, rail='heel', grab=True,
                       note='rail grab (default, 2026-12-10): rear knee stays up, trailing hand on the outside rail, lean into the face'),
         'tight': entry(1.0, -0.04, (0, -0.09), (0.30, -0.48, 0.60), 0.95, kb=(0.35, 0.55, -0.9), kb_w=0.9, hb=grab, hb_frame='deck', hb_w=1.0,
@@ -159,24 +159,24 @@ def frontside():
         'tight': entry(0.55, 0.0, (0, 0.02), (0.16, 0.14, 1), 0.4, hf=lead, hf_w=0.4, look=lk, sw=-18, hy=-6, rail='toe'),
     }
     F['compress'] = {
-        'open': entry(0.6, 0.0, (0, 0.02), (0.2, 0.18, 0.95), 0.5, kb=(0.2, 0.9, -0.1), kb_w=0.3, hf=lead, hf_w=0.5, look=lk, sw=-16, rail='toe'),
+        'open': entry(0.68, 0.0, (0, 0.02), (0.22, 0.2, 0.93), 0.55, kb=(0.2, 0.9, -0.1), kb_w=0.35, hf=lead, hf_w=0.5, look=lk, sw=-16, rail='toe'),
         'tight': entry(0.8, -0.01, (0, 0.03), (0.28, 0.28, 0.85), 0.6, kb=(0.3, 0.85, -0.2), kb_w=0.4, hf=(0.32, 0.08, 0.02), hf_w=0.6, look=lk, sw=-14, rail='toe'),
     }
     F['engage'] = {
-        'open': entry(0.62, 0.0, (0, 0.03), (0.2, 0.22, 0.93), 0.6, kb=(0.25, 0.85, -0.15), kb_w=0.4, hf=lead, hf_w=0.6, look=lk, sw=-14, rail='toe'),
+        'open': entry(0.72, 0.0, (0, 0.03), (0.22, 0.24, 0.91), 0.65, kb=(0.25, 0.85, -0.15), kb_w=0.45, hf=lead, hf_w=0.6, look=lk, sw=-14, rail='toe'),
         'tight': entry(0.88, -0.01, (0, 0.04), (0.3, 0.34, 0.8), 0.7, kb=(0.32, 0.8, -0.25), kb_w=0.5, hf=(0.3, 0.06, 0.0), hf_w=0.7, look=lk, sw=-12, rail='toe'),
     }
     F['grab'] = {   # frontside has no rail grab: trailing hand readies to drag
-        'open': entry(0.62, 0.0, (0, 0.03), (0.2, 0.24, 0.93), 0.65, kb=(0.25, 0.85, -0.15), kb_w=0.4, hb=(-0.16, 0.26, -0.12), hb_w=0.5,
+        'open': entry(0.72, 0.0, (0, 0.03), (0.22, 0.26, 0.91), 0.7, kb=(0.25, 0.85, -0.15), kb_w=0.45, hb=(-0.16, 0.26, -0.12), hb_w=0.5,
                       hf=lead, hf_w=0.6, look=lk, sw=-12, rail='toe', note='no grab frontside; trailing hand drops toward the face'),
         'tight': entry(0.9, -0.01, (0, 0.04), (0.3, 0.36, 0.78), 0.75, kb=(0.32, 0.8, -0.25), kb_w=0.5, hb=(-0.14, 0.3, -0.18), hb_w=0.6,
                        hf=(0.3, 0.06, 0.0), hf_w=0.7, look=lk, sw=-10, rail='toe'),
     }
     F['lean'] = {
-        'open': entry(0.62, 0.0, (0, 0.04), (0.16, 0.26, 0.93), 0.8, kb=(0.24, 0.86, -0.14), kb_w=0.45, hb=drag, hb_w=0.75,
+        'open': entry(0.76, -0.01, (0, 0.04), (0.24, 0.3, 0.88), 0.85, kb=(0.26, 0.85, -0.16), kb_w=0.5, hb=drag, hb_w=0.75,
                       hf=lead, hf_w=0.7, look=lk, sw=-10, rail='toe', drag=True,
                       note='knees compressed, torso stable, chest open to the face, trailing hand trailing in the face '
-                           '(Jack 2026-12-10 barrel overhaul: frontside hand drag by default)'),
+                           '(Jack 2026-12-10 barrel overhaul: frontside hand drag by default; QA 2026-12-11: open tubes still need a real crouch)'),
         'tight': entry(0.95, -0.015, (0, 0.06), (0.35, 0.45, 0.55), 0.95, kb=(0.35, 0.8, -0.3), kb_w=0.6, hb=drag, hb_w=0.9,
                        hf=(0.28, 0.05, -0.02), hf_w=0.8, look=lk, sw=-8, rail='toe', drag=True,
                        note='tight: folded at the waist toward the face, arms in, trailing hand on the face'),

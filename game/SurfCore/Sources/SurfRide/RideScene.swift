@@ -112,6 +112,8 @@ public final class RideScene {
         var cand: V3? = nil, candBack: Double? = nil, candDy = 0.0, candDz = 0.0, searchT = 0.0
         var want = false, exitClamp = 0.0, exitX: Double? = nil
         var initialised = false
+        /// Hybrid shot: how far round the orbit it has come this barrel (never goes back, so no swing through the rider).
+        var hybW = 0.0
         /// Board speed averaged over about a second, and the smoothed pull-back it and momentum ask for (world units / sz).
         var vSlow = 6.0, pull = 0.0, pocket = 0.0
         /// A camera punch from a feel beat (Feel.swift): a short push in and a little shake that ease out.
@@ -538,7 +540,12 @@ public final class RideScene {
             let X = min(P0.x + 4.5, tubeExitX(P0.x) + 1.5), c = tubeCentre(X) ?? V2(P0.z + 1.0, P0.y + 1.0)
             let want = V3(X, max(waterTop(X, c.x) + 0.4, lerp(c.y, P0.y + 0.5, 0.6)), lerp(c.x, P0.z + 0.6, 0.5))
             let pos = keepInHollow(chest, want, 0.12)
-            return (pos, V3(P0.x - 1.2, P0.y + rs.headH * 0.65, P0.z - 0.2), 96, 3.0, inHollow(pos, 0.1))
+            // No open chamber ahead yet (a pull-in at 8 ft, a second barrel throwing): A's view from behind, never the
+            // mouth or a point on the way to the water (QA ride 10, 2026-12-11).
+            if !inHollow(pos, 0.1) || pos.x < P0.x + 1.2 { return barrelProto(.behind, P0) }
+            // A short chamber puts B close: widen the lens with the distance so the rider stays 50-80 px (8 ft BS was 114).
+            let F = 96 * min(1, max(0.55, len(pos - chest) / 4.5))
+            return (pos, V3(P0.x - 1.2, P0.y + rs.headH * 0.65, P0.z - 0.2), F, 3.0, true)
         case .shoulder:
             // C: tight over the shoulder, the lip curling overhead and the opening ahead.
             let X = P0.x - 1.7, c = tubeCentre(X) ?? V2(P0.z, P0.y + 1.2)
@@ -549,7 +556,13 @@ public final class RideScene {
             // D (QA's pick, 2026-12-11): B's view back into the tube at the pull-in, then an orbit round the open side of
             // the surfer to A's view down the barrel to the exit. Never through the face: the arc goes via the curtain side.
             let a = barrelProto(.behind, P0), bb = barrelProto(.ahead, P0)
-            let w = max(ManeuverCam.smooth((rs.tubeT - 0.5) / 1.4), min(1, rs.tubeExit * 1.4))
+            if rs.tube < 0.05 { camS.hybW = 0 }
+            // B had no room ahead (it fell back to A): go to A and stay there for this barrel.
+            // Before the pull-in the chamber is still forming, so no room ahead then is no verdict: show A, don't latch.
+            if bb.pos.x < P0.x { if rs.rulesTube && rs.tubeT > 0.25 { camS.hybW = 1 } else { return a } }
+            camS.hybW = max(camS.hybW, ManeuverCam.smooth((rs.tubeT - 0.5) / 1.4), min(1, rs.tubeExit * 1.4))
+            let w = camS.hybW
+            if w >= 1 { return a }
             let va = a.pos - chest, vb = bb.pos - chest
             var aa = atan2(va.z, va.x); let ab = atan2(vb.z, vb.x)
             if aa < ab { aa += 2 * Double.pi }
