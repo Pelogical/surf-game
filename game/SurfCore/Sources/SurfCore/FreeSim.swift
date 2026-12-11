@@ -589,7 +589,9 @@ public final class FreeSim {
         var dv = 0
         // cruiseV (unbraked) is the reference the drive is measured from, so braking reads as falling back at once.
         var cruise = cruiseMmps(M)
-        st.cruiseV = cruiseMmps(M, braked: false)
+        // The reference the drive is measured from moves at the rate the wave restores the board's speed, so a section
+        // that speeds up does not read as the board falling behind (and the board's speed never snaps).
+        st.cruiseV += clampi(cruiseMmps(M, braked: false) - st.cruiseV, -idiv(M.cruiseRestoreMmps2, hz), idiv(M.cruiseRestoreMmps2, hz))
         // A released board (no thumb, past a moment's grace) is not trimmed: the wave restores less than the peel, so the
         // white water comes for it (Jack 2026-12-09: no timers; an idle surfer's ride ends through the water itself).
         // The first-wave assist (assistQ10) lets it ride longer.
@@ -634,11 +636,7 @@ public final class FreeSim {
         if gap > lead + M.shoulderFromMm { target -= idiv((gap - lead - M.shoulderFromMm) * M.shoulderMmpsPerM, 1000) }
         let acc = idiv(M.carryAccMmps2, hz)
         // The carry moves with the peel: a section that speeds up (or slows) carries the board with it at once.
-        // (The board's speed moves with it too, so its cruise reference does not suddenly read as falling behind.)
-        if st.carryPeel != 0 && st.peelMmps != st.carryPeel {
-            st.carryV += st.peelMmps - st.carryPeel
-            st.v = clampi(st.v + idiv((st.peelMmps - st.carryPeel) * M.cruiseQ10, Q10), 0, F.vCapMmps)
-        }
+        if st.carryPeel != 0 { st.carryV += st.peelMmps - st.carryPeel }
         st.carryPeel = st.peelMmps
         st.carryV += clampi(target - st.carryV, -acc, acc)
         return idiv(st.v * cs, Q10) + idiv(k * (st.carryV - idiv(st.cruiseV * max(cs, 0), Q10)), Q10)
