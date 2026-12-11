@@ -45,6 +45,8 @@ public struct RiderState {
     public var momentum = 0.0
     /// The assisted top turn's camera blend 0..1 (ManeuverCam.weight, already scaled by the turn's power).
     public var maneuverW = 0.0
+    /// The move the maneuver camera frames (DroneCamera.swift), from the rules' maneuver clock.
+    public var drone = DroneCue()
     var reset = true
     public init() {}
 }
@@ -110,12 +112,19 @@ public final class RideScene {
         var vSlow = 6.0, pull = 0.0, pocket = 0.0
         /// A camera punch from a feel beat (Feel.swift): a short push in and a little shake that ease out.
         var punchZ = 0.0, punchShake = 0.0, punchT = 0.0, punchDur = 0.0
+        /// The maneuver camera's safe-frame check from the last frame (rider's head and board inside the frame box).
+        var droneSafe = true
     }
     var camS = CamS()
     /// The top-turn camera move (data/maneuver_camera.json); its weight comes in through rs.maneuverW.
     public var maneuverTuning = ManeuverCamTuning()
     /// The A/B switch for the pocket-in-frame pull-back (maneuverTuning.pocket*).
     public var pocketFraming = true
+    /// The maneuver camera ("surf drone"): off = the chase camera exactly as before. Tuning: data/drone_camera.json.
+    public var droneOn = false
+    public var droneCam = DroneCamera()
+    /// The drone's offset this frame (for the capture log and tests).
+    public private(set) var droneOffset = DroneOffset()
     var tintCache: [Int: RGB] = [:]
 
     public init() {}
@@ -146,7 +155,7 @@ public final class RideScene {
     }
 
     public func resetRider() {
-        rs = RiderState(); ts = TubeState(); BP = nil; barrel.reset(); camS = CamS(); wparts = []; trail = []; peelMul = 1; tintCache = [:]
+        rs = RiderState(); ts = TubeState(); BP = nil; barrel.reset(); camS = CamS(); droneCam.reset(); droneOffset = DroneOffset(); wparts = []; trail = []; peelMul = 1; tintCache = [:]
     }
 
     // MARK: frames
@@ -503,8 +512,23 @@ public final class RideScene {
         if rs.lowTurn { hgt -= 0.7 * sz; aimY += 0.25 * H0 }
         if rs.air { dist += 2.2 * sz; hgt += 0.8 * sz; aimY += 0.3 * H0 }
         if rs.wipe > 0 { dist += 1.5 * sz; hgt += 1.2 * sz }
-        var pos = V3(P0.x - dist, hgt + P0.y * 0.3, P0.z * 0.45 + side)
-        var tgt = V3(P0.x + ahead, aimY + P0.y * 0.35, P0.z * 0.55 - 0.6 * sz)
+        var side1 = side, ahead1 = ahead, droneF = 1.0
+        if droneOn {
+            let D = droneCam.tuning.safety
+            let o = droneCam.step(rs.wipe > 0 ? DroneCue() : rs.drone, barrel: camS.tb,
+                                  barrelSoon: rs.barrelIntent || rs.rulesTube || ts.now.covered, safe: camS.droneSafe, dt: dt)
+            droneOffset = o
+            dist = max(dist + o.dist * sz, min(dist, D.minHeadDist)); hgt += o.height * sz; side1 += o.shore * sz
+            ahead1 = o.aimAhead < 0 ? max(min(ahead, D.minAimAhead * sz), ahead + o.aimAhead * sz) : ahead + o.aimAhead * sz
+            aimY += o.aimY * H0; droneF = o.focal
+        }
+        var pos = V3(P0.x - dist, hgt + P0.y * 0.3, P0.z * 0.45 + side1)
+        var tgt = V3(P0.x + ahead1, aimY + P0.y * 0.35, P0.z * 0.55 - 0.6 * sz)
+        if droneOn && droneOffset.magnitude > 1e-4 {
+            // Keep the view heading down the line: a thumb drag toward the wall always reads the same on screen.
+            let dx = tgt.x - pos.x, dz = pos.z - tgt.z, lim = tan(droneCam.tuning.safety.maxYawDeg * Double.pi / 180)
+            if dx > 0.1 && dz > dx * lim { pos.z = tgt.z + dx * lim }
+        }
         if rs.wipe > 0 { pos.x = camS.p.x + PEEL * 0.4 * dt; tgt.x = camS.t.x + PEEL * 0.4 * dt }
         // Assisted top turn: come in closer, drop toward the water and swing shoreward, looking up at the surfer.
         let mw = rs.wipe > 0 || rs.air ? 0 : rs.maneuverW * (1 - sstep(camS.tb))   // fades out as the barrel shot comes in
@@ -560,6 +584,7 @@ public final class RideScene {
             let hd = V3(P0.x, P0.y + 0.9, P0.z), dv = pos - hd, L = len(dv), mn = lerp(2.9, 1.5, b)
             if L < mn { pos = hd + (L > 1e-3 ? dv : V3(-1, 0.3, 0)) * (mn / max(L, 1e-3)) }
         }
+        if droneOn { F *= droneF }
         if rs.exitFlash > 0 { F *= 1 - 0.12 * sin(min(1, 1 - rs.exitFlash) * Double.pi) }
         if mw > 0.001 { F *= 1 + maneuverTuning.zoom * mw * (1 - b) }
         var punchK = 0.0
@@ -588,6 +613,17 @@ public final class RideScene {
         lookAt(camS.p, V3(camS.t.x, camS.t.y + sh * R, camS.t.z + sh * R2))
         W.cam.F = camS.F * World.pixelScale; W.cam.cy = Double(World.H) * cy; W.cam.cx = Double(World.W) / 2
         W.cam.basis()
+        if droneOn { camS.droneSafe = riderInFrame(droneCam.tuning.safety.frameBox) }
+    }
+
+    /// The rider's head and board both project inside the middle `box` share of the screen.
+    func riderInFrame(_ box: Double) -> Bool {
+        let c = world.cam, P0 = rs.p, mx = Double(World.W) * (1 - box) / 2, my = Double(World.H) * (1 - box) / 2
+        for q in [V3(P0.x, P0.y + rs.headH, P0.z), P0] {
+            guard let s = c.proj(q.x, q.y, q.z) else { return false }
+            if s.x < mx || s.x > Double(World.W) - mx || s.y < my || s.y > Double(World.H) - my { return false }
+        }
+        return true
     }
 
     func lookAt(_ pos: V3, _ tgt: V3) {
@@ -627,6 +663,16 @@ public final class RideScene {
         let left = camS.punchDur > 0 ? camS.punchT / camS.punchDur : 0
         if camS.punchZ * left * left > zoom && camS.punchShake * left * left >= shake { return }
         camS.punchZ = zoom; camS.punchShake = shake; camS.punchDur = seconds; camS.punchT = seconds
+    }
+
+    /// The maneuver camera hears the same beat as every other channel, so its strength matches the punch, spray and
+    /// haptic: a move's power comes from its rail engage (or an air's launch).
+    public func droneBeat(_ b: FeelBeat) {
+        switch b.kind {
+        case .railEngage: droneCam.note(power: b.power, air: false)
+        case .airLaunch: droneCam.note(power: b.power, air: true)
+        default: break
+        }
     }
 
     public enum Burst { case fan, lip, landing }

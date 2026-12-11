@@ -1050,6 +1050,7 @@ final class GameScene: SKScene {
         for snd in r.sounds { cueSink?.play(.sfx(snd.id, gain: snd.gain, rate: snd.rate)) }
         if let h = r.haptic { cueSink?.play(.haptic(h.id, intensity: h.intensity)) }
         if RideView.enabled {
+            rideView.ride.droneBeat(b)
             if let c = r.camera { rideView.ride.punch(zoom: c.zoom, shake: c.shake, seconds: c.seconds) }
             if let sp = r.spray {
                 let kind: RideScene.Burst = sp.kind == .fan ? .fan : sp.kind == .lip ? .lip : .landing

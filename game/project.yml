@@ -49,6 +49,7 @@ targets:
         buildPhase: resources
       # The assisted top turn's camera move and slowdown (SurfRide ManeuverCam, founder playtest 2026-12-10).
       - path: ../data/maneuver_camera.json
+      - path: ../data/drone_camera.json
         buildPhase: resources
       - path: ../data/trig_q10.json
         buildPhase: resources
