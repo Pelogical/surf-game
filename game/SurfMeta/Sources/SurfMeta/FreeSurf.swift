@@ -79,8 +79,10 @@ public struct FreeSurfSession: Codable, Equatable {
     @discardableResult
     /// With `packs`, a Free Surf wave also rolls the earned free-pack chance (data/packs.json earnedChance); a hit is a
     /// `.packCredit` grant the pack flow opens.
+    /// With `pays: false` (product scope 2026-12-11: XP, coins, goals, challenges and packs paused) the wave still
+    /// scores, moves the streak and counts in the session totals, but the profile is not touched at all.
     public mutating func finish(_ ride: RideReport, profile: inout PlayerProfile, rules: ProgressionRules,
-                                career: CareerRules? = nil, packs: PackRules? = nil) -> WaveResult {
+                                career: CareerRules? = nil, packs: PackRules? = nil, pays: Bool = true) -> WaveResult {
         let S = rules.streak
         let before = step
         var r = ride
@@ -97,8 +99,9 @@ public struct FreeSurfSession: Codable, Equatable {
         let mult = change == .reset || practice ? 1000 : S.sessionScorePermille[S.clamp(before)]
         let points = max(0, ride.scoreMilli) * mult / 1000
         // A reset pays raw (x1); otherwise the wave pays at the streak it was ridden on.
-        var payout = profile.pay(r, context: PayContext(mode: practice ? .practice : .free, breakTier: payTier,
-                                                        streakStep: change == .reset ? 0 : before), rules: rules)
+        var payout = !pays ? Payout(newLevel: profile.level)
+            : profile.pay(r, context: PayContext(mode: practice ? .practice : .free, breakTier: payTier,
+                                                 streakStep: change == .reset ? 0 : before), rules: rules)
         switch change {
         case .grew:
             step = S.clamp(step + 1)
@@ -110,7 +113,7 @@ public struct FreeSurfSession: Codable, Equatable {
             break
         }
 
-        if !practice {
+        if !practice && pays {
             payout = payout.merged(profile.countGoals(r, mode: .free, streakStep: step, breakTier: payTier, day: day, rules: rules))
             if let c = career { payout = payout.merged(profile.countChallenges(r, at: breakId, streakStep: step, career: c, rules: rules)) }
             if let pr = packs, change != .reset, let id = profile.rollEarnedPack(scoreMilli: ride.scoreMilli, rules: pr) {
@@ -141,8 +144,8 @@ public struct FreeSurfSession: Codable, Equatable {
     public mutating func quitMidWave() { step = 0; growsSinceReset = 0; nextIsSetWave = false }
 
     /// Ends the session (Session End screen) and saves the break's best session score.
-    public mutating func end(profile: inout PlayerProfile) -> Summary {
-        if !ended, !practice {
+    public mutating func end(profile: inout PlayerProfile, keepRecords: Bool = true) -> Summary {
+        if !ended, !practice, keepRecords {
             var p = profile.prog
             p.bestSessionScoreMilli[breakId] = max(p.bestSessionScoreMilli[breakId] ?? 0, sessionScoreMilli)
             profile.progress = p

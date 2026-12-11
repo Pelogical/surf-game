@@ -74,6 +74,10 @@ public struct Payout: Equatable {
     public var levelsGained = 0
     public var newLevel = 1
     public var grants: [Grant] = []
+
+    public init(xp: Int = 0, coins: Int = 0, levelsGained: Int = 0, newLevel: Int = 1, grants: [Grant] = []) {
+        self.xp = xp; self.coins = coins; self.levelsGained = levelsGained; self.newLevel = newLevel; self.grants = grants
+    }
 }
 
 /// Everything Career and the Free Surf loop keep in the save. New fields must be optional so older saves load.
