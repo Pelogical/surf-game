@@ -399,6 +399,20 @@ public final class World {
                 if n > 0.75 - 0.4 * m * (1 - w / ((0.06 + 0.22 * m) * H0)) { return (n > 0.85 ? p.foam[0] : p.foam[1], true) }
             }
         }
+        // Free movement's crumbling sections (openFace, outside the rules' hollow spans): the breaking lip spills as
+        // whitewater down the top of the face instead of throwing a dark curl, so a crumbling section never reads as a barrel.
+        if let o = openFace, ph > 0, reg == 2 || reg == 3 || reg == 4 {
+            let hX = hollowAt.map { min(1, max(0, $0(X))) } ?? 0
+            let cr = max(o.crumble, shape?.at(X).crumble ?? 0) * (1 - hX)
+            if cr > 0.3 {
+                let spill = cr * (0.3 + 0.45 * min(1, ph))
+                if reg != 2 || y > H0 * (1 - spill) {
+                    let n = hsh((X * 5 * zm).rounded(.down), ((w + z + flowT * 0.9) * 6 * zm).rounded(.down))
+                    let keep = reg == 2 ? 0.25 + 0.6 * (1 - (y / H0 - (1 - spill)) / max(0.05, spill)) : 0.12
+                    if n > keep * (1.3 - cr) { return (n > 0.8 ? p.foam[0] : n > 0.5 ? p.foam[1] : p.foam[2], true) }
+                }
+            }
+        }
         if reg == 3 {
             // The curling lip keeps a thin feathered white edge at its tip; the build 5 roof had a broad foam sheet.
             let edge = ph < 0 ? sstep(1 + ph / 0.5) * 0.18
