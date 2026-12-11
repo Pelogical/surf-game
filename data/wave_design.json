@@ -77,6 +77,14 @@
     "lesson_first": { "name": "Onboarding: forgiving open face, one easy turn section, soft end", "tiers": [], "slots": ["open_wall", "open_wall", "performance", "shoulder", "@close"] },
     "lesson_turns": { "name": "Onboarding: two readable turn sections", "tiers": [], "slots": ["open_wall", "performance", "open_wall", "shoulder", "performance", "@close"] },
     "lesson_pump":  { "name": "Onboarding: long open wall for pumping", "tiers": [], "slots": ["open_wall", "open_wall", "open_wall", "performance", "shoulder", "@close"] },
+    "proto_open":     { "name": "Free movement prototype A: open-face flow, no barrel", "tiers": [], "slots": ["open_wall", "crumble", "open_wall", "shoulder", "open_wall", "crumble", "open_wall", "@close"] },
+    "proto_dynamic":  { "name": "Free movement prototype B: open face, crumbling pocket, one hollow section", "tiers": [], "slots": ["open_wall", "crumble", "performance", "open_wall", "hollow", "open_wall", "shoulder", "crumble", "@close"] },
+    "proto_advanced": { "name": "Free movement prototype C: bigger, varied sections, optional barrels", "tiers": [], "slots": ["open_wall", "aerial", "crumble", "hollow", "performance", "shoulder", "open_wall", "hollow", "performance", "@close"] },
+    "lowers_right":        { "name": "Lower Trestles right: long rippable wall, linked turn sections", "tiers": [], "slots": ["open_wall", "performance", {"pick": {"crumble": 2, "open_wall": 1}}, "performance", {"pick": {"performance": 2, "aerial": 1}}, "open_wall", "crumble", "performance", "shoulder", {"pick": {"performance": 2, "open_wall": 1}, "opt": 600}, "@close"] },
+    "lowers_right_air":    { "name": "Lower Trestles right with a little wind: crumbling air park", "tiers": [], "slots": ["open_wall", "performance", "crumble", "aerial", "crumble", "aerial", "open_wall", "performance", "shoulder", "@close"] },
+    "lowers_right_hollow": { "name": "Lower Trestles right on a south swell: one hollow section over the shelf", "tiers": [], "slots": ["open_wall", "performance", "open_wall", "hollow", "performance", "crumble", "performance", "shoulder", "@close"] },
+    "lowers_left":         { "name": "Lower Trestles left: vertical off the takeoff, roundhouse section, end section", "tiers": [], "slots": ["performance", "open_wall", "shoulder", {"pick": {"open_wall": 2, "crumble": 1}}, "performance", "@close"] },
+    "lowers_left_hollow":  { "name": "Lower Trestles left that throws once before the roundhouse", "tiers": [], "slots": ["performance", "hollow", "open_wall", "shoulder", "performance", "@close"] },
     "short_closer": { "name": "Short wave that shuts down", "tiers": [], "slots": [{ "pick": { "open_wall": 2, "fast": 1 } }, { "pick": { "performance": 1, "aerial": 1 } }, "closeout"] }
   },
   "_tiers": "minHeightMm (owner 2026-12-10, larger waves): the smallest exceptional wave; the break range is squeezed onto [minHeightMm, top] so a promoted ordinary catch still rides 10 ft and bigger catches keep their order. Set catches are already 8-12 ft (wave_catching.json). Curated waves (fixed personality) and Career bands (heightBand) keep their own heights.",
@@ -106,6 +114,23 @@
     "pityWaves": 12,
     "conditionWaves": [8, 12],
     "firstCondition": "clean_overhead"
+  },
+  "_openFace": "Free movement (Jack 2026-12-11, core gameplay redesign): the default wave is a big, open, forgiving face with a soft crumbling lip; it pitches only in hollow sections (where the rules throw a barrel). look multiplies every section look outside the hollow span (permille; steep and reach as factors, crumble as a floor). heightBand: the Free Surf height range while free movement is on (8-12 ft standard). prototypes: the three comparison waves (personality, size, seed) for films and the Graphics Lab picker. The game reads this only with FreeOptions.freeMovement on.",
+  "openFace": {
+    "look": { "height": 1000, "steep": 640, "reach": 600, "thick": 900, "crumble": 650 },
+    "heightBand": [2400, 3700],
+    "prototypes": {
+      "A": { "personality": "proto_open", "heightMm": 3000, "seed": 11, "condition": "glassy_morning", "tier": "set" },
+      "B": { "personality": "proto_dynamic", "heightMm": 3000, "seed": 11, "condition": "clean_overhead", "tier": "set" },
+      "C": { "personality": "proto_advanced", "heightMm": 3400, "seed": 11, "condition": "powerful_sets", "tier": "exceptional" }
+    },
+    "trestles": {
+      "breakId": "lower_trestles",
+      "heightBand": [2400, 3700],
+      "right": { "personalities": { "lowers_right": 5, "lowers_right_air": 2, "lowers_right_hollow": 2 }, "tiers": { "set": 3, "exceptional": 1 }, "closings": { "close_soft": 3, "closeout": 1 } },
+      "left":  { "personalities": { "lowers_left": 4, "lowers_left_hollow": 2 }, "tiers": { "ordinary": 2, "set": 1 }, "closings": { "close_soft": 2, "closeout": 1 } },
+      "conditions": { "clean_overhead": 3, "glassy_morning": 2, "long_walls": 2, "sunset_glass": 1 }
+    }
   },
   "_curated": "Named waves with pinned seeds, for onboarding, comparisons and capture. expect is asserted by tests (tools/wavedesign and SurfCore WaveDesignTests), so a data change that breaks one fails loudly.",
   "curated": {

@@ -156,7 +156,7 @@ final class PocketDriveTests: XCTestCase {
                 let w = WaveGen.generate(breakId: "newport", gen: brk.generator, sectionTypes: content.sectionTypes, seed: seed, heightMm: ft * 3048 / 10)
                 for b in boards.classes.map(\.id) {
                     for name in Self.relaxed {
-                        var old = Self.game; old.assistedBarrel = false
+                        var old = Self.game; old.assistedBarrel = false; old.freeMovement = false
                         for (rules, opt, most) in [("build5 barrel", old, 1000), ("assisted barrel", Self.game, 4000)] {
                             let r = try ride(w, board: b, options: opt, bot: RideBots.named(name))
                             XCTAssertNotEqual(r.outcome, "fall_tube", "\(rules) \(ft) ft seed \(seed) \(b) \(name)")

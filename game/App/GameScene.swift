@@ -188,7 +188,7 @@ final class GameScene: SKScene {
     override func didMove(to view: SKView) {
         guard session == nil else { return }
         progress?.defaultTurns = content.surf.free.loadout.turn
-        do { session = try GameSession(content: content, options: progress?.rideOptions ?? FreeOptions(assistedBarrel: PlaytestSwitches.assistedBarrel)) } catch {
+        do { session = try GameSession(content: content, options: progress?.rideOptions ?? FreeOptions(assistedBarrel: PlaytestSwitches.assistedBarrel, freeMovement: PlaytestSwitches.freeMovement)) } catch {
             errorLabel.text = "Failed to start: \(error)"
         }
         addChild(renderer)
@@ -485,6 +485,9 @@ final class GameScene: SKScene {
     var sessionWaves: (condition: String?, band: [Int]?)? { didSet { waveDirector = nil } }
     private func designedRide(_ l: CatchLineup, _ w: IncomingWave, streakSet: Bool) -> Wave {
         let band = sessionWaves?.band
+        // Lower Trestles (Jack 2026-12-11): with free movement every ride is a composed Trestles wave, 8-12 ft; a right or a
+        // left by the wave setting. Off = build 7's Newport waves.
+        if PlaytestSwitches.freeMovement, let D = RideView.waveDesign, let t = D.trestles(seed: w.rideSeed, right: settings.mirrored) { return t }
         guard waveDesignOn, let D = RideView.waveDesign else { return l.rideWave(w, heightBand: band) }
         if waveDirector == nil {
             let c = sessionWaves?.condition

@@ -85,6 +85,9 @@ final class GraphicsLabViewController: UIViewController, MTKViewDelegate {
         let ba = UISwitch(); ba.isOn = PlaytestSwitches.assistedBarrel
         ba.addAction(UIAction { _ in PlaytestSwitches.assistedBarrel = ba.isOn }, for: .valueChanged)
         stack.addArrangedSubview(row("Assisted barrel (off = build 5)", ba))
+        let fm = UISwitch(); fm.isOn = PlaytestSwitches.freeMovement
+        fm.addAction(UIAction { _ in PlaytestSwitches.freeMovement = fm.isOn }, for: .valueChanged)
+        stack.addArrangedSubview(row("Free movement at Trestles (off = build 7)", fm))
         let buttons = UIStackView(); buttons.axis = .horizontal; buttons.distribution = .fillEqually; buttons.spacing = 6
         buttons.addArrangedSubview(button("Benchmark") { [weak self] in self?.startBenchmark(sustained: false) })
         buttons.addArrangedSubview(button("3 min") { [weak self] in self?.startBenchmark(sustained: true) })

@@ -110,6 +110,14 @@ public final class World {
     /// steepens toward pitching, so the pocket, the shoulder and the lip to come read at a glance. Off keeps the approved
     /// look exactly; the game turns it on with the wave design (behind the same flag) until the owner approves it.
     public var readableCrest = false
+    /// Free movement (Jack 2026-12-11): the default wave is a big, open, forgiving face with a soft crumbling lip, and
+    /// it only pitches where the rules throw a barrel (hollowAt). These multiply each section's look (steep and reach
+    /// as factors, crumble as a floor, height as a factor) outside the hollow span. Nil keeps the approved shape.
+    public var openFace: WaveLookK? = nil { didSet { resetFW() } }
+    /// The land behind the break: Newport's hazy headland, or Lower Trestles (sandstone bluffs topped with coastal sage
+    /// scrub, the cobblestone beach, the railroad trestle over San Mateo Creek with reeds in the creek mouth).
+    public var scenery = Scenery.newport
+    public enum Scenery: String { case newport, trestles }
     private(set) var pal = PaletteColors.of(.day)
     /// Water circulation, slow surface motion and the clock in ms (flowT, propT, tms in the reference).
     public var flowT = 0.0, propT = 0.0, tms = 0.0
@@ -162,6 +170,9 @@ public final class World {
         let ahead = ph < 0 ? 1 + 0.16 * sin(X * 0.13) * sstep(-ph / 2) : 1
         let hl = hollowAt.map { min(1, max(0, $0(X))) } ?? 0
         var K = shape?.at(X) ?? WaveLookK()
+        if let o = openFace {
+            K.steep *= o.steep; K.reach *= o.reach; K.height *= o.height; K.thick *= o.thick; K.crumble = max(K.crumble, o.crumble)
+        }
         if hl > 0 { K = WaveLookK.mix(K, WaveLookK(), hl) }
         var h: Double, fw: Double, q = 0.0
         if ph < 0 { h = H0 * K.height * (0.3 + 0.7 * exp(ph * 0.22)) * ahead; fw = h * (0.85 / K.steep + 1.9 * (1 - exp(ph * 0.3))) }
@@ -387,8 +398,48 @@ public final class World {
                 k += 1
             }
         }
+        if scenery == .trestles { drawTrestles(hy) }
         if palette == .gold {
             for y in (hy - 9)..<hy { for x in 40..<62 where hypot(Double(x - 51), Double(y - hy + 1) * 1.3) < 9 { put(x, y, p.sun) } }
+        }
+    }
+
+    /// Lower Trestles from the water (pixel scale, hazed by distance, same slow parallax as the headland): the bluffs,
+    /// a gap where San Mateo Creek comes out (reeds), the trestle crossing the gap, and the cobblestone beach.
+    func drawTrestles(_ hy: Int) {
+        let gold = palette == .gold, sky = pal.sky[3]
+        func haze(_ c: RGB, _ k: Double) -> RGB { c + (sky - c) * k }
+        let sand = haze(gold ? RGB(150, 118, 96) : RGB(196, 170, 128), 0.35), sandD = haze(gold ? RGB(126, 98, 84) : RGB(170, 144, 108), 0.35)
+        let sage = haze(gold ? RGB(84, 88, 70) : RGB(110, 124, 80), 0.3), sageD = haze(gold ? RGB(64, 70, 58) : RGB(84, 100, 64), 0.3)
+        let reed = haze(gold ? RGB(96, 96, 64) : RGB(120, 140, 76), 0.25)
+        let iron = haze(gold ? RGB(52, 44, 48) : RGB(70, 64, 62), 0.2), rail = haze(gold ? RGB(120, 92, 80) : RGB(150, 140, 128), 0.2)
+        let stones = [RGB(158, 148, 134), RGB(120, 112, 104), RGB(176, 166, 150), RGB(104, 98, 92)].map { haze(gold ? $0 * 0.78 : $0, 0.25) }
+        for x in 0..<W {
+            let lx = Double(x) + cam.x * 0.05
+            // The creek mouth: a 30-px gap every 180 px of parallax travel, the trestle across it.
+            let m = lx - 180 * (lx / 180).rounded(.down), inGap = m > 60 && m < 90
+            let edge = inGap ? 0 : min(1, min(abs(m - 60), abs(m - 90)) / 6)
+            let bluff = max(0, (8 + 3 * vn(lx / 11, 7) + 2 * vn(lx / 4, 8) - Double(x) * 0.06) * (inGap ? 0.25 : 0.4 + 0.6 * edge))
+            var k = 0
+            while Double(k) < bluff {
+                let yy = hy - 2 - k
+                if yy >= 0 {
+                    let top = Double(k) >= bluff - 2.2
+                    let n = hsh(Int(lx.rounded(.down)), yy + 300)
+                    put(x, yy, inGap ? reed : top ? (n > 0.5 ? sage : sageD) : (n > 0.7 ? sandD : sand))
+                }
+                k += 1
+            }
+            // cobblestones at the water's edge
+            for yy in [hy - 1, hy - 2] where yy >= 0 && (yy == hy - 1 || bluff < 1) {
+                put(x, yy, stones[Int(hsh(Int(lx.rounded(.down)), yy + 911) * 3.99)])
+            }
+            // the trestle: a deck on piers, a rail line on top
+            if m > 52 && m < 98 {
+                let deck = hy - 7
+                if deck - 1 >= 0 { put(x, deck - 1, rail); put(x, deck, iron) }
+                if Int(m.rounded(.down)) % 5 == 0 { for yy in (deck + 1)..<(hy - 1) where yy >= 0 { put(x, yy, iron) } }
+            }
         }
     }
 }

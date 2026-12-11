@@ -58,6 +58,11 @@ final class RideView: SKNode {
         let key = [wave.lengthMm, wave.heightMm, wave.seed ?? 0, wave.sections.count]
         guard key != shapedWave else { return }
         shapedWave = key
+        // Free movement's open face (a flatter wall, a crumbling lip; hollow sections still pitch). Off = build 7's look.
+        let open = PlaytestSwitches.freeMovement ? Self.waveDesign?.openFace.map { WaveLookK($0.look) } : nil
+        if ride.world.openFace != open { ride.world.openFace = open }
+        ride.world.scenery = wave.breakId == "lower_trestles" ? .trestles : .newport
+        ride.barrelCamOnRulesOnly = PlaytestSwitches.freeMovement
         guard let D = Self.waveDesign, wave.design != nil else { ride.world.shape = nil; ride.world.readableCrest = false; ride.world.palette = .day; return }
         ride.world.shape = WaveShape(wave: wave, design: D)
         ride.world.readableCrest = true   // composed waves only (behind the wave-design flag) until the owner approves the look

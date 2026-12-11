@@ -1,5 +1,5 @@
 // Founder playtest A/B switches (2026-12-10), kept between launches. Set in the Graphics Lab (three-finger long press)
-// or with launch arguments (-assistedTurns NO, -thumbBrake NO, -maneuverCam NO, -pocketFraming NO, -ridingZone NO, -assistedBarrel NO). All default on.
+// or with launch arguments (-assistedTurns NO, -thumbBrake NO, -maneuverCam NO, -pocketFraming NO, -ridingZone NO, -assistedBarrel NO, -freeMovement NO). All default on.
 import Foundation
 
 enum PlaytestSwitches {
@@ -20,4 +20,7 @@ enum PlaytestSwitches {
     static var ridingZone: Bool { get { get("ridingZone") } set { set("ridingZone", newValue) } }
     /// The assisted barrel (FreeOptions.assistedBarrel): neutral thumb holds the line, brake = deeper, low line = exit.
     static var assistedBarrel: Bool { get { get("assistedBarrel") } set { set("assistedBarrel", newValue) } }
+    /// Free movement (Jack 2026-12-11, FreeOptions.freeMovement): fast face traversal decoupled from forward drive, the
+    /// open-face look, Lower Trestles waves 8-12 ft (rights and lefts follow the wave setting). Off = build 7 exactly.
+    static var freeMovement: Bool { get { get("freeMovement") } set { set("freeMovement", newValue) } }
 }

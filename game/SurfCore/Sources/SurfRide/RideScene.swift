@@ -114,6 +114,8 @@ public final class RideScene {
     var camS = CamS()
     /// The top-turn camera move (data/maneuver_camera.json); its weight comes in through rs.maneuverW.
     public var maneuverTuning = ManeuverCamTuning()
+    /// Free movement: the barrel camera answers the rules' hollow sections only (not a drawn lip over a crumbling one).
+    public var barrelCamOnRulesOnly = false
     /// The A/B switch for the pocket-in-frame pull-back (maneuverTuning.pocket*).
     public var pocketFraming = true
     var tintCache: [Int: RGB] = [:]
@@ -517,8 +519,11 @@ public final class RideScene {
         }
         let Sc = W.section(camS.p.x), camInside = camS.want && camS.tb > 0.6 && Sc.q >= 0.08 && Sc.tz > camS.p.z - 0.3
         let fore = ts.fore
-        let wantB = rs.wipe == 0 && (camInside || rs.rulesTube || (ts.now.covered && ts.now.cls != .noRoom)
-            || (!ts.now.covered && fore != nil && fore!.covered && fore!.cls != .noRoom && rs.barrelIntent))
+        // Free movement (Jack 2026-12-11: "barrel camera only with real hollow geometry, never during crumbling sections"):
+        // only the rules' barrel, or lining up for one the rules will throw, swings the camera; a drawn lip alone does not.
+        let drawnCover = (ts.now.covered && ts.now.cls != .noRoom)
+            || (!ts.now.covered && fore != nil && fore!.covered && fore!.cls != .noRoom && rs.barrelIntent)
+        let wantB = rs.wipe == 0 && (camInside || rs.rulesTube || (barrelCamOnRulesOnly ? rs.barrelIntent && fore?.covered == true : drawnCover))
         let want: Double = wantB ? 1 : 0
         if !wantB && camS.want { camS.exitClamp = 1; camS.exitX = camS.p.x }
         camS.want = wantB; camS.exitClamp = max(0, camS.exitClamp - dt / 1.8)
