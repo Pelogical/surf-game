@@ -120,6 +120,8 @@ final class GameScene: SKScene {
     var hudReveal = HUDReveal()
     /// The barrel's sound cover 0 (open) ... 1 (covered), eased so the mix closes in and opens out over a moment.
     private var cover = 0.0
+    /// How deep in the tube (tubeView depthQ10, eased 0...1): the roar and the haptic rumble build with it.
+    private var tubeDepth = 0.0
     /// The pop's rank (0 small, 1 normal, 2 big) and how long it stays.
     private var popFade = 1.2
     /// Names and scores the ride 0-10 (the score on screen and in the results); FreeSim's own points stay raw.
@@ -562,7 +564,7 @@ final class GameScene: SKScene {
         airLanded = false
         kick = CameraKick()
         feel?.reset()
-        cover = 0
+        cover = 0; tubeDepth = 0
         if let t = feel?.tuning { rideView.ride.maxParticles = t.spray.maxParticles; rideView.ride.weakTurnLoad = t.spray.weakTurnLoad }
         wipeout = nil
         spray = Spray(tuning: content.presentation.spray)
@@ -627,7 +629,9 @@ final class GameScene: SKScene {
         showJudged()
         let ridingNow = flow.screen == .riding && !session.finished
         cover += ((session.sim.st.inTube != 0 && ridingNow ? 1 : 0) - cover) * min(1, dt * (session.sim.st.inTube != 0 ? 7 : 3))
-        cueSink?.setLoops(RideCues.loops(session.sim.st, riding: ridingNow, vCapMmps: session.sim.F.vCapMmps, covered: cover))
+        let depthNow = session.sim.st.inTube != 0 && ridingNow ? Double(session.sim.tubeView.depthQ10) / 1024 : 0
+        tubeDepth += (min(1, max(0, depthNow)) - tubeDepth) * min(1, dt * 4)
+        cueSink?.setLoops(RideCues.loops(session.sim.st, riding: ridingNow, vCapMmps: session.sim.F.vCapMmps, covered: cover, depth: tubeDepth))
         cueSink?.setCover(cover)
         let hapticsOn = cueSink?.hapticsOn ?? true
         haptics?.enabled = hapticsOn
@@ -951,7 +955,7 @@ final class GameScene: SKScene {
         slow.advance(dt, settled: st.inTube != 0 && st.tubeT >= sim.tubePullTicks && st.tubeSide == 0)
         if st.inTube != 0 {
             let band = Double(max(1, sim.tubeBandHalf(st.tubeT)))
-            barrelHaptics?.setEdge(st.tubeSide != 0 ? 1 : abs(Double(st.h - sim.tubeSweet)) / band)
+            barrelHaptics?.setEdge(st.tubeSide != 0 ? 1 : abs(Double(st.h - sim.tubeSweet)) / band, depth: tubeDepth)
         }
         // The tell: from leadMs before the foam reaches a hollow section until the rider is covered or it has passed.
         var k = 0.0
