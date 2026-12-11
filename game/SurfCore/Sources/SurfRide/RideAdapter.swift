@@ -110,7 +110,7 @@ public struct RideAdapter {
         rs.maneuverW = maneuver.weight
         rs.drone = droneCue(st, air: air, low: low, wu: wu, tuning: sc.droneCam.tuning)
         // The assisted top turn has its own camera move (ManeuverCam): the drone leaves that turn to it.
-        if rs.maneuverW > 0.01 && rs.drone.kind == .top { rs.drone = DroneCue() }
+        if rs.drone.kind == .top && (rs.maneuverW > 0.01 || (maneuver.enabled && ManeuverCam.assistedTurn(st))) { rs.drone = DroneCue() }
         sc.rs = rs
         if !air { sc.placeOnFace() }
 

@@ -518,7 +518,10 @@ public final class RideScene {
             let o = droneCam.step(rs.wipe > 0 ? DroneCue() : rs.drone, barrel: camS.tb,
                                   barrelSoon: rs.barrelIntent || rs.rulesTube || ts.now.covered, safe: camS.droneSafe, dt: dt)
             droneOffset = o
-            dist = max(dist + o.dist * sz, min(dist, D.minHeadDist)); hgt += o.height * sz; side1 += o.shore * sz
+            // Closing in never eats the pocket pull-back (the lip stays in frame): only the part of a negative o.dist
+            // beyond camS.pocket comes closer.
+            let dd = o.dist < 0 ? min(0, o.dist * sz + camS.pocket) : o.dist * sz
+            dist = max(dist + dd, min(dist, D.minHeadDist)); hgt += o.height * sz; side1 += o.shore * sz
             ahead1 = o.aimAhead < 0 ? max(min(ahead, D.minAimAhead * sz), ahead + o.aimAhead * sz) : ahead + o.aimAhead * sz
             aimY += o.aimY * H0; droneF = o.focal
         }
