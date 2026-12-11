@@ -123,7 +123,7 @@ Pacing at launch scope (`swift run --package-path game/SurfMeta ProgressionSim`;
 | player | lv5 | lv10 | lv13 | lv19 | lv25 | hours to 25 | tour done | longest gap wk 1 | longest gap to lv 25 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | casual (15 min/day) | d3 | d14 | d34 | d84 | d166 | 41.7 | d100 | 25 min | 136 min (45 with free packs) |
-| regular (30) | d2 | d7 | d17 | d41 | d82 | 40.7 | d49 | 32 min | 97 min (37) |
+| regular (30) | d2 | d7 | d17 | d41 | d82 | 40.7 | d49 | 32 min | 97 min (37); 94-114 over 5 seeds |
 | core (60) | d1 | d4 | d9 | d21 | d41 | 40.7 | d25 | 50 min | 125 min (43) |
 
 Journeys (`NewportTourTests`): a fresh profile reaches Newport Champion through a save every day (day 73 at 12

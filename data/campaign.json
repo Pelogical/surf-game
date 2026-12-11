@@ -75,7 +75,7 @@
       "contest": {
         "heatSeconds": 300,
         "maxWaves": 10,
-        "fieldMeanShiftMilli": -200,
+        "fieldMeanShiftMilli": -1300,
         "rivals": [
           "dusty_vane",
           "juno_okafor",
@@ -464,5 +464,5 @@
     ],
     "note": "Paid once per break, shown with a gold frame once the stop is cleared, never gates anything."
   },
-  "newportTourNote": "Newport Tour (WS03, 2026-12-10, pending Jack's decision card): with Newport the only launch break, Career runs 7 contest stops at Newport (venue), across the 4 tiers, each with its own event name, conditions, rivals (by tier), prize and challenges. Unbuilt breaks stay as 'coming later' stops and never hold back tier completion. Remove these stops (or set playable false) to go back to one contest per break."
+  "newportTourNote": "Newport Tour (WS03, Jack decided 2026-12-10): with Newport the only launch break, Career runs 7 contest stops at Newport (venue), across the 4 tiers, each with its own event name, conditions, rivals (by tier), prize and challenges. Unbuilt breaks stay as 'coming later' stops and never hold back tier completion. Newport Locals field shift -1.3 (2026-12-11): QA real-ride journeys showed first-time, casual and intermediate riders could not place top 2 against -0.2 while the judge scores carving 0; revisit once scoring changes. Remove these stops (or set playable false) to go back to one contest per break."
 }
