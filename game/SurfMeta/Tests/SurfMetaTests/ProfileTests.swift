@@ -51,11 +51,22 @@ final class ProfileTests: XCTestCase {
 
     /// Operation One More Wave 1.15: the assistance can carry an idle player to the end of a wave; that pays like a
     /// wipeout, not like a surfed wave.
-    func testACleanFinishNobodySurfedPaysTheDefault() {
+    func testACleanFinishNobodySurfedPaysNothing() {
         var p = newPlayer()
         let idle = p.award(outcome: "completed", scoreMilli: 300, rules: rules)
-        XCTAssertEqual(idle.xp, rules.ride.xpBase["default"]! + 300 * rules.ride.xpPerScorePoint / 1000)
-        XCTAssertEqual(idle.coins, rules.ride.coinsBase["default"]!)
+        XCTAssertEqual(idle.xp, 0, "not even its own points")
+        XCTAssertEqual(idle.coins, 0)
+        var f = newPlayer()
+        let drift = f.award(outcome: "foam", scoreMilli: 999, rules: rules)
+        XCTAssertEqual(drift.xp, 0, "a hands-off board that drifts into the foam earns nothing")
+        XCTAssertEqual(drift.coins, 0)
+        var w = newPlayer()
+        XCTAssertEqual(w.award(outcome: "wipeout", scoreMilli: 0, rules: rules).coins, rules.ride.coinsBase["default"]!,
+                       "a wipeout is something the player did and keeps its base")
+        var z = newPlayer()
+        let none = z.award(outcome: "kick_out", scoreMilli: 0, rules: rules)
+        XCTAssertEqual(none.xp, 0, "a hands-off ride earns nothing")
+        XCTAssertEqual(none.coins, 0)
         var q = newPlayer()
         let surfed = q.award(outcome: "completed", scoreMilli: 1_000, rules: rules)
         XCTAssertEqual(surfed.xp, rules.ride.xpBase["completed"]! + 1_000 * rules.ride.xpPerScorePoint / 1000)

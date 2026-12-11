@@ -205,10 +205,19 @@ final class MenuModelTests: XCTestCase {
         XCTAssertTrue(m.shopNew)
         XCTAssertEqual(m.packsWaiting, 1)
         prefs.seenDrop = WeeklyClock.dropId(now)
-        prefs.takeoff = .fullSession
+        prefs.takeoff = .practice
         let n = MainMenuModel(port: port, prefs: prefs, now: now)
         XCTAssertFalse(n.shopNew)
-        XCTAssertTrue(n.freeSurfSubtitle.hasSuffix("FULL SESSION"))
+        XCTAssertTrue(n.freeSurfSubtitle.hasSuffix("PRACTICE"))
+        XCTAssertFalse(TakeoffMode.allCases.map(\.label).contains("FULL SESSION"), "the lineup is gone, so is its takeoff")
+    }
+
+    func testASaveFromBeforeTheLineupWasRemovedReadsAsArcade() throws {
+        var old = String(decoding: try JSONEncoder().encode(FrontEndPrefs()), as: UTF8.self)
+        XCTAssertTrue(old.contains("\"takeoff\":\"arcade\""))
+        old = old.replacingOccurrences(of: "\"takeoff\":\"arcade\"", with: "\"takeoff\":\"fullSession\"")
+        let p = try JSONDecoder().decode(FrontEndPrefs.self, from: Data(old.utf8))
+        XCTAssertEqual(p.takeoff, .arcade)
     }
 
     func testALockedSavedBreakFallsBackToOneYouCanSurf() {

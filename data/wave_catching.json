@@ -3,7 +3,7 @@
   "version": 1,
   "tickHz": 60,
   "breaks": {
-    "newport": { "kind": "beach", "swellFtPermille": 6800, "_comment": "Catch generator and average swell (face height, feet, permille) per playable break. Newport is a beach break. Owner 2026-12-09 (TestFlight build 3): the waves were too small to be fun, so 4.0 ft became 6.8 ft with the beach generator's size range widened: ordinary waves 4.5 to 8 ft (about half 6 to 8), sets 6.5 to 12 ft (most 8 to 12), inside the ride generator's 1.2 to 3.7 m range (data/breaks.json). Owner's provisional targets: small 4-6, standard 6-8, good sets 8-10, exceptional sets 10-12." }
+    "newport": { "kind": "beach", "swellFtPermille": 7400, "_comment": "Catch generator and average swell (face height, feet, permille) per playable break. Newport is a beach break. Owner 2026-12-09 (TestFlight build 3): the waves were too small to be fun, so 4.0 ft became 6.8 ft with the beach generator's size range widened: ordinary waves 4.5 to 8 ft (about half 6 to 8), sets 6.5 to 12 ft (most 8 to 12), inside the ride generator's 1.2 to 3.7 m range (data/breaks.json). Owner's provisional targets: small 4-6, standard 6-8, good sets 8-10, exceptional sets 10-12. Owner 2026-12-10 (larger waves, standing rule): no small waves; swell 7.4 ft with beach sizes 0.82-1.10 gives ordinary waves 6 to 8 ft and sets (x1.3) about 8 to 12 ft." }
   },
   "arrival": {
     "visibleMs": 4200,
@@ -40,8 +40,8 @@
       "setEvery": [4, 6]
     },
     "beach": {
-      "sizePermille": [700, 1150],
-      "setSizePermille": 1450,
+      "sizePermille": [820, 1100],
+      "setSizePermille": 1300,
       "steepPermille": [920, 1200],
       "reachPermille": [800, 1050],
       "taperPermille": [250, 1000],

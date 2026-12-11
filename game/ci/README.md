@@ -38,3 +38,19 @@ Builds and tests the iPhone app on a GitHub-hosted Mac, so native work continues
 Pushes to `integration/**`, `production` and `ci/**`, and PRs from this repo (to `qa/screens/pr-<number>`), also publish the run's screenshots and a 540p copy of the UI-test
 recording to the orphan branch `qa/screens/<branch>` (for integration/rc: `qa/screens/integration-rc`), overwritten
 by every run. `git fetch origin qa/screens/integration-rc && git switch --detach FETCH_HEAD` to browse them.
+
+## Evidence and the TestFlight gate
+- Every ios-native run writes `quality-evidence.json` (schema `surf.quality-evidence/1`, `game/ci/write-evidence.sh`):
+  commit, ref, event, run id and attempt, runner, Xcode, simulator, and a status per gate (`compile`,
+  `release_device_build`, `unit_tests`, `simulator_ui_tests`) from the steps' real outcomes and the xcresult counts.
+  `pass` needs the step to succeed, at least one test, zero failures and zero skipped tests; otherwise `fail`,
+  `not_run` or `incomplete`. `full_native` is true only when every gate passes. Read it from the `ios-logs-N`
+  artifact or with git from `qa/screens/<branch>` (`screens/attachments/quality-evidence.json`).
+- `testflight.yml` uploads only app code identical to a commit with full native evidence (`game/ci/native-evidence.sh`):
+  an ios-native push or dispatch on `integration/rc` or `production` whose `ios` job succeeded with compile, Release
+  device build, unit tests, UI tests and the final check all reported `success`. PR runs (no Release build), runs
+  with UI tests off, other branches, cancelled or failed runs do not count. The jobs API reports a failed
+  continue-on-error step as `success`, so the final "Fail if any tests failed" step and the job conclusion are required.
+- Dry run without uploading: `release-readiness` job `testflight-gate` (informational on pushes and PRs, fails on a
+  manual dispatch when the commit is not shippable). Locally: `GITHUB_REPOSITORY=Pelogical/surf-game
+  game/ci/native-evidence.sh origin/integration/rc` (needs `gh` and 30+ commits of history).

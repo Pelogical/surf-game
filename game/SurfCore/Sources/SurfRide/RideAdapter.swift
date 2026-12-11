@@ -21,9 +21,11 @@ public struct RideAdapter {
     /// Surf Style clocks: the bottom turn running (s, and its weight easing out), time in the tube, the trim loop.
     var btT = -1.0, btOut = 0.0, tubeT = 0.0, cruiseT = 0.0
     public private(set) var body = BodyCommand()
+    /// The assisted top turn's camera move and slowdown (ManeuverCam): updated here each frame, read by the app.
+    public var maneuver = ManeuverCam()
     public init() {}
 
-    public mutating func reset() { lastPhi = nil; omegaS = 0; body = BodyCommand(); pumpPh = 0; pumpW = 0; btT = -1; btOut = 0; tubeT = 0; cruiseT = 0 }
+    public mutating func reset() { lastPhi = nil; omegaS = 0; body = BodyCommand(); pumpPh = 0; pumpW = 0; maneuver.reset(); btT = -1; btOut = 0; tubeT = 0; cruiseT = 0 }
 
     /// - Parameters:
     ///   - inBarrel: the rules have the surfer covered (st.inTube).
@@ -78,6 +80,8 @@ public struct RideAdapter {
         rs.rulesTube = inBarrel
         rs.wipe = fell ? max(0.001, fallT) : 0
         rs.momentum = Double(st.mom) / 65536
+        if dt > 0 { maneuver.update(st, dt: dt) }
+        rs.maneuverW = maneuver.weight
         sc.rs = rs
         if !air { sc.placeOnFace() }
 
@@ -161,6 +165,18 @@ public struct RideAdapter {
     /// after the whip, never in the middle of it. Bigger tiers load deeper. An air waiting for the lip loads the legs.
     func maneuverBody(_ st: FreeState, _ c: inout BodyCommand) {
         if st.airWait > 0 { c.comp = max(c.comp ?? 0.35, 0.62); c.w = 0.0; return }
+        // The brake: sit low, weight on the tail, trailing hand in the face.
+        if st.brakeW > 0 && st.mode == .ride {
+            let b = Double(st.brakeW) / 1024
+            c.comp = max(c.comp ?? 0.35, 0.35 + 0.35 * b); c.w = min(c.w, -0.25 * b)
+            if b > 0.35 { c.drag = true }
+        }
+        // Setting up an assisted top turn: still climbing, sinking into the legs and eyes on the lip.
+        if st.setupT > 0 && st.mode == .ride {
+            let k = min(1, Double(st.setupT) / 14)
+            c.comp = max(c.comp ?? 0.35, 0.42 + 0.3 * k); c.w = -0.08 * k; c.look = max(c.look, 20 * k); c.snapArms = false
+            return
+        }
         guard st.mode == .move, st.trSwing > 0, st.trName != "floater" else { return }
         let k = Double(max(0, min(3, st.trTier)) + 1) / 4
         let base = c.comp ?? 0.35

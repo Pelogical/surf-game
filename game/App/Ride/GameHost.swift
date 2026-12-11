@@ -7,8 +7,6 @@ import Foundation
 enum SessionMode: Equatable {
     /// Free Surf default: auto-paddle, hold to pop up, next wave arrives by itself.
     case arcade
-    /// Free Surf setting: sit in the lineup, pick a wave, paddle and pop up.
-    case fullSession
     /// Start already riding.
     case practice
     /// A Career challenge or contest at a break.
@@ -29,6 +27,28 @@ struct SessionConfig: Equatable {
     /// Conditions picked in the break sheet: "dawn" / "midday" / "golden", "offshore" / "bumpy". Looks only for now.
     var timeOfDay: String = "midday"
     var wind: String = "offshore"
+    /// First five minutes (new-player lead): a curated wave for this ride (wave-design id, e.g. "first_wave"), the
+    /// forward-drive assist for it (FreeOptions.assistQ10, 1024 = normal; nil = normal), and whether a tap may skip
+    /// the takeoff cutscene (the very first one plays whole).
+    var curatedWave: String? = nil
+    var assistQ10: Int? = nil
+    var takeoffSkippable = true
+    /// Whether the in-ride momentum bar shows (GameScene.hudReveal.momentumBar); hidden in the first lessons.
+    var momentumBar = true
+    /// Whether the in-ride score shows (GameScene.hudReveal.score); hidden until the first wave has been scored.
+    var scoreHUD = true
+}
+
+/// What happens during a ride that the front end teaches from (lessons, first-session metrics). Read-only.
+enum RideEvent: Equatable {
+    /// The takeoff handed the wave to the player (cutscene over or skipped).
+    case controlGiven
+    /// A scored maneuver: judge/rules name and tier (0 small ... 3 huge). Airs come as `airLanded`.
+    case maneuver(String, tier: Int)
+    /// Rhythm pumping recognised (SurfCore `pump_on`).
+    case pumpOn
+    case airLanded
+    case barrel
 }
 
 /// One finished wave, as the ride reports it.
@@ -66,6 +86,8 @@ protocol GameHost: AnyObject {
     func end()
     /// Once per wave, after the payout.
     var onRideFinished: ((RideSummary, RidePayout?) -> Void)? { get set }
+    /// Live ride events for the front end's lessons (additive, read-only; agreed with the core gameplay lead).
+    var onRideEvent: ((RideEvent) -> Void)? { get set }
     /// True while the front end drives the flow: the old title/results overlay stays hidden and ignores taps.
     var frontEndDriven: Bool { get set }
 }

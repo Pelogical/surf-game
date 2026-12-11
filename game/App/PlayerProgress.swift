@@ -146,7 +146,8 @@ final class PlayerProgress {
     var rideOptions: FreeOptions {
         let s = profile.surferStats(rules)
         return FreeOptions(surfer: SurferStats(skill: s.skill, speed: s.speed, style: s.style),
-                           turnLoadout: profile.turns(defaults: defaultTurns))
+                           turnLoadout: profile.turns(defaults: defaultTurns),
+                           assistedTurns: PlaytestSwitches.assistedTurns, stall: PlaytestSwitches.thumbBrake, ridingZone: PlaytestSwitches.ridingZone)
     }
 
     /// Whether the surfer page offers a choice of big turn (something is unlocked).
@@ -208,6 +209,14 @@ final class PlayerProgress {
         guard rules.boardClasses.contains(cls), profile.rideClass != cls else { return }
         profile.rideClass = cls
         save()
+    }
+
+    /// XP from outside a ride (first-session lesson grants): level-ups pay as usual. Saved at once.
+    @discardableResult
+    func grantXP(_ amount: Int) -> Payout {
+        let p = profile.addXP(amount, rules: rules)
+        save()
+        return p
     }
 
     private func save() { try? store?.save(profile) }

@@ -77,7 +77,14 @@ public struct FreeData: Codable {
         public let gainBySwing: [[Int]]
     }
     /// Touch tuning for the app's one-thumb input; the rules never read it.
-    public struct Input: Codable { public let rangePt, expoMilli, flickPt, flickTicks, flickAxisMilli, flickCooldownTicks, leftWaitTicks, holdSteer, recentreMilli: Int }
+    public struct Input: Codable {
+        public let rangePt, expoMilli, flickPt, flickTicks, flickAxisMilli, flickCooldownTicks, leftWaitTicks, holdSteer, recentreMilli: Int
+        /// The brake (thumb pulled down): dead zone and full-brake travel in points. nil = no brake gesture.
+        public let brakeDeadPt: Int?, brakeRangePt: Int?
+        /// The brake's dead zone widens by this share of the thumb's sideways travel (a steering arc is not a brake), and
+        /// its rest point follows the thumb by this share per tick while inside the dead zone (slow drift is not a brake).
+        public let brakeArcMilli: Int?, brakeRecentreMilli: Int?
+    }
     public struct Release: Codable { public let holdTicks, returnAboveHQ10: Int }
     public struct AutoAir: Codable { public let minHQ10, minPush, minMmps: Int }
     public struct Combo: Codable { public let bufferTicks, keepTicks: Int }
@@ -93,6 +100,31 @@ public struct FreeData: Codable {
         public let trimDownSinQ10, trimUpSinQ10: Int   // the face share applies to a board trimming between these headings (sin, Q10)
         public let hollowHoldMm: Int             // a barrel section this close ahead of the white water stands the face up: no sag
     }
+    /// The riding zone (2026-12-10): where the board cruises relative to the white water, how the wave's push fades on
+    /// the shoulder past it, and how pumping past it becomes maneuver energy (the momentum reserve) instead of distance.
+    public struct RidingZone: Codable {
+        public let leadMmByWaveMm: [[Int]], shoulderPushQ10ByAheadMm: [[Int]], pumpSpeedQ10ByAheadMm: [[Int]]
+        public let pumpAheadMm, pumpBankQ10, farFromLeadMm, farDecelMmps2PerM, powerMomQ10: Int
+        /// The ride starts at most this far past the lead (the wave file's start is 10 m ahead).
+        public let startAheadMm: Int?
+        /// A thumb on the screen and the board behind its lead: the drive's catch-up keeps at least this share of the
+        /// wave's push even in the trough (a released board still gets the trough's little push and is run down).
+        public let catchUpMinQ10: Int?
+        /// Ahead of a hollow section (where the older near/far band sets the pace) the far brake starts this far past
+        /// the lead instead of at assist.farMm.
+        public let hollowFarAheadMm: Int?
+        /// A cutback that reaches the white water comes back off it: closer than reboundMm the swing turns into a
+        /// reboundTicks swing back down the line, and the white water carries the board (never closer than
+        /// reboundFloorMm) until the cutback is over.
+        public let reboundMm: Int?, reboundTicks: Int?, reboundFloorMm: Int?
+    }
+    /// Braking (thumb pulled down): the pocket drive's lead shrinks and a stall drag lets the pocket catch up.
+    public struct Stall: Codable { public let minLeadMm, softMm, dragMmps2, pushCutQ10, riseRate, fallRate: Int }
+    /// The assisted top turn: setup up the face, commit at the right height, reach capped under the lip.
+    public struct AssistedTurn: Codable {
+        public let apexHQ10, setupMaxTicks, setupMinClimbHQ10, autoFromHQ10, reverseSteer, reverseDecay: Int
+        public let powerSpeedLoMmps, powerSpeedHiMmps, powerSpeedQ10, powerSteepQ10, powerReachQ10: Int
+    }
     /// Pocket drive (Operation One More Wave 1.5/1.6): forward speed is set by the wave, not by the player. Each tick the
     /// board's speed eases toward the along-line speed that holds it `lead` ahead of the white water at this peel speed.
     public struct PocketDrive: Codable {
@@ -107,6 +139,10 @@ public struct FreeData: Codable {
         public let passiveTubeDriveMmps: Int     // how much faster than the peel the spit carries the board
         public let tubePaceRelaxQ10: Int
         public let unchosenBeforeTicks: Int      // covered this soon after the hand-off from the takeoff: not chosen either
+        public let pumpAheadMm: Int?             // pumping may run this far past the lead before the drive slows it
+        public let farFromLeadMm: Int?          // past lead + this, a brake that grows with the distance (any move)
+        public let farDecelMmps2PerM: Int?
+        public let brakeFull: Int?               // 1: slowing back into the pocket isn't scaled by trough share and power
         public let launchMmpsPerSpeed: Int?      // Stoke: launch speed off the takeoff gains this per Speed point above 1
         public let unchosenEntryAng: Int         // covered while heading further off the line than this (1024 = turn): spat out (0 = off)         // the board follows the barrel's pace this fast (tube.paceRelaxQ10 without the drive)
     }
@@ -156,6 +192,7 @@ public struct FreeData: Codable {
         public let relaxedLossQ10: Int?
         /// A thumb within this of its touch point counts as relaxed for the losses above (optional).
         public let stillSteer: Int?
+        public let bankBeyondMm: Int?            // with the pocket drive on: further than this past its lead, pump speed banks as momentum
         public let chargeQ10, tubeExitGain, tubeFallLoss: Int
     }
     public struct Floater: Codable { public let code, enterHQ10, minPush, minAng, minMmps, dwellTicks, rideTicks, dropTicks, riseTicks, rideHQ10, dropAng, dragQ10, endSteer, baseMilli: Int }
@@ -191,6 +228,10 @@ public struct FreeData: Codable {
     public let pocketDrive: PocketDrive?
     public let floater: Floater
     public let air: Air
+    /// Founder playtest 2026-12-10: deliberate braking and the assisted top turn (game rules only).
+    public let stall: Stall?
+    public let ridingZone: RidingZone?
+    public let assistedTurn: AssistedTurn?
     public let tricks: [String: Trick]
     public let animations: Animations
     /// Optional so data without them still loads; FreeSim falls back to the flow block.

@@ -56,3 +56,8 @@ Owner: core gameplay lead, thread "Automate forward drive and pocket assist" (PR
   section. Earned-score floor `progression.json` ride.earnedMinScoreMilli=1000.
 - 2026-12-09: Open: big-wave tube falls. A "steer up = intent" latch fixed beginners but broke recorded barrel tapes
   (they wait still in the slot). Needs another intent signal or an in-tube viable-line assist.
+- 2026-12-10 (founder playtest, build 5): holding back did nothing because no brake input existed. Now the thumb
+  pulled down is `FreeInput.brake`; `free.json` `stall` shrinks the drive's lead, cuts push and adds drag down to a
+  stall lead (parks about 3.7 m ahead; under a throwing lip the stall lead is the barrel's pull-in depth). The drive
+  must never push against the brake. `FreeOptions.stall` off = build 5.
+- 2026-12-10 (riding zone): Jack's neutral reference is 6.2 m ahead of the white water at 6 ft with the lip in frame. `free.json ridingZone` shortens the lead (4.2-5.8 m), fades the shoulder's push, starts rides near the lead and banks pump drive past the zone into the momentum reserve. A resting board sits about 1.5 m past the lead; tune the lead, not the brake. After changing a public struct's layout delete `game/SurfCore/.build` before trusting a local test run (stale objects segfault).

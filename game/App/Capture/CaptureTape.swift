@@ -5,7 +5,7 @@
 import Foundation
 import SurfCore
 
-struct CaptureTape: Codable, Equatable {
+struct CaptureTape: Codable {
     static let currentFormat = 1
 
     struct Expect: Codable, Equatable {
@@ -46,18 +46,23 @@ struct CaptureTape: Codable, Equatable {
     /// A QA scenario (SurfCore/Scenarios.swift) that makes the inputs tick by tick instead of `inputs`. Scenario tapes
     /// carry no `expect` and ride whatever the current rules do, so the same tape films a before and an after build.
     var script: ScenarioScript? = nil
+    /// A founder report made into a tape (tools/founder-report/to-tape.py): the whole WaveRecord ridden and every
+    /// FreeOptions field, so the film rides the reported wave on the reported rules, not a bundled wave on the reference rules.
+    var waveRecord: Wave? = nil
+    var rideOptions: PlaytestReport.Options? = nil
 
     var options: FreeOptions {
-        FreeOptions(surfer: surfer.flatMap { $0.count == 3 ? SurferStats(skill: $0[0], speed: $0[1], style: $0[2]) : nil },
+        if let o = rideOptions { return o.freeOptions().options }
+        return FreeOptions(surfer: surfer.flatMap { $0.count == 3 ? SurferStats(skill: $0[0], speed: $0[1], style: $0[2]) : nil },
                     turnLoadout: turnLoadout, rhythmPump: pumping != "flow", waveLife: false)   // tapes are recorded from the reference rules
     }
 
     static func input(_ r: [Int?]) -> FreeInput {
         func at(_ i: Int) -> Int { i < r.count ? (r[i] ?? 0) : 0 }
-        return FreeInput(lean: at(0), steer: r.count > 1 ? r[1] : nil, tap: at(2), swipe: at(3), drag: at(4), hold: at(5), thumb: at(6))
+        return FreeInput(lean: at(0), steer: r.count > 1 ? r[1] : nil, tap: at(2), swipe: at(3), drag: at(4), hold: at(5), thumb: at(6), brake: at(7))
     }
 
-    static func row(_ i: FreeInput) -> [Int?] { [i.lean, i.steer, i.tap, i.swipe, i.drag, i.hold, i.thumb] }
+    static func row(_ i: FreeInput) -> [Int?] { i.brake != 0 ? [i.lean, i.steer, i.tap, i.swipe, i.drag, i.hold, i.thumb, i.brake] : [i.lean, i.steer, i.tap, i.swipe, i.drag, i.hold, i.thumb] }
 
     func input(at tick: Int) -> FreeInput {
         if let script, inputs.isEmpty { return script.input(at: tick) }
@@ -96,6 +101,7 @@ struct CaptureTape: Codable, Equatable {
 extension GameContent {
     /// This content riding the tape's wave, or nil if the app does not carry it.
     func riding(tape: CaptureTape) -> GameContent? {
+        if let w = tape.waveRecord { return riding(wave: w) }
         if let id = tape.designWave {
             guard let D = RideView.waveDesign, let w = WaveDesign.curated(D, id) else { return nil }
             return riding(wave: w)

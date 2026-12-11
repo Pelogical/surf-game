@@ -37,6 +37,12 @@ final class GameViewController: UIViewController {
         let lab = UILongPressGestureRecognizer(target: self, action: #selector(openGraphicsLab(_:)))
         lab.numberOfTouchesRequired = 3; lab.minimumPressDuration = 1.2; lab.cancelsTouchesInView = false
         view.addGestureRecognizer(lab)
+        // Founder feedback (internal builds only, game/App/Playtest): shake the phone, or hold two fingers on a menu.
+        if FounderTools.enabled {
+            let report = UILongPressGestureRecognizer(target: self, action: #selector(founderHold(_:)))
+            report.numberOfTouchesRequired = 2; report.minimumPressDuration = 1.0; report.cancelsTouchesInView = false
+            view.addGestureRecognizer(report)
+        }
         NotificationCenter.default.addObserver(self, selector: #selector(willResign), name: UIApplication.willResignActiveNotification, object: nil)
     }
 
@@ -47,6 +53,7 @@ final class GameViewController: UIViewController {
             do {
                 let scene = GameScene(content: try GameContent(bundle: .main), size: skView.bounds.size)
                 game = scene
+                scene.founder.takePicture = { [weak scene] in scene?.ridePicture() }
                 skView.presentScene(scene)
                 // A replayed capture tape (marketing footage, visual QA) plays the bare ride with no menus over it.
                 if !classicMenus && scene.capture.mode != .replay { installFrontEnd(over: scene) }
@@ -71,6 +78,7 @@ final class GameViewController: UIViewController {
         // Ride sounds and haptics through the shared audio service (settings, buses, haptics switch).
         scene.cueSink = MenuAudio.shared
         scene.onRideFinished = { [weak fe] summary, payout in fe?.rideFinished(summary, payout: payout) }
+        scene.onRideEvent = { [weak fe] e in fe?.rideEvent(e) }
         let menus = FrontEndScene(fe: fe, size: skView.bounds.size)
         frontEndView.frame = skView.bounds
         frontEndView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -191,6 +199,39 @@ final class GameViewController: UIViewController {
             self?.applyGPURidingView()
         }
         present(lab, animated: true)
+    }
+
+    // MARK: Founder feedback (internal builds only)
+
+    override var canBecomeFirstResponder: Bool { FounderTools.enabled }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if FounderTools.enabled { becomeFirstResponder() }
+    }
+
+    override func motionEnded(_ motion: UIEvent.EventSubtype, with event: UIEvent?) {
+        if motion == .motionShake && FounderTools.enabled { openFounderReport() } else { super.motionEnded(motion, with: event) }
+    }
+
+    @objc private func founderHold(_ g: UILongPressGestureRecognizer) {
+        // Two fingers mid-ride are the hand drag; on the menus and results they ask for a report.
+        guard g.state == .began, !(game?.isRiding ?? false) else { return }
+        openFounderReport()
+    }
+
+    private func openFounderReport() {
+        guard FounderTools.enabled, presentedViewController == nil, let game else { return }
+        let screen = UIGraphicsImageRenderer(bounds: view.bounds).image { _ in
+            _ = view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
+        }.pngData()
+        game.releaseAllTouches()
+        let wasPaused = skView.isPaused
+        skView.isPaused = true
+        FounderReportSheet.present(from: self, reporter: game.founder, screen: screen) { [weak self] in
+            self?.skView.isPaused = wasPaused
+            self?.becomeFirstResponder()
+        }
     }
 
     // Nothing may stay held when the app loses focus.

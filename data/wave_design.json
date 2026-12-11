@@ -28,7 +28,7 @@
     "crumble":     { "sim": "crumble", "ms": [3400, 4600], "peel": [780, 880], "pace": "soft", "liftQ10": 870, "powerQ10": 922,
                      "look": { "height": 880, "steep": 800, "reach": 520, "thick": 1350, "crumble": 900 },
                      "role": "Soft spilling lip: rebounds, floaters, transitions." },
-    "fast":        { "sim": "open_wall", "ms": [3600, 5000], "peel": [1250, 1400], "pace": "steady", "liftQ10": 1024, "powerQ10": 1075,
+    "fast":        { "sim": "open_wall", "ms": [3600, 5000], "peel": [1250, 1330], "pace": "steady", "liftQ10": 1024, "powerQ10": 1075,
                      "look": { "height": 960, "steep": 1320, "reach": 1000, "thick": 920, "crumble": 0 },
                      "role": "Steep wall peeling fast: race it, surf aggressively." },
     "shoulder":    { "sim": "crumble", "ms": [3400, 4800], "peel": [680, 800], "pace": "soft", "liftQ10": 922, "powerQ10": 1126,
@@ -69,7 +69,7 @@
     "mixed":        { "name": "Newport peak", "tiers": ["ordinary", "set"], "slots": [{ "pick": { "open_wall": 4, "performance": 1, "fast": 1 } }, { "chain": [3, 5] }, "@close"] },
     "runner":       { "name": "Long smooth runner", "tiers": ["ordinary", "set", "exceptional"], "slots": ["open_wall", "performance", "open_wall", { "pick": { "fast": 1, "performance": 1 } }, { "pick": { "open_wall": 1 }, "opt": 600 }, "performance", "shoulder", { "pick": { "performance": 2, "aerial": 1 }, "opt": 500 }, "@close"] },
     "carver":       { "name": "Open-faced carver", "tiers": ["ordinary", "set"], "slots": ["open_wall", { "pick": { "shoulder": 2, "crumble": 1 } }, "performance", { "pick": { "open_wall": 2, "fast": 1 } }, "shoulder", { "pick": { "performance": 3, "aerial": 1 } }, "@close"] },
-    "air_show":     { "name": "Steep takeoff, air sections", "tiers": ["ordinary", "set", "exceptional"], "slots": [{ "pick": { "performance": 1, "fast": 1 } }, "open_wall", "aerial", "crumble", { "pick": { "open_wall": 1 }, "opt": 700 }, "aerial", { "pick": { "shoulder": 1, "aerial": 1 }, "opt": 500 }, "@close"] },
+    "air_show":     { "name": "Open face into air sections", "tiers": ["ordinary", "set", "exceptional"], "slots": ["open_wall", { "pick": { "performance": 1, "fast": 1 } }, "aerial", "crumble", { "pick": { "open_wall": 1 }, "opt": 700 }, "aerial", { "pick": { "shoulder": 1, "aerial": 1 }, "opt": 500 }, "@close"] },
     "barrel_first": { "name": "Immediate barrel into a performance wall", "tiers": ["set", "exceptional"], "minHeightMm": 2400, "slots": ["hollow", { "pick": { "performance": 2, "fast": 1 } }, "open_wall", { "pick": { "aerial": 1, "performance": 1 } }, { "pick": { "shoulder": 2, "crumble": 1 } }, { "pick": { "performance": 2, "aerial": 1 } }, "@close"] },
     "fast_hollow":  { "name": "Fast hollow wall, dramatic closeout", "tiers": ["ordinary", "set"], "minHeightMm": 1500, "slots": ["open_wall", "fast", "hollow", "fast", { "pick": { "performance": 1 }, "opt": 500 }, "closeout"] },
     "building_set": { "name": "Progressively building set wave", "tiers": ["set", "exceptional"], "minHeightMm": 1800, "slots": ["open_wall", { "pick": { "open_wall": 2, "fast": 1 } }, "performance", { "pick": { "aerial": 2, "performance": 1 } }, { "pick": { "open_wall": 2, "fast": 1 } }, "hollow", { "pick": { "performance": 2, "aerial": 1 } }, "@close"] },
@@ -79,11 +79,12 @@
     "lesson_pump":  { "name": "Onboarding: long open wall for pumping", "tiers": [], "slots": ["open_wall", "open_wall", "open_wall", "performance", "shoulder", "@close"] },
     "short_closer": { "name": "Short wave that shuts down", "tiers": [], "slots": [{ "pick": { "open_wall": 2, "fast": 1 } }, { "pick": { "performance": 1, "aerial": 1 } }, "closeout"] }
   },
+  "_tiers": "minHeightMm (owner 2026-12-10, larger waves): the smallest exceptional wave; the break range is squeezed onto [minHeightMm, top] so a promoted ordinary catch still rides 10 ft and bigger catches keep their order. Set catches are already 8-12 ft (wave_catching.json). Curated waves (fixed personality) and Career bands (heightBand) keep their own heights.",
   "closings": { "closeout": 3, "close_soft": 2 },
   "tiers": {
     "ordinary":    { "rideMs": [16000, 30000], "heightPermille": 1000, "lengthPermille": 1000, "maxHollow": 1, "hollowPermille": 600, "firstAllowed": ["open_wall", "performance"], "personalities": { "mixed": 6, "runner": 2, "carver": 2, "air_show": 2, "fast_hollow": 1 } },
     "set":         { "rideMs": [22000, 38000], "heightPermille": 1000, "lengthPermille": 1100, "maxHollow": 2, "personalities": { "mixed": 3, "runner": 3, "carver": 1, "air_show": 2, "fast_hollow": 1, "barrel_first": 2, "building_set": 3 } },
-    "exceptional": { "rideMs": [32000, 52000], "heightPermille": 1080, "lengthPermille": 1200, "maxHollow": 3, "closeSoftPermille": 600, "personalities": { "runner": 3, "air_show": 2, "barrel_first": 3, "building_set": 3, "double_barrel": 3 } }
+    "exceptional": { "minHeightMm": 3000, "rideMs": [32000, 52000], "heightPermille": 1080, "lengthPermille": 1200, "maxHollow": 3, "closeSoftPermille": 600, "personalities": { "runner": 3, "air_show": 2, "barrel_first": 3, "building_set": 3, "double_barrel": 3 } }
   },
   "_conditions": "Newport conditions. Sizes, peel and barrels change how the waves ride, not just the colours. palette maps onto SurfRide's palettes (day, gold); texture, wind and ambience are ids for the game-feel thread (surface chop, offshore spray, sound bed). free: rotates through Free Surf sessions; contest conditions are for Career.",
   "conditions": {
@@ -118,7 +119,7 @@
                            "expect": { "rideMs": [16000, 30000], "hollowCount": [1, 1], "firstHollowMs": [6000, 14000] } },
     "showcase_runner":   { "purpose": "Marketing and comparison: 10 ft long runner with an air section", "condition": "sunset_glass", "tier": "exceptional", "personality": "runner", "heightMm": 3000, "seed": 0,
                            "expect": { "rideMs": [36000, 52000] } },
-    "showcase_barrels":  { "purpose": "Marketing and comparison: 11 ft double barrel", "condition": "dream_barrels", "tier": "exceptional", "personality": "double_barrel", "heightMm": 3400, "seed": 0,
+    "showcase_barrels":  { "purpose": "Marketing and comparison: 11 ft double barrel (heightMm is before the condition and tier size scaling: 3000 -> 3400 mm)", "condition": "dream_barrels", "tier": "exceptional", "personality": "double_barrel", "heightMm": 3000, "seed": 0,
                            "expect": { "hollowCount": [2, 3] } },
     "showcase_airs":     { "purpose": "Marketing and comparison: 8 ft air show", "condition": "fast_runners", "tier": "set", "personality": "air_show", "heightMm": 2400, "seed": 0,
                            "expect": { "aerialCountMin": 2 } },

@@ -17,10 +17,19 @@ final class RideView: SKNode {
     private var lastTick = -1
     private var lastSize = CGSize.zero
 
+    /// The assisted top turn's slowdown (game seconds per real second); 1 when none (GameScene folds it into the
+    /// session's time scale).
+    var maneuverTimeScale: Double { adapter.maneuver.timeScale }
+
     override init() {
         super.init()
         sprite.anchorPoint = CGPoint(x: 0.5, y: 0.5)
         addChild(sprite)
+        // The assisted top turn's camera move and slowdown (data/maneuver_camera.json); the A/B switch turns both off.
+        if let t = Bundle.main.url(forResource: "maneuver_camera", withExtension: "json").flatMap({ try? Data(contentsOf: $0) })
+            .flatMap({ try? ManeuverCamTuning.load($0) }) {
+            adapter.maneuver.tuning = t; ride.maneuverTuning = t
+        }
         // Frontside / backside barrel stances (art/production/anim/barrel_poses.json, bundled as the anim folder). Without the file the v5 tube
         // pose is used.
         if let url = Bundle.main.url(forResource: "barrel_poses", withExtension: "json", subdirectory: "anim")
@@ -49,8 +58,9 @@ final class RideView: SKNode {
         let key = [wave.lengthMm, wave.heightMm, wave.seed ?? 0, wave.sections.count]
         guard key != shapedWave else { return }
         shapedWave = key
-        guard let D = Self.waveDesign, wave.design != nil else { ride.world.shape = nil; ride.world.palette = .day; return }
+        guard let D = Self.waveDesign, wave.design != nil else { ride.world.shape = nil; ride.world.readableCrest = false; ride.world.palette = .day; return }
         ride.world.shape = WaveShape(wave: wave, design: D)
+        ride.world.readableCrest = true   // composed waves only (behind the wave-design flag) until the owner approves the look
         ride.world.palette = wave.design.flatMap { D.conditions[$0.condition]?.palette } == "gold" ? .gold : .day
     }
 
@@ -146,8 +156,15 @@ final class RideView: SKNode {
         ride.resetRider()
         ride.world.setSize(Double(wave.heightMm) / 304.8)
         shape(for: wave)
-        // A hollow wave throws its lip from the takeoff (the same record the ride uses).
-        if let h = hollow, h > 1.05 { let k = min(1, (h - 1.05) / 0.35); ride.world.hollowAt = { _ in k } } else { ride.world.hollowAt = nil }
+        // A hollow wave throws its lip from the takeoff. A composed ride decides it from its own first section (the
+        // ride the rules play), the catch record's hollow only scaling how hard it throws; older records use the catch.
+        var k: Double? = nil
+        if let h = hollow, h > 1.05 { k = min(1, (h - 1.05) / 0.35) }
+        if wave.design != nil, let first = wave.firstSection {
+            let throwsLip = first.barrel || first.design == "hollow"
+            k = throwsLip ? max(0.6, k ?? 0) : nil
+        }
+        if let k = k { ride.world.hollowAt = { _ in k } } else { ride.world.hollowAt = nil }
         ride.rs.X = 40
         cutscene = c
         return c
@@ -207,6 +224,8 @@ final class RideView: SKNode {
             fromTakeoff = false
         } else if st.tick < lastTick { restart() }
         lastTick = st.tick
+        adapter.maneuver.enabled = PlaytestSwitches.maneuverCam
+        ride.pocketFraming = PlaytestSwitches.pocketFraming
         shape(for: session.content.wave)
         ride.stance = goofy ? .goofy : .regular
         ride.waveDir = right ? .right : .left

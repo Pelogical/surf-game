@@ -17,16 +17,23 @@ on:
         type: boolean
         default: true
 
-# Cost control: one run per branch at a time; a new push cancels the run it replaces.
+# Cost control: one run per branch at a time.
+# - Pull requests: a new push cancels the run it replaces.
+# - Pushes and dispatches (integration/rc, production, ci/**): the running job finishes, and only the newest waiting
+#   run is kept. Measured 2026-12-08..10: 112 of 197 ios jobs were cancelled and 33 of them had already run, burning
+#   about 1,530 Mac minutes (as much as all 66 successful jobs), mostly rc runs cancelled 30-70 min in by the next
+#   merge, which also left those rc commits without native evidence.
+# - A label other than ui-tests gets its own group (and the job is skipped), so labelling a PR no longer restarts it.
 concurrency:
-  group: ios-native-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  group: ios-native-${{ github.head_ref || github.ref_name }}${{ (github.event.action == 'labeled' && github.event.label.name != 'ui-tests') && format('-label-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
   ios:
+    if: github.event.action != 'labeled' || github.event.label.name == 'ui-tests'
     # arm64 macos-15 (Xcode 26). Tried macos-15-intel on 2026-12-09: picked up fast, but simulator boot took 18 min,
     # compile 25 min and the unit-test run never started a test in 46 min. Intel stays for TestFlight archives and
     # ios-capture only. If arm runners are "not acquired", re-run later. Override with the variable IOS_RUNNER.
@@ -66,6 +73,8 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl list devices | grep "$udid" | tee "$OUT/logs/simulator.txt"
 
+      # Step names "Compile ...", "Release build ...", "Unit tests", "Simulator UI tests (recorded)" and "Fail if any
+      # tests failed" are read by game/ci/native-evidence.sh (TestFlight gate). Rename them there too, or uploads stop.
       - name: Compile (app, unit tests, UI tests)
         id: build
         run: |
@@ -125,6 +134,23 @@ jobs:
           kill -INT "$rec" || true
           wait "$rec" || true
           exit $status
+
+      # Machine-readable evidence for this run (schema surf.quality-evidence/1): commit, attempt, runner, Xcode,
+      # simulator, and per-gate status from the steps' real outcomes plus xcresult counts. Lands in ios-logs-N and,
+      # via attachments, in qa/screens/<branch>/quality-evidence.json. Must run before the bundles are zipped below.
+      - name: Write quality evidence
+        if: always()
+        continue-on-error: true
+        env:
+          OUTCOME_BUILD: ${{ steps.build.outcome }}
+          OUTCOME_RELEASE: ${{ steps.release.outcome }}
+          OUTCOME_UNIT: ${{ steps.unit.outcome }}
+          OUTCOME_UI: ${{ steps.ui.outcome }}
+        run: |
+          mkdir -p "$OUT/logs" "$OUT/attachments"
+          game/ci/write-evidence.sh > "$OUT/logs/quality-evidence.json"
+          cp "$OUT/logs/quality-evidence.json" "$OUT/attachments/quality-evidence.json"
+          { echo "## Quality evidence"; echo '```json'; jq '{full_native, gates: (.gates | map_values(.status))}' "$OUT/logs/quality-evidence.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Collect screenshots, review frames and summary
         if: always()
@@ -197,8 +223,9 @@ jobs:
     needs: ios
     # Pushes to integration/**, production and ci/**, and PRs from branches in this repo (never forks: their token
     # cannot write). PR runs publish to qa/screens/pr-<number>.
+    # Not after a skipped ios job (an unrelated label), which would overwrite the PR's screens with nothing.
     if: >-
-      always() && (
+      always() && needs.ios.result != 'skipped' && (
         (github.event_name == 'push' && (startsWith(github.ref_name, 'integration/') || github.ref_name == 'production' || startsWith(github.ref_name, 'ci/'))) ||
         (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
         github.event_name == 'workflow_dispatch')

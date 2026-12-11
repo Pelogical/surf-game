@@ -64,5 +64,9 @@ direction must always agree. Use this skill with `surf-rig-animation` (how the c
 ## Field notes
 
 - 2026-12-05: Backside barrel default is the rail grab (Jack). Pig-dog only as a style variant.
+- 2026-12-10: Pump timing, as built (RideScene.pumpPose, briefs/pumping-biomechanics.md): the legs fold (compress,
+  unweight) while the board climbs to the top of the arc, and extend, pressing the board, on the way down through the
+  bottom. "Load at the bottom" in the table means the pressure peaks there while the legs are extending, not a crouch.
+  Hip travel about ±8 cm; turn lean kept at 55% while pumping so the body rides each swing.
 - 2026-12-08: At Newport the room under the approved lip was 0.35-0.54 body heights; pig-dog needs 0.58. Solved with
   a hollower lip on barrel sections (World.hollowAt), not by shrinking the rider.

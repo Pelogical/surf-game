@@ -122,6 +122,20 @@ final class SnapshotTests: XCTestCase {
         }
     }
 
+    /// The wipeout (review fix, rc 3d3befb): over the top (high on the face) and lower down, every 0.1 s.
+    func testWipeoutFrames() throws {
+        guard dir != nil else { throw XCTSkip("RIDE_SNAPSHOTS not set") }
+        for s0 in [0.2, 0.6] {
+            let sc = ReviewFixTests.wipeScene(s: s0)
+            var t = 0.0, k = 0
+            while t < 1.25 {
+                t += 1.0 / 60; k += 1
+                sc.rs.wipe = t; sc.placeOnFace(); sc.frame(dt: 1.0 / 60, body: BodyCommand())
+                if k % 6 == 0 { snap(sc, String(format: "wipe_s%02d_%03d", Int(s0 * 10), k)) }
+            }
+        }
+    }
+
     func testOutfits() throws {
         guard dir != nil else { throw XCTSkip("RIDE_SNAPSHOTS not set") }
         let fits: [(String, [[String: String]])] = [
@@ -193,8 +207,8 @@ final class SnapshotTests: XCTestCase {
                              fell: fell, fallT: fallT, barrelSpanMm: sim.barrelLength > 0 ? (0, unitsToMm(sim.barrelLength) + 3000) : sim.hollowAhead().map { (unitsToMm($0.distance), unitsToMm($0.distance) + 30000) },
                              to: sc, dt: 2.0 / 60)
                     sc.frame(dt: 2.0 / 60, body: ad.body)
-                    if (t / 2) % every == 0 || (sim.st.inTube != 0 && (t / 2) % 8 == 0) {
-                        snap(sc, String(format: "ride_%@_%@_%04d", name, goofy ? "goofy" : "regular", t) + (sim.st.inTube != 0 ? "_tube" : ""))
+                    if (t / 2) % every == 0 || (sim.st.inTube != 0 && (t / 2) % 8 == 0) || (fell && (t / 2) % 4 == 0) {
+                        snap(sc, String(format: "ride_%@_%@_%04d", name, goofy ? "goofy" : "regular", t) + (sim.st.inTube != 0 ? "_tube" : fell ? "_wipe" : ""))
                     }
                 }
                 if fallT > 1.5 { break }
@@ -211,17 +225,18 @@ final class SnapshotTests: XCTestCase {
         for id in ["showcase_airs", "first_wave", "showcase_barrels", "compare_standard"] {
             let wave = WaveDesign.curated(D, id)!
             let sim = try FreeSim(content: content, wave: wave)
-            let scenes = [RideScene(), RideScene()]
+            let scenes = [RideScene(), RideScene(), RideScene()]   // design, plain, design + readable crest
             for sc in scenes { try sc.loadBarrelPoses(Data(contentsOf: Self.repo.appendingPathComponent("tests/fixtures/ride/barrel_poses.json"))) }
             scenes[0].world.shape = WaveShape(wave: wave, design: D)
+            scenes[2].world.shape = WaveShape(wave: wave, design: D); scenes[2].world.readableCrest = true
             XCTAssertNotNil(scenes[0].world.shape, id)
-            var ads = [RideAdapter(), RideAdapter()]
+            var ads = [RideAdapter(), RideAdapter(), RideAdapter()]
             for t in 0..<(60 * 60) where sim.st.mode != .done {
                 let down = sim.st.ang < 0 ? sim.st.h > 250 : sim.st.h > 750
                 _ = sim.step(FreeInput(steer: down ? 70 : -70, thumb: 1))
                 guard t % 2 == 1 else { continue }
                 let span: (Int, Int)? = sim.barrelLength > 0 ? (0, unitsToMm(sim.barrelLength) + 3000) : sim.hollowAhead().map { (unitsToMm($0.distance), unitsToMm($0.distance) + 30000) }
-                for k in 0..<2 {
+                for k in 0..<3 {
                     ads[k].apply(sim.st, waveHeightMm: wave.heightMm, inBarrel: sim.st.inTube != 0, barrelAhead: sim.hollowAhead() != nil,
                                  fell: false, fallT: 0, barrelSpanMm: span, to: scenes[k], dt: 2.0 / 60)
                     scenes[k].frame(dt: 2.0 / 60, body: ads[k].body)
@@ -230,7 +245,7 @@ final class SnapshotTests: XCTestCase {
                     let fmm = unitsToMm(sim.st.foam)
                     let sec = wave.sections.last { $0.startMm <= fmm }?.design ?? "-"
                     let tag = String(format: "wd_%@_%04d_%@", id, t, sec)
-                    snap(scenes[0], tag + "_design"); snap(scenes[1], tag + "_plain")
+                    snap(scenes[0], tag + "_design"); snap(scenes[1], tag + "_plain"); snap(scenes[2], tag + "_crest")
                 }
             }
         }

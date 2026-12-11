@@ -354,9 +354,11 @@ final class WaterHUD: SKNode {
         let h = PixelLabel(head, scale: 2, color: r.outcome.isWipeout ? UI.coral : UI.mint, shadow: UI.ink)
         h.position = CGPoint(x: 0, y: 52)
         n.addChild(h)
-        let bigText = showScore ? Format.score(r.scoreMilli)
+        // While the tips run, an unscored wave shows how long they rode, not a big 0.0 (QA review).
+        let number = showScore && !(r.scoreMilli == 0 && ob.active)
+        let bigText = number ? Format.score(r.scoreMilli)
             : ob.config.firstWaveLine.replacingOccurrences(of: "%S", with: String(Int(ob.rideClock.rounded())))
-        let score = PixelLabel(bigText, scale: showScore ? 7 : 2.5, color: .white, shadow: UI.ink)
+        let score = PixelLabel(bigText, scale: number ? 7 : 2.5, color: .white, shadow: UI.ink)
         score.maxWidth = w - 20
         score.position = CGPoint(x: 0, y: 14)
         n.addChild(score)
@@ -391,6 +393,8 @@ final class WaterHUD: SKNode {
             cardShowing = false
             card?.run(.sequence([.fadeOut(withDuration: 0.2), .removeFromParent()]))
             card = nil
+            // A coach card belongs to the score card: it must not cover the next takeoff or the hand-off (QA).
+            (scene as? FrontEndScene)?.dismissCoach()
             fe.nextWave()
         }
     }
@@ -546,10 +550,10 @@ final class LessonPromptNode: SKNode {
             case "swing":
                 move = .sequence([.moveBy(x: -40, y: 0, duration: 0.7), .moveBy(x: 80, y: 0, duration: 1.2), .moveBy(x: -40, y: 0, duration: 0.7)])
             case "flick":
-                move = .sequence([.moveBy(x: -36, y: 0, duration: 0.6), .wait(forDuration: 0.2), .moveBy(x: 56, y: 0, duration: 0.1),
+                move = .sequence([.moveBy(x: -60, y: 0, duration: 0.6), .wait(forDuration: 0.2), .moveBy(x: 140, y: 0, duration: 0.1),
                                   .wait(forDuration: 0.4), .move(to: CGPoint(x: 0, y: -20), duration: 0.4)])
-            default:   // "pump": small, steady, about a quarter second a sweep
-                move = .sequence([.moveBy(x: -14, y: 0, duration: 0.25), .moveBy(x: 28, y: 0, duration: 0.25), .moveBy(x: -14, y: 0, duration: 0.25)])
+            default:   // "pump": steady sweeps, about a quarter second each, wide enough to count (minPumpSwing ~ 22 pt)
+                move = .sequence([.moveBy(x: -30, y: 0, duration: 0.25), .moveBy(x: 60, y: 0, duration: 0.25), .moveBy(x: -30, y: 0, duration: 0.25)])
             }
             thumb.run(.repeatForever(move))
         }

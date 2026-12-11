@@ -249,10 +249,17 @@ final class FrontEndScene: SKScene {
         t.maxWidth = w - 24
         n.addChild(t)
         t.position = CGPoint(x: 0, y: t.size.height / 2 - 6)
-        n.position = CGPoint(x: size.width / 2, y: safe.bottom + 150)
+        // In the water it sits low; on land the bottom is the menu's buttons (QA: it covered CONTINUE CAREER), so
+        // it goes under the top bar, over the sky.
+        n.position = CGPoint(x: size.width / 2, y: fe.nav.screen.inWater ? safe.bottom + 150 : size.height - safe.top - 130)
         n.name = "coach"
         coachLayer.addChild(n)
         n.run(.sequence([.wait(forDuration: 4.5), .fadeOut(withDuration: 0.3), .removeFromParent()]))
+    }
+
+    /// Takes a coach card down early (the next wave's takeoff is starting under it).
+    func dismissCoach() {
+        for n in coachLayer.children { n.removeAllActions(); n.run(.sequence([.fadeOut(withDuration: 0.15), .removeFromParent()])) }
     }
 
     // MARK: frame
