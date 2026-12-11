@@ -1,6 +1,7 @@
 import SpriteKit
 import SurfCore
 import SurfRide
+import SurfMeta
 
 /// The approved look (pixel look v5: wave, rider rig built from the board's motion, barrel camera) drawn from the
 /// rules each frame. SurfRide paints a 130 x 282 art-pixel buffer on the CPU; this shows it on the screen's pixel
@@ -194,6 +195,33 @@ final class RideView: SKNode {
     func wear(slots: [String: String], hair: String?, hairColour: String?, skin: String?) {
         let looks = ["water_bottom", "water_top", "water_full", "head"].compactMap { slots[$0] }.compactMap { Self.wearableLooks[$0] }
         ride.look = RigLook.wearing(looks, hair: hair, hairCol: hairColour, skin: skin)
+    }
+
+    /// The board's look on the wave: its graphic and its colour scheme's accents (data/collection.json design; the six
+    /// schemes of art/boards/index.json mapped to the rig's colour ramps). Solid boards stay plain. Nil: the default.
+    func board(_ d: BoardDesign?) {
+        guard let d = d else { return }
+        var l = ride.look
+        let (accent, second) = Self.schemeRamps[((d.scheme % Self.schemeRamps.count) + Self.schemeRamps.count) % Self.schemeRamps.count]
+        l.gfx = Self.rigGraphic[d.graphic] ?? "stripe"
+        l.gfxCol = accent
+        l.gfx2Col = second
+        ride.look = l
+    }
+
+    /// Menu board graphic -> the rig's three deck graphics ("none" draws a plain deck).
+    static let rigGraphic: [String: String] = [
+        "solid": "none", "stripes": "stripe", "rails": "stripe", "panel": "stripe", "nose_dip": "dip", "tail_dip": "dip",
+        "slash": "slash", "split": "slash", "checker": "dip", "sunburst": "slash",
+    ]
+    /// Schemes classic, clear, coral, ink, mint, sunset: (graphic colour, second colour) as rig ramp keys.
+    static let schemeRamps: [(String, String)] = [("sky", "navy"), ("sky", "white"), ("coral", "sand"), ("navy", "gold"),
+                                                  ("teal", "olive"), ("orange", "magenta")]
+
+    /// The equipped riding style (SurfRide Styles; owner 2026-12-08: body expression only).
+    func ridingStyle(_ id: String) {
+        let s = RidingStyle.named(id)
+        if ride.style != s { ride.style = s }
     }
 
     private func show() {

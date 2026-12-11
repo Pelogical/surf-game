@@ -3,6 +3,7 @@
 import Foundation
 import SurfCore
 import SurfMeta
+import SurfFrontEnd
 
 final class PlayerProgress {
     let rules: ProgressionRules
@@ -40,8 +41,30 @@ final class PlayerProgress {
         }
         p.storeRules = bundle.url(forResource: "store", withExtension: "json").flatMap { try? StoreRules.load($0) }
         p.catalog = bundle.url(forResource: "collection", withExtension: "json").flatMap { try? CollectionCatalog.load($0) }
+        p.scope = Self.loadScope(bundle, defaults: defaults)
+        p.applyScope()
         return p
     }
+
+    // MARK: product scope (owner 2026-12-11: free surf at Lower Trestles; progression paused, everything free)
+
+    /// What the player sees. Paused systems keep their code, data and the saved progress.
+    var scope: ProductScope = .fullGame
+
+    /// data/product_scope.json; `-fullGame YES` (internal builds) brings back every paused system for regression.
+    static func loadScope(_ bundle: Bundle = .main, defaults: UserDefaults = .standard) -> ProductScope {
+        if defaults.bool(forKey: "fullGame") { return .fullGame }
+        return ProductScope.load(bundle.url(forResource: "product_scope", withExtension: "json").flatMap { try? Data(contentsOf: $0) })
+    }
+
+    /// Beta access: every board, wearable and style, granted with source "beta" (removable with revokeBetaAccess).
+    func applyScope() {
+        guard scope.allContentFree, let cat = catalog else { return }
+        if profile.grantBetaAccess(catalog: cat, styles: storeRules) > 0 { save() }
+    }
+
+    /// Rides pay XP, coins, goals, challenges and packs only while those systems are on.
+    var paysProgress: Bool { scope.showsProgression }
 
     // MARK: merged systems (WS03 career, WS04 economy). Nil when their data is missing: the front end falls back.
 
@@ -65,7 +88,7 @@ final class PlayerProgress {
     @discardableResult
     func endSession() -> FreeSurfSession.Summary? {
         guard var s = session else { return nil }
-        let summary = s.end(profile: &profile)
+        let summary = s.end(profile: &profile, keepRecords: paysProgress)
         profile.endSession()
         session = nil
         save()
@@ -162,8 +185,14 @@ final class PlayerProgress {
     static let pickTier = 2
 
     /// The surfer stats and turns for the next ride, from the player's ranks and choices.
+    /// The surfer stats rides use. Attributes paused: everyone rides the rank-0 stats (a new player's), whatever ranks
+    /// the save holds (the ranks themselves are kept).
+    var surferStats: (skill: Int, speed: Int, style: Int) {
+        scope.systems.attributes ? profile.surferStats(rules) : PlayerProfile.new(rules: rules, seed: 0).surferStats(rules)
+    }
+
     var rideOptions: FreeOptions {
-        let s = profile.surferStats(rules)
+        let s = surferStats
         return FreeOptions(surfer: SurferStats(skill: s.skill, speed: s.speed, style: s.style),
                            turnLoadout: profile.turns(defaults: defaultTurns),
                            assistedTurns: PlaytestSwitches.assistedTurns, stall: PlaytestSwitches.thumbBrake, ridingZone: PlaytestSwitches.ridingZone, assistedBarrel: PlaytestSwitches.assistedBarrel)
@@ -199,15 +228,16 @@ final class PlayerProgress {
         if var s = session {
             let style = storeRules.map { profile.activeStyle($0) }
             let w = s.finish(Self.report(result, waveMilli: wave, boardClass: profile.rideClass, style: style),
-                                profile: &profile, rules: rules, career: career, packs: packRules)
+                                profile: &profile, rules: rules, career: career, packs: packRules, pays: paysProgress)
             session = s
             lastWave = w
             lastAward = nil
-            lastPerfect = campaign.map { profile.recordScore(wave, at: breakId, campaign: $0) } ?? false
+            lastPerfect = paysProgress ? campaign.map { profile.recordScore(wave, at: breakId, campaign: $0) } ?? false : false
             save()
             return
         }
         lastWave = nil
+        guard paysProgress else { lastAward = nil; lastPerfect = false; return }
         lastAward = profile.award(outcome: result.outcome, scoreMilli: wave, rules: rules)
         lastPerfect = campaign.map { profile.recordScore(wave, at: breakId, campaign: $0) } ?? false
         save()
@@ -233,6 +263,7 @@ final class PlayerProgress {
     /// XP from outside a ride (first-session lesson grants): level-ups pay as usual. Saved at once.
     @discardableResult
     func grantXP(_ amount: Int) -> Payout {
+        guard scope.systems.xp else { return Payout(newLevel: profile.level) }
         let p = profile.addXP(amount, rules: rules)
         save()
         return p

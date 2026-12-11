@@ -121,9 +121,20 @@ final class FrontEnd {
         onChange?()
     }
 
+    /// What the scope shows (product scope 2026-12-11).
+    var scope: ProductScope { port.scope }
+
+    /// The break's records as they were before the last session ended, for the session summary's NEW BEST marks.
+    private(set) var bestsBefore: PersonalBests?
+
+    /// The play break's records now (menu line).
+    var personalBests: PersonalBests? { prefs.personalBests[prefs.breakId] }
+
     func endSession() {
         // The player chose to leave the water: the beach is theirs from now, tips or not.
         onboarding.reveal(.menu)
+        bestsBefore = nil
+        if case .surfing(.freeSurf) = nav.screen, prefs.takeoff != .practice { bestsBefore = prefs.recordSession(ledger, at: prefs.breakId) }
         if port.heat != nil {
             lastHeat = port.finishHeat()
             if let h = lastHeat {
@@ -246,7 +257,11 @@ final class FrontEnd {
 
     /// What the last score card may show (first five minutes).
     private(set) var cardReveals: Set<Reveal> = Set(Reveal.allCases)
-    func cardShows(_ r: Reveal) -> Bool { cardReveals.contains(r) || (r == .streak && onboarding.isRevealed(.streak)) }
+    func cardShows(_ r: Reveal) -> Bool {
+        // XP and coins paused (product scope): the card never shows a payout line.
+        if r == .payout && !scope.showsProgression { return false }
+        return cardReveals.contains(r) || (r == .streak && onboarding.isRevealed(.streak))
+    }
 
     /// The score card has floated long enough: the next wave, unless the player paused or left.
     func nextWave() {
@@ -279,7 +294,7 @@ final class FrontEnd {
         let xp = onboarding.takeXP()
         if xp > 0 {
             let lines = port.grantXP(xp)
-            if onboarding.isRevealed(.payout) { feed.post(.toast, "+\(xp) XP", detail: "") }
+            if onboarding.isRevealed(.payout) && scope.systems.xp { feed.post(.toast, "+\(xp) XP", detail: "") }
             for l in lines { feed.post(.toast, l, detail: "") }
             onChange?()
         }
@@ -323,7 +338,15 @@ final class FrontEnd {
     }
 
     /// Success and newly-opened lines waiting to be shown.
-    func takeOnboardingNotes() -> [OnboardingNote] { onboarding.takeNotes() }
+    func takeOnboardingNotes() -> [OnboardingNote] {
+        let notes = onboarding.takeNotes()
+        guard scope.isFreeSurfOnly else { return notes }
+        // Free surf (product scope): no note points at Career or the Shop, which are paused.
+        return notes.map { n in
+            guard n.kind == .reveal, n.detail.contains("CAREER") || n.detail.contains("SHOP") else { return n }
+            return OnboardingNote(kind: n.kind, title: n.title, detail: "PAUSE ANY TIME FOR YOUR QUIVER, YOUR SURFER AND SETTINGS")
+        }
+    }
 
     /// Pause > SKIP TIPS.
     func skipTips() {
@@ -404,7 +427,7 @@ final class FrontEnd {
         case .compareClasses?: sheet = "compareClasses"
         }
         let p = port.player
-        return "screen=\(name(nav.screen));sheet=\(sheet);waves=\(ledger.count);coins=\(p.coins);level=\(p.level);tokens=\(p.tokens);xp=\(p.xp);streak=\(port.streakLabel ?? "none");packs=\(port.packStack.count);" + onboarding.debugString
+        return "screen=\(name(nav.screen));sheet=\(sheet);waves=\(ledger.count);coins=\(p.coins);level=\(p.level);tokens=\(p.tokens);xp=\(p.xp);streak=\(port.streakLabel ?? "none");packs=\(port.packStack.count);scope=\(scope.id);" + onboarding.debugString
     }
 
     /// UI tests and QA (`-returningPlayer YES`): a player who has had the first session.
