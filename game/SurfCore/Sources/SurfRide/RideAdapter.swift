@@ -107,6 +107,7 @@ public struct RideAdapter {
             rs.tubeDepth -= rs.tubeDepth * k; rs.tubeExit -= rs.tubeExit * k; rs.tubeClosing -= rs.tubeClosing * k; rs.tubeDanger -= rs.tubeDanger * k
         }
         if inBarrel && !wasInBarrel { rs.entryPunch = 1 }
+        rs.tubeT = inBarrel ? rs.tubeT + dt : 0
         if !inBarrel && wasInBarrel && !fell { rs.spit = 1; rs.exitFlash = 1 }   // made it out: the spit and the burst
         wasInBarrel = inBarrel
         rs.wipe = fell ? max(0.001, fallT) : 0

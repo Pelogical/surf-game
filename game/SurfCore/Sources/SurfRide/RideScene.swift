@@ -44,6 +44,8 @@ public struct RiderState {
     public var exitFlash = 0.0, spit = 0.0
     /// 1 at the pull-in, decaying: the barrel shot squeezes in a touch (entry compression).
     public var entryPunch = 0.0
+    /// Seconds the rules have had the surfer covered this barrel (0 outside): the hybrid shot's clock.
+    public var tubeT = 0.0
     public internal(set) var camInHollow = false
     /// The momentum reserve 0..1 (rules: st.mom). The camera eases back as it builds, never per pump.
     public var momentum = 0.0
@@ -466,7 +468,7 @@ public final class RideScene {
 
     /// Barrel shots. .behind, .ahead and .shoulder are the three prototypes of Jack's barrel overhaul (2026-12-10, A/B/C),
     /// filmed side by side; A (.behind) was chosen (independent review 2026-12-10) and is the default.
-    public enum BarrelShot: String, CaseIterable { case mouth, inside, behind, ahead, shoulder }
+    public enum BarrelShot: String, CaseIterable { case mouth, inside, behind, ahead, shoulder, hybrid }
     /// The barrel shot. .mouth (2026-12-10): from just outside the tube's mouth, a little behind the surfer and below the
     /// lip tip, looking in and down the line, so the lip arcs over the top of the frame, the face rises beside the
     /// surfer and the surfer stays a readable size; it never sits in the water or the lip. .inside is build 5's search
@@ -532,16 +534,30 @@ public final class RideScene {
             return (pos, aim, 72 - 8 * rs.tubeExit + 6 * max(0, rs.tubeClosing), 2.4, inHollow(pos, 0.1))
         case .ahead:
             // B: low at the water ahead of the surfer, just outside the lip line, looking back into the tube.
-            let X = min(P0.x + 4.5, tubeExitX(P0.x) + 1.5), S = world.section(X)
-            let z = max(P0.z + 1.3, S.tz + 0.35)
-            let pos = V3(X, waterTop(X, z) + 0.4, z)
-            return (pos, V3(P0.x - 1.2, P0.y + rs.headH * 0.65, P0.z - 0.2), 96, 3.0, true)
+            // Kept inside the thrown curtain (pass 5b closes it to the water): outside it the rider is hidden behind a slab.
+            let X = min(P0.x + 4.5, tubeExitX(P0.x) + 1.5), c = tubeCentre(X) ?? V2(P0.z + 1.0, P0.y + 1.0)
+            let want = V3(X, max(waterTop(X, c.x) + 0.4, lerp(c.y, P0.y + 0.5, 0.6)), lerp(c.x, P0.z + 0.6, 0.5))
+            let pos = keepInHollow(chest, want, 0.12)
+            return (pos, V3(P0.x - 1.2, P0.y + rs.headH * 0.65, P0.z - 0.2), 96, 3.0, inHollow(pos, 0.1))
         case .shoulder:
             // C: tight over the shoulder, the lip curling overhead and the opening ahead.
             let X = P0.x - 1.7, c = tubeCentre(X) ?? V2(P0.z, P0.y + 1.2)
             let want = V3(X, lerp(c.y, P0.y + rs.headH * 1.05, 0.7), lerp(c.x, P0.z + 0.3, 0.7))
             let pos = keepInHollow(chest, want, 0.12)
             return (pos, V3(P0.x + 5, P0.y + rs.headH * 0.7, P0.z - 0.15), 92, 1.7, inHollow(pos, 0.1))
+        case .hybrid:
+            // D (QA's pick, 2026-12-11): B's view back into the tube at the pull-in, then an orbit round the open side of
+            // the surfer to A's view down the barrel to the exit. Never through the face: the arc goes via the curtain side.
+            let a = barrelProto(.behind, P0), bb = barrelProto(.ahead, P0)
+            let w = max(ManeuverCam.smooth((rs.tubeT - 0.5) / 1.4), min(1, rs.tubeExit * 1.4))
+            let va = a.pos - chest, vb = bb.pos - chest
+            var aa = atan2(va.z, va.x); let ab = atan2(vb.z, vb.x)
+            if aa < ab { aa += 2 * Double.pi }
+            let ang = lerp(ab, aa, w), r = lerp((vb.x * vb.x + vb.z * vb.z).squareRoot(), (va.x * va.x + va.z * va.z).squareRoot(), w)
+            let want = V3(chest.x + cos(ang) * r, chest.y + lerp(vb.y, va.y, w), chest.z + sin(ang) * r)
+            let pos = keepInHollow(chest, want, 0.12)
+            let tg = V3(lerp(bb.tgt.x, a.tgt.x, w), lerp(bb.tgt.y, a.tgt.y, w), lerp(bb.tgt.z, a.tgt.z, w))
+            return (pos, tg, lerp(bb.F, a.F, w), lerp(bb.minHead, a.minHead, w), inHollow(pos, 0.1))
         default:
             let m = mouthCam(P0)
             return (m.pos, m.tgt, RideScene.mouthF, RideScene.tubeCamMinHead, true)
@@ -637,9 +653,9 @@ public final class RideScene {
             rs.camInHollow = inHollow(camS.p, 0); camS.cand = nil; camS.candBack = nil
         } else if b > 0.001 && RideScene.barrelShot != .inside {
             // Prototypes A/B/C: shots inside the tube come in through the mouth (a curve via the mouth shot), so the
-            // camera never sweeps through the lip or the back of the wave; B stays outside and blends straight.
+            // camera never sweeps through the lip or the back of the wave; every prototype now comes through it (pass 5b closes the curtain, so nothing stays outside).
             var m = barrelProto(RideScene.barrelShot, P0)
-            if RideScene.barrelShot != .ahead {
+            do {
                 // Into the chamber only where it has room for the camera; until then (and as it closes) the mouth shot.
                 camS.inW += ((m.inside ? 1 : 0) - camS.inW) * (1 - exp(-dt / 0.18))
                 let mo = mouthCam(P0), k = camS.inW
@@ -647,9 +663,7 @@ public final class RideScene {
                      V3(lerp(mo.tgt.x, m.tgt.x, k), lerp(mo.tgt.y, m.tgt.y, k), lerp(mo.tgt.z, m.tgt.z, k)),
                      lerp(RideScene.mouthF, m.F, k), lerp(RideScene.tubeCamMinHead, m.minHead, k), m.inside)
             }
-            if RideScene.barrelShot == .ahead {
-                pos = V3(lerp(pos.x, m.pos.x, b), lerp(pos.y, m.pos.y, b), lerp(pos.z, m.pos.z, b))
-            } else {
+            do {
                 let door = mouthCam(P0).pos, u = 1 - b
                 pos = pos * (u * u) + door * (2 * u * b) + m.pos * (b * b)
             }
@@ -700,7 +714,7 @@ public final class RideScene {
         camS.t = V3(camS.t.x + (tgt.x - camS.t.x) * max(et, fast * 0.6), camS.t.y + (tgt.y - camS.t.y) * et, camS.t.z + (tgt.z - camS.t.z) * et)
         camS.F += (F - camS.F) * (1 - exp(-dt * 8))
         // Shots inside the tube: the smoothed camera must not lag into the wall or the lip.
-        if b > 0.5 && (RideScene.barrelShot == .behind || RideScene.barrelShot == .shoulder) && ts.now.covered && !inHollow(camS.p, 0.05) {
+        if b > 0.5 && RideScene.barrelShot != .mouth && RideScene.barrelShot != .inside && ts.now.covered && !inHollow(camS.p, 0.05) {
             camS.p = keepInHollow(V3(P0.x, P0.y + rs.headH * 0.6, P0.z), camS.p, 0.08)
         }
         do {
