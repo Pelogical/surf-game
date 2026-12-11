@@ -147,7 +147,7 @@ final class PlayerProgress {
         let s = profile.surferStats(rules)
         return FreeOptions(surfer: SurferStats(skill: s.skill, speed: s.speed, style: s.style),
                            turnLoadout: profile.turns(defaults: defaultTurns),
-                           assistedTurns: PlaytestSwitches.assistedTurns, stall: PlaytestSwitches.thumbBrake, ridingZone: PlaytestSwitches.ridingZone)
+                           assistedTurns: PlaytestSwitches.assistedTurns, stall: PlaytestSwitches.thumbBrake, ridingZone: PlaytestSwitches.ridingZone, assistedBarrel: PlaytestSwitches.assistedBarrel)
     }
 
     /// Whether the surfer page offers a choice of big turn (something is unlocked).

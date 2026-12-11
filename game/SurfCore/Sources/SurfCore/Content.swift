@@ -231,6 +231,13 @@ public struct FreeData: Codable {
     /// Founder playtest 2026-12-10: deliberate braking and the assisted top turn (game rules only).
     public let stall: Stall?
     public let ridingZone: RidingZone?
+    /// The assisted barrel (Jack 2026-12-10, data/free.json `barrelAssist`).
+    public struct BarrelAssist: Codable {
+        public let trimGainQ10, trimMaxHQ10PerS, steerFull, bandHalfStartHQ10, bandHalfMinHQ10, graceMs, settleTicks: Int
+        public let pullInDepthQ10, exitDriftMmps, brakeMmps, lineOutMmpsPerHQ10, lineInMmpsPerHQ10, deepMarginMm, deepSoftMm, deepOverMm: Int
+        public let roofSteer, roofEaseHQ10PerS, takeoffTicks: Int
+    }
+    public let barrelAssist: BarrelAssist?
     public let assistedTurn: AssistedTurn?
     public let tricks: [String: Trick]
     public let animations: Animations
