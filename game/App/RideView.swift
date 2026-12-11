@@ -231,13 +231,14 @@ final class RideView: SKNode {
         lastTick = st.tick
         adapter.maneuver.enabled = PlaytestSwitches.maneuverCam
         ride.pocketFraming = PlaytestSwitches.pocketFraming
+        RideScene.barrelShot = PlaytestSwitches.mouthBarrelCam ? .hybrid : .inside
         shape(for: session.content.wave)
         ride.stance = goofy ? .goofy : .regular
         ride.waveDir = right ? .right : .left
         let fell = session.finished && ["fall_lip", "fall_tube", "foam", "closeout"].contains(sim.outcome)
         fallT = fell ? fallT + dt : 0
         adapter.apply(st, waveHeightMm: session.content.wave.heightMm, inBarrel: st.inTube != 0, barrelAhead: sim.hollowAhead() != nil,
-                      fell: fell, fallT: fallT, barrelSpanMm: barrelSpan(sim), to: ride, dt: dt)
+                      fell: fell, fallT: fallT, barrelSpanMm: barrelSpan(sim), tube: sim.tubeView, to: ride, dt: dt)
         if ride.ts.lipContact && fell && fallT == dt { ride.wipeoutBurst() }
         // The experimental Metal view (Graphics Lab) draws the same frame itself; the CPU then only updates the scene.
         ride.frame(dt: dt, body: adapter.body, draw: GPURideHost.active == nil)
