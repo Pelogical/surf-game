@@ -1,5 +1,5 @@
 {
-  "note": "Barrels (owner 2026-12-05): any break can produce them, more often at bigger breaks. typeWeights.hollow is the hollow-section weight, barrelMm its barrel length range, hollowMinHeightMm the smallest wave that can have one; all three rise with the break's wave size. Only Newport and the isolated tube research scene exist. The remaining breaks named in the Consolidated Game Brief are intentionally absent until that document is available; none have been invented.",
+  "note": "Barrels (owner 2026-12-05): any break can produce them, more often at bigger breaks. typeWeights.hollow is the hollow-section weight, barrelMm its barrel length range, hollowMinHeightMm the smallest wave that can have one; all three rise with the break's wave size. Lower Trestles (2026-12-11, the one playable break), Newport (kept for regression) and the isolated tube research scene exist. The remaining breaks named in the Consolidated Game Brief are intentionally absent until that document is available; none have been invented.",
   "breaks": [
     {
       "id": "newport", "name": "Newport", "status": "playable",
@@ -10,6 +10,18 @@
         "sectionCount": [5, 7], "sectionLengthMm": [26000, 40000],
         "typeWeights": { "open_wall": 4, "bowl": 3, "ramp": 2, "crumble": 2, "hollow": 1 },
         "barrelMm": [2400, 3400], "hollowMinHeightMm": 1500, "closeoutLengthMm": 24000
+      }
+    },
+    {
+      "id": "lower_trestles", "name": "Lower Trestles", "status": "playable",
+      "_note": "Jack 2026-12-11: the one playable break (Newport kept for regression, hidden). An idealised, uncrowded Lowers: A-frame over the cobblestone reef at San Mateo Creek, 8-12 ft open faces. Rides are composed by data/wave_design.json openFace.trestles (rights = long performance wall, lefts = shorter, vertical off the takeoff then a roundhouse section); this generator is the fallback for rides without wave design.",
+      "forgiveness": { "airFalls": true, "airCleanTolBonusDdeg": 150, "tubeClipFalls": false },
+      "generator": {
+        "heightMm": [2400, 3700], "groupCorrelationQ10": 614,
+        "peelMmps": [6500, 7500], "closeoutPeelMmps": 12000,
+        "sectionCount": [6, 8], "sectionLengthMm": [28000, 42000],
+        "typeWeights": { "open_wall": 5, "bowl": 2, "ramp": 3, "crumble": 3, "hollow": 1 },
+        "barrelMm": [2400, 3400], "hollowMinHeightMm": 2400, "closeoutLengthMm": 24000
       }
     },
     {

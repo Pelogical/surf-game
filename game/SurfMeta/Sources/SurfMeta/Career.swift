@@ -28,6 +28,35 @@ public struct CampaignRules: Decodable, Equatable {
         public let contestBoards: [String]?
         /// The title its Perfect 10 gives.
         public let perfectTitle: String
+        /// The break this stop is surfed at (nil = the stop is the break itself). A launch with one break runs several
+        /// contest stops at it (data/campaign.json, Newport Tour).
+        public let venue: String?
+        /// The contest's own name, shown on the Career map ("Jetty Jam"); nil = the break's name.
+        public let event: String?
+        /// Fixed conditions for the contest (time of day, wind) using the front end's raw values; nil = the player's.
+        public let conditions: Conditions?
+        /// The first-clear prize, instead of the `contest-<id>` cosmetic.
+        public let prize: TrackReward?
+        /// A title for winning (1st place) this stop's contest.
+        public let winTitle: String?
+        /// The stop's own contest set-up over its tier's format.
+        public let contest: StopContest?
+        /// The wave_design.json condition the stop's waves are composed in (Career rides; nil = the director's pick).
+        public let waveCondition: String?
+        /// Face height band for the stop's waves, mm [low, high] (clamped by the game to the break's range).
+        public let waveMm: [Int]?
+
+        public struct Conditions: Decodable, Equatable {
+            public let time: String?
+            public let wind: String?
+        }
+
+        /// The break the stop is surfed at.
+        public var venueId: String { venue ?? id }
+        /// The name to show for the stop's contest.
+        public var eventName: String { event ?? name }
+        /// True for a real break (not an extra contest stop held at another break).
+        public var isVenue: Bool { venue == nil || venue == id }
     }
     public struct Perfect10: Decodable, Equatable {
         public let rewards: [TrackReward]
@@ -47,6 +76,12 @@ public struct CampaignRules: Decodable, Equatable {
     }
 
     public func breakInfo(_ id: String) -> Break? { breaks.first { $0.id == id } }
+    /// Real breaks (what Free Surf lists), in Career order.
+    public var venues: [Break] { breaks.filter(\.isVenue) }
+    /// The break a stop is surfed at (the id itself for a break or an unknown id).
+    public func venue(of stopId: String) -> String { breakInfo(stopId)?.venueId ?? stopId }
+    /// Every stop held at `venueId`, in Career order.
+    public func stops(at venueId: String) -> [Break] { breaks.filter { $0.venueId == venueId } }
     public func breaks(inTier t: Int) -> [Break] { breaks.filter { $0.tier == t } }
     public func breaks(inRegion r: String) -> [Break] { breaks.filter { $0.region == r } }
 }
@@ -136,7 +171,8 @@ extension PlayerProfile {
     }
 
     public func isTierComplete(_ t: Int, campaign: CampaignRules) -> Bool {
-        let all = campaign.breaks(inTier: t)
+        // Over the stops that exist in this build: an unbuilt break never holds back what the built ones earn.
+        let all = campaign.breaks(inTier: t).filter(\.playable)
         return !all.isEmpty && all.allSatisfy { isCleared($0.id) }
     }
 
@@ -162,13 +198,18 @@ extension PlayerProfile {
     /// cleared tier (so a pass-only break can't be farmed for a higher tier's pay).
     public func payTier(at breakId: String, campaign: CampaignRules) -> Int {
         guard let b = campaign.breakInfo(breakId) else { return 1 }
+        // A break that hosts several Career stops pays at the highest of them the player has opened.
+        if b.isVenue, let t = campaign.stops(at: b.id).filter({ $0.id != b.id && isUnlocked($0.id, campaign: campaign) }).map(\.tier).max(),
+           t > b.tier { return t }
         return isUnlocked(breakId, campaign: campaign) ? b.tier : min(b.tier, highestClearedTier(campaign))
     }
 
     /// The first break still locked, and what it still needs. `needsPerfectAt` is always nil now (owner 2026-12-08:
     /// a perfect 10 no longer gates); kept so existing callers compile. Use `careerStep` for the full picture.
     public func nextGoal(_ campaign: CampaignRules) -> (next: CampaignRules.Break, needsLevel: Bool, needsPerfectAt: String?)? {
-        guard let b = campaign.breaks.first(where: { !isUnlocked($0.id, campaign: campaign) }) else { return nil }
+        // A stop the player can actually surf comes first (Newport Tour); an unbuilt break only once none is left.
+        let locked = campaign.breaks.filter { !isUnlocked($0.id, campaign: campaign) }
+        guard let b = locked.first(where: \.playable) ?? locked.first else { return nil }
         return (b, level < b.level, nil)
     }
 
@@ -180,7 +221,8 @@ extension PlayerProfile {
             let next = (career.contests.challenges.breaks[b.id] ?? []).first { !isChallengeDone($0.id) }
             if next != nil || !isCleared(b.id) { return .stop(b, nextChallenge: next, contestCleared: isCleared(b.id)) }
         }
-        guard let b = c.breaks.first(where: { !isUnlocked($0.id, campaign: c) || !isCleared($0.id) }) else { return .tourComplete }
+        let left = c.breaks.filter { !isUnlocked($0.id, campaign: c) || !isCleared($0.id) }
+        guard let b = left.first(where: \.playable) ?? left.first else { return .tourComplete }
         if isUnlocked(b.id, campaign: c) {
             // Open but not built yet.
             return .locked(b, needsLevel: nil, needsClears: nil, inTier: nil)
@@ -207,7 +249,7 @@ extension PlayerProfile {
         let base = packs?.seed ?? 0x5EED
         let seed = base ^ (UInt64(truncatingIfNeeded: prog.career.heatsSurfed + 1) &* 0x9E37_79B9_7F4A_7C15)
             ^ UInt64(truncatingIfNeeded: breakId.hashValueStable)
-        return Heat(breakId: b.id, tier: b.tier, seed: seed, rules: career.contests, playerName: playerName)
+        return Heat(breakId: b.id, tier: b.tier, seed: seed, rules: career.contests, playerName: playerName, stop: b.contest)
     }
 
     /// Applies a finished heat: clears the stop on 1st or 2nd (1st pays more and gives a trophy), pays the first-clear
@@ -238,10 +280,20 @@ extension PlayerProfile {
             out.coins += coinsWon
             out.grants.append(.coins(coinsWon, reason: "contest"))
             out = out.merged(addXP(xp, rules: rules))
+            let stop = c.breakInfo(heat.breakId)
             if !wasCleared {
-                let prize = "contest-" + heat.breakId
-                if !ownsCosmetic(prize) { add(cosmetic: prize, rarity: .epic, source: "contest") }
-                out.grants.append(.contestPrize(prize))
+                if let r = stop?.prize {
+                    out.grants.append(.contestPrize(heat.breakId))
+                    out.grants += give(r, rules: rules, coins: &out.coins, source: "contest")
+                } else {
+                    let prize = "contest-" + heat.breakId
+                    if !ownsCosmetic(prize) { add(cosmetic: prize, rarity: .epic, source: "contest") }
+                    out.grants.append(.contestPrize(prize))
+                }
+            }
+            if place == 1, let t = stop?.winTitle, !prog.titles.contains(t) {
+                var q = prog; q.titles.append(t); progress = q
+                out.grants.append(.title(t))
             }
         }
         out.grants += grantEarnedBoards(rules: rules, campaign: c)

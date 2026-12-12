@@ -66,6 +66,12 @@ final class RideView: SKNode {
         let key = [wave.lengthMm, wave.heightMm, wave.seed ?? 0, wave.sections.count]
         guard key != shapedWave else { return }
         shapedWave = key
+        // Free movement's open face (a flatter wall, a crumbling lip; hollow sections still pitch). Off = build 7's look.
+        let open = PlaytestSwitches.freeMovement ? Self.waveDesign?.openFace.map { WaveLookK($0.look) } : nil
+        if ride.world.openFace != open { ride.world.openFace = open }
+        ride.world.scenery = wave.breakId == "lower_trestles" ? .trestles : .newport
+        ride.barrelCamOnRulesOnly = PlaytestSwitches.freeMovement
+        ride.chaseScale = PlaytestSwitches.freeMovement ? 0.72 : 1
         guard let D = Self.waveDesign, wave.design != nil else { ride.world.shape = nil; ride.world.readableCrest = false; ride.world.palette = .day; return }
         ride.world.shape = WaveShape(wave: wave, design: D)
         ride.world.readableCrest = true   // composed waves only (behind the wave-design flag) until the owner approves the look
@@ -215,6 +221,12 @@ final class RideView: SKNode {
     /// Where the rules throw a barrel, mm ahead of the white water: the covered stretch now, or the next barrel section.
     private func barrelSpan(_ sim: FreeSim) -> (Int, Int)? {
         let now = sim.barrelLength
+        if PlaytestSwitches.freeMovement {
+            // The barrel grows out of the white water and catches the rider up; nothing throws ahead of them.
+            adapter.barrelFromFoam = true
+            return now > 0 ? (0, unitsToMm(now) + 1500) : nil
+        }
+        adapter.barrelFromFoam = false
         if now > 0 { return (0, unitsToMm(now) + 3000) }
         guard let a = sim.hollowAhead() else { return nil }
         let start = unitsToMm(a.distance)
@@ -234,13 +246,15 @@ final class RideView: SKNode {
         lastTick = st.tick
         adapter.maneuver.enabled = PlaytestSwitches.maneuverCam
         ride.pocketFraming = PlaytestSwitches.pocketFraming
+        RideScene.barrelShot = PlaytestSwitches.mouthBarrelCam ? .hybrid : .inside
         shape(for: session.content.wave)
         ride.stance = goofy ? .goofy : .regular
         ride.waveDir = right ? .right : .left
         let fell = session.finished && ["fall_lip", "fall_tube", "foam", "closeout"].contains(sim.outcome)
         fallT = fell ? fallT + dt : 0
         adapter.apply(st, waveHeightMm: session.content.wave.heightMm, inBarrel: st.inTube != 0, barrelAhead: sim.hollowAhead() != nil,
-                      fell: fell, fallT: fallT, barrelSpanMm: barrelSpan(sim), to: ride, dt: dt)
+                      fell: fell, fallT: fallT, barrelSpanMm: barrelSpan(sim), tube: sim.tubeView, to: ride, dt: dt)
+        ride.rs.pullingIn = sim.barrelPullingIn
         if ride.ts.lipContact && fell && fallT == dt { ride.wipeoutBurst() }
         // The experimental Metal view (Graphics Lab) draws the same frame itself; the CPU then only updates the scene.
         ride.frame(dt: dt, body: adapter.body, draw: GPURideHost.active == nil)

@@ -67,15 +67,17 @@ enum RideCues {
     /// Inside the barrel (`covered` 0...1, eased by the caller) the open ocean and white water drop away and a muffled
     /// ocean and the roar take over; coming out, the open sound returns. Rail hiss follows speed, louder through a
     /// committed turn and with the momentum reserve, so trimming, building speed and hitting a section sound different.
-    static func loops(_ st: FreeState, riding: Bool, vCapMmps: Int, covered: Double = -1) -> [String: Double] {
+    /// `depth` 0...1 (FreeSim.tubeView depthQ10, eased): deeper, the roar builds and the open ocean is further away.
+    static func loops(_ st: FreeState, riding: Bool, vCapMmps: Int, covered: Double = -1, depth: Double = 0) -> [String: Double] {
         var l: [String: Double] = ["ocean_ambience_loop": 0.6]
         guard riding else { l["ocean_muffled_loop"] = 0; return l }
         let c = covered >= 0 ? max(0, min(1, covered)) : (st.inTube != 0 ? 1 : 0)
         let foamM = Double(unitsToMm(st.s - st.foam)) / 1000
-        l["ocean_ambience_loop"] = 0.6 * (1 - 0.75 * c)
-        l["ocean_muffled_loop"] = 0.7 * c
+        let d = max(0, min(1, depth))
+        l["ocean_ambience_loop"] = 0.6 * (1 - (0.75 + 0.2 * d) * c)
+        l["ocean_muffled_loop"] = (0.6 + 0.25 * d) * c
         l["whitewater_loop"] = max(0, min(1, 1 - (foamM - 1.5) / 8)) * 0.8 * (1 - 0.6 * c)
-        l["barrel_roar_loop"] = c
+        l["barrel_roar_loop"] = (0.75 + 0.25 * d) * c
         let speed = max(0, min(1, Double(st.v) / Double(max(1, vCapMmps))))
         let turning: Double = st.mode == .move ? 1 : 0, mom = Double(max(0, min(65536, st.mom))) / 65536
         l["rail_hiss_loop"] = st.mode == .air ? 0 : speed * (0.45 + 0.2 * turning + 0.15 * mom) * (1 - c)

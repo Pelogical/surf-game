@@ -118,6 +118,53 @@ public struct FreeData: Codable {
         /// reboundFloorMm) until the cutback is over.
         public let reboundMm: Int?, reboundTicks: Int?, reboundFloorMm: Int?
     }
+    /// Free movement (Jack 2026-12-11, "Core gameplay redesign: freedom of movement"). Three layers that used to be one
+    /// speed: the wave carries the board down the line (carry, toward a lead ahead of the white water), the thumb moves it
+    /// across the face (face traversal, travelQ10 x the reference rate, never starved of speed: the board rides at a
+    /// cruise speed set by the wave), and speed above cruise (pumping, drops, bottom turns) is extra drive down the line
+    /// that fades over excessTauMs. See briefs/free-movement-2026-12-11.md.
+    public struct FreeMovement: Codable {
+        /// Face traversal rate vs the reference rules' (Q10, 1024 = the reference faceLenQ10).
+        public let travelQ10: Int
+        public let turnRate, steerGainQ10, steerMaxAng: Int
+        /// Cruise speed: peel x cruiseQ10, at least cruiseMinMmps; how fast the wave gives it back; how fast an excess fades.
+        public let cruiseQ10, cruiseMinMmps, cruiseRestoreMmps2, excessTauMs: Int
+        /// Per metre past the lead, the excess fades this much faster (Q10 added to 1024).
+        public let excessFadeQ10PerM: Int
+        /// Gravity on board speed (Q10 of gravityFaceMmps2) and the share of it a climb spends.
+        public let gravityQ10, climbQ10: Int
+        /// The wave's carry: lead ahead of the white water, time constant, clamp round the peel, acceleration cap.
+        public let leadMmByWaveMm: [[Int]]
+        public let carryTauMs, carryBackMmps, carryAheadMmps, carryAccMmps2: Int
+        /// Past lead + shoulderFromMm the carry drops by shoulderMmpsPerM per metre (the shoulder has less to give).
+        public let shoulderFromMm, shoulderMmpsPerM: Int
+        /// Heading cos (Q10) where the carry starts fading (cutCosHi) and is gone (cutCosLo): a cutback goes back.
+        public let cutCosHi, cutCosLo: Int
+        /// The carry's weight in a maneuver, and how fast it relaxes and restores (per tick, Q10).
+        public let inMoveQ10, relaxRate, restoreRate: Int
+        /// Braking: how much of the cruise speed the full brake takes away.
+        public let brakeCruiseCutQ10: Int
+        /// Soft bottom: below softBottomHQ10 a descent slows to nothing at bottomHQ10 (never dropped onto the flats).
+        public let softBottomHQ10, bottomHQ10: Int
+        /// A pump stroke's speed share by distance past the lead (the rest is banked as momentum).
+        public let pumpSpeedQ10ByAheadMm: [[Int]]
+        /// Pumping banks as momentum past lead + bankBeyondMm.
+        public let bankBeyondMm: Int
+        /// A released board (no thumb for releasedGraceTicks): cruise x releasedCruiseQ10, carry x releasedCarryQ10.
+        public let releasedGraceTicks: Int?, releasedCruiseQ10: Int?, releasedCarryQ10: Int?
+        /// The barrel under free movement (Jack 2026-12-11): pulled in for you, then a balance against the updraft.
+        public let barrel: BarrelBalance?
+    }
+    /// Easy in, hard to stay: with a thumb down the carry takes the board under a throwing lip from pullInMm past its
+    /// mouth (to pullDepthQ10 of the barrel, eased to the sweet line at pullHeightHQ10PerS). Covered, the water
+    /// running up the wall lifts the board (updraftHQ10PerS, growing by updraftRampHQ10PerS2 each second to
+    /// updraftMaxHQ10PerS, with gusts of +-gustHQ10PerS every gustPeriodMs); the neutral line-holding spring keeps
+    /// only trimQ10 of its strength, so the thumb has to hold the board down. Over the roof for graceMs = thrown over.
+    public struct BarrelBalance: Codable {
+        public let pullInMm, pullDepthQ10, pullHeightHQ10PerS: Int
+        public let updraftHQ10PerS, updraftRampHQ10PerS2, updraftMaxHQ10PerS, gustHQ10PerS, gustPeriodMs: Int
+        public let trimQ10, graceMs, settleTicks: Int
+    }
     /// Braking (thumb pulled down): the pocket drive's lead shrinks and a stall drag lets the pocket catch up.
     public struct Stall: Codable { public let minLeadMm, softMm, dragMmps2, pushCutQ10, riseRate, fallRate: Int }
     /// The assisted top turn: setup up the face, commit at the right height, reach capped under the lip.
@@ -231,6 +278,14 @@ public struct FreeData: Codable {
     /// Founder playtest 2026-12-10: deliberate braking and the assisted top turn (game rules only).
     public let stall: Stall?
     public let ridingZone: RidingZone?
+    public let freeMovement: FreeMovement?
+    /// The assisted barrel (Jack 2026-12-10, data/free.json `barrelAssist`).
+    public struct BarrelAssist: Codable {
+        public let trimGainQ10, trimMaxHQ10PerS, steerFull, bandHalfStartHQ10, bandHalfMinHQ10, graceMs, settleTicks: Int
+        public let pullInDepthQ10, exitDriftMmps, brakeMmps, lineOutMmpsPerHQ10, lineInMmpsPerHQ10, deepMarginMm, deepSoftMm, deepOverMm: Int
+        public let roofSteer, roofEaseHQ10PerS, takeoffTicks: Int
+    }
+    public let barrelAssist: BarrelAssist?
     public let assistedTurn: AssistedTurn?
     public let tricks: [String: Trick]
     public let animations: Animations

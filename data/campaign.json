@@ -61,7 +61,28 @@
       "level": 1,
       "playable": true,
       "contestBoards": null,
-      "perfectTitle": "Newport Local"
+      "perfectTitle": "Newport Local",
+      "event": "Newport Locals",
+      "conditions": {
+        "time": "midday",
+        "wind": "offshore"
+      },
+      "waveCondition": "clean_overhead",
+      "waveMm": [
+        1800,
+        2300
+      ],
+      "contest": {
+        "heatSeconds": 300,
+        "maxWaves": 10,
+        "fieldMeanShiftMilli": -1300,
+        "rivals": [
+          "dusty_vane",
+          "juno_okafor",
+          "tamsin_hale"
+        ],
+        "headline": "Clean 6 to 7 ft peaks off the pier. Dusty trims, Juno turns, Tamsin draws long rail lines."
+      }
     },
     {
       "id": "malibu",
@@ -72,6 +93,47 @@
       "playable": false,
       "contestBoards": null,
       "perfectTitle": "Malibu Glider"
+    },
+    {
+      "id": "newport_jetty_jam",
+      "name": "Newport",
+      "event": "Jetty Jam",
+      "venue": "newport",
+      "tier": 1,
+      "region": "california",
+      "level": 3,
+      "playable": true,
+      "contestBoards": null,
+      "perfectTitle": "Jetty Jam",
+      "conditions": {
+        "time": "dawn",
+        "wind": "offshore"
+      },
+      "prize": {
+        "kind": "pack",
+        "pack": "boards",
+        "count": 1
+      },
+      "waveCondition": "glassy_morning",
+      "waveMm": [
+        1900,
+        2400
+      ],
+      "contest": {
+        "heatSeconds": 300,
+        "maxWaves": 8,
+        "fieldMeanShiftMilli": 0,
+        "rivals": [
+          "marlo_reyes",
+          "tamsin_hale",
+          "juno_okafor"
+        ],
+        "favors": [
+          "speed",
+          "rail"
+        ],
+        "headline": "Glassy dawn walls by the jetty. Long rides reward speed and rail: Marlo and Tamsin love it."
+      }
     },
     {
       "id": "lower_trestles",
@@ -94,6 +156,47 @@
       "perfectTitle": "Superbank Speedster"
     },
     {
+      "id": "newport_pier_pro",
+      "name": "Newport",
+      "event": "Pier Pro",
+      "venue": "newport",
+      "tier": 2,
+      "region": "california",
+      "level": 6,
+      "playable": true,
+      "contestBoards": null,
+      "perfectTitle": "Pier Pro",
+      "conditions": {
+        "time": "midday",
+        "wind": "bumpy"
+      },
+      "prize": {
+        "kind": "pack",
+        "pack": "boards",
+        "count": 1
+      },
+      "waveCondition": "fast_runners",
+      "waveMm": [
+        2100,
+        2700
+      ],
+      "contest": {
+        "heatSeconds": 360,
+        "maxWaves": 10,
+        "fieldMeanShiftMilli": 0,
+        "rivals": [
+          "ollie_brandt",
+          "rafa_quint",
+          "paz_ito"
+        ],
+        "favors": [
+          "airs",
+          "speed"
+        ],
+        "headline": "Fast, choppy runners at 7 to 9 ft. Sections ramp up for airs; Ollie will be flying."
+      }
+    },
+    {
       "id": "jeffreys_bay",
       "name": "Jeffreys Bay",
       "tier": 2,
@@ -102,6 +205,47 @@
       "playable": false,
       "contestBoards": null,
       "perfectTitle": "J-Bay Railman"
+    },
+    {
+      "id": "newport_southside",
+      "name": "Newport",
+      "event": "Southside Showdown",
+      "venue": "newport",
+      "tier": 2,
+      "region": "california",
+      "level": 9,
+      "playable": true,
+      "contestBoards": null,
+      "perfectTitle": "Southside Showdown",
+      "conditions": {
+        "time": "midday",
+        "wind": "offshore"
+      },
+      "prize": {
+        "kind": "pack",
+        "pack": "boards",
+        "count": 1
+      },
+      "winTitle": "Southside Ripper",
+      "waveCondition": "powerful_sets",
+      "waveMm": [
+        2400,
+        3000
+      ],
+      "contest": {
+        "heatSeconds": 360,
+        "maxWaves": 9,
+        "fieldMeanShiftMilli": 100,
+        "rivals": [
+          "paz_ito",
+          "ollie_brandt",
+          "rafa_quint"
+        ],
+        "favors": [
+          "turns"
+        ],
+        "headline": "Powerful 8 to 10 ft sets on the south side. Big open faces; Paz wins with power turns."
+      }
     },
     {
       "id": "uluwatu",
@@ -124,6 +268,47 @@
       "perfectTitle": "Pipe Master"
     },
     {
+      "id": "newport_sunset_series",
+      "name": "Newport",
+      "event": "Sunset Series",
+      "venue": "newport",
+      "tier": 3,
+      "region": "california",
+      "level": 13,
+      "playable": true,
+      "contestBoards": null,
+      "perfectTitle": "Sunset Series",
+      "conditions": {
+        "time": "golden",
+        "wind": "offshore"
+      },
+      "prize": {
+        "kind": "pack",
+        "pack": "boards",
+        "count": 2
+      },
+      "waveCondition": "sunset_glass",
+      "waveMm": [
+        2500,
+        3100
+      ],
+      "contest": {
+        "heatSeconds": 420,
+        "maxWaves": 10,
+        "fieldMeanShiftMilli": 0,
+        "rivals": [
+          "wren_takoda",
+          "ollie_brandt",
+          "paz_ito"
+        ],
+        "favors": [
+          "rail",
+          "airs"
+        ],
+        "headline": "Sunset glass-off, 8 to 10 ft and long. Wren's rail work against Ollie's airs."
+      }
+    },
+    {
       "id": "teahupoo",
       "name": "Teahupo’o",
       "tier": 3,
@@ -132,6 +317,47 @@
       "playable": false,
       "contestBoards": null,
       "perfectTitle": "End of the Road"
+    },
+    {
+      "id": "newport_open",
+      "name": "Newport",
+      "event": "Newport Open",
+      "venue": "newport",
+      "tier": 3,
+      "region": "california",
+      "level": 16,
+      "playable": true,
+      "contestBoards": null,
+      "perfectTitle": "Newport Open",
+      "conditions": {
+        "time": "dawn",
+        "wind": "offshore"
+      },
+      "prize": {
+        "kind": "pack",
+        "pack": "boards",
+        "count": 2
+      },
+      "winTitle": "Open Winner",
+      "waveCondition": "hollow_offshore",
+      "waveMm": [
+        2700,
+        3300
+      ],
+      "contest": {
+        "heatSeconds": 420,
+        "maxWaves": 10,
+        "fieldMeanShiftMilli": 200,
+        "rivals": [
+          "nalu_ferro",
+          "sunny_achebe",
+          "wren_takoda"
+        ],
+        "favors": [
+          "tubes"
+        ],
+        "headline": "Hollow offshore at 9 to 11 ft. Barrels decide it: Nalu and Sunny are tube hunters."
+      }
     },
     {
       "id": "waimea_bay",
@@ -144,6 +370,48 @@
         "gun"
       ],
       "perfectTitle": "Bay Charger"
+    },
+    {
+      "id": "newport_championship",
+      "name": "Newport",
+      "event": "Newport Championship",
+      "venue": "newport",
+      "tier": 4,
+      "region": "california",
+      "level": 20,
+      "playable": true,
+      "contestBoards": null,
+      "perfectTitle": "Newport Championship",
+      "conditions": {
+        "time": "dawn",
+        "wind": "offshore"
+      },
+      "prize": {
+        "kind": "pack",
+        "pack": "legend",
+        "count": 1
+      },
+      "winTitle": "Newport Champion",
+      "waveCondition": "contest",
+      "waveMm": [
+        3000,
+        3700
+      ],
+      "contest": {
+        "heatSeconds": 480,
+        "maxWaves": 8,
+        "fieldMeanShiftMilli": 600,
+        "rivals": [
+          "coral_nash",
+          "bodhi_lark",
+          "nalu_ferro"
+        ],
+        "favors": [
+          "big drops",
+          "tubes"
+        ],
+        "headline": "The final: 10 to 12 ft contest swell. Coral and Bodhi charge the biggest sets; Nalu waits for the barrel."
+      }
     },
     {
       "id": "jaws",
@@ -195,5 +463,6 @@
       "career"
     ],
     "note": "Paid once per break, shown with a gold frame once the stop is cleared, never gates anything."
-  }
+  },
+  "newportTourNote": "Newport Tour (WS03, Jack decided 2026-12-10): with Newport the only launch break, Career runs 7 contest stops at Newport (venue), across the 4 tiers, each with its own event name, conditions, rivals (by tier), prize and challenges. Unbuilt breaks stay as 'coming later' stops and never hold back tier completion. Newport Locals field shift -1.3 (2026-12-11): QA real-ride journeys showed first-time, casual and intermediate riders could not place top 2 against -0.2 while the judge scores carving 0; revisit once scoring changes. Remove these stops (or set playable false) to go back to one contest per break."
 }

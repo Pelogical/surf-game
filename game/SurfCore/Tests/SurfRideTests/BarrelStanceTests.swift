@@ -59,6 +59,9 @@ final class BarrelStanceTests: XCTestCase {
         }
         while rel > spot.rel { step(-4) }
         for _ in 0..<45 { step(0) }
+        // The pose held at the chosen spot (the curling lip's chamber changes room along the way in, so the first
+        // hold frame can be at a roomier place than the spot).
+        if sc.barrelPhase == .hold && sc.barrelWeight > 0.95 { run.hold = sc.lastPose; run.holdWeight = sc.barrelWeight; run.tight = sc.barrelTight }
         while rel < spot.rel + 12 { step(5) }
         for _ in 0..<30 { step(0) }
         print("\(Int(ft)) ft \(goofy ? "goofy (BS)" : "regular (FS)") room \(String(format: "%.2f", spot.ratio)): \(run.phases.map(\.rawValue).joined(separator: " > ")) tight=\(String(format: "%.2f", run.tight)) contact=\(run.contact)")
@@ -86,7 +89,7 @@ final class BarrelStanceTests: XCTestCase {
     }
 
     func testTightBarrelCompressesDeeperThanOpen() throws {
-        let tight = try ride(goofy: true, want: 0.62)
+        let tight = try ride(goofy: true, want: 0.68)   // curling lip: 0.62 now sits on the lip-contact edge on the way in
         let open = try ride(goofy: true, want: 1.0)
         let pt = try XCTUnwrap(tight.hold), po = try XCTUnwrap(open.hold)
         XCTAssertGreaterThan(tight.tight, open.tight)

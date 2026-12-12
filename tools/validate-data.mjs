@@ -144,6 +144,11 @@ export function validateAll() {
     });
     for (const t of C.tiers) if (t.opensAfterTier && !(t.clearsNeeded >= 1 && t.clearsNeeded <= C.breaks.filter(b => b.tier === t.opensAfterTier).length)) err('campaign.json', `tier ${t.tier}: clearsNeeded out of range`);
     if (C.breaks.at(-1).level !== 25) err('campaign.json', 'owner: the biggest break unlocks at level 25');
+    // Career must not dead-end in this build: each tier's opening needs that many playable clears in the tier before.
+    for (const t of C.tiers) if (t.opensAfterTier && C.breaks.some(b => b.tier === t.tier && b.playable)
+      && C.breaks.filter(b => b.tier === t.opensAfterTier && b.playable).length < t.clearsNeeded)
+      err('campaign.json', `tier ${t.tier}: needs ${t.clearsNeeded} clears in tier ${t.opensAfterTier} but fewer stops there are playable`);
+    for (const b of C.breaks) if (b.venue && !C.breaks.some(v => v.id === b.venue)) err('campaign.json', `${b.id}: unknown venue ${b.venue}`);
     if (!(K.judging.panel >= 3) || K.judging.countingWaves !== 2) err('contests.json', 'judging: a panel of 3+ and best-two scoring');
     const allIds = Object.values(K.challenges.breaks).flat().map(c => c.id);
     if (new Set(allIds).size !== allIds.length) err('contests.json', 'challenge ids must be unique');
@@ -224,6 +229,7 @@ export function validateFree(F) {
   // Founder playtest 2026-12-10 (optional, game rules only): the brake and the assisted top turn.
   if (F.stall) need('$.stall', F.stall, 'minLeadMm softMm dragMmps2 pushCutQ10 riseRate fallRate');
   if (F.ridingZone) need('$.ridingZone', F.ridingZone, 'pumpAheadMm pumpBankQ10 farFromLeadMm farDecelMmps2PerM powerMomQ10');
+  if (F.barrelAssist) need('$.barrelAssist', F.barrelAssist, 'trimGainQ10 trimMaxHQ10PerS steerFull bandHalfStartHQ10 bandHalfMinHQ10 graceMs settleTicks pullInDepthQ10 exitDriftMmps brakeMmps lineOutMmpsPerHQ10 lineInMmpsPerHQ10 deepMarginMm deepSoftMm deepOverMm roofSteer roofEaseHQ10PerS takeoffTicks');
   if (F.assistedTurn) need('$.assistedTurn', F.assistedTurn, 'apexHQ10 setupMaxTicks setupMinClimbHQ10 autoFromHQ10 reverseSteer reverseDecay powerSpeedLoMmps powerSpeedHiMmps powerSpeedQ10 powerSteepQ10 powerReachQ10');
   if (F.assistedTurn && F.assistedTurn.apexHQ10 > 1024) out.push('$.assistedTurn.apexHQ10 must not pass the drawn lip (1024)');
   if (F.input && (F.input.brakeDeadPt !== undefined || F.input.brakeRangePt !== undefined)) need('$.input', F.input, 'brakeDeadPt brakeRangePt');
