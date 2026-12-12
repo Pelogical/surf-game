@@ -131,6 +131,16 @@ public struct RideAdapter {
         else if inBarrel || sc.ts.covered {
             c.tube = true; c.lookExit = true
             c.comp = sc.ts.now.cls == .open ? (sc.style.tube == .tall ? 0.35 : 0.55) : sc.ts.now.compNeed
+        } else if sc.boardMechanics {
+            // In g, with a dead band: at free movement's speeds (8-11 m/s) the old |omega| x v / 900 read every small
+            // correction as a full-load turn and kept the rider in a deep crouch while trimming. Real trim is tall and
+            // relaxed; the legs fold as the turn's pull grows past about 0.3 g, and a hard bottom turn still sinks deep.
+            let g = abs(omegaS) * Double.pi / 180 * rs.v / RideScene.G_WU
+            let k = sstep(min(1, max(0, (g - 0.3) / 1.1)))
+            c.comp = 0.3 + 0.36 * k + (low ? 0.04 : 0)
+            c.w = low && omegaS > 0 ? 0 : omegaS < -30 ? 0.3 : 0.1
+            c.look = max(-30, min(45, omegaS * 0.25))
+            c.snapArms = !low && omegaS < -200
         } else {
             c.comp = 0.32 + 0.5 * load + (low ? 0.08 : 0)
             c.w = low && omegaS > 0 ? 0 : omegaS < -30 ? 0.35 : 0.1

@@ -61,6 +61,12 @@ final class FreeMovementFilmTests: XCTestCase {
         if w.breakId == "lower_trestles" { sc.world.scenery = .trestles }
         sc.barrelCamOnRulesOnly = sc0.open
         sc.chaseScale = sc0.open ? 0.72 : 1
+        // Board mechanics A/B and the development overlay (Jack 2026-12-12): MECH=off films build 8's board; MECH_DEBUG=1
+        // draws slope, board axes, rail engagement, feet, centre of mass and spray origins.
+        let env = ProcessInfo.processInfo.environment
+        sc.boardMechanics = env["MECH"] != "off"
+        sc.mechDebug = env["MECH_DEBUG"] == "1"
+        if let b = env["MECH_BOARD"] { sc.boardFeel = BoardFeel.named(b) }
         var ad = RideAdapter()
         ad.maneuver.tuning = camTuning
         ad.maneuver.enabled = true
@@ -107,7 +113,7 @@ final class FreeMovementFilmTests: XCTestCase {
             let json: [String: Any] = [
                 "f": f, "tick": st.tick, "touch": pl.down ? 1 : 0, "tx": pl.screen.x, "ty": pl.screen.y, "steer": inp.steer ?? 0, "brake": inp.brake,
                 "hQ": idiv(st.hF, 64), "gap": unitsToMm(st.s - st.foam), "v": st.v, "mom": idiv(st.mom, 64), "phase": phase, "power": st.trPower, "slow": scale,
-                "camW": ad.maneuver.weight, "outcome": sim.outcome, "ev": names, "brakeW": st.brakeW,
+                "camW": ad.maneuver.weight, "rx": sc.riderPx.x, "ry": sc.riderPx.y, "rS": sc.riderScale, "s": sc.rs.s, "phi": sc.rs.phi, "om": sc.rs.omega, "rv": sc.rs.v, "comp": sc.rs.comp, "spz": sc.lastPose.sp.z, "Pz": sc.lastPose.P.z, "camY": sc.world.cam.y, "camP": sc.world.cam.pitch, "bank": sc.mech.bank, "engage": sc.mech.engage, "lean": sc.mech.lean, "steep": sc.mech.steep, "fpitch": sc.mech.facePitch, "loadG": sc.mech.loadG, "outcome": sim.outcome, "ev": names, "brakeW": st.brakeW,
                 "section": w.sections[min(st.fSec, w.sections.count - 1)].design ?? w.sections[min(st.fSec, w.sections.count - 1)].type,
             ]
             lines.append(String(data: try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys]), encoding: .utf8)!)
