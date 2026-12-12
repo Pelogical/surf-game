@@ -1,0 +1,55 @@
+{
+  "schema": "surf.quality-evidence/1",
+  "source": {
+    "repository": "Pelogical/surf-game",
+    "commit": "afe238d96cd92ff78aafc6ef2b646ab8ba87bf74",
+    "ref": "integration/rc",
+    "event": "push",
+    "run_id": 48912943885,
+    "run_attempt": 1,
+    "run_url": "https://github.com/Pelogical/surf-game/actions/runs/48912943885/attempts/1"
+  },
+  "environment": {
+    "runner_os": "macOS",
+    "runner_arch": "ARM64",
+    "runner_name": "GitHub Actions 1000001910",
+    "image": "macos15 20261207.0585.1",
+    "xcode": "Xcode 26.3 Build version 17C529",
+    "simulator": "iPhone 16e (ADADC7EF-CFC9-4333-8B2C-C71956DD34D7) (Booted) ",
+    "configuration": "Debug simulator + Release device (unsigned)",
+    "ui_tests_requested": true
+  },
+  "gates": {
+    "compile": {
+      "status": "pass"
+    },
+    "release_device_build": {
+      "status": "pass"
+    },
+    "unit_tests": {
+      "status": "pass",
+      "reason": null,
+      "counts": {
+        "result": "Passed",
+        "passed": 83,
+        "failed": 0,
+        "skipped": 0,
+        "total": 83,
+        "expected_failures": 0
+      }
+    },
+    "simulator_ui_tests": {
+      "status": "pass",
+      "reason": null,
+      "counts": {
+        "result": "Passed",
+        "passed": 26,
+        "failed": 0,
+        "skipped": 0,
+        "total": 26,
+        "expected_failures": 0
+      }
+    }
+  },
+  "full_native": true
+}
