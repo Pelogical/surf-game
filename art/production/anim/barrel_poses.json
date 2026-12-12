@@ -235,24 +235,24 @@
    },
    "grab": {
     "open": {
-     "comp": 0.72,
-     "hipDrop": -0.03,
+     "comp": 0.873,
+     "hipDrop": -0.034,
      "hipShift": [
-      0,
-      -0.05
+      0.0,
+      -0.075
      ],
      "spine": [
-      0.234,
-      -0.256,
-      0.938
+      0.324,
+      -0.48,
+      0.804
      ],
-     "spineWeight": 0.75,
+     "spineWeight": 0.877,
      "kb": [
-      0.2,
-      0.75,
-      -0.3
+      0.37,
+      0.537,
+      -0.852
      ],
-     "kbWeight": 0.5,
+     "kbWeight": 0.84,
      "hb": [
       0.02,
       0.17,
@@ -261,23 +261,24 @@
      "hbFrame": "deck",
      "hbWeight": 0.9,
      "hf": [
-      0.34,
-      -0.12,
-      0.1
+      0.408,
+      -0.061,
+      0.083
      ],
      "hfFrame": "hip",
-     "hfWeight": 0.5,
+     "hfWeight": 0.797,
      "look": [
       0.979,
       -0.196,
       0.049
      ],
-     "swDeg": -18,
-     "hyDeg": -6,
+     "swDeg": -11.2,
+     "hyDeg": -4.3,
      "rail": "heel",
      "handDrag": false,
      "railGrab": true,
-     "headTop": 0.707
+     "headTop": 0.707,
+     "note": "pig dog with room (approval batch 2026-12-12): rear knee to the deck, back laid into the face, leading arm to the exit"
     },
     "tight": {
      "comp": 0.95,
@@ -327,24 +328,24 @@
    },
    "lean": {
     "open": {
-     "comp": 0.76,
+     "comp": 0.9,
      "hipDrop": -0.035,
      "hipShift": [
-      0,
-      -0.07
+      0.0,
+      -0.08
      ],
      "spine": [
-      0.228,
-      -0.394,
-      0.891
+      0.32,
+      -0.66,
+      0.68
      ],
      "spineWeight": 0.9,
      "kb": [
-      0.2,
-      0.75,
-      -0.3
+      0.4,
+      0.5,
+      -0.95
      ],
-     "kbWeight": 0.55,
+     "kbWeight": 0.9,
      "hb": [
       0.02,
       0.17,
@@ -353,24 +354,24 @@
      "hbFrame": "deck",
      "hbWeight": 1.0,
      "hf": [
-      0.36,
-      -0.22,
-      0.12
+      0.42,
+      -0.05,
+      0.08
      ],
      "hfFrame": "hip",
-     "hfWeight": 0.6,
+     "hfWeight": 0.85,
      "look": [
       0.979,
       -0.196,
       0.049
      ],
-     "swDeg": -14,
-     "hyDeg": -4,
+     "swDeg": -10.0,
+     "hyDeg": -4.0,
      "rail": "heel",
      "handDrag": false,
      "railGrab": true,
      "headTop": 0.677,
-     "note": "rail grab (default, 2026-12-10): rear knee stays up, trailing hand on the outside rail, lean into the face"
+     "note": "pig dog with room (approval batch 2026-12-12): rear knee to the deck, back laid into the face, leading arm to the exit"
     },
     "tight": {
      "comp": 1.0,
@@ -421,24 +422,24 @@
    },
    "hold": {
     "open": {
-     "comp": 0.76,
+     "comp": 0.9,
      "hipDrop": -0.035,
      "hipShift": [
-      0,
-      -0.07
+      0.0,
+      -0.08
      ],
      "spine": [
-      0.228,
-      -0.394,
-      0.891
+      0.32,
+      -0.66,
+      0.68
      ],
      "spineWeight": 0.9,
      "kb": [
-      0.2,
-      0.75,
-      -0.3
+      0.4,
+      0.5,
+      -0.95
      ],
-     "kbWeight": 0.55,
+     "kbWeight": 0.9,
      "hb": [
       0.02,
       0.17,
@@ -447,24 +448,24 @@
      "hbFrame": "deck",
      "hbWeight": 1.0,
      "hf": [
-      0.36,
-      -0.22,
-      0.12
+      0.42,
+      -0.05,
+      0.08
      ],
      "hfFrame": "hip",
-     "hfWeight": 0.6,
+     "hfWeight": 0.85,
      "look": [
       0.979,
       -0.196,
       0.049
      ],
-     "swDeg": -14,
-     "hyDeg": -4,
+     "swDeg": -10.0,
+     "hyDeg": -4.0,
      "rail": "heel",
      "handDrag": false,
      "railGrab": true,
      "headTop": 0.677,
-     "note": "rail grab (default, 2026-12-10): rear knee stays up, trailing hand on the outside rail, lean into the face",
+     "note": "pig dog with room (approval batch 2026-12-12): rear knee to the deck, back laid into the face, leading arm to the exit",
      "adjust": {
       "byClearance": "blend open<->tight by ratio",
       "bySpeed": "too deep -> pump with the free arm; too fast -> drag free hand on the face (hf -> P+[-0.05,-0.30,-0.18])",
