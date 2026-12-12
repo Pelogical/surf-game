@@ -62,3 +62,7 @@ matters with a one-line command before relying on it, and update the table (see 
   them; agent types were not listed in that session. add_repo with read access could not be registered.
 - 2026-12-09: Verified in a cloud thread: repo skills loaded after `register_repo_root`; headless Blender 4.0.2 from
   apt rendered with Cycles CPU; ffmpeg contact sheets readable with the Read tool.
+- 2026-12-10: Local Swift: `sudo -n dockerd &`, `docker pull swift:6.0`, then `docker run --rm -v $PWD:/w -w /w
+  swift:6.0 swift test --package-path game/SurfCore` (add `-e RIDE_SNAPSHOTS=/w/out` for PNGs). Same image as CI.
+- 2026-12-10: Blender headless also works as the PyPI wheel `bpy` (5.3.x) with Cycles CPU; Workbench/EEVEE fail (no
+  EGL). Used by tools/studio-interop/export_clip.py against the studio repo (CG_BLENDER_DIR).

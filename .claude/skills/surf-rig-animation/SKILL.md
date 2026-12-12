@@ -54,3 +54,11 @@ Owner: game-feel lead for animation state; WS01 core lead for the rules that dri
 
 - 2026-12-08: In-water cosmetics come from the code rig (`RigLook.wearing()`), patterns from
   `tools/art/sprites/patterns.mjs` with Swift contract `art/cosmetics/pattern_fixtures.json`.
+- 2026-12-10: Surf Style moves (SurfRide SurfStyle.swift, data/surf_style.json from tools/surf-style/library.py) are a
+  keyed overlay on buildPose, never a replacement: author FS keys in the barrel-stance vocabulary, BS mirrors y. Feet
+  are clamped to the deck and StyleDeck.keepReach pulls the pelvis inside leg reach, or IK floats a foot. A "new move"
+  must move hips/knees/chest/head >0.05 body heights from the standard (testEveryMoveIsItsOwnSilhouette): arm-only
+  variants fail. Preview any move with StylePreview (same buildPose as the game).
+- 2026-12-10: Studio (Created Good) clips enter through tools/studio-interop/CONTRACT.md + StudioClip.swift. The rig's
+  stance is wider than the studio mannequin's: re-seat the pelvis to match leg extension (matchExtension) or every
+  retargeted pose looks over-crouched. Compare shapes in the pelvis frame, not world.

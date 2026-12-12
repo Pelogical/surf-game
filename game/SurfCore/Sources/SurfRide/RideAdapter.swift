@@ -20,6 +20,8 @@ public struct RideAdapter {
     var waveMm = -1
     /// The drawn pump phase (0..1, wrapping) and weight, eased toward the rules' each frame.
     var pumpPh = 0.0, pumpW = 0.0
+    /// Surf Style clocks: the bottom turn running (s, and its weight easing out), time in the tube, the trim loop.
+    var btT = -1.0, btOut = 0.0, tubeT = 0.0, cruiseT = 0.0
     public private(set) var body = BodyCommand()
     /// The assisted top turn's camera move and slowdown (ManeuverCam): updated here each frame, read by the app.
     public var maneuver = ManeuverCam()
@@ -32,7 +34,7 @@ public struct RideAdapter {
     /// The thrown lip ends this quickly past the rules' tube end (world units), so the mouth keeps the full curl's
     /// outline (a ring) instead of a stack of ever smaller lips that read as a flat-topped window.
     static let mouthRampWU = 0.9
-    public mutating func reset() { lastPhi = nil; omegaS = 0; body = BodyCommand(); pumpPh = 0; pumpW = 0; maneuver.reset(); pitchReset = true; wasInBarrel = false }
+    public mutating func reset() { lastPhi = nil; omegaS = 0; body = BodyCommand(); pumpPh = 0; pumpW = 0; maneuver.reset(); pitchReset = true; wasInBarrel = false; btT = -1; btOut = 0; tubeT = 0; cruiseT = 0 }
     /// The next apply drops the thrown lip at once (a new ride must not inherit the last ride's barrel).
     var pitchReset = false
     /// Free movement (Jack 2026-12-11): the barrel grows out of the white water and folds in behind the rider. The
@@ -152,7 +154,51 @@ public struct RideAdapter {
             c.snapArms = c.snapArms && pumpW < 0.5
         }
         if !rs.air && !(inBarrel || sc.ts.covered) { maneuverBody(st, &c) }
+        if let lo = sc.surfStyle, !lo.moves.isEmpty {
+            c.style = styleMoment(st, sc, lo, inBarrel: inBarrel || sc.ts.covered, low: rs.lowTurn, fell: fell, fallT: fallT, dt: dt)
+        }
         body = c
+    }
+
+    /// Which Surf Style slot the ride is in and where, from the rules' own state: their maneuver and its phase (trT of
+    /// trDur), the air's own flight time (airT of airTicks), the pump cycle's phase, a low hard turn for the bottom turn,
+    /// the tube, a fall. Nothing here feeds back into the rules.
+    mutating func styleMoment(_ st: FreeState, _ sc: RideScene, _ lo: SurfStyleLoadout, inBarrel: Bool, low: Bool, fell: Bool,
+                              fallT: Double, dt: Double) -> StyleMoment? {
+        let fs = sc.isFS
+        if fell { return StyleMoment(slot: .wipeout, u: min(1, fallT / 0.6)) }
+        if st.mode == .air || st.z > 0 {
+            return StyleMoment(slot: .air, u: min(1, Double(st.airT) / Double(max(1, st.airTicks))))
+        }
+        if inBarrel {
+            tubeT += dt
+            let s: StyleSlot = fs ? .barrelFS : .barrelBS, sec = lo.moves[s]?.seconds ?? 2
+            return StyleMoment(slot: s, u: (tubeT / sec).truncatingRemainder(dividingBy: 1))
+        }
+        tubeT = 0
+        if st.mode == .move && st.trDur > 0 && st.trName != "floater" {
+            let u = min(1, Double(st.trT) / Double(st.trDur))
+            switch st.trKind {
+            case 2: return StyleMoment(slot: fs ? .topTurnFS : .topTurnBS, u: u)
+            case 3, 4: return StyleMoment(slot: .carve, u: u)
+            default: break
+            }
+        }
+        // The bottom turn: from when the board turns hard low on the face, over the move's authored time; it eases out
+        // if the turn ends early.
+        let btSec = lo.moves[.bottomTurn]?.seconds ?? 0.8
+        if low && btT < 0 { btT = 0 }
+        if btT >= 0 {
+            btT += dt
+            if !low { btOut += dt }
+            let u = btT / btSec
+            if u < 1 && btOut < 0.25 { return StyleMoment(slot: .bottomTurn, u: u) }
+            if !low { btT = -1; btOut = 0 }
+        }
+        if pumpW > 0.3 { return StyleMoment(slot: .pump, u: pumpPh, weight: min(1, (pumpW - 0.3) / 0.4)) }
+        cruiseT += dt
+        let sec = lo.moves[.cruise]?.seconds ?? 2.4
+        return StyleMoment(slot: .cruise, u: (cruiseT / sec).truncatingRemainder(dividingBy: 1))
     }
 
     /// A committed turn reads as compress -> engage the rail -> whip -> regather -> extend and drive away, timed off the
