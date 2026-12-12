@@ -194,6 +194,7 @@ final class PacingTests: XCTestCase {
             XCTAssertEqual(a.st.v, b.st.v); XCTAssertEqual(a.st.s, b.st.s)
         }
         XCTAssertEqual(a.st.paceI, 0)
-        XCTAssertEqual(try FreeSim(content: content, wave: w, options: Self.paced).rulesStamp, content.free.gameRulesVersion! + " +pacing")
+        XCTAssertEqual(try FreeSim(content: content, wave: w, options: FreeOptions(pacing: true)).rulesStamp, content.free.gameRulesVersion! + " +pacing")
+        XCTAssertEqual(try FreeSim(content: content, wave: w, options: Self.paced).rulesStamp, content.free.gameRulesVersion! + " -free +pacing")
     }
 }
