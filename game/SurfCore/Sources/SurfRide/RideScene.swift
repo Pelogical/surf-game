@@ -143,6 +143,8 @@ public final class RideScene {
         /// Set by a shot that changes angle outright this frame (the hybrid's A -> B at the pull-in): no smoothing lag.
         var cutNow = false
         var leadHold = 0.0
+        /// The rider's move along X this frame, and where they were (a held barrel shot travels with them).
+        var riderDX = 0.0, riderX: Double? = nil
         /// This frame's prototype camera point before the blend through the mouth door (nil outside the prototypes).
         var protoPos: V3? = nil, protoTgt: V3? = nil
         /// Board speed averaged over about a second, and the smoothed pull-back it and momentum ask for (world units / sz).
@@ -554,7 +556,9 @@ public final class RideScene {
         while k > 0 { let q = from + (to - from) * k; if inHollow(q, margin) { return q }; k -= 0.1 }
         // No room on the line (a shallow or closing section): stay where the camera was if that is still open air,
         // else come in close behind the surfer rather than into the lip (review 2026-12-10).
-        if camS.initialised && inHollow(camS.p, margin) { return camS.p }
+        // Outside the rules' tube (a throw the rider is outrunning, a missed barrel) the held camera travels with the rider
+        // instead of parking on the wave (films bar_outrun_right f518-525, barrel_balance_left f298-304: 5-6 wu jumps).
+        if camS.initialised && inHollow(camS.p, margin) { return rs.rulesTube ? camS.p : camS.p + V3(max(0, camS.riderDX), 0, 0) }
         return from + (to - from) * 0.35
     }
 
@@ -711,6 +715,7 @@ public final class RideScene {
         // Barrel approach (Jack 2026-12-12): before the rider is covered the camera comes in close behind them, drops
         // toward their shoulder and lines up with the barrel's axis (down the line), so the forming section stays in view
         // and the camera is ahead of the lip that will throw from the white water behind them. Eased over ~0.6 s: no cut.
+        camS.riderDX = camS.riderX.map { P0.x - $0 } ?? 0; camS.riderX = P0.x
         camS.ap += ((rs.wipe > 0 ? 0 : rs.barrelApproach) - camS.ap) * (1 - exp(-dt / 0.6))
         let ap = sstep(camS.ap)
         if ap > 0.001 {
@@ -885,19 +890,32 @@ public final class RideScene {
                 camDebug.corrected = true; camCorrected += 1
                 // 1) slide toward the rider along the line from their chest (always air) to the first clear point;
                 // 2) failing that, rise straight up out of the water; 3) failing that, close behind the head.
-                var fixed: V3? = nil
-                // 0) under a thrown lip: into the open chamber at the same X (the lip passes over the camera)
+                // Every way out, each at its first clear point; the one nearest last frame's camera wins, so a correction
+                // never swings the camera a long way in one frame (film bar_highline_right f400-402: up 1.8, then down 2.7).
+                // 0) under a thrown lip: into the open chamber at the same X (the lip passes over the camera);
+                // 1) toward the rider along the line from their chest (always air); 2) straight up out of the water;
+                // 3) only part of the way from last frame's camera toward the wanted one.
+                var cands: [V3] = []
                 if let c = tubeCentre(camS.p.x) {
                     let ctr = V3(camS.p.x, c.y, c.x)
                     var k = 0.0
-                    while k <= 1.0 { let q = camS.p + (ctr - camS.p) * k; if camClearance(q, aim: camS.t) >= margin { fixed = q; break }; k += 0.1 }
+                    while k <= 1.0 { let q = camS.p + (ctr - camS.p) * k; if camClearance(q, aim: camS.t) >= margin { cands.append(q); break }; k += 0.1 }
                 }
                 var k = 1.0
-                while fixed == nil && k > 0.25 { let q = head + (camS.p - head) * k; if camClearance(q, aim: camS.t) >= margin { fixed = q; break }; k -= 0.05 }
-                if fixed == nil {
+                while k > 0.25 { let q = head + (camS.p - head) * k; if camClearance(q, aim: camS.t) >= margin { cands.append(q); break }; k -= 0.05 }
+                do {
                     var q = camS.p
-                    for _ in 0..<40 { q.y += 0.15 * sz; if camClearance(q, aim: camS.t) >= margin { fixed = q; break } }
+                    for _ in 0..<40 { q.y += 0.15 * sz; if camClearance(q, aim: camS.t) >= margin { cands.append(q); break } }
                 }
+                if lastCamP != nil {
+                    var k = 0.9
+                    while k > 0.05 {
+                        let q = prev + (camS.p - prev) * k
+                        if camClearance(q, aim: camS.t) >= margin && camClearance(mix3(prev, q, 0.5), aim: camS.t) >= 0 { cands.append(q); break }
+                        k -= 0.1
+                    }
+                }
+                let fixed = cands.min { len($0 - prev) < len($1 - prev) }
                 camS.p = fixed ?? head + norm(camS.p - head) * 1.2
             }
             let c = camClearance(camS.p, aim: camS.t)
