@@ -187,7 +187,7 @@ final class PacingTests: XCTestCase {
 
     func testOffIsUnchanged() throws {
         let w = gen(8, 2001)
-        let a = try FreeSim(content: content, wave: w, options: Self.game), b = try FreeSim(content: content, wave: w, options: FreeOptions(pacing: false))
+        let a = try FreeSim(content: content, wave: w, options: Self.game), b = try FreeSim(content: content, wave: w, options: FreeOptions(freeMovement: false, pacing: false))
         for t in 0..<1800 where a.st.mode != .done {
             let inp = RideBots.named("carver")(a, t)
             _ = a.step(inp); _ = b.step(inp)
