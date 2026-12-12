@@ -81,10 +81,53 @@ public struct WaveDesignConfig: Decodable {
     public let conditions: [String: Condition]
     public let director: Director
     public let curated: [String: Curated]
+    /// Free movement (Jack 2026-12-11): the open-face look, the Free Surf height band and the A/B/C prototype waves.
+    public struct OpenFace: Decodable {
+        public struct Proto: Decodable { public let personality: String; public let heightMm, seed: Int; public let condition, tier: String }
+        public let look: Look
+        public let heightBand: [Int]?
+        /// Lower Trestles (Jack 2026-12-11): the one playable break. Rights and lefts have their own personalities.
+        public struct Trestles: Decodable {
+            public struct Side: Decodable { public let personalities, tiers, closings: [String: Int] }
+            public let breakId: String
+            public let heightBand: [Int]
+            public let right, left: Side
+            public let conditions: [String: Int]
+        }
+        public let trestles: Trestles?
+        public let prototypes: [String: Proto]
+    }
+    public let openFace: OpenFace?
 
     private enum CodingKeys: String, CodingKey {
         case version, enabled, startSurferMm, minSectionMs, blendQ10, hollowMinMm, barrelMinMm, leadInMs, peelByWaveMm, sections,
-             pace, chain, forbid, replace, firstAllowed, personalities, closings, tiers, conditions, director, curated
+             pace, chain, forbid, replace, firstAllowed, personalities, closings, tiers, conditions, director, curated, openFace
+    }
+
+    /// A Lower Trestles wave: a right (the long performance wall) or a left (shorter, vertical off the takeoff, then the
+    /// roundhouse section). The seed picks personality, tier, condition, closing and (without `heightMm`) the height in
+    /// the 8-12 ft band. nil without `openFace.trestles`.
+    public func trestles(seed: Int, right: Bool, heightMm: Int? = nil) -> Wave? {
+        guard let T = openFace?.trestles else { return nil }
+        let side = right ? T.right : T.left
+        var rng = Prng(seed: UInt32(truncatingIfNeeded: Int32(truncatingIfNeeded: seed)) ^ hashStr(hashInit(), right ? "lowers:right" : "lowers:left"))
+        let pid = WaveDesign.pickKey(&rng, WaveDesign.keys(side.personalities), side.personalities)!
+        let tier = WaveDesign.pickKey(&rng, WaveDesign.keys(side.tiers), side.tiers)!
+        let cond = WaveDesign.pickKey(&rng, WaveDesign.keys(T.conditions), T.conditions)!
+        let close = WaveDesign.pickKey(&rng, WaveDesign.keys(side.closings), side.closings)!
+        let h = clampi(heightMm ?? (rng.range(T.heightBand[0], T.heightBand[1]) / 100 * 100), T.heightBand[0], T.heightBand[1])
+        let w = WaveDesign.compose(self, seed: seed, heightMm: h, tier: tier, condition: cond, personality: pid, closing: close,
+                                   heightBand: [h, h])
+        var o = Wave(breakId: T.breakId, heightMm: w.heightMm, lengthMm: w.lengthMm, startSurferMm: w.startSurferMm, startFoamMm: w.startFoamMm,
+                     sections: w.sections, seed: w.seed)
+        o.design = w.design
+        return o
+    }
+
+    /// A free-movement prototype wave (A open face, B dynamic, C advanced) by id; nil if unknown.
+    public func prototype(_ id: String, seed: Int? = nil) -> Wave? {
+        guard let p = openFace?.prototypes[id] else { return nil }
+        return WaveDesign.compose(self, seed: seed ?? p.seed, heightMm: p.heightMm, tier: p.tier, condition: p.condition, personality: p.personality, closing: "close_soft")
     }
 
     /// Loads wave_design.json and attaches the size range from breaks.json (default: the sibling file).

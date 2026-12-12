@@ -17,7 +17,7 @@ class PocketDriveTests: XCTestCase {
     /// The game's options; PocketDrivePacedTests reruns every check with wave pacing on.
     class var game: FreeOptions { FreeOptions() }
 
-    struct Run { let outcome: String; let seconds: Double; let judged: Int; let maxStepMmps: Int; let minGapMm: Int; var meanGapMm = 0; var clampShare = 0.0 }
+    struct Run { var moves: [String] = []; var bottomTicks: [Int] = []; let outcome: String; let seconds: Double; let judged: Int; let maxStepMmps: Int; let minGapMm: Int; var meanGapMm = 0; var clampShare = 0.0 }
 
     func ride(_ wave: Wave, board: String, options: FreeOptions, bot: RideBots.Bot, maxSeconds: Int = 90) throws -> Run {
         let ridden = try content.riding(boards[board]!, wave: wave)
@@ -35,7 +35,7 @@ class PocketDriveTests: XCTestCase {
                 if g >= ahead - 50 { clamped += 1 }
             }
         }
-        return Run(outcome: sim.outcome, seconds: Double(sim.st.tick) / Double(sim.hz), judged: judge.scoreMilli, maxStepMmps: maxStep,
+        return Run(moves: judge.names, bottomTicks: judge.moves.filter { judgeData.moves[$0.id]?.family == "bottom_turn" }.map(\.tick), outcome: sim.outcome, seconds: Double(sim.st.tick) / Double(sim.hz), judged: judge.scoreMilli, maxStepMmps: maxStep,
                    minGapMm: minGap, meanGapMm: gapN > 0 ? gapSum / gapN : 0, clampShare: gapN > 0 ? Double(clamped) / Double(gapN) : 0)
     }
 
@@ -51,7 +51,42 @@ class PocketDriveTests: XCTestCase {
             for b in boards.classes.map(\.id) {
                 for name in Self.relaxed {
                     let r = try ride(w, board: b, options: Self.game, bot: RideBots.named(name))
-                    XCTAssertTrue(["completed", "closeout"].contains(r.outcome), "\(path) \(b) \(name): \(r.outcome) at \(r.seconds) s")
+                    // Free movement's barrel is a balance (Jack 2026-12-11): a thumb that does not work against the lift can be
+                    // thrown over in a long barrel. That is the one way a relaxed player goes down; build 7's rules never do.
+                    XCTAssertTrue(["completed", "closeout", "fall_tube"].contains(r.outcome), "\(path) \(b) \(name): \(r.outcome) at \(r.seconds) s")
+                    var b7 = Self.game; b7.freeMovement = false
+                    let r7 = try ride(w, board: b, options: b7, bot: RideBots.named(name))
+                    XCTAssertTrue(["completed", "closeout"].contains(r7.outcome), "build 7 \(path) \(b) \(name): \(r7.outcome) at \(r7.seconds) s")
+                }
+            }
+        }
+    }
+
+    /// Carving without flicks is surfing: a rider who draws rail turns up and down the face is scored for them, well
+    /// under what flicked maneuvers earn. A resting or pumping thumb draws none (assistance itself is not rewarded).
+    func testDrawnCarvesScoreWithoutFlicks() throws {
+        let brk = try WaveGen.loadBreaks(Self.repo.appendingPathComponent("data/breaks.json")).first { $0.id == "newport" }!
+        let drawn = Set(judgeData.rules.drawnCarve!.tiers)
+        print("CARVE| wave | player | outcome | judged | drawn carves | moves")
+        for ft in [6, 8, 11] {
+            for seed in [11, 12, 70001] {
+                let w = WaveGen.generate(breakId: "newport", gen: brk.generator, sectionTypes: content.sectionTypes, seed: seed, heightMm: ft * 3048 / 10)
+                for name in ["hands-off", "thumb-still", "held-high", "held-low", "beginner", "rhythm-pumper", "pumper", "carver", "late-carver", "ripper"] {
+                    // A thumb parked off-centre and never moved: the wave moves the board, the player turns nothing.
+                    let held: RideBots.Bot? = name == "held-high" ? { _, _ in FreeInput(steer: -38, thumb: 1) } : name == "held-low" ? { _, _ in FreeInput(steer: 38, thumb: 1) } : nil
+                    // Holds a line for five seconds, then carves: the trim before it does not cost the carves.
+                    let late: RideBots.Bot? = name == "late-carver" ? { sim, t in t < 300 ? RideBots.named("beginner")(sim, t) : RideBots.named("carver")(sim, t) } : nil
+                    let r = try ride(w, board: "shortboard", options: Self.game, bot: held ?? late ?? RideBots.named(name))
+                    let n = r.moves.filter(drawn.contains).count
+                    print("CARVE| \(ft) ft s\(seed) | \(name) | \(r.outcome) | \(r.judged) | \(n) | \(Dictionary(r.moves.map { ($0, 1) }, uniquingKeysWith: +).sorted { $0.key < $1.key }.map { "\($0.key)x\($0.value)" }.joined(separator: " "))")
+                    for (a, b) in zip(r.bottomTicks, r.bottomTicks.dropFirst()) { XCTAssertGreaterThan(b - a, 45, "\(ft) ft seed \(seed) \(name): one bottom turn paid twice (\(a), \(b))") }
+                    if name == "late-carver" { XCTAssertGreaterThanOrEqual(n, 1, "\(ft) ft seed \(seed): a carve after a long trim still scores") }
+                    else if name == "carver" {
+                        XCTAssertGreaterThanOrEqual(n, 2, "\(ft) ft seed \(seed): a carved wave has scored turns")
+                        XCTAssertGreaterThan(r.judged, 1000, "\(ft) ft seed \(seed): carving scores")
+                    } else if name != "pumper" && name != "ripper" {
+                        XCTAssertEqual(n, 0, "\(ft) ft seed \(seed) \(name): no carve was drawn")
+                    }
                 }
             }
         }
@@ -127,8 +162,9 @@ class PocketDriveTests: XCTestCase {
                 let w = WaveGen.generate(breakId: "newport", gen: brk.generator, sectionTypes: content.sectionTypes, seed: seed, heightMm: ft * 3048 / 10)
                 for b in boards.classes.map(\.id) {
                     for name in Self.relaxed {
-                        var old = Self.game; old.assistedBarrel = false
-                        for (rules, opt, most) in [("build5 barrel", old, 1000), ("assisted barrel", Self.game, 4000)] {
+                        var old = Self.game; old.assistedBarrel = false; old.freeMovement = false
+                        var b7 = Self.game; b7.freeMovement = false   // build 7's assisted barrel; free movement's barrel is a balance and can throw a resting thumb (BarrelBalanceTests)
+                        for (rules, opt, most) in [("build5 barrel", old, 1000), ("assisted barrel", b7, 4000)] {
                             let r = try ride(w, board: b, options: opt, bot: RideBots.named(name))
                             XCTAssertNotEqual(r.outcome, "fall_tube", "\(rules) \(ft) ft seed \(seed) \(b) \(name)")
                             XCTAssertNotEqual(r.outcome, "foam", "\(rules) \(ft) ft seed \(seed) \(b) \(name)")
@@ -184,7 +220,11 @@ class PocketDriveTests: XCTestCase {
                 return FreeInput(steer: Int(max(-127, min(127, (err * 0.9 + (st.inTube != 0 ? 25 : 0)).rounded()))), thumb: 1)
             }
         }
-        XCTAssertNotEqual(try ride(w, board: "shortboard", options: Self.game, bot: bot(false)).outcome, "fall_tube")
+        // Build 7's assisted barrel (free movement off): a thumb that never steers is carried through. Under free
+        // movement the barrel is a balance (BarrelBalanceTests): a resting thumb can be thrown over.
+        var b7 = Self.game; b7.freeMovement = false
+        XCTAssertNotEqual(try ride(w, board: "shortboard", options: b7, bot: bot(false)).outcome, "fall_tube")
+        XCTAssertEqual(try ride(w, board: "shortboard", options: b7, bot: bot(true)).outcome, "fall_tube")
         XCTAssertEqual(try ride(w, board: "shortboard", options: Self.game, bot: bot(true)).outcome, "fall_tube")
         var old = Self.game; old.assistedBarrel = false                     // build 5's barrel: riding above the band falls
         XCTAssertNotEqual(try ride(w, board: "shortboard", options: old, bot: bot(false)).outcome, "fall_tube")

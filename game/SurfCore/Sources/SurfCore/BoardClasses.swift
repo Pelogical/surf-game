@@ -103,6 +103,18 @@ extension FreeData {
             var air = F["air"] as! [String: Any]
             air["vzQ10"] = q10(try num(air["vzQ10"]), r.airQ10); F["air"] = air
             F["lipFallQ10"] = (try num(F["lipFallQ10"])) + r.stabilityHQ10
+            // Free movement (2026-12-11): the board's handling on the open face. turn/steer = how quickly and how far it
+            // turns, travel = how fast it crosses the face (a long rail is slower to swing), drive x fit = how quickly the
+            // wave brings it up to cruise, glide = how long speed above cruise lasts, top speed = how far ahead it can run.
+            if var fm = F["freeMovement"] as? [String: Any] {
+                fm["turnRate"] = max(1, q10(try num(fm["turnRate"]), r.turnQ10))
+                fm["steerGainQ10"] = q10(try num(fm["steerGainQ10"]), r.steerQ10)
+                fm["travelQ10"] = q10(try num(fm["travelQ10"]), (Q10 + r.turnQ10) / 2)
+                fm["cruiseRestoreMmps2"] = q10(q10(try num(fm["cruiseRestoreMmps2"]), r.driveQ10), fit)
+                fm["excessTauMs"] = q10(try num(fm["excessTauMs"]), r.glideQ10)
+                fm["carryAheadMmps"] = q10(try num(fm["carryAheadMmps"]), r.topSpeedQ10)
+                F["freeMovement"] = fm
+            }
             // Wave life: glide holds a trim line, and a board out of its size range holds it worse.
             if var life = F["waveLife"] as? [String: Any] {
                 life["sagAngByWaveMm"] = try scaleKeys(life["sagAngByWaveMm"]) { rdiv(rdiv($0 * Q10, r.glideQ10) * Q10, max(1, fit)) }
