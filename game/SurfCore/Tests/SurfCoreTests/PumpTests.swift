@@ -242,7 +242,7 @@ final class PumpTests: XCTestCase {
     /// With the pocket drive on, a pumper far out ahead of the pocket banks the stroke's speed in the reserve instead of
     /// outrunning the wave (forward-drive thread 2026-12-10: pumpers were pinned on the 11 m limit and braked).
     func testPumpingFarAheadOfThePocketBanksMomentum() throws {
-        let beyond = try XCTUnwrap(content.free.momentum?.bankBeyondMm)
+        let beyond = try XCTUnwrap(FreeSim(content: content, wave: newport).bankBeyondMm)
         let pump = pumping()
         // The same tick twice, once with pumped speed waiting to be released: the difference is the release.
         func release(gapMm: Int) throws -> (dv: Int, dPend: Int, past: Bool) {
@@ -396,7 +396,7 @@ final class PumpTests: XCTestCase {
         XCTAssertGreaterThan(sim.momentumKeep(800), keep0, "and a turn keeps more of its speed")
         XCTAssertLessThanOrEqual(sim.momentumKeep(800), 1024)
         // Far out ahead of the pocket the reserve adds no speed to a turn (it would only run the board onto the limit).
-        sim.st.s = sim.st.foam + mmToUnits(sim.driveLead + content.free.momentum!.bankBeyondMm! + 1000)
+        sim.st.s = sim.st.foam + mmToUnits(sim.driveLead + sim.bankBeyondMm! + 1000)
         XCTAssertEqual(sim.momentumCharge(75), 75); XCTAssertEqual(sim.momentumDrive(1200), 1200)
     }
 

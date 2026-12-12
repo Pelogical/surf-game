@@ -18,10 +18,12 @@ public enum BarrelBots {
             case "high": if settled { return FreeInput(steer: -127, swipe: 0, drag: 0, hold: 0, thumb: 1) }
             // The edge shot waits for the barrel view to be fully up, then leans on the roof only as hard as it takes
             // (roofSteer), so the board stays against it for the whole grace instead of going straight through.
+            // Barrel balance (free movement): the lift does the pushing; the edge bot just rides a line at the roof.
+            case "edgeHigh" where sim.bal != nil: offset = inTube && st.tubeT > sim.tubePullTicks + 45 ? band * 1.05 : 0
             case "edgeHigh": if inTube && st.tubeT > sim.tubePullTicks + 30 { return FreeInput(steer: -100, swipe: 0, drag: 0, hold: 0, thumb: 1) }
             case "edgeLow", "low": offset = inTube ? -band * (kind == "low" ? 1.6 : 1.05) : 0
             case "foam": brake = inTube ? 127 : 0
-            case "hold": brake = inTube && shot == "deep" ? 100 : 0
+            case "hold": brake = inTube && shot == "deep" ? (sim.bal != nil ? (st.tubeT < sim.tubePullTicks + 150 ? 80 : 0) : 100) : 0   // balance: brakes deep for the shot, then lets the barrel run it out
             default: break
             }
         } else {

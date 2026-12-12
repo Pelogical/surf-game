@@ -223,10 +223,11 @@ final class BarrelHaptics {
         } catch { texture = nil }
     }
 
-    /// Called every frame while covered.
-    func setEdge(_ edge: Double) {
+    /// Called every frame while covered. `depth` 0...1 (tubeView depthQ10): the rumble grows deeper in the tube.
+    func setEdge(_ edge: Double, depth: Double = 0) {
         guard enabled else { return }
-        let l = Self.textureLevel(tuning.texture, edge: edge)
+        var l = Self.textureLevel(tuning.texture, edge: edge)
+        l.intensity = min(1, l.intensity * (0.8 + 0.35 * max(0, min(1, depth))))
         if let p = texture {
             try? p.sendParameters([CHHapticDynamicParameter(parameterID: .hapticIntensityControl, value: Float(l.intensity), relativeTime: 0),
                                    CHHapticDynamicParameter(parameterID: .hapticSharpnessControl, value: Float(l.sharpness), relativeTime: 0)], atTime: CHHapticTimeImmediate)

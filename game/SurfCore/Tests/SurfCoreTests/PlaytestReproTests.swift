@@ -65,7 +65,7 @@ final class PlaytestReproTests: XCTestCase {
     /// Hands off from the start (the phone sends steer 0, thumb 0), and holding the thumb pulled back (down).
     func testHandsOffAndHoldingBack() throws {
         for path in Self.waves {
-            for (name, dy, opt) in [("lifted", -1.0, FreeOptions()), ("thumb-still", 0.0, FreeOptions()), ("hold-back-build5", 90.0, FreeOptions(stall: false, ridingZone: false)), ("hold-back", 90.0, FreeOptions())] {
+            for (name, dy, opt) in [("lifted", -1.0, FreeOptions()), ("thumb-still", 0.0, FreeOptions()), ("hold-back-build5", 90.0, FreeOptions(stall: false, ridingZone: false, freeMovement: false)), ("hold-back", 90.0, FreeOptions())] {
                 let t = PhoneThumb(try sim(path, opt))
                 if dy >= 0 {
                     t.touch(ThumbPoint(200, 500)); t.move(to: ThumbPoint(200, 500 + dy), ticks: 12)
@@ -139,7 +139,7 @@ extension PlaytestReproTests {
     /// back out. Build 5 (stall off) ignores the same thumb.
     func testHoldingBackLetsThePocketCatchUpThenReleases() throws {
         for path in Self.waves {
-            let old = PhoneThumb(try sim(path, FreeOptions(stall: false, ridingZone: false))), t = PhoneThumb(try sim(path))
+            let old = PhoneThumb(try sim(path, FreeOptions(stall: false, ridingZone: false, freeMovement: false))), t = PhoneThumb(try sim(path))
             for p in [old, t] { p.touch(ThumbPoint(200, 500)); p.run(max: 90); p.move(to: ThumbPoint(200, 590), ticks: 12); p.hold(60 * 8); p.play() }
             XCTAssertGreaterThan(old.gapMm, 7000, "\(path): build 5 ignores the pull back")
             let neutral = PhoneThumb(try sim(path)); neutral.touch(ThumbPoint(200, 500)); neutral.run(max: 90 + 12 + 60 * 8)
@@ -263,7 +263,7 @@ extension PlaytestReproTests {
         // Barrel overhaul (Jack 2026-12-10: "meaningful risk when excessively deep"): under the assisted barrel a FULL
         // brake held for seconds inside is too deep, and may end in the foam ball, but never sooner than 2 s covered
         // and never for any other reason.
-        for (name, opt, pull) in [("build5-barrel full", FreeOptions(assistedBarrel: false), 100.0), ("assist part", FreeOptions(), 62.0), ("assist full", FreeOptions(), 100.0)] {
+        for (name, opt, pull) in [("build5-barrel full", FreeOptions(assistedBarrel: false, freeMovement: false), 100.0), ("assist part", FreeOptions(freeMovement: false), 62.0), ("assist full", FreeOptions(freeMovement: false), 100.0)] {   // build 7 rules; under free movement the barrel is a balance (BarrelBalanceTests)
             for path in Self.waves + ["data/waves/tube_lab.json"] {
                 let t = PhoneThumb(try sim(path, opt))
                 t.touch(ThumbPoint(200, 500)); t.run(max: 30)

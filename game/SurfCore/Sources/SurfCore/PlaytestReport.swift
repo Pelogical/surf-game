@@ -181,7 +181,7 @@ extension PlaytestReport.Options {
             switch child.value {
             case let b as Bool: flags[key] = b
             case let i as Int: ints[key] = i
-            case let i as Int?: if let i { ints[key] = i }
+            case let i as Int?: if let i { ints[key] = i } else { other[key] = "nil" }   // unset optional: recorded as unset
             case let s as SurferStats?: surfer = s.map { [$0.skill, $0.speed, $0.style] }
             case let l as [String]?: turnLoadout = l
             default: other[key] = String(describing: child.value)
@@ -195,6 +195,8 @@ extension PlaytestReport.Options {
         var o = FreeOptions()
         var unapplied: [String] = []
         let defaults = PlaytestReport.Options(FreeOptions())
+        // Reports recorded before free movement existed played without it.
+        if flags["freeMovement"] == nil { o.freeMovement = false }
         for (k, v) in flags {
             switch k {
             case "rhythmPump": o.rhythmPump = v
@@ -204,6 +206,7 @@ extension PlaytestReport.Options {
             case "stall": o.stall = v
             case "ridingZone": o.ridingZone = v
             case "assistedBarrel": o.assistedBarrel = v
+            case "freeMovement": o.freeMovement = v
             default: if defaults.flags[k] != v { unapplied.append(k) }
             }
         }
@@ -211,6 +214,7 @@ extension PlaytestReport.Options {
             switch k {
             case "assistQ10": o.assistQ10 = v
             case "startMmps": o.startMmps = v
+            case "faceTravelQ10": o.faceTravelQ10 = v
             default: if defaults.ints[k] != v { unapplied.append(k) }
             }
         }

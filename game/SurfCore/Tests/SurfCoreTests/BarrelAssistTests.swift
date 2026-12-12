@@ -67,7 +67,7 @@ final class BarrelAssistTests: XCTestCase {
         for (path, ft) in Self.waves {
             for seed in [10, 11, 70001] {
                 for s in scripts {
-                    for (name, opt) in [("build5", FreeOptions(assistedBarrel: false)), ("assist", FreeOptions())] {
+                    for (name, opt) in [("build5", FreeOptions(assistedBarrel: false)), ("assist", FreeOptions(freeMovement: false))] {
                         let o = try ride(path, ft: ft, seed: seed, script: s, opt)
                         print("BARREL| \(path) \(ft)ft s\(seed) | \(s) | \(name) | \(o.outcome) | \(o.entered)/\(o.scored)/\(o.spat) | \(String(format: "%.1f", Double(o.longest) / 60)) s | \(String(format: "%.1f", Double(o.deepestMm) / 1000)) m | \(o.tubeMilli) | \(String(format: "%.2f", Double(o.judged) / 1000)) | \(o.why)")
                         if name == "assist" && o.outcome == "fall_tube" { falls[s + ":" + o.why, default: 0] += 1 }
