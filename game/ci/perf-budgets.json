@@ -1,0 +1,33 @@
+{
+  "about": "SURF.EXE performance budgets (performance lab, owner brief 2026-12-10 section 7). 'targets' are what we aim for; 'verified' holds only numbers measured on a named iPhone with the build, date and tool. A target is never reported as met until a verified entry on a supported device meets it. Simulator and CI Mac VM numbers go under 'reference' and never count as verified.",
+  "frameHz": 60,
+  "targets": {
+    "riding": { "frameP95Ms": 17.5, "frameP99Ms": 25.0, "over25MsShare": 0.01, "workMeanMs": 8.0, "renderMeanMs": 6.0, "note": "work = main-thread game work incl. render; leave ~20-30% of 16.67 ms as headroom" },
+    "barrel": { "frameP95Ms": 17.5, "frameP99Ms": 25.0, "over25MsShare": 0.01 },
+    "takeoff": { "frameP95Ms": 17.5, "frameP99Ms": 33.4 },
+    "menus": { "frameP95Ms": 17.5, "frameP99Ms": 33.4 },
+    "hitchMaxMs": { "firstUse": 50, "steady": 33.4, "note": "first barrel, first spray burst, first sound, first menu: no frame over 50 ms" },
+    "coldLaunchToFirstFrameS": 2.0,
+    "rideStartToControlS": { "max": 4.0, "note": "includes the cinematic takeoff (~2-3 s by design)" },
+    "memory": { "peakMB": 300, "growthMBPer10Min": 5 },
+    "thermal": { "maxStateAfter20Min": 1, "note": "0 nominal, 1 fair; never 'serious' in a normal session" },
+    "bundleMB": 200
+  },
+  "verified": [],
+  "reference": [
+    {
+      "source": "gpu-bench run 48371867039 (2026-12-09), GitHub macos-15 VM, Apple Paravirtual GPU",
+      "kind": "ci-mac-vm",
+      "scripted": "7 ride x camera combos, 719-900 frames each",
+      "cpuRenderMeanMs": { "130x282": 6.42, "195x423": 12.60, "260x564": 19.86, "390x846": 41.94 },
+      "metalGpuMeanMs": { "130x282": 1.83, "195x423": 1.96, "260x564": 1.86, "390x846": 2.13 },
+      "metalEnhancedGpuMeanMs": { "130x282": 2.99, "195x423": 3.14, "260x564": 3.00, "390x846": 3.24 }
+    }
+  ],
+  "howToMeasure": {
+    "realPlay": "On the phone: play normally, then three-finger long press -> Graphics Lab -> Play report (copied; also Documents/perf/play-latest.json).",
+    "synthetic": "Graphics Lab -> Benchmark (about 60 s) and 3 min (sustained, thermal). Same scripted ride through CPU and Metal.",
+    "instruments": "Signposts: subsystem com.pelogical.surfexe, category frame (phase changes, marks, hitches over 33 ms).",
+    "metricKit": "Daily payloads saved to Documents/perf/metrickit-*.json; also in Xcode Organizer for TestFlight builds."
+  }
+}

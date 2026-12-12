@@ -249,7 +249,15 @@ final class RideView: SKNode {
         ride.rs.pullingIn = sim.barrelPullingIn
         if ride.ts.lipContact && fell && fallT == dt { ride.wipeoutBurst() }
         // The experimental Metal view (Graphics Lab) draws the same frame itself; the CPU then only updates the scene.
+        let t0 = CACurrentMediaTime()
         ride.frame(dt: dt, body: adapter.body, draw: GPURideHost.active == nil)
         show()
+        // Performance lab: render cost of the ride (CPU render + upload, or Metal build + encode; scene update included).
+        PlayPerf.shared.render(seconds: CACurrentMediaTime() - t0)
+        if let g = GPURideHost.active {
+            PlayPerf.shared.setRenderer("Metal \(g.renderer.options.width)x\(g.renderer.options.height)\(g.renderer.options.enhanced ? "+" : "")")
+        } else {
+            PlayPerf.shared.setRenderer("CPU \(World.W)x\(World.H)")
+        }
     }
 }
