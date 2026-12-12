@@ -14,8 +14,10 @@ final class PacingTests: XCTestCase {
     lazy var boards = try! BoardClasses.load(Self.repo.appendingPathComponent("data/board_classes.json"))
     lazy var brk = try! WaveGen.loadBreaks(Self.repo.appendingPathComponent("data/breaks.json")).first { $0.id == "newport" }!
 
-    static let game = FreeOptions()
-    static let paced = FreeOptions(pacing: true)
+    // Pacing is tuned for the pocket drive (build 7 rules). Under free movement (PR 75) it only scales face gravity and
+    // is parked until Jack has played that build, so these guarantees are pinned with free movement off.
+    static let game = FreeOptions(freeMovement: false)
+    static let paced = FreeOptions(freeMovement: false, pacing: true)
     static let sizesFt = [4, 6, 8, 10, 12]
     static let seeds = [2001, 2002, 2003]
 
