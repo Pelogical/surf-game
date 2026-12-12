@@ -115,6 +115,11 @@ controlling side to side against the upflowing barrel trying to flip you over.
 - Camera (free movement): the barrel shot is the view from behind (no look-back swing); it comes in when the carry starts
   pulling the rider in, the drawn lip is over them, or the rules have them covered, cuts instead of sweeping across the
   curtain, and holds 1.5 s through the lead-in so it does not flick out and back.
+- Jack 2026-12-12 00:18Z: "the barrel should close from the other side, it should just catch up behind you. The white
+  water turns into barrel and folds in behind you." Cause: the renderer threw the lip over the whole next hollow section
+  (start..start+30 m) ahead of the rider before the white water got there. Under free movement the drawn barrel now
+  spans only from the white water to the rules' barrel length (`RideAdapter.barrelFromFoam`), so it grows out of the
+  white water and comes over the rider from behind; nothing pitches ahead of them.
 - Not done: no on-screen cue for the lift beyond the board's height (pose lean, HUD, sound are the feel work); numbers
   are untested on a phone.
 

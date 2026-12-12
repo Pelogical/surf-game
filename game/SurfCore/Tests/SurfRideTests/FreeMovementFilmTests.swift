@@ -89,7 +89,9 @@ final class FreeMovementFilmTests: XCTestCase {
             }
             let st = sim.st
             let fell = st.mode == .done && sim.outcome != "completed"
-            let span: (Int, Int)? = sim.barrelLength > 0 ? (0, unitsToMm(sim.barrelLength) + 3000) : sim.hollowAhead().map { (unitsToMm($0.distance), unitsToMm($0.distance) + 30000) }
+            ad.barrelFromFoam = sc0.open
+            let span: (Int, Int)? = sc0.open ? (sim.barrelLength > 0 ? (0, unitsToMm(sim.barrelLength) + 1500) : nil)
+                : sim.barrelLength > 0 ? (0, unitsToMm(sim.barrelLength) + 3000) : sim.hollowAhead().map { (unitsToMm($0.distance), unitsToMm($0.distance) + 30000) }
             ad.apply(st, waveHeightMm: w.heightMm, inBarrel: st.inTube != 0, barrelAhead: sim.hollowAhead() != nil, fell: fell, fallT: fallT,
                      barrelSpanMm: span, to: sc, dt: 1 / fps)
             sc.rs.pullingIn = sim.barrelPullingIn

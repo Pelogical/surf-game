@@ -213,6 +213,12 @@ final class RideView: SKNode {
     /// Where the rules throw a barrel, mm ahead of the white water: the covered stretch now, or the next barrel section.
     private func barrelSpan(_ sim: FreeSim) -> (Int, Int)? {
         let now = sim.barrelLength
+        if PlaytestSwitches.freeMovement {
+            // The barrel grows out of the white water and catches the rider up; nothing throws ahead of them.
+            adapter.barrelFromFoam = true
+            return now > 0 ? (0, unitsToMm(now) + 1500) : nil
+        }
+        adapter.barrelFromFoam = false
         if now > 0 { return (0, unitsToMm(now) + 3000) }
         guard let a = sim.hollowAhead() else { return nil }
         let start = unitsToMm(a.distance)

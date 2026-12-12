@@ -35,6 +35,10 @@ public struct RideAdapter {
     public mutating func reset() { lastPhi = nil; omegaS = 0; body = BodyCommand(); pumpPh = 0; pumpW = 0; maneuver.reset(); pitchReset = true; wasInBarrel = false }
     /// The next apply drops the thrown lip at once (a new ride must not inherit the last ride's barrel).
     var pitchReset = false
+    /// Free movement (Jack 2026-12-11): the barrel grows out of the white water and folds in behind the rider. The
+    /// caller passes the span from the white water only, and the lip throws over it wherever the rider is (never a
+    /// lip pitching on its own ahead of them).
+    public var barrelFromFoam = false
 
     /// - Parameters:
     ///   - inBarrel: the rules have the surfer covered (st.inTube).
@@ -53,7 +57,7 @@ public struct RideAdapter {
         if let (a, b) = barrelSpanMm {
             let x0 = foamX + Double(a) / 609.6, x1 = foamX + Double(b) / 609.6, ramp = 2.5
             // The lip starts to throw just before the rules call the tube, so it is over the rider on the first tube frame.
-            pitchAhead = x0 - X < RideAdapter.pitchLeadM / RideAdapter.M_PER_WU && X < x1
+            pitchAhead = barrelFromFoam || (x0 - X < RideAdapter.pitchLeadM / RideAdapter.M_PER_WU && X < x1)
             W.hollowAt = { X in sstep(min((X - x0) / ramp + 1, (x1 - X) / RideAdapter.mouthRampWU + 1)) }   // eased: no crease where the barrel starts
             let mw = min(RideAdapter.mouthOpenM / RideAdapter.M_PER_WU, 0.4 * max(0, x1 - x0))
             W.mouthAt = { X in mw > 0 ? sstep(1 - (x1 - X) / mw) : 0 }   // the curtain lifts and opens toward the exit
