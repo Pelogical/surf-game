@@ -21,6 +21,29 @@ final class RideView: SKNode {
     /// session's time scale).
     var maneuverTimeScale: Double { adapter.maneuver.timeScale }
 
+    /// Barrel anticipation (Jack 2026-12-12, free movement): the phase tracker, stepped once per rules tick from the
+    /// session's observer, and the subtle time dilation it drives (folded into the session's time scale like the
+    /// maneuver slowdown; the rules still run the same ticks on the same inputs).
+    static let flowTuning: BarrelFlowTuning = Bundle.main.url(forResource: "barrel_flow", withExtension: "json")
+        .flatMap { try? Data(contentsOf: $0) }.flatMap { try? BarrelFlowTuning.load($0) } ?? BarrelFlowTuning()
+    private(set) var barrelFlow: BarrelFlow? = nil
+    private var flowSim: ObjectIdentifier? = nil
+    private var dilation = BarrelDilation()
+    var barrelTimeScale: Double { barrelFlow == nil ? 1 : dilation.scale }
+
+    /// One rules tick has run (GameScene's advance observer). Starts a new tracker (and the wave's forming shape) for a
+    /// new ride.
+    func observeTick(_ sim: FreeSim, _ events: [FreeEvent]) {
+        guard PlaytestSwitches.freeMovement else { barrelFlow = nil; flowSim = nil; ride.world.formingAt = nil; return }
+        if flowSim != ObjectIdentifier(sim) || barrelFlow == nil {
+            flowSim = ObjectIdentifier(sim)
+            barrelFlow = BarrelFlow(tuning: Self.flowTuning)
+            ride.world.formingAt = RideAdapter.formingAt(sim.barrelZones)
+            dilation = BarrelDilation()
+        }
+        barrelFlow?.step(sim, events)
+    }
+
     override init() {
         super.init()
         sprite.anchorPoint = CGPoint(x: 0.5, y: 0.5)
@@ -245,7 +268,9 @@ final class RideView: SKNode {
         let fell = session.finished && ["fall_lip", "fall_tube", "foam", "closeout"].contains(sim.outcome)
         fallT = fell ? fallT + dt : 0
         adapter.apply(st, waveHeightMm: session.content.wave.heightMm, inBarrel: st.inTube != 0, barrelAhead: sim.hollowAhead() != nil,
-                      fell: fell, fallT: fallT, barrelSpanMm: barrelSpan(sim), tube: sim.tubeView, to: ride, dt: dt)
+                      fell: fell, fallT: fallT, barrelSpanMm: barrelSpan(sim), tube: sim.tubeView,
+                      flow: PlaytestSwitches.freeMovement ? barrelFlow : nil, to: ride, dt: dt)
+        _ = dilation.step(fell || session.finished ? .normal : barrelFlow?.phase ?? .normal, realDt: dt, tuning: Self.flowTuning.dilation)
         ride.rs.pullingIn = sim.barrelPullingIn
         if ride.ts.lipContact && fell && fallT == dt { ride.wipeoutBurst() }
         // The experimental Metal view (Graphics Lab) draws the same frame itself; the CPU then only updates the scene.

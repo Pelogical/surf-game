@@ -590,7 +590,9 @@ final class GameScene: SKScene {
         let ruling = flow.screen == .riding && takeoffHold == 0
         if ruling && controlPending { controlPending = false; onRideEvent?(.controlGiven) }
         // Slow motion runs fewer rules ticks per real second; each tick still reads the thumb once.
-        session.timeScale = RideView.enabled ? min(slow.scale, rideView.maneuverTimeScale) : slow.scale
+        // Free movement: the barrel's subtle dilation by phase (data/barrel_flow.json) replaces the 0.4x pull-in slow motion.
+        let barrelSlow = RideView.enabled && PlaytestSwitches.freeMovement ? rideView.barrelTimeScale : slow.scale
+        session.timeScale = RideView.enabled ? min(barrelSlow, rideView.maneuverTimeScale) : slow.scale
         let events = !ruling ? [] : session.advance(dt, input: {
             if let taped = capture.nextInput() { return taped }
             #if DEBUG
@@ -602,6 +604,7 @@ final class GameScene: SKScene {
             return sample
         }, observe: { sample, stepped in
             judge?.observe(session.sim.st, stepped)
+            if RideView.enabled { rideView.observeTick(session.sim, stepped) }
             capture.observe(sample)
             founder.observe(sample, stepped, sim: session.sim)
             #if DEBUG
@@ -950,6 +953,8 @@ final class GameScene: SKScene {
             // Only while the barrel could still be reached: not once the rider is far ahead of it.
             if Double(st.s - st.foam) / Double(UNIT) > Double(sections(sim) + content.surf.free.tube.pullInMm) / 1000 + 6 { k = 0 }
         }
+        // Free movement (Jack 2026-12-12): no UI prompt; the wave's own shape is the cue.
+        if PlaytestSwitches.freeMovement && RideView.enabled { k = 0 }
         tell.draw(intensity: k, time: time)
         let ticks = content.presentation.barrelHaptics.tellTicks.count
         if k == 0 { tellTicks = 0 }

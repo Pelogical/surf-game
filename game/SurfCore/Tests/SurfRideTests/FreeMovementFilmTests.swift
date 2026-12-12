@@ -27,6 +27,7 @@ final class FreeMovementFilmTests: XCTestCase {
     lazy var content = try! SurfContent(dataDir: Self.repo.appendingPathComponent("data"))
     lazy var design = try! WaveDesignConfig.load(Self.repo.appendingPathComponent("data/wave_design.json"))
     lazy var feelTuning = try! FeelTuning.load(Data(contentsOf: Self.repo.appendingPathComponent("data/feel.json")))
+    lazy var flowTuning = try! BarrelFlowTuning.load(Data(contentsOf: Self.repo.appendingPathComponent("data/barrel_flow.json")))
     lazy var camTuning = try! ManeuverCamTuning.load(Data(contentsOf: Self.repo.appendingPathComponent("data/maneuver_camera.json")))
 
     func wave(_ name: String) throws -> Wave {
@@ -45,7 +46,10 @@ final class FreeMovementFilmTests: XCTestCase {
         return try SurfContent.loadWave(Self.repo.appendingPathComponent("data/waves/\(name).json"))
     }
 
-    func film(_ sc0: Scenario, into root: URL) throws {
+    struct CamCheck { var violations = 0, corrected = 0, maxStep = 0.0, maxStepF = 0, minClear = 9.0, entered = 0, missed = "" }
+    @discardableResult
+    func film(_ sc0: Scenario, into root: URL?) throws -> CamCheck {
+        var check = CamCheck(), lastCam: V3? = nil
         let w = try wave(sc0.wave)
         let sim = try FreeSim(content: content, wave: w, options: sc0.options)
         let pl = Player(sim, right: sc0.right)
@@ -60,25 +64,32 @@ final class FreeMovementFilmTests: XCTestCase {
         if sc0.open, let o = design.openFace { sc.world.openFace = WaveLookK(o.look) }
         if w.breakId == "lower_trestles" { sc.world.scenery = .trestles }
         sc.barrelCamOnRulesOnly = sc0.open
+        if sc0.open { sc.world.formingAt = RideAdapter.formingAt(sim.barrelZones) }
+        var flow = BarrelFlow(tuning: flowTuning)
         sc.chaseScale = sc0.open ? 0.72 : 1
         var ad = RideAdapter()
         ad.maneuver.tuning = camTuning
         ad.maneuver.enabled = true
         var feel = FeelDirector(tuning: feelTuning)
         feel.airIds = Set(content.free.air.names)
-        let dir = root.appendingPathComponent(sc0.name)
-        try? FileManager.default.removeItem(at: dir)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let dir = (root ?? URL(fileURLWithPath: "/tmp")).appendingPathComponent(sc0.name)
+        if root != nil {
+            try? FileManager.default.removeItem(at: dir)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        var dilation = BarrelDilation()
         var lines: [String] = []
         let fps = 30.0, tickDt = 1.0 / 60
         var acc = 0.0, fallT = 0.0
         for f in 0..<Int(sc0.seconds * fps) {
-            let scale = ad.maneuver.timeScale
+            // the app's time scale: the maneuver slowdown and (free movement) the barrel's subtle dilation
+            let barrelScale = sc0.open ? dilation.step(sim.st.mode == .done ? .normal : flow.phase, realDt: 1 / fps, tuning: flowTuning.dilation) : 1
+            let scale = min(ad.maneuver.timeScale, barrelScale)
             acc += (1 / fps) * scale
             var ev: [FreeEvent] = []
             while acc >= tickDt {
                 acc -= tickDt
-                if sim.st.mode != .done { let n = pl.events.count; pl.tick(); ev += pl.events[n...] } else { fallT += tickDt }
+                if sim.st.mode != .done { let n = pl.events.count; pl.tick(); let e = Array(pl.events[n...]); ev += e; flow.step(sim, e) } else { fallT += tickDt }
             }
             for e in ev {
                 for b in feel.beats(for: e, speedMmps: sim.st.v, vCapMmps: sim.F.vCapMmps, waveMm: w.heightMm, momentum: Double(sim.st.mom) / 65536) {
@@ -93,9 +104,18 @@ final class FreeMovementFilmTests: XCTestCase {
             let span: (Int, Int)? = sc0.open ? (sim.barrelLength > 0 ? (0, unitsToMm(sim.barrelLength) + 1500) : nil)
                 : sim.barrelLength > 0 ? (0, unitsToMm(sim.barrelLength) + 3000) : sim.hollowAhead().map { (unitsToMm($0.distance), unitsToMm($0.distance) + 30000) }
             ad.apply(st, waveHeightMm: w.heightMm, inBarrel: st.inTube != 0, barrelAhead: sim.hollowAhead() != nil, fell: fell, fallT: fallT,
-                     barrelSpanMm: span, to: sc, dt: 1 / fps)
+                     barrelSpanMm: span, tube: sim.tubeView, flow: sc0.open ? flow : nil, to: sc, dt: 1 / fps)
             sc.rs.pullingIn = sim.barrelPullingIn
             sc.frame(dt: 1 / fps, body: ad.body)
+            // camera clearance and smoothness (the hard requirement: never in the water; no teleport)
+            if sc.camDebug.violation { check.violations += 1 }
+            if sc.camDebug.corrected { check.corrected += 1 }
+            check.minClear = min(check.minClear, sc.camDebug.clearance)
+            if let l = lastCam { let d = len(sc.camDebug.actual - l); if d > check.maxStep { check.maxStep = d; check.maxStepF = f } }
+            lastCam = sc.camDebug.actual
+            if ev.contains(where: { $0.type == "tube_entered" }) { check.entered += 1 }
+            if !flow.missReason.isEmpty { check.missed = flow.missReason }
+            guard root != nil else { if st.mode == .done && fallT > 1.6 { break }; continue }
             let buf = sc.world.buf, W = World.W, H = World.H
             var rgba = [UInt8](repeating: 255, count: W * H * 4)
             for i in 0..<(W * H) { rgba[i * 4] = buf[i * 4]; rgba[i * 4 + 1] = buf[i * 4 + 1]; rgba[i * 4 + 2] = buf[i * 4 + 2] }
@@ -107,16 +127,19 @@ final class FreeMovementFilmTests: XCTestCase {
             let json: [String: Any] = [
                 "f": f, "tick": st.tick, "touch": pl.down ? 1 : 0, "tx": pl.screen.x, "ty": pl.screen.y, "steer": inp.steer ?? 0, "brake": inp.brake,
                 "hQ": idiv(st.hF, 64), "gap": unitsToMm(st.s - st.foam), "v": st.v, "mom": idiv(st.mom, 64), "phase": phase, "power": st.trPower, "slow": scale,
-                "camW": ad.maneuver.weight, "outcome": sim.outcome, "ev": names, "brakeW": st.brakeW,
+                "camW": ad.maneuver.weight, "outcome": sim.outcome, "flow": flow.phase.name, "throwEta": flow.throwEtaTicks ?? -1, "entryEta": flow.entryEtaTicks ?? -1, "miss": flow.missReason, "cover": unitsToMm(sim.barrelLength), "camClear": sc.camDebug.clearance, "camFix": sc.camDebug.corrected ? 1 : 0, "camViol": sc.camDebug.violation ? 1 : 0, "camAp": sc.camDebug.approach, "camTube": sc.rs.tube,
+                "cam": [sc.camDebug.actual.x, sc.camDebug.actual.y, sc.camDebug.actual.z], "camT": [sc.camDebug.target.x, sc.camDebug.target.y, sc.camDebug.target.z], "rider": [sc.rs.p.x, sc.rs.p.y, sc.rs.p.z], "ev": names, "brakeW": st.brakeW,
                 "section": w.sections[min(st.fSec, w.sections.count - 1)].design ?? w.sections[min(st.fSec, w.sections.count - 1)].type,
             ]
             lines.append(String(data: try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys]), encoding: .utf8)!)
             if st.mode == .done && fallT > 1.6 { break }
         }
-        try lines.joined(separator: "\n").write(to: dir.appendingPathComponent("state.jsonl"), atomically: true, encoding: .utf8)
+        if root != nil { try lines.joined(separator: "\n").write(to: dir.appendingPathComponent("state.jsonl"), atomically: true, encoding: .utf8) }
         let summary = pl.events.filter { ["trick_started", "fell", "wave_finished", "tube_entered", "tube_exited"].contains($0.type) }
             .map { "\($0.type)@\($0.tick):\($0.name)\($0.text.isEmpty ? "" : "/" + $0.text)" }
         print("FILM|\(sc0.name)|wave=\(w.heightMm)mm \(w.design?.personality ?? "-")|outcome=\(sim.outcome)|ticks=\(sim.st.tick)|\(summary.joined(separator: " "))")
+        print("CAM|\(sc0.name)|violations \(check.violations)|corrected \(check.corrected)|min clearance \(String(format: "%.2f", check.minClear))|max step \(String(format: "%.2f", check.maxStep))@\(check.maxStepF)|entered \(check.entered)|missed \(check.missed)")
+        return check
     }
 
     // MARK: scripts (ride space: dx < 0 heads up the face)
@@ -181,6 +204,36 @@ final class FreeMovementFilmTests: XCTestCase {
             return ThumbPoint(pl.p.x + max(-9, min(9, x - pl.p.x)), cy)
         }) }
     }
+    /// Barrel anticipation scripts (2026-12-12). "Reading": a barrel section is coming (white water about to reach it, or
+    /// throwing): hold back (thumb down) to let it catch up, then balance inside. "Outrun": keeps driving down the line.
+    /// "High": rides high on the wall as it comes (the wrong line).
+    static func barrelNear(_ sim: FreeSim) -> Bool {
+        sim.barrelLength > 0 || sim.hollowAhead().map { unitsToMm($0.distance) < 14000 } == true
+    }
+    static func reading(_ p: Player) {
+        p.then { $0.to(cx, cy, 1); $0.hold(30) }
+        p.then { $0.follow = (60 * 60, { pl in
+            let off = Double(idiv(pl.sim.st.hF, 64) - pl.sim.tubeSweet)
+            let inT = pl.sim.st.inTube != 0
+            let x = inT ? cx + max(-60, min(60, off * 0.6)) : cx
+            let y = !inT && barrelNear(pl.sim) ? cy + 90 : cy
+            return ThumbPoint(pl.p.x + max(-9, min(9, x - pl.p.x)), pl.p.y + max(-9, min(9, y - pl.p.y)))
+        }) }
+    }
+    static func outrun(_ p: Player) {
+        p.then { $0.to(cx, cy, 1); $0.hold(30) }
+        p.then { $0.follow = (60 * 60, { pl in
+            let x = barrelNear(pl.sim) && pl.sim.st.inTube == 0 ? (pl.sim.st.tick / 40 % 2 == 0 ? cx - 30 : cx + 30) : cx
+            return ThumbPoint(pl.p.x + max(-9, min(9, x - pl.p.x)), cy)
+        }) }
+    }
+    static func highLine(_ p: Player) {
+        p.then { $0.to(cx, cy, 1); $0.hold(30) }
+        p.then { $0.follow = (60 * 60, { pl in
+            let x = barrelNear(pl.sim) ? cx - 70 : cx
+            return ThumbPoint(pl.p.x + max(-9, min(9, x - pl.p.x)), cy)
+        }) }
+    }
     /// Thumb resting the whole way: pulled in, then lifted up the wall and thrown over.
     static func rest(_ p: Player) { p.then { $0.to(cx, cy, 1); $0.hold(60 * 60) } }
     static func stall(_ p: Player) {
@@ -216,11 +269,36 @@ final class FreeMovementFilmTests: XCTestCase {
             Scenario(name: "barrel_balance_right", wave: "design:lowers_right_hollow:10:16", right: true, seconds: 40, script: Self.balance),
             Scenario(name: "barrel_rest_thrown_right", wave: "design:lowers_right_hollow:10:16", right: true, seconds: 40, script: Self.rest),
             Scenario(name: "barrel_balance_left", wave: "design:lowers_left_hollow:9:15", seconds: 40, script: Self.balance),
+            // Barrel anticipation (2026-12-12): made, missed and both stances / directions.
+            Scenario(name: "bar_read_fs_right", wave: "design:lowers_right_hollow:10:16", right: true, seconds: 40, script: Self.reading),
+            Scenario(name: "bar_read_bs_left", wave: "design:lowers_left_hollow:9:15", seconds: 40, script: Self.reading),
+            Scenario(name: "bar_read_bs_right_goofy", wave: "design:lowers_right_hollow:10:13", goofy: true, right: true, seconds: 40, script: Self.reading),
+            Scenario(name: "bar_read_fs_left_goofy", wave: "design:lowers_left_hollow:9:12", goofy: true, seconds: 40, script: Self.reading),
+            Scenario(name: "bar_outrun_right", wave: "design:lowers_right_hollow:10:16", right: true, seconds: 30, script: Self.outrun),
+            Scenario(name: "bar_highline_right", wave: "design:lowers_right_hollow:10:16", right: true, seconds: 30, script: Self.highLine),
+            Scenario(name: "bar_read_right_12ft", wave: "design:lowers_right_hollow:12:14", right: true, seconds: 40, script: Self.reading),
+            Scenario(name: "bar_read_left_8ft", wave: "design:lowers_left_hollow:8:11", seconds: 40, script: Self.reading),
             Scenario(name: "acc_pump_cutback", wave: "proto:A", seconds: 14, script: Self.pumpCutback),
             Scenario(name: "acc_stall", wave: "proto:A", seconds: 14, script: Self.stall),
             Scenario(name: "acc_right_goofy_combo", wave: "proto:A", goofy: true, right: true, seconds: 25, script: Self.combo),
         ]
         return all
+    }
+
+    /// Barrel anticipation (Jack 2026-12-12, hard requirement): on every barrel scenario (made, outrun, wrong line, both
+    /// directions and stances, 8-12 ft) the camera, its near-plane samples and the path between frames stay out of the
+    /// water every frame, and it never jumps (a cut or teleport would move it several world units in one frame).
+    func testBarrelCameraClearance() throws {
+        var outran = false, made = 0
+        for s in scenarios() where s.name.hasPrefix("bar_") || s.name.hasPrefix("barrel_balance") {
+            let c = try film(s, into: nil)
+            XCTAssertEqual(c.violations, 0, "\(s.name): camera inside the wave on \(c.violations) frames")
+            XCTAssertLessThan(c.maxStep, 2.5, "\(s.name): camera jumped \(c.maxStep) wu at frame \(c.maxStepF)")
+            if s.name.hasPrefix("bar_read") { made += c.entered > 0 ? 1 : 0 }
+            if s.name == "bar_outrun_right" { outran = c.entered == 0 }
+        }
+        XCTAssertGreaterThanOrEqual(made, 5, "reading the wave gets the rider into most barrels")
+        XCTAssertTrue(outran, "driving on down the line outruns the barrel")
     }
 
     func testFilms() throws {

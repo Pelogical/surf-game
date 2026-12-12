@@ -1,0 +1,11 @@
+{
+  "_comment": "Barrel anticipation (Jack 2026-12-12). Phases read from the wave record and the rules (SurfCore BarrelFlow); presentation only, never the rules. formingLeadMs: a barrel section throwing within this long reads as forming (the wave shows it). approachLeadMs: the covered stretch reaching the rider within this long at present speeds. Dilation: game seconds per real second by phase (subtle, 1 = none); the rules still run 60 ticks a game second, so replays, scores and contest timers are unchanged. easeMs: how fast the scale moves toward the phase's value.",
+  "formingLeadMs": 4000,
+  "approachLeadMs": 1500,
+  "entryMs": 500,
+  "exitMs": 800,
+  "missedMs": 1000,
+  "forecastEveryTicks": 6,
+  "forecastStepTicks": 6,
+  "dilation": { "approach": 0.95, "entry": 0.87, "deep": 0.93, "exit": 1.0, "easeInMs": 350, "easeOutMs": 700 }
+}

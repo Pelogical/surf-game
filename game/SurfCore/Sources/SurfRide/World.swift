@@ -109,6 +109,16 @@ public final class World {
     /// there the curtain lifts and pulls back so the view down the line shows a ring of open water and sky.
     public var mouthAt: ((Double) -> Double)? = nil
     public var hollowReach = 0.75, hollowHold = 0.3
+    /// Barrel anticipation (Jack 2026-12-12): 0..1, how much the wave at X belongs to a barrel section the wave record
+    /// lays out (RideAdapter.formingAt, from FreeSim.barrelZones). Fixed in X before the ride. Ahead of the break it
+    /// develops as the break point nears: within formingLeadWU the face steepens and stands taller, the wall turns
+    /// concave, the trough deepens, the crest thickens and, close to the break, starts to lean forward. Nothing covers the
+    /// rider here: the lip only throws where the rules throw it (hollowAt). Nil = today's wave.
+    public var formingAt: ((Double) -> Double)? = nil
+    /// How far ahead of the break point the forming shows (world units); the adapter sets it from the peel speed.
+    public var formingLeadWU = 40.0
+    /// The forming look at full development (multipliers, as WaveLookK).
+    public static var formingLook: WaveLookK = { var k = WaveLookK(); k.height = 1.08; k.steep = 1.5; k.reach = 1.15; k.thick = 1.45; k.crumble = 0; return k }()
     /// 0..1, eased up while the rules have the surfer in the tube (RideAdapter): the barrel span's lip is thrown over
     /// the tube ahead of the break point too. 0 = the approved shape (only the break point pitches).
     public var tubePitch = 0.0
@@ -194,14 +204,28 @@ public final class World {
         if let o = openFace {
             K.steep *= o.steep; K.reach *= o.reach; K.height *= o.height; K.thick *= o.thick; K.crumble = max(K.crumble, o.crumble)
         }
+        // Forming (barrel anticipation): development D of the section at X toward its barrel, by how near the break is.
+        var D = 0.0, pre = 0.0
+        if let fa = formingAt {
+            let f = min(1, max(0, fa(X)))
+            // Ahead of the break it builds as the break nears; behind it (pitching) the rules' own barrel (hollowAt) is
+            // the only throw, so the forming look hands over within half a phase and never throws a lip the rules don't.
+            if f > 0 { let toBreak = X - Xb; D = f * (toBreak <= 0 ? max(0, 1 - 2 * raw0) : sstep(1 - toBreak / max(1, formingLeadWU))) }
+            if D > 0 { K = WaveLookK.mix(K, World.formingLook, D) }
+            // the crest only starts to lean out over the last stretch before the break (about a second at the peel)
+            if raw0 < 0 { pre = D * sstep((raw0 + 2.2) / 2.2) } else if D > 0 { pre = D }
+        }
         if hl > 0 { K = WaveLookK.mix(K, WaveLookK(), hl) }
         var h: Double, fw: Double, q = 0.0
         if ph < 0 { h = H0 * K.height * (0.3 + 0.7 * exp(ph * 0.22)) * ahead; fw = h * (0.85 / K.steep + 1.9 * (1 - exp(ph * 0.3))) }
         else { h = H0 * K.height; fw = h * 0.85 / K.steep; q = min(1, ph) }
         let org = vn(X * 0.55, 11), reach = (0.62 + 0.22 * org) * H0 * kind.reach * (1 + hollowReach * hl) * K.reach * (1 - 0.55 * K.crumble)
-        let tz = reach * sstep(min(1, q * 1.45)), ty = h * (1 - q * q * (1 - hollowHold * hl) * (1 + 0.3 * K.crumble))
-        let thick = (0.1 + 0.08 * vn(X * 0.8, 23)) * h * sstep(q * 3) * kind.thick * K.thick
-        let crest = V2(0, h), FT = V2(0.12 * h, 0.78 * h)
+        let lean = ph < 0 ? 0.16 * h * pre : 0                       // the forming crest leaning out (not a thrown lip)
+        let tz = reach * sstep(min(1, q * 1.45)) + lean, ty = h * (1 - q * q * (1 - hollowHold * hl) * (1 + 0.3 * K.crumble)) - 0.05 * lean
+        let thick = max((0.1 + 0.08 * vn(X * 0.8, 23)) * h * sstep(q * 3) * kind.thick * K.thick, ph < 0 ? 0.55 * lean : 0)
+        // A forming wall is concave: steeper at the top, the trough scooped out below it.
+        let cv = D * (raw0 < 0 ? sstep((raw0 + 4) / 4) : 1)
+        let crest = V2(0, h), FT = V2(0.12 * h * (1 - 0.45 * cv), (0.78 + 0.08 * cv) * h)
         var P: [(Double, Double, Int)] = []
         P.reserveCapacity(34)
         P.append((-40 * H0, 0, 1)); P.append((-12 * H0, 0, 1)); P.append((-2.4 * h, 0, 1)); P.append((-1.3 * h, 0.35 * h, 1)); P.append((-0.55 * h, 0.82 * h, 1))
@@ -243,7 +267,7 @@ public final class World {
             }
         }
         for i in 1...9 { let s = Double(i) / 9; P.append((FT.x + (fw - FT.x) * s, FT.y * (1 - s) * (1 - s), 2)) }
-        P.append((fw + 0.5 * h, -0.035 * h, 2)); P.append((fw + 1.2 * h, -0.05 * h, 2)); P.append((fw + 2.4 * h, -0.025 * h, 0)); P.append((fw + 4.5 * h, 0, 0))
+        P.append((fw + 0.5 * h, -0.035 * h * (1 + 1.4 * cv), 2)); P.append((fw + 1.2 * h, -0.05 * h * (1 + 1.4 * cv), 2)); P.append((fw + 2.4 * h, -0.025 * h, 0)); P.append((fw + 4.5 * h, 0, 0))
         P.append((fw + 9 * H0, 0, 0)); P.append((fw + 20 * H0, 0, 0)); P.append((fw + 45 * H0, 0, 0))
         let tipI = 6 + World.LIP_N
         var w = Array(repeating: 0.0, count: P.count)

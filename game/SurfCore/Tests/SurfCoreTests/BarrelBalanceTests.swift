@@ -71,7 +71,9 @@ final class BarrelBalanceTests: XCTestCase {
             print("BALSUM| \(s) | rides \(a.rides) | pulled in \(a.entered) | barrels made \(a.made) | thrown \(a.fell) | mean longest \(String(format: "%.1f", Double(a.ticks) / 60 / Double(max(1, a.rides)))) s | pts \(a.pts / max(1, a.rides))")
         }
         let neutral = try XCTUnwrap(n["neutral"]), bal = try XCTUnwrap(n["balance"]), up = try XCTUnwrap(n["hold-up"])
-        XCTAssertEqual(neutral.entered, neutral.rides, "a thumb on the screen is pulled into every barrel")
+        // Barrel anticipation (2026-12-12, game-2.2.0): the pull-in only takes a rider who is in the entry window (close to
+        // the throwing lip, near the barrel's line), so barrels can be missed; a resting thumb still gets most of them.
+        XCTAssertGreaterThanOrEqual(neutral.entered * 2, neutral.rides, "a resting thumb still gets at least half the barrels")
         XCTAssertEqual(bal.fell, 0, "holding the board against the lift rides every barrel out")
         let hiIn = try XCTUnwrap(n["high-entry"])
         XCTAssertEqual(hiIn.fell, 0, "coming in from a high line and then balancing is never thrown (no false wipeout at the pull-in)")
