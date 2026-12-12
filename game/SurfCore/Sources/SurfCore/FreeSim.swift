@@ -82,12 +82,16 @@ public struct FreeOptions {
     public var freeMovement = true
     /// Experiments only: overrides freeMovement.travelQ10 (1024 = the reference face traversal rate).
     public var faceTravelQ10: Int? = nil
+    /// Wave-dependent pacing (Pacing.swift, data/free.json `pacing`): the drive and the board's acceleration on the
+    /// face follow the intensity of the section that is breaking. Only with the pocket drive. Off = the rules as before.
+    public var pacing = false
     public init(surfer: SurferStats? = nil, turnLoadout: [String]? = nil, rhythmPump: Bool = true, waveLife: Bool = true,
-                pocketDrive: Bool = true, assistQ10: Int = 1024, startMmps: Int? = nil, assistedTurns: Bool = true, stall: Bool = true, ridingZone: Bool = true, assistedBarrel: Bool = true, freeMovement: Bool = true, faceTravelQ10: Int? = nil) {
+                pocketDrive: Bool = true, assistQ10: Int = 1024, startMmps: Int? = nil, assistedTurns: Bool = true, stall: Bool = true, ridingZone: Bool = true, assistedBarrel: Bool = true, freeMovement: Bool = true, faceTravelQ10: Int? = nil,
+                pacing: Bool = false) {
         self.surfer = surfer; self.turnLoadout = turnLoadout; self.rhythmPump = rhythmPump; self.waveLife = waveLife
         self.pocketDrive = pocketDrive; self.assistQ10 = assistQ10; self.startMmps = startMmps
         self.assistedTurns = assistedTurns; self.stall = stall; self.ridingZone = ridingZone; self.assistedBarrel = assistedBarrel
-        self.freeMovement = freeMovement; self.faceTravelQ10 = faceTravelQ10
+        self.freeMovement = freeMovement; self.faceTravelQ10 = faceTravelQ10; self.pacing = pacing
     }
 }
 
@@ -95,6 +99,8 @@ public enum FreeSimError: Error { case unknownSectionType(String), unknownAnimat
 
 public struct FreeState {
     public init() {}
+    /// Wave pacing: the ride's intensity now (Q10), eased toward the breaking section's (0 without pacing).
+    public var paceI = 0
     public var tick = 0, s = 0, hF = 36000, h = 562, z = 0, vz = 0, rot = 0, ang = 0, v = 0
     public var foam = 0, fSec = 0, peelMmps = 0
     public var mode = Mode.ride
@@ -142,6 +148,8 @@ struct Section {
     let barrel: Int
     let isFinal: Bool
     var power = Q10
+    /// Wave pacing: this section's intensity (Q10).
+    var intensity = 0
 }
 
 struct Anim {
@@ -194,6 +202,9 @@ public final class FreeSim {
     /// Free movement (nil = off): carry, face traversal and drive as separate layers.
     public let fm: FreeData.FreeMovement?
     public let assistData: FreeData.AssistedTurn?
+    /// Wave pacing (nil = off): the data, and the ease step per tick (Q10).
+    let pacing: FreeData.Pacing?
+    let paceStep: Int, openTicks: Int
     /// The pocket drive carries this ride (judges stop paying for plain trim).
     public var pocketDriveOn: Bool { drive != nil }
     /// Which rule set this ride plays: the shipping game rules when every game option is on, otherwise the reference
@@ -201,6 +212,7 @@ public final class FreeSim {
     public var rulesStamp: String {
         if rhythmOn && life != nil && drive != nil, let g = F.gameRulesVersion {
             return g + (assistData == nil && F.assistedTurn != nil ? " -assist" : "") + (stallData == nil && F.stall != nil ? " -stall" : "") + (zone == nil && F.ridingZone != nil ? " -zone" : "") + (barrelAssist == nil && F.barrelAssist != nil ? " -barrel" : "") + (fm == nil && F.freeMovement != nil ? " -free" : "") + (fm != nil && travelOverride != nil ? " x\(travelOverride!)" : "")
+                + (pacing != nil ? " +pacing" : "")
         }
         return F.rulesVersion + (rhythmOn ? "" : " -rhythm") + (life != nil ? "" : " -life") + (drive != nil ? "" : " -drive")
     }
@@ -220,6 +232,10 @@ public final class FreeSim {
             secs.append(Section(start: mmToUnits(sec.startMm), len: mmToUnits(sec.lengthMm), end: mmToUnits(sec.startMm + sec.lengthMm),
                                 peelMmps: sec.peelMmps, pace: sec.pace, barrel: t.barrel ? mmToUnits(sec.barrelMm ?? 0) : 0, isFinal: t.isFinal,
                                 power: t.powerQ10 ?? Q10))
+            if options.pacing && options.waveLife && options.pocketDrive, let P = F.pacing {
+                secs[secs.count - 1].intensity = Pacing.intensity(P, waveMm: wave.heightMm, powerQ10: t.powerQ10 ?? Q10, lipQ10: t.lipQ10 ?? Q10,
+                                                             peelMmps: sec.peelMmps)
+            }
         }
         sections = secs
         waveEnd = mmToUnits(wave.lengthMm)
@@ -280,12 +296,16 @@ public final class FreeSim {
         stallData = drive != nil && options.stall ? F.stall : nil
         barrelAssist = drive != nil && options.assistedBarrel ? F.barrelAssist : nil
         assistData = drive != nil && options.assistedTurns ? F.assistedTurn : nil
+        pacing = drive != nil && options.pacing ? F.pacing : nil
+        paceStep = pacing.map { max(1, idiv(Q10 * 1000, max(1, $0.easeMs * content.sim.tickHz))) } ?? 0
+        openTicks = pacing.map { rdiv($0.openMs * content.sim.tickHz, 1000) } ?? 0
 
         st.s = mmToUnits(wave.startSurferMm)
         st.foam = mmToUnits(wave.startFoamMm)
         // Riding zone: the ride begins near where it will cruise, so the first second is not spent braking back to it.
         if let Z = zone, let ahead = Z.startAheadMm { st.s = min(st.s, st.foam + mmToUnits(driveLead + ahead)) }
         st.peelMmps = wave.sections[0].peelMmps
+        if let P = pacing { st.paceI = min(sections[0].intensity, P.openCapQ10) }
         // Stoke: a faster launch off the takeoff for a surfer with more Speed (only with the game's drive, and only for a
         // real surfer, so the reference rules and stat-less tests keep data/free.json startMmps).
         let launch = F.startMmps + (options.surfer != nil ? (su.speed - 1) * (drive?.launchMmpsPerSpeed ?? 0) : 0)
@@ -449,6 +469,12 @@ public final class FreeSim {
         let p = clampi(idiv((st.foam - sec.start) * Q10, sec.len), 0, Q10)
         st.peelMmps = idiv(sec.peelMmps * keysAt(sec.pace, p), Q10)
         st.foam += idiv(st.peelMmps * UNIT, 1000 * hz)
+        if let P = pacing {
+            // The ride opens relaxed, then the intensity follows the breaking section, eased so the drive never snaps.
+            var want = sec.intensity
+            if st.tick < openTicks { want = min(want, P.openCapQ10) }
+            st.paceI += clampi(want - st.paceI, -paceStep, paceStep)
+        }
     }
 
     func finish(_ ev: inout [FreeEvent], _ outcome: Int) {
@@ -536,7 +562,8 @@ public final class FreeSim {
                 // dropping gains speed, climbing spends it (climbGravityQ10 below 1024 spends less than the drop gave)
                 // Wave life: the lift that makes climbing cheaper than dropping comes from water running up the face, so it fades in the trough.
                 let climbG = life.map { L in Q10 - idiv((Q10 - F.climbGravityQ10) * keysAt(L.pushByFaceHQ10, idiv(st.hF, 64)), Q10) } ?? F.climbGravityQ10
-                dv -= idiv((sn > 0 ? idiv(F.gravityFaceMmps2 * climbG, Q10) : F.gravityFaceMmps2) * sn, Q10 * hz)
+                let gFace = pacing.map { idiv(F.gravityFaceMmps2 * keysAt($0.boardAccQ10ByIntensity, st.paceI), Q10) } ?? F.gravityFaceMmps2
+                dv -= idiv((sn > 0 ? idiv(gFace * climbG, Q10) : gFace) * sn, Q10 * hz)
                 var push = keysAt(F.pushByFoamDistanceMm, unitsToMm(st.s - st.foam))
                 if life != nil { push = idiv(idiv(push * wavePower, Q10) * trimShare(sn), Q10) }
                 // The shoulder: past the riding zone the face flattens and the wave has less to give, so the pocket catches up.
@@ -623,7 +650,8 @@ public final class FreeSim {
             var room = Q10
             let hq = idiv(st.hF, 64)
             if sn < 0 && hq < M.softBottomHQ10 { room = clampi(idiv((hq - M.bottomHQ10) * Q10, max(1, M.softBottomHQ10 - M.bottomHQ10)), 0, Q10) }
-            let g = idiv(F.gravityFaceMmps2 * M.gravityQ10, Q10)
+            // Wave pacing: the board's acceleration on the face follows the breaking section's intensity.
+            let g = idiv(idiv(F.gravityFaceMmps2 * M.gravityQ10, Q10) * (pacing.map { keysAt($0.boardAccQ10ByIntensity, st.paceI) } ?? Q10), Q10)
             dv -= idiv(idiv((sn > 0 ? idiv(g * M.climbQ10, Q10) : g) * sn, Q10) * room, Q10 * hz)
         } else {
             dv -= idiv(st.v * F.flatsDragQ10, Q10)
@@ -690,14 +718,21 @@ public final class FreeSim {
         if cs < D.cutbackCos || st.inTube != 0 { want = 0 }
         st.assistW += clampi(want - st.assistW, -D.relaxRate, D.restoreRate)
         if (st.assistW <= 0 || cs <= 0) && gapMm <= driveLead + (zone?.farFromLeadMm ?? D.farFromLeadMm ?? Int.max / 2) { return 0 }
+        // Wave pacing: the section's intensity sets how hard the drive chases the pocket. With the riding zone on, the
+        // zone's lead stands (its neutral position is the player's); pacing then sets only the time constant and cap.
+        var base = driveLead, tau = D.tauMs, accCap = D.maxAccMmps2
+        if let P = pacing {
+            if zone == nil { base = idiv(keysAt(P.leadMmByIntensity, st.paceI) * assistQ, Q10) }
+            tau = keysAt(P.tauMsByIntensity, st.paceI); accCap = keysAt(P.maxAccMmps2ByIntensity, st.paceI)
+        }
         // Braking: the lead the drive holds shrinks toward the stall lead (the pocket is allowed to catch up).
-        let lead = stallData.map { driveLead - idiv((driveLead - min(driveLead, stallLeadMm($0))) * st.brakeW, Q10) } ?? driveLead
-        let along = clampi(st.peelMmps + idiv((lead - gapMm) * 1000, D.tauMs), st.peelMmps - D.backMmps, st.peelMmps + D.aheadMmps)
+        let lead = stallData.map { base - idiv((base - min(base, stallLeadMm($0))) * st.brakeW, Q10) } ?? base
+        let along = clampi(st.peelMmps + idiv((lead - gapMm) * 1000, tau), st.peelMmps - D.backMmps, st.peelMmps + D.aheadMmps)
         let vT = idiv(along * Q10, max(cs, 300))
         var e = vT - st.v
         // Pumping may run ahead of the pocket, up to pumpAheadMm past the lead; beyond that the shoulder slows it too.
         if e < 0 && (st.flowN > 0 || st.pOn != 0) && gapMm < min(driveLead + (zone?.pumpAheadMm ?? D.pumpAheadMm ?? Int.max / 2), F.limit.aheadMm - 1500) { e = 0 }
-        let maxAcc = idiv(D.maxAccMmps2 * assistQ, Q10)
+        let maxAcc = idiv(accCap * assistQ, Q10)
         var acc = clampi(idiv(e * D.gainQ10, Q10), -D.maxDecMmps2, maxAcc)   // mm/s per s
         // The wave's push (trough share, power) scales the drive forward. Running too far ahead is the shoulder
         // flattening out, which holds whatever the face angle (brakeFull), so the board settles back into the pocket.
