@@ -647,11 +647,13 @@
     }
   },
   "mastery": {
-    "fromLevel": 8,
+    "fromLevel": 6,
     "wavesPerRank": 30,
-    "classRanks": 3,
-    "styleRanks": 4,
-    "note": "From level 8, riding a board class or riding style earns mastery ranks: one every 30 completed waves on that track. Class ranks unlock class designs, style ranks flair animations and palettes (art: awaiting_art)."
+    "classRanks": 10,
+    "styleRanks": 10,
+    "note": "From level 6, riding a board class or riding style earns mastery ranks on that track: rank 1 at 30 completed waves, then 60, 90, 120, 160, 210, 270, 340, 420 and 510 (the first four match the old flat 30-wave ranks, so no saved rank ever drops and is paid twice) (rankWaves), each paying 150 coins. Class ranks unlock class designs, style ranks flair animations and palettes (art: awaiting_art). 2026-12-10 pacing pass: 10 escalating ranks from level 6 (was 3-4 flat ranks from level 8) so mastery keeps something close through the late game.",
+    "rankWaves": [30, 60, 90, 120, 160, 210, 270, 340, 420, 510],
+    "coinsPerRank": 150
   },
   "boardClassesRide": {
     "status": "unimplemented",

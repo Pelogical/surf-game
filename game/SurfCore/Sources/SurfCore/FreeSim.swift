@@ -72,11 +72,22 @@ public struct FreeOptions {
     /// The riding zone (data/free.json `ridingZone`): a closer neutral position, a shoulder whose push fades, pumping
     /// that banks maneuver energy past the zone. Off = the 6.5-9 m lead of build 5 (launch arg `-ridingZone NO`).
     public var ridingZone = true
+    /// The assisted barrel (data/free.json `barrelAssist`): a neutral thumb holds the line, the brake goes deeper, a
+    /// low line runs for the exit, and only the roof and the foam ball end the ride. Off = the band rules of build 5
+    /// (launch arg `-assistedBarrel NO`).
+    public var assistedBarrel = true
+    /// Free movement (data/free.json `freeMovement`, Jack 2026-12-11): the wave carries the board down the line, the
+    /// thumb moves it across the face at travelQ10 x the reference rate, speed above cruise is extra drive. Off = the
+    /// pocket drive and riding zone of build 7 (launch arg `-freeMovement NO`).
+    public var freeMovement = true
+    /// Experiments only: overrides freeMovement.travelQ10 (1024 = the reference face traversal rate).
+    public var faceTravelQ10: Int? = nil
     public init(surfer: SurferStats? = nil, turnLoadout: [String]? = nil, rhythmPump: Bool = true, waveLife: Bool = true,
-                pocketDrive: Bool = true, assistQ10: Int = 1024, startMmps: Int? = nil, assistedTurns: Bool = true, stall: Bool = true, ridingZone: Bool = true) {
+                pocketDrive: Bool = true, assistQ10: Int = 1024, startMmps: Int? = nil, assistedTurns: Bool = true, stall: Bool = true, ridingZone: Bool = true, assistedBarrel: Bool = true, freeMovement: Bool = true, faceTravelQ10: Int? = nil) {
         self.surfer = surfer; self.turnLoadout = turnLoadout; self.rhythmPump = rhythmPump; self.waveLife = waveLife
         self.pocketDrive = pocketDrive; self.assistQ10 = assistQ10; self.startMmps = startMmps
-        self.assistedTurns = assistedTurns; self.stall = stall; self.ridingZone = ridingZone
+        self.assistedTurns = assistedTurns; self.stall = stall; self.ridingZone = ridingZone; self.assistedBarrel = assistedBarrel
+        self.freeMovement = freeMovement; self.faceTravelQ10 = faceTravelQ10
     }
 }
 
@@ -101,6 +112,7 @@ public struct FreeState {
     public var floatT = 0, floatDwell = 0, floatReady = 1
     public var speedQ = 0
     public var assistW = 1024   // pocket drive weight now (Q10): relaxed in maneuvers, cutbacks and the barrel
+    public var thumbNow = 0, tubeDepthAcc = 0, tubeLenPrev = 0, tubeClosing = 0
     public var steerNow = 0, dragNow = 0, tubeActive = 0, tubeUnchosen = 0   // this tick's thumb; steered since entering the barrel
     // Rhythm pumping (Rhythm.swift). pOn: pumping recognised. pCount: linked half strokes. pDir: the thumb's current
     // direction (+1 steering further down the face). pExtS/pExtT: furthest steer this half and its tick; pPrevExtS/T the
@@ -120,6 +132,8 @@ public struct FreeState {
     /// revLo: the thumb's recent most-up steer (a quick reversal from it is a top-turn intent without a flick).
     /// trPower: how powerful the committed turn is (Q10, presentation only); trAssist: 1 assisted, 2 from a reversal.
     public var setupT = 0, setupH = 0, revLo = 0, trPower = 0, trAssist = 0, upT = 0
+    /// Free movement: the wave's carry down the line now (mm/s) and the cruise speed it holds the board at.
+    public var carryV = 0, cruiseV = 0, carryPeel = 0
 }
 
 struct Section {
@@ -147,6 +161,10 @@ public final class FreeSim {
     public let hz: Int
     public let waveEnd: Int
     public let faceLen: Int
+    /// The reference face length (build 7's): the barrel keeps its own rules, so inside it the face is crossed at this rate.
+    let faceLenRef: Int
+    /// Ticks the thumb has been off the screen while riding (free movement's released board).
+    var releasedT = 0
     public let surfer: SurferStats
     public internal(set) var st = FreeState()
 
@@ -171,7 +189,10 @@ public final class FreeSim {
     let driveLead: Int, assistQ: Int
     /// Founder playtest 2026-12-10 (game rules only): braking and the assisted top turn; nil = off.
     public let stallData: FreeData.Stall?
+    public let barrelAssist: FreeData.BarrelAssist?
     public let zone: FreeData.RidingZone?
+    /// Free movement (nil = off): carry, face traversal and drive as separate layers.
+    public let fm: FreeData.FreeMovement?
     public let assistData: FreeData.AssistedTurn?
     /// The pocket drive carries this ride (judges stop paying for plain trim).
     public var pocketDriveOn: Bool { drive != nil }
@@ -179,11 +200,12 @@ public final class FreeSim {
     /// rules version with the options that are off.
     public var rulesStamp: String {
         if rhythmOn && life != nil && drive != nil, let g = F.gameRulesVersion {
-            return g + (assistData == nil && F.assistedTurn != nil ? " -assist" : "") + (stallData == nil && F.stall != nil ? " -stall" : "") + (zone == nil && F.ridingZone != nil ? " -zone" : "")
+            return g + (assistData == nil && F.assistedTurn != nil ? " -assist" : "") + (stallData == nil && F.stall != nil ? " -stall" : "") + (zone == nil && F.ridingZone != nil ? " -zone" : "") + (barrelAssist == nil && F.barrelAssist != nil ? " -barrel" : "") + (fm == nil && F.freeMovement != nil ? " -free" : "") + (fm != nil && travelOverride != nil ? " x\(travelOverride!)" : "")
         }
         return F.rulesVersion + (rhythmOn ? "" : " -rhythm") + (life != nil ? "" : " -life") + (drive != nil ? "" : " -drive")
     }
     public let sagAng: Int
+    let travelOverride: Int?
 
     public init(content: SurfContent, wave: Wave, options: FreeOptions = FreeOptions()) throws {
         let F = content.free
@@ -201,7 +223,14 @@ public final class FreeSim {
         }
         sections = secs
         waveEnd = mmToUnits(wave.lengthMm)
-        faceLen = mmToUnits(idiv(wave.heightMm * F.faceLenQ10, Q10))
+        let fmOn = options.waveLife && options.pocketDrive && options.freeMovement ? F.freeMovement : nil
+        fm = fmOn
+        travelOverride = fmOn != nil ? options.faceTravelQ10 : nil
+        // Free movement: the face is crossed travelQ10 x faster (the reference face is five wave heights long; the drawn
+        // face is about one and a quarter).
+        let travel = fmOn.map { options.faceTravelQ10 ?? $0.travelQ10 } ?? Q10
+        faceLen = mmToUnits(idiv(idiv(wave.heightMm * F.faceLenQ10, Q10) * Q10, max(256, travel)))
+        faceLenRef = mmToUnits(idiv(wave.heightMm * F.faceLenQ10, Q10))
 
         var tr: [Int: TrickDef] = [:]
         for (key, t) in F.tricks { tr[t.code] = TrickDef(key: key, t: t) }
@@ -246,9 +275,10 @@ public final class FreeSim {
         assistQ = aq
         let zn = drive != nil && options.ridingZone ? F.ridingZone : nil
         zone = zn
-        driveLead = drive.map { idiv(keysAt(zn?.leadMmByWaveMm ?? $0.leadMmByWaveMm, wave.heightMm) * aq, Q10) } ?? 0
+        driveLead = drive.map { idiv(keysAt(fmOn?.leadMmByWaveMm ?? zn?.leadMmByWaveMm ?? $0.leadMmByWaveMm, wave.heightMm) * aq, Q10) } ?? 0
         sagAng = life.map { idiv(keysAt($0.sagAngByWaveMm, wave.heightMm) * Q10, aq) } ?? 0
         stallData = drive != nil && options.stall ? F.stall : nil
+        barrelAssist = drive != nil && options.assistedBarrel ? F.barrelAssist : nil
         assistData = drive != nil && options.assistedTurns ? F.assistedTurn : nil
 
         st.s = mmToUnits(wave.startSurferMm)
@@ -261,6 +291,7 @@ public final class FreeSim {
         let launch = F.startMmps + (options.surfer != nil ? (su.speed - 1) * (drive?.launchMmpsPerSpeed ?? 0) : 0)
         st.v = options.startMmps ?? launch
         st.carry = st.v
+        if let M = fmOn { st.carryV = st.peelMmps; st.cruiseV = max(M.cruiseMinMmps, idiv(st.peelMmps * M.cruiseQ10, Q10)) }
         if rhythmOn, let M = F.momentum { st.mom = M.startQ10 * 64; st.vAvg = st.v }
     }
 
@@ -308,13 +339,70 @@ public final class FreeSim {
         return t
     }
 
+    /// The barrel balance rules (free movement + assisted barrel only).
+    var bal: FreeData.BarrelBalance? { barrelAssist != nil ? fm?.barrel : nil }
+    /// A throwing barrel the carry is taking the rider into (thumb down, within reach of its mouth).
+    func balPull(_ B: FreeData.BarrelBalance) -> Int? {
+        let barrel = barrelLen(st.foam, st.fSec)
+        guard barrel > 0, st.tubeSpent == 0, st.thumbNow != 0, st.mode == .ride, st.inTube == 0 else { return nil }
+        let bm = unitsToMm(barrel), gap = unitsToMm(st.s - st.foam)
+        guard gap > 0, gap < bm + B.pullInMm else { return nil }
+        return max(F.tube.foamBallMm + 600, bm - idiv(bm * B.pullDepthQ10, Q10))
+    }
+    /// The carry is taking the rider under a throwing lip this tick (read-only, for the camera).
+    public var barrelPullingIn: Bool { bal.flatMap { balPull($0) } != nil }
+    /// The updraft this tick (hF units): ramps in over the settle, grows with time covered, gusts.
+    func balUpdraftF(_ B: FreeData.BarrelBalance) -> Int {
+        let t = st.tubeT
+        var up = min(B.updraftMaxHQ10PerS, B.updraftHQ10PerS + idiv(B.updraftRampHQ10PerS2 * t, hz))
+        let per = max(4, rdiv(B.gustPeriodMs * hz, 1000)), ph = (t + tubeSweet * 7) % per
+        let tri = ph * 2 < per ? idiv(ph * 4 * Q10, per) - Q10 : 3 * Q10 - idiv(ph * 4 * Q10, per)   // -Q10..Q10
+        up += idiv(B.gustHQ10PerS * tri, Q10)
+        up = idiv(up * min(t, max(1, B.settleTicks)), max(1, B.settleTicks))
+        return idiv(up * 64, hz)
+    }
+
     /// Length of the covered barrel ahead of the foam, in units.
     public var barrelLength: Int { barrelLen(st.foam, st.fSec) }
 
     /// The safe band round the sweet spot after `ticks` covered: widest at the pull-in, narrowing to a floor.
     public func tubeBandHalf(_ ticks: Int) -> Int {
         let T = F.tube
+        if let B = barrelAssist {
+            return B.bandHalfStartHQ10 - idiv((B.bandHalfStartHQ10 - B.bandHalfMinHQ10) * min(ticks, tubeNarrowTicks), tubeNarrowTicks)
+        }
         return T.bandHalfStartHQ10 - idiv((T.bandHalfStartHQ10 - T.bandHalfMinHQ10) * min(ticks, tubeNarrowTicks), tubeNarrowTicks)
+    }
+
+    /// The barrel as the rules see it this tick, for the camera, the renderer and audio (read-only; nothing here
+    /// feeds back into the rules). Heights are face heights in HQ10 (0 trough, 1024 lip), distances in mm.
+    public struct TubeView {
+        /// Covered by the lip this tick; `chosen` false = carried with a lifted thumb (unscored).
+        public let covered: Bool, chosen: Bool
+        /// The covered length ahead of the white water, and how fast it is shrinking (mm/s, positive = closing).
+        public let barrelMm: Int, closingMmps: Int
+        /// The rider: distance behind the mouth (0 at the exit), the same as a share of the barrel (Q10), distance
+        /// ahead of the foam ball (0 = the fall), and height on the face.
+        public let depthMm: Int, depthQ10: Int, toFoamBallMm: Int, lineHQ10: Int
+        /// The line the wave holds a neutral thumb on, the roof (above it the grace runs), the height that is an
+        /// instant fall, and the bottom of the scored band (below it the rider only runs out; never a fall when the
+        /// assisted barrel is on).
+        public let sweetHQ10: Int, roofHQ10: Int, hardRoofHQ10: Int, floorHQ10: Int
+        /// 0 safe, rising to 1024 as the roof's grace runs out. 1024 at the mouth, 0 at 1.5 m or more inside.
+        public let dangerQ10: Int, exitQ10: Int
+    }
+    public var tubeView: TubeView {
+        let T = F.tube, barrel = barrelLen(st.foam, st.fSec)
+        let half = tubeBandHalf(st.tubeT), hi = tubeSweet + half
+        let depth = unitsToMm(st.foam + barrel - st.s)
+        let graceTicks = barrelAssist.map { max(1, rdiv((bal?.graceMs ?? $0.graceMs) * hz, 1000)) } ?? tubeGraceTicks
+        return TubeView(covered: st.inTube != 0, chosen: st.inTube != 0 && st.tubeActive != 0 && st.tubeUnchosen == 0,
+                        barrelMm: unitsToMm(barrel), closingMmps: unitsToMm(st.tubeClosing),
+                        depthMm: depth, depthQ10: barrel > 0 ? clampi(idiv((st.foam + barrel - st.s) * Q10, barrel), 0, Q10) : 0,
+                        toFoamBallMm: unitsToMm(st.s - st.foam) - T.foamBallMm, lineHQ10: idiv(st.hF, 64),
+                        sweetHQ10: tubeSweet, roofHQ10: hi, hardRoofHQ10: min(T.maxHQ10, hi + T.hardMarginHQ10), floorHQ10: tubeSweet - half,
+                        dangerQ10: st.inTube != 0 && st.tubeSide > 0 ? clampi(Q10 - idiv(st.tubeGrace * Q10, graceTicks), 0, Q10) : 0,
+                        exitQ10: st.inTube != 0 ? clampi(Q10 - idiv(depth * Q10, 1500), 0, Q10) : 0)
     }
 
     /// The pot so far, in milli-points: banked on a clean exit, lost on a fall.
@@ -388,6 +476,9 @@ public final class FreeSim {
 
     // travelQ scales displacement only: a pivoting board covers less ground than its speed suggests.
     func physics(_ leanIn: Int, _ drag: Int, _ travelQ: Int, _ climbQ: Int, _ steer: Int?, _ keepHeading: Bool = false) {
+        // Free movement stops at the barrel's mouth: inside, the barrel overhaul's rules (pace, pull-in, roof band, foam
+        // ball) run exactly as built, on the reference face.
+        let fm = st.inTube != 0 ? nil : self.fm
         var lean = leanIn
         let a = normAng(st.ang), SL = F.slot, ang0 = st.ang
         if keepHeading {
@@ -396,8 +487,10 @@ public final class FreeSim {
             // One-thumb steering: the thumb's offset picks a heading; the board turns toward it at its turn rate.
             // A thumb held still (not pumping) sags its line (wave life alone); with the pocket drive a resting thumb is never punished.
             let sag = drive == nil && abs(steer) <= (life?.stillSteer ?? -1) && !faceStands && st.pOn == 0 ? sagAng : 0
-            let d = normAng(idiv(-steer * F.steer.maxAng, 127) - sag - st.ang)
-            var stepA = clampi(idiv(d * F.steer.gainQ10, Q10), -F.turnRate, F.turnRate)
+            // Free movement: a wider reach and a quicker, still progressive, turn toward it.
+            let maxA = fm?.steerMaxAng ?? F.steer.maxAng, gain = fm?.steerGainQ10 ?? F.steer.gainQ10, rate = fm?.turnRate ?? F.turnRate
+            let d = normAng(idiv(-steer * maxA, 127) - sag - st.ang)
+            var stepA = clampi(idiv(d * gain, Q10), -rate, rate)
             if stepA == 0 && d != 0 { stepA = d > 0 ? 1 : -1 }
             st.ang += stepA
             if steer != 0 { st.ret = 0 }
@@ -436,42 +529,46 @@ public final class FreeSim {
         if onFace && turned > 0 && idiv(st.hF, 64) < C.maxHQ10 && normAng(st.ang) > -256 && normAng(st.ang) < 200 {
             dv += rhythmOn ? momentumCharge(min(turned, C.wideCap) * C.perUnitMmps) : min(turned, C.wideCap) * C.perUnitMmps
         }
-        if onFace {
-            // dropping gains speed, climbing spends it (climbGravityQ10 below 1024 spends less than the drop gave)
-            // Wave life: the lift that makes climbing cheaper than dropping comes from water running up the face, so it fades in the trough.
-            let climbG = life.map { L in Q10 - idiv((Q10 - F.climbGravityQ10) * keysAt(L.pushByFaceHQ10, idiv(st.hF, 64)), Q10) } ?? F.climbGravityQ10
-            dv -= idiv((sn > 0 ? idiv(F.gravityFaceMmps2 * climbG, Q10) : F.gravityFaceMmps2) * sn, Q10 * hz)
-            var push = keysAt(F.pushByFoamDistanceMm, unitsToMm(st.s - st.foam))
-            if life != nil { push = idiv(idiv(push * wavePower, Q10) * trimShare(sn), Q10) }
-            // The shoulder: past the riding zone the face flattens and the wave has less to give, so the pocket catches up.
-            if let Z = zone, !hollowNear { push = idiv(push * keysAt(Z.shoulderPushQ10ByAheadMm, unitsToMm(st.s - st.foam) - driveLead), Q10) }
-            // Stalling digs the tail in: the board stops taking the wave's push (down to the stall lead).
-            if let S = stallData, st.brakeW > 0 { push -= idiv(push * idiv(idiv(S.pushCutQ10 * st.brakeW, Q10) * stallReach(), Q10), Q10) }
-            dv += idiv(push * (410 + idiv((cs > 0 ? cs : 0) * 614, Q10)) * pushQ, Q10 * Q10 * hz)
+        if let M = fm {
+            dv += freeMoveDv(M, sn: sn, onFace: onFace)
         } else {
-            dv -= idiv(st.v * F.flatsDragQ10, Q10)
-        }
-        dv -= idiv(idiv(st.v * st.v * F.dragK, 1_000_000 * hz) * (onFace && sn > 0 ? F.climbDragQ10 : Q10), Q10)
-        // Stay connected: too far out on the shoulder the board is eased back, too close to the foam it is driven clear.
-        let gapMm = unitsToMm(st.s - st.foam), A = F.assist
-        // Lining up for a barrel is the player's line: ahead of a hollow section the drive hands over to the
-        // reference near/far assist the barrel lines were built on, and comes back gradually after it.
-        let useDrive = drive != nil && !hollowNear
-        let hollowFar = zone?.hollowFarAheadMm.map { min(A.farMm, driveLead + $0) } ?? A.farMm
-        if drive != nil && !useDrive { st.assistW = 0 }
-        if useDrive {
-            dv += pocketDriveDv(sn: sn, cs: cs, gapMm: gapMm)
-        } else if gapMm > hollowFar {
-            dv -= idiv(idiv((gapMm - hollowFar) * A.farDecelMmps2PerM, 1000 * hz) * ((st.flowN > 0 || st.pOn != 0) && drive == nil ? A.pumpingFarQ10 : Q10), Q10)   // pumping earns room to run
-        } else if drag == 0 && gapMm < A.nearMm && cs > 0 && (life == nil || onFace) {
-            // Wave life: only the face drives you clear, and only as hard as the wave still pushes there.
-            let near = idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * hz)
-            dv += idiv((life != nil ? idiv(idiv(near * wavePower, Q10) * trimShare(sn), Q10) : near) * (Q10 - idiv(st.brakeW * stallReach(), Q10)), Q10)
-        }
-        // The stall: a drag that grows with the brake and fades out just ahead of the white water, so the pocket
-        // catches up and the board parks there (barrel setup) rather than being fed to the foam.
-        if let S = stallData, st.brakeW > 0, onFace {
-            dv -= idiv(idiv(idiv(S.dragMmps2 * st.brakeW, Q10) * stallReach(), Q10), hz)
+            if onFace {
+                // dropping gains speed, climbing spends it (climbGravityQ10 below 1024 spends less than the drop gave)
+                // Wave life: the lift that makes climbing cheaper than dropping comes from water running up the face, so it fades in the trough.
+                let climbG = life.map { L in Q10 - idiv((Q10 - F.climbGravityQ10) * keysAt(L.pushByFaceHQ10, idiv(st.hF, 64)), Q10) } ?? F.climbGravityQ10
+                dv -= idiv((sn > 0 ? idiv(F.gravityFaceMmps2 * climbG, Q10) : F.gravityFaceMmps2) * sn, Q10 * hz)
+                var push = keysAt(F.pushByFoamDistanceMm, unitsToMm(st.s - st.foam))
+                if life != nil { push = idiv(idiv(push * wavePower, Q10) * trimShare(sn), Q10) }
+                // The shoulder: past the riding zone the face flattens and the wave has less to give, so the pocket catches up.
+                if let Z = zone, !hollowNear { push = idiv(push * keysAt(Z.shoulderPushQ10ByAheadMm, unitsToMm(st.s - st.foam) - driveLead), Q10) }
+                // Stalling digs the tail in: the board stops taking the wave's push (down to the stall lead).
+                if let S = stallData, st.brakeW > 0 { push -= idiv(push * idiv(idiv(S.pushCutQ10 * st.brakeW, Q10) * stallReach(), Q10), Q10) }
+                dv += idiv(push * (410 + idiv((cs > 0 ? cs : 0) * 614, Q10)) * pushQ, Q10 * Q10 * hz)
+            } else {
+                dv -= idiv(st.v * F.flatsDragQ10, Q10)
+            }
+            dv -= idiv(idiv(st.v * st.v * F.dragK, 1_000_000 * hz) * (onFace && sn > 0 ? F.climbDragQ10 : Q10), Q10)
+            // Stay connected: too far out on the shoulder the board is eased back, too close to the foam it is driven clear.
+            let gapMm = unitsToMm(st.s - st.foam), A = F.assist
+            // Lining up for a barrel is the player's line: ahead of a hollow section the drive hands over to the
+            // reference near/far assist the barrel lines were built on, and comes back gradually after it.
+            let useDrive = drive != nil && !hollowNear
+            let hollowFar = zone?.hollowFarAheadMm.map { min(A.farMm, driveLead + $0) } ?? A.farMm
+            if drive != nil && !useDrive { st.assistW = 0 }
+            if useDrive {
+                dv += pocketDriveDv(sn: sn, cs: cs, gapMm: gapMm)
+            } else if gapMm > hollowFar {
+                dv -= idiv(idiv((gapMm - hollowFar) * A.farDecelMmps2PerM, 1000 * hz) * ((st.flowN > 0 || st.pOn != 0) && drive == nil ? A.pumpingFarQ10 : Q10), Q10)   // pumping earns room to run
+            } else if drag == 0 && gapMm < A.nearMm && cs > 0 && (life == nil || onFace) {
+                // Wave life: only the face drives you clear, and only as hard as the wave still pushes there.
+                let near = idiv(idiv((A.nearMm - gapMm) * A.nearAccelMmps2PerM, 1000) * cs, Q10 * hz)
+                dv += idiv((life != nil ? idiv(idiv(near * wavePower, Q10) * trimShare(sn), Q10) : near) * (Q10 - idiv(st.brakeW * stallReach(), Q10)), Q10)
+            }
+            // The stall: a drag that grows with the brake and fades out just ahead of the white water, so the pocket
+            // catches up and the board parks there (barrel setup) rather than being fed to the foam.
+            if let S = stallData, st.brakeW > 0, onFace {
+                dv -= idiv(idiv(idiv(S.dragMmps2 * st.brakeW, Q10) * stallReach(), Q10), hz)
+            }
         }
         if drag != 0 { dv -= idiv(st.v * F.handDragQ10, Q10) }              // hand / butt drag
         // In the barrel, and lined up at the sweet spot ahead of one that is throwing, the pocket sets the pace.
@@ -479,14 +576,95 @@ public final class FreeSim {
         if pace >= 0 { dv = idiv((pace - st.v) * (drive?.tubePaceRelaxQ10 ?? F.tube.paceRelaxQ10), Q10) }
         st.v = clampi(st.v + dv, 0, F.vCapMmps)
         let vu = perTick(st.v)
-        st.s += idiv(idiv(vu * travelQ, Q10) * cs, Q10)
+        if let M = fm {
+            // Free movement: the wave carries the board down the line; only speed above cruise (or a heading back
+            // toward the white water) moves it relative to that carry.
+            st.s += idiv(perTick(freeAlongMmps(M, cs: cs)) * travelQ, Q10)
+        } else {
+            st.s += idiv(idiv(vu * travelQ, Q10) * cs, Q10)
+            // Leaving the barrel, the carry picks up from the board's own pace (no jump at the mouth).
+            if self.fm != nil { st.carryV = idiv(st.v * max(cs, 0), Q10); st.assistW = 0 }
+        }
         // Soft top edge, part two: the last stretch below the lip is climbed progressively slower.
         var room = Q10
         if sn > 0 {
             let hq = idiv(st.hF, 64)
             if hq > SL.softTopHQ10 { room = clampi(idiv((SL.softTopLimitHQ10 - hq) * Q10, SL.softTopLimitHQ10 - SL.softTopHQ10), 0, Q10) }
+        } else if sn < 0, let M = fm {
+            // Soft bottom: a fast descent eases out in the trough instead of running onto the flats.
+            let hq = idiv(st.hF, 64)
+            if hq < M.softBottomHQ10 { room = clampi(idiv((hq - M.bottomHQ10) * Q10, max(1, M.softBottomHQ10 - M.bottomHQ10)), 0, Q10) }
         }
-        st.hF += idiv(idiv(idiv(vu * climbQ, Q10) * sn * 64, faceLen) * room, Q10)
+        st.hF += idiv(idiv(idiv(vu * climbQ, Q10) * sn * 64, fm == nil && self.fm != nil ? faceLenRef : faceLen) * room, Q10)
+    }
+
+    /// Free movement: the speed the wave holds the board at (peel-relative), less what the brake takes away.
+    func cruiseMmps(_ M: FreeData.FreeMovement, braked: Bool = true) -> Int {
+        let base = max(M.cruiseMinMmps, idiv(st.peelMmps * M.cruiseQ10, Q10))
+        guard braked, stallData != nil, st.brakeW > 0 else { return base }
+        return base - idiv(base * idiv(idiv(M.brakeCruiseCutQ10 * st.brakeW, Q10) * stallReach(), Q10), Q10)
+    }
+
+    /// Free movement, board speed (layer B's fuel and layer C's drive): gravity on the face (dropping gains, climbing
+    /// spends climbQ10 of that), the wave restoring cruise speed from below, and any excess above cruise fading over
+    /// excessTauMs. The pocket is not controlled through this speed any more: see freeAlongMmps.
+    func freeMoveDv(_ M: FreeData.FreeMovement, sn: Int, onFace: Bool) -> Int {
+        var dv = 0
+        // cruiseV (unbraked) is the reference the drive is measured from, so braking reads as falling back at once.
+        var cruise = cruiseMmps(M)
+        // The reference the drive is measured from moves at the rate the wave restores the board's speed, so a section
+        // that speeds up does not read as the board falling behind (and the board's speed never snaps).
+        st.cruiseV += clampi(cruiseMmps(M, braked: false) - st.cruiseV, -idiv(M.cruiseRestoreMmps2, hz), idiv(M.cruiseRestoreMmps2, hz))
+        // A released board (no thumb, past a moment's grace) is not trimmed: the wave restores less than the peel, so the
+        // white water comes for it (Jack 2026-12-09: no timers; an idle surfer's ride ends through the water itself).
+        // The first-wave assist (assistQ10) lets it ride longer.
+        if let r = M.releasedCruiseQ10, releasedT > M.releasedGraceTicks ?? 0 { cruise = idiv(idiv(cruise * r, Q10) * assistQ, Q10) }
+        if onFace {
+            var room = Q10
+            let hq = idiv(st.hF, 64)
+            if sn < 0 && hq < M.softBottomHQ10 { room = clampi(idiv((hq - M.bottomHQ10) * Q10, max(1, M.softBottomHQ10 - M.bottomHQ10)), 0, Q10) }
+            let g = idiv(F.gravityFaceMmps2 * M.gravityQ10, Q10)
+            dv -= idiv(idiv((sn > 0 ? idiv(g * M.climbQ10, Q10) : g) * sn, Q10) * room, Q10 * hz)
+        } else {
+            dv -= idiv(st.v * F.flatsDragQ10, Q10)
+        }
+        if st.v < cruise { dv += min(cruise - st.v, idiv(M.cruiseRestoreMmps2, hz)) }
+        else {
+            // Past the lead the shoulder has less to give: the excess fades faster the further out the board is.
+            let past = max(0, unitsToMm(st.s - st.foam) - driveLead)
+            let tau = idiv(M.excessTauMs * Q10, Q10 + idiv(past * M.excessFadeQ10PerM, 1000))
+            dv -= max(1, idiv((st.v - cruise) * 1000, max(1, tau) * hz))
+        }
+        return dv
+    }
+
+    /// Free movement, the board's speed down the line (mm/s): the wave's carry (layer A, eased toward the lead) plus the
+    /// board's speed above cruise along its heading (layer C). The carry fades in a maneuver, in the barrel and when
+    /// the board heads back toward the white water, where the board's own speed and heading take over.
+    func freeAlongMmps(_ M: FreeData.FreeMovement, cs: Int) -> Int {
+        var want = releasedT > (M.releasedGraceTicks ?? Int.max) ? (M.releasedCarryQ10 ?? Q10) : Q10
+        if st.mode != .ride || st.ret > 0 { want = M.inMoveQ10 }
+        if st.inTube != 0 { want = 0 }
+        st.assistW += clampi(want - st.assistW, -M.relaxRate, M.restoreRate)
+        let gap = unitsToMm(st.s - st.foam)
+        // The lead: shrinks toward the stall lead on the brake (the pocket is allowed to catch up).
+        var lead = stallData.map { driveLead - idiv((driveLead - min(driveLead, stallLeadMm($0))) * st.brakeW, Q10) } ?? driveLead
+        // A barrel is throwing and the thumb is down: the carry takes the board under the lip (easy to pull in).
+        if let B = bal, let inLead = balPull(B) { lead = min(lead, inLead) }
+        let cw = clampi(idiv((cs - M.cutCosLo) * Q10, max(1, M.cutCosHi - M.cutCosLo)), 0, Q10)
+        let k = idiv(st.assistW * smoothQ(cw), Q10)
+        // Closing on the white water, the carry aims at where the board will stop, not where it is (no overshoot into
+        // the foam when the brake parks it at the stall lead, or when a section speeds up).
+        let rel = idiv(st.v * cs, Q10) + idiv(k * (st.carryV - idiv(st.cruiseV * max(cs, 0), Q10)), Q10) - st.peelMmps
+        let gapEff = rel < 0 ? gap - idiv(rel * rel, 2 * max(1, M.carryAccMmps2)) : gap
+        var target = clampi(st.peelMmps + idiv((lead - gapEff) * 1000, M.carryTauMs), st.peelMmps - M.carryBackMmps, st.peelMmps + M.carryAheadMmps)
+        if gap > lead + M.shoulderFromMm { target -= idiv((gap - lead - M.shoulderFromMm) * M.shoulderMmpsPerM, 1000) }
+        let acc = idiv(M.carryAccMmps2, hz)
+        // The carry moves with the peel: a section that speeds up (or slows) carries the board with it at once.
+        if st.carryPeel != 0 { st.carryV += st.peelMmps - st.carryPeel }
+        st.carryPeel = st.peelMmps
+        st.carryV += clampi(target - st.carryV, -acc, acc)
+        return idiv(st.v * cs, Q10) + idiv(k * (st.carryV - idiv(st.cruiseV * max(cs, 0), Q10)), Q10)
     }
 
     /// How much of the stall still acts (Q10): all of it until softMm above the stall lead, none at it.
@@ -744,6 +922,23 @@ public final class FreeSim {
         func pull(_ hi: Int) -> Int {
             clampi(-idiv((gapMm - unitsToMm(barrel - idiv(barrel * T.pullInDepthQ10, Q10))) * T.pullInGainQ10, Q10), -T.pullInMmps, hi)
         }
+        if st.inTube != 0, let B = barrelAssist, !tubePassive {
+            // Assisted barrel: pulled in to a shallow depth, then drifted out; the brake holds back against the drift
+            // (deeper), a low line runs out, a high line sits deeper. Deeper fades out just ahead of the foam ball.
+            let inDepth = unitsToMm(barrel - idiv(barrel * B.pullInDepthQ10, Q10))
+            var drift = B.exitDriftMmps
+            if st.tubeT < tubePullTicks && gapMm > inDepth {
+                drift = clampi(-idiv((gapMm - inDepth) * T.pullInGainQ10, Q10), -T.pullInMmps, B.exitDriftMmps)
+            }
+            let off = tubeSweet - hq
+            drift += off > 0 ? off * B.lineOutMmpsPerHQ10 : off * B.lineInMmpsPerHQ10
+            drift -= idiv(B.brakeMmps * st.brakeW, Q10)
+            // Where getting deeper stops: deepMarginMm ahead of the foam ball for a light brake, moving back by
+            // deepOverMm at full brake (into the foam ball: holding everything back for too long is too deep).
+            let stop = T.foamBallMm + B.deepMarginMm - idiv(B.deepOverMm * st.brakeW, Q10)
+            if drift < 0 { drift = idiv(drift * clampi(idiv((gapMm - stop) * Q10, max(1, B.deepSoftMm)), 0, Q10), Q10) }
+            return max(0, st.peelMmps + drift)
+        }
         if st.inTube != 0 {
             if tubePassive {
                 // Holding the brake under the lip: the wave holds the board at the pull-in depth, covered, clear of the
@@ -766,6 +961,11 @@ public final class FreeSim {
     /// barrel back to the player, with its full risk and reward.
     var tubePassive: Bool {
         guard let D = drive, D.passiveTubeSteer > 0, st.inTube != 0 else { return false }
+        if barrelAssist != nil {                                             // a thumb on the screen is riding it
+            // (a barrel entered in the ride's first takeoffTicks is the takeoff's: carried and unscored)
+            if st.thumbNow != 0 && st.tick - st.tubeT >= (barrelAssist?.takeoffTicks ?? 0) { st.tubeActive = 1; st.tubeUnchosen = 0 }
+            return st.tubeActive == 0
+        }
         if st.tubeUnchosen != 0 { return true }
         if abs(st.steerNow) > D.passiveTubeSteer || st.dragNow != 0 { st.tubeActive = 1 }   // steering it is riding it; a stall alone is held and carried out
         return st.tubeActive == 0
@@ -784,32 +984,83 @@ public final class FreeSim {
         let barrel = barrelLen(st.foam, st.fSec)
         if barrel <= 0 { st.tubeSpent = 0 }                                  // a new barrel can draw you in again
         let ball = mmToUnits(T.foamBallMm)
+        st.tubeClosing = (st.tubeLenPrev - barrel) * hz; st.tubeLenPrev = barrel
         let covered = barrel > 0 && st.s < st.foam + barrel && st.s > st.foam + (st.inTube != 0 ? 0 : ball)
         if st.inTube != 0 && st.s - st.foam <= ball { tubeFall(&ev, "foam"); return }
+        if !covered, st.inTube == 0, let B = bal, balPull(B) != nil {
+            // Pulling in: the board is eased to the barrel's line on the way.
+            let cap = idiv(B.pullHeightHQ10PerS * 64, hz)
+            st.hF += clampi(tubeSweet * 64 - st.hF, -cap, cap)
+        }
         if !covered {
             if st.inTube != 0 {
                 let spitOut = drive.map { $0.passiveTubeSteer > 0 } == true && (st.tubeActive == 0 || st.tubeUnchosen != 0)   // a barrel nobody rode
                 st.inTube = 0; st.tubeSpent = 1
                 let pts = tubePot
                 st.score += pts
-                ev.append(FreeEvent(type: "tube_exited", tick: st.tick, pointsMilli: pts, values: spitOut ? ["clean": 1, "ticks": st.tubeT, "passive": 1] : ["clean": 1, "ticks": st.tubeT]))
+                let depthAvg = idiv(st.tubeDepthAcc, max(1, st.tubeT))
+                ev.append(FreeEvent(type: "tube_exited", tick: st.tick, pointsMilli: pts, values: spitOut ? ["clean": 1, "ticks": st.tubeT, "passive": 1] : barrelAssist != nil ? ["clean": 1, "ticks": st.tubeT, "depthQ10": depthAvg] : ["clean": 1, "ticks": st.tubeT]))   // depth is judged only under the assisted barrel: the build 5 control scores as it did
             }
             return
         }
         if st.inTube == 0 {
-            st.inTube = 1; st.tubeAcc = 0; st.tubeT = 0; st.tubeGrace = 0; st.tubeSide = 0; st.tubeActive = 0
+            st.inTube = 1; st.tubeAcc = 0; st.tubeT = 0; st.tubeGrace = 0; st.tubeSide = 0; st.tubeActive = 0; st.tubeDepthAcc = 0
             // Swung into the barrel mid-carve (heading far off the line): not a barrel the rider chose. Spat out, unscored.
-            st.tubeUnchosen = (drive.map { ($0.unchosenEntryAng > 0 && abs(normAng(st.ang)) > $0.unchosenEntryAng) || st.tick < $0.unchosenBeforeTicks } ?? false) ? 1 : 0
+            st.tubeUnchosen = bal != nil ? 0 : (drive.map { ($0.unchosenEntryAng > 0 && abs(normAng(st.ang)) > $0.unchosenEntryAng) || st.tick < $0.unchosenBeforeTicks } ?? false) ? 1 : 0
             ev.append(FreeEvent(type: "tube_entered", tick: st.tick, text: "free",
                                 values: ["depthMm": unitsToMm(st.foam + barrel - st.s), "sweetHQ10": tubeSweet, "bandHalfHQ10": tubeBandHalf(0)]))
         } else {
             st.tubeT += 1
-            if st.mode == .ride && !tubePassive { st.hF += tubeDriftF }      // the wave draws you up the wall
+            if st.mode == .ride && !tubePassive {
+                if let B = barrelAssist, let U = bal {
+                    // Balance: the water running up the wall lifts the board; the line-holding spring is weak, so
+                    // the thumb has to hold it down (too far down runs out of the barrel, too high is thrown over).
+                    let w = Q10 - min(Q10, idiv(abs(st.steerNow) * Q10, max(1, B.steerFull)))
+                    let cap = idiv(B.trimMaxHQ10PerS * 64, hz)
+                    st.hF += idiv(clampi(idiv(idiv(idiv((tubeSweet * 64 - st.hF) * B.trimGainQ10, Q10) * w, Q10), hz), -cap, cap) * U.trimQ10, Q10)
+                    st.hF += balUpdraftF(U)
+                    // Still settling in from a high line (the natural Lowers line): the wave brings the board down under
+                    // the roof before the balance starts (review 2026-12-12: thrown on the first judged tick otherwise).
+                    let roof = (tubeSweet + tubeBandHalf(st.tubeT) / 3) * 64   // well inside the band, so a resting thumb starts the balance like any other
+                    if st.tubeT < U.settleTicks + 30 && st.hF > roof {
+                        st.hF -= min(st.hF - roof, idiv(max(U.pullHeightHQ10PerS, 900) * 64, hz))
+                    }
+                } else if let B = barrelAssist {
+                    // A neutral thumb is eased to the sweet line; the wall only draws the board up as far as it is steered.
+                    let w = Q10 - min(Q10, idiv(abs(st.steerNow) * Q10, max(1, B.steerFull)))
+                    let cap = idiv(B.trimMaxHQ10PerS * 64, hz)
+                    st.hF += clampi(idiv(idiv(idiv((tubeSweet * 64 - st.hF) * B.trimGainQ10, Q10) * w, Q10), hz), -cap, cap)
+                    st.hF += idiv(tubeDriftF * (Q10 - w), Q10)
+                } else { st.hF += tubeDriftF }                                // the wave draws you up the wall
+            }
         }
         if tubePassive { st.tubeSide = 0; st.tubeGrace = 0; return }
         let hq = idiv(st.hF, 64), half = tubeBandHalf(st.tubeT), lo = tubeSweet - half, hi = tubeSweet + half
         var fall = ""
-        if hq > min(T.maxHQ10, hi + T.hardMarginHQ10) { fall = "high" }      // the lip hit follows the top of the band
+        if let B = barrelAssist {
+            // Only the roof ends it: nothing lands on a rider low in the trough (a low line just runs out), and a rider
+            // still settling in, or finishing a committed turn, is not judged yet.
+            // and the roof only takes a rider who is pushing up into it: with less than roofSteer of up-steer the
+            // board is eased back under the roof and the grace does not run (a carving line is not a fall).
+            let U = bal
+            let settled = st.tubeT >= (U?.settleTicks ?? B.settleTicks) && st.mode == .ride
+            let pushing = U != nil || st.steerNow <= -B.roofSteer
+            if hq > hi && !pushing && st.mode == .ride {
+                st.hF -= min(st.hF - hi * 64, idiv(B.roofEaseHQ10PerS * 64, hz))
+            }
+            let side = hq > hi ? (pushing ? 1 : 0) : hq < lo ? -1 : 0
+            if side != st.tubeSide {
+                if side > 0 { st.tubeGrace = max(1, rdiv((U?.graceMs ?? B.graceMs) * hz, 1000)) }
+                ev.append(FreeEvent(type: "tube_band", tick: st.tick, text: (side != 0 ? side : st.tubeSide) > 0 ? "high" : "low", values: ["inside": side == 0 ? 1 : 0]))
+                st.tubeSide = side
+            }
+            if side <= 0 { st.tubeGrace = 0 }
+            else if settled {
+                st.tubeGrace -= 1
+                if st.tubeGrace <= 0 || (U == nil && hq > min(T.maxHQ10, hi + T.hardMarginHQ10)) { fall = "high" }   // balance: the grace always runs first
+            }
+        }
+        else if hq > min(T.maxHQ10, hi + T.hardMarginHQ10) { fall = "high" }      // the lip hit follows the top of the band
         else if hq < lo - T.hardMarginHQ10 { fall = "low" }
         else {
             let side = hq > hi ? 1 : hq < lo ? -1 : 0
@@ -826,6 +1077,7 @@ public final class FreeSim {
         }
         if !fall.isEmpty { tubeFall(&ev, fall); return }
         let depthQ = clampi(idiv((st.foam + barrel - st.s) * Q10, barrel), 0, Q10)
+        st.tubeDepthAcc += depthQ
         st.tubeAcc += idiv(idiv(idiv(T.potMilliPerSecond * depthQ, Q10) * tubeSizeQ, Q10) * (st.tubeSide == 0 ? Q10 : T.graceQ10), Q10)
         ev.append(FreeEvent(type: "tube_pot", tick: st.tick, values: ["potMilli": tubePot, "depthQ10": depthQ, "side": st.tubeSide]))
     }
@@ -836,7 +1088,7 @@ public final class FreeSim {
         let ang0 = st.ang, h0 = st.hF
         let lean = inp.lean != 0 ? (inp.lean < 0 ? -1 : 1) : 0
         st.dragging = inp.drag != 0 && st.mode == .ride && st.inTube == 0 ? 1 : 0   // a second finger does nothing in the barrel
-        st.steerNow = inp.steer ?? 0; st.dragNow = inp.drag != 0 ? 1 : 0
+        st.steerNow = inp.steer ?? 0; st.dragNow = inp.drag != 0 ? 1 : 0; st.thumbNow = inp.thumb != 0 ? 1 : 0
         if let S = stallData {
             let want = inp.thumb != 0 && st.mode == .ride ? idiv(clampi(inp.brake, 0, 127) * Q10, 127) : 0
             st.brakeW += clampi(want - st.brakeW, -S.fallRate, S.riseRate)
@@ -978,6 +1230,7 @@ public final class FreeSim {
                     // A lifted thumb is a released board, whatever steer it reports: the phone sends steer 0 with thumb 0,
                     // the bots and tapes nil. (Wave life only, so the reference replays keep their recorded meaning.)
                     let held = drive == nil || thumb || st.dragging != 0
+                    releasedT = held ? 0 : releasedT + 1
                     let s2 = held ? inp.steer.map { st.inTube != 0 ? idiv($0 * F.tube.steerQ10, Q10) : $0 } : nil
                     physics(lean, st.dragging, Q10, Q10, keep ? nil : s2, keep)
                     // Floater: parked at the top with the thumb still asking for more.
