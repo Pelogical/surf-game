@@ -23,6 +23,10 @@ public struct RideAdapter {
     public private(set) var body = BodyCommand()
     /// The assisted top turn's camera move and slowdown (ManeuverCam): updated here each frame, read by the app.
     public var maneuver = ManeuverCam()
+    /// For the maneuver clips: the rules' speed tiers and the top-turn loadout (data/free.json tierSpeedMmps,
+    /// loadout.turn), so the assisted setup already knows which turn it is preparing.
+    public var tierSpeedMmps = [0, 8600, 11100]
+    public var loadoutTurn = ["check", "snap", "hack"]
     public init() {}
 
     /// How far ahead of the rules' tube the lip starts to throw (m).
@@ -168,11 +172,20 @@ public struct RideAdapter {
         }
         // Setting up an assisted top turn: still climbing, sinking into the legs and eyes on the lip.
         if st.setupT > 0 && st.mode == .ride {
+            var tier = 0
+            for (i, v) in tierSpeedMmps.enumerated() where st.carry >= v { tier = i }
+            let anim = loadoutTurn.isEmpty ? "" : loadoutTurn[min(tier, loadoutTurn.count - 1)]
+            c.maneuver = ManeuverCue(kind: "turn", anim: anim, tier: tier, t: -1 + min(1, Double(st.setupT) / 14), power: 0.5)
             let k = min(1, Double(st.setupT) / 14)
             c.comp = max(c.comp ?? 0.35, 0.42 + 0.3 * k); c.w = -0.08 * k; c.look = max(c.look, 20 * k); c.snapArms = false
             return
         }
         guard st.mode == .move, st.trSwing > 0, st.trName != "floater" else { return }
+        let kind = st.trKind == 2 ? "turn" : st.trKind == 3 ? "cutback" : st.trKind == 4 ? "carve" : "other"
+        let ct = st.trT <= st.trSwing ? Double(st.trT) / Double(st.trSwing)
+            : 1 + Double(st.trT - st.trSwing) / Double(max(1, st.trDur - st.trSwing))
+        let power = st.trPower > 0 ? Double(st.trPower) / 1024 : Double(st.trTier) / 2
+        c.maneuver = ManeuverCue(kind: kind, anim: st.trAnim, tier: st.trTier, t: ct, power: power)
         let k = Double(max(0, min(3, st.trTier)) + 1) / 4
         let base = c.comp ?? 0.35
         if st.trT <= st.trSwing {

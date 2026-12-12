@@ -23,6 +23,8 @@ public struct BodyCommand: Equatable {
     public var airTuck = 0.0, armsUp = 0.0
     /// The pump cycle (rules: FreeState pW, pPhase): weight 0..1 and phase 0..1, 0 = top of the pump, 0.5 = bottom.
     public var pump = 0.0, pumpPhase = 0.0
+    /// The performance maneuver the rules are running (ManeuverAnim.swift), nil outside one.
+    public var maneuver: ManeuverCue? = nil
     public init() {}
 }
 
@@ -98,6 +100,21 @@ public final class RideScene {
     public var barrelTight: Double { barrel.wTight }
     public var barrelWeight: Double { barrel.cur.weight }
     public func loadBarrelPoses(_ data: Data) throws { barrel.poses = try BarrelPoses.load(data) }
+    /// Performance maneuver clips (art/production/anim/maneuvers.json); without them turns use the procedural body only.
+    var maneuvers = ManeuverPlayer()
+    public func loadManeuvers(_ data: Data) throws { maneuvers.lib = try ManeuverLibrary.load(data) }
+    var lastBoard: BoardBasis? = nil
+    /// The last drawn rider and board at a larger scale, seen from the same camera (animation close-ups and sheets).
+    public func riderCloseup(S: Double) -> Rig.Canvas? {
+        guard let B = lastBoard else { return nil }
+        let cam = world.cam
+        let view = { (q: V3) -> V3 in let w = B.H * q.y + B.Y * q.x + B.Z * q.z; return V3(dot(w, cam.r), -dot(w, cam.u), dot(w, cam.f)) }
+        let c = cam.f * -1, toCam = V3(dot(c, B.Y), dot(c, B.H), dot(c, B.Z))
+        return Rig.sprite(lastPose, look: look, S: S, opt: Rig.Options(goofy: rigGoofy, view: view, toCam: toCam))
+    }
+    public var maneuversLoaded: Bool { maneuvers.lib != nil }
+    /// The clip playing and its applied weight (films, tests, debug overlay).
+    public var maneuverClip: (id: String, weight: Double)? { maneuvers.clip.map { ($0.id, maneuvers.w) } }
     public static let RIG_K = 2.8              // world units per rig unit: the surfer is ~1.55 m tall in a surf stance
     var wparts: [Particle] = [], trail: [(x: Double, y: Double, z: Double, t: Double, v: Double)] = []
     var emitAcc = 0.0
@@ -201,6 +218,26 @@ public final class RideScene {
         return BoardBasis(H: Hp, Y: Y, Z: Z)
     }
 
+    /// The maneuver clip's extra board attitude on top of the physics: roll about the length (rail set), pitch about the
+    /// width (nose up / tail down), yaw about the deck normal (tail release). The rider stays on the deck (feet are
+    /// placed in the board's frame), so the body follows the board.
+    func maneuverBoard(_ B: BoardBasis) -> BoardBasis {
+        let o = maneuvers.board
+        if o.roll == 0 && o.pitch == 0 && o.yaw == 0 { return B }
+        func rot(_ v: V3, _ axis: V3, _ a: Double) -> V3 { v * cos(a) + cross(axis, v) * sin(a) + axis * (dot(axis, v) * (1 - cos(a))) }
+        let ts: Double = rigGoofy ? -1 : 1, d = Rig.D
+        var H = B.H, Y = B.Y, Z = B.Z
+        // yaw (about Z): + swings the nose toward the toes
+        let ay = o.yaw * d * ts; H = rot(H, Z, ay); Y = rot(Y, Z, ay)
+        // pitch (about Y): + lifts the nose
+        let ap = -o.pitch * d * ts; H = rot(H, Y, ap); Z = rot(Z, Y, ap)
+        // roll (about H): + drops the toe rail
+        let ar = o.roll * d * ts; Y = rot(Y, H, ar); Z = rot(Z, H, ar)
+        let nb = BoardBasis(H: norm(H), Y: norm(Y), Z: norm(Z))
+        rs.H = nb.H; rs.Y = nb.Y; rs.Z = nb.Z
+        return nb
+    }
+
     func toRig(_ B: BoardBasis, _ w: V3) -> V3 { let ts: Double = rigGoofy ? -1 : 1; return V3(dot(w, B.H), dot(w, B.Y) * ts, dot(w, B.Z)) }
 
     // MARK: pose
@@ -284,6 +321,7 @@ public final class RideScene {
         pose.P = bp.P; pose.hy = hy2; pose.sp = norm(bp.sp); pose.sw = sw2; pose.st = clamp(rs.roll / 300, -0.12, 0.12)
         pose.hf = bp.hf; pose.hb = bp.hb; pose.lk = norm(bp.lk); pose.fa = fa; pose.ba = ba; pose.kf = bp.kf; pose.kb = bp.kb
         if c.pump > 0.001 && !rs.air && !c.tube { pumpPose(&pose, c, fs: fs) }
+        maneuvers.apply(&pose)
         return pose
     }
 
@@ -1096,10 +1134,15 @@ public final class RideScene {
         updateTube(dt: dt)
         if dt > 0 { settleCompression(c, dt: dt) }
         pumpSpray = c.pump * pow(max(0, cos(2 * Double.pi * (c.pumpPhase - 0.42))), 6)
-        var B = boardFrame(), pose = buildPose(B, c, dt > 0 ? dt : 0.016)
+        if dt > 0 {
+            for (kind, power) in maneuvers.update(c.maneuver, fs: isFS, style: style.id, dt: dt) {
+                sprayBurst(kind == "lip" ? .lip : kind == "landing" ? .landing : .fan, count: Int(10 + 14 * power), power: power)
+            }
+        }
+        var B = maneuverBoard(boardFrame()), pose = buildPose(B, c, dt > 0 ? dt : 0.016)
         wipeOff = V3(0, 0, 0)
         if rs.wipe > 0 { wipeout(&B, &pose) }
-        lastPose = pose
+        lastPose = pose; lastBoard = B
         camera(dt > 0 ? dt : 0.016)
         if dt > 0 {
             if rs.wipe == 0 { emitSpray(dt) }
