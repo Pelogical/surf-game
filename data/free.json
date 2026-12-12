@@ -1,6 +1,6 @@
 {
   "rulesVersion": "free-0.15.0",
-  "gameRulesVersion": "game-2.1.1",
+  "gameRulesVersion": "game-2.2.0",
   "gameRulesNote": "The shipping rule set (rhythm pumping + wave life + pocket drive on). Shown on the debug overlay and stamped on recorded tapes. Bump when default play changes (game-2.0.0: free movement, 2026-12-11; game-1.1.0: PR 42 pump spam limits, minHalfTicks 11 and minPumpSwing 11). rulesVersion is the reference rules the JS fixtures replay.",
   "note": "Free-carve control experiment requested by the project owner on 2026-12-04. Lean to steer, swipe for tricks, tap to pump. Every number is a first guess.",
   "faceLenQ10": 5120,
@@ -562,7 +562,7 @@
     "inMoveQ10": 600, "relaxRate": 48, "restoreRate": 32, "brakeCruiseCutQ10": 700,
     "softBottomHQ10": 160, "bottomHQ10": 30,
     "pumpSpeedQ10ByAheadMm": [[0, 1024], [2500, 820], [4500, 0]], "bankBeyondMm": 4500, "releasedGraceTicks": 60, "releasedCruiseQ10": 880, "releasedCarryQ10": 0,
-    "barrel": {"pullInMm": 7000, "pullDepthQ10": 420, "pullHeightHQ10PerS": 350, "updraftHQ10PerS": 60, "updraftRampHQ10PerS2": 45, "updraftMaxHQ10PerS": 280, "gustHQ10PerS": 70, "gustPeriodMs": 1300, "trimQ10": 300, "graceMs": 600, "settleTicks": 45}
+    "barrel": {"pullInMm": 7000, "pullDepthQ10": 420, "pullHeightHQ10PerS": 350, "updraftHQ10PerS": 60, "updraftRampHQ10PerS2": 45, "updraftMaxHQ10PerS": 280, "gustHQ10PerS": 70, "gustPeriodMs": 1300, "trimQ10": 300, "graceMs": 600, "settleTicks": 45, "entryReachMm": 1800, "entryLineHQ10": 250}
   },
   "pocketDrive": {
     "note": "Pocket drive (Operation One More Wave 1.5/1.6, 2026-12-09). Forward speed comes from the wave: each tick the board eases toward the along-line speed that keeps it leadMmByWaveMm ahead of the white water at the current peel speed (target = peel + (lead - gap)/tauMs, clamped to peel-backMmps .. peel+aheadMmps), with acceleration capped at maxAccMmps2/maxDecMmps2 and scaled by the wave's power and the trough's share (waveLife). Assistance relaxes to inMoveQ10 during maneuvers and the return after them and to 0 in a cutback (heading cos below cutbackCos) or the barrel, at relaxRate per tick, and comes back at restoreRate per tick. Pumping may run ahead of the target. Replaces the near/far assist, except ahead of a hollow section (waveLife hollowHoldMm), where lining up for the barrel is the player's line and the reference assist holds; assistance then restores from 0. A thumb held still no longer sags the line; a released thumb still does, so a hands-off ride trims for a while and then ends naturally. Only with wave life on. Provisional numbers.",

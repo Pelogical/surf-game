@@ -165,6 +165,8 @@ public final class FreeSim {
     let faceLenRef: Int
     /// Ticks the thumb has been off the screen while riding (free movement's released board).
     var releasedT = 0
+    /// The barrel balance's pull-in has this barrel (set inside the entry window, kept until the barrel is spent or gone).
+    var balLatched = false
     public let surfer: SurferStats
     public internal(set) var st = FreeState()
 
@@ -347,6 +349,13 @@ public final class FreeSim {
         guard barrel > 0, st.tubeSpent == 0, st.thumbNow != 0, st.mode == .ride, st.inTube == 0 else { return nil }
         let bm = unitsToMm(barrel), gap = unitsToMm(st.s - st.foam)
         guard gap > 0, gap < bm + B.pullInMm else { return nil }
+        // Entry window (Jack 2026-12-12: a barrel can be missed by outrunning it, falling behind it or a wrong line): the
+        // carry only finishes a pull-in the rider has set up, close to the mouth and near the barrel's line. Once it has
+        // them it keeps them (the line is eased toward the sweet spot on the way).
+        if let reach = B.entryReachMm, !balLatched {
+            guard gap < bm + reach else { return nil }
+            if let line = B.entryLineHQ10, abs(idiv(st.hF, 64) - tubeSweet) > line { return nil }
+        }
         return max(F.tube.foamBallMm + 600, bm - idiv(bm * B.pullDepthQ10, Q10))
     }
     /// The carry is taking the rider under a throwing lip this tick (read-only, for the camera).
@@ -364,6 +373,32 @@ public final class FreeSim {
 
     /// Length of the covered barrel ahead of the foam, in units.
     public var barrelLength: Int { barrelLen(st.foam, st.fSec) }
+
+    // MARK: - The wave ahead (read-only; barrel anticipation, Jack 2026-12-12)
+    // The wave is laid out before the ride: every barrel section's place, length and throw are in the record. These read
+    // it for the renderer, the camera and the barrel phases; nothing here feeds the rules.
+
+    /// A barrel section of this wave: where it is down the line (mm), the most it throws over (mm) and its peel speed.
+    public struct BarrelZone: Equatable { public let index, startMm, endMm, barrelMm, peelMmps: Int }
+    public var barrelZones: [BarrelZone] {
+        sections.enumerated().filter { $0.element.barrel > 0 }.map {
+            BarrelZone(index: $0.offset, startMm: unitsToMm($0.element.start), endMm: unitsToMm($0.element.end),
+                       barrelMm: unitsToMm($0.element.barrel), peelMmps: $0.element.peelMmps)
+        }
+    }
+    /// The covered length (units) ahead of white water standing at `foam` (units): the rules' own barrelLen there.
+    public func cover(atFoam foam: Int) -> Int { barrelLen(foam, sectionAt(foam, st.fSec)) }
+    /// Where the white water will be `ticks` from now (units), following the sections' peel and pace exactly as the rules
+    /// advance it.
+    public func foamAfter(_ ticks: Int, from foam0: Int? = nil) -> Int {
+        var f = foam0 ?? st.foam, i = st.fSec
+        for _ in 0..<max(0, ticks) {
+            i = sectionAt(f, i)
+            let sec = sections[i], p = clampi(idiv((f - sec.start) * Q10, sec.len), 0, Q10)
+            f += idiv(idiv(sec.peelMmps * keysAt(sec.pace, p), Q10) * UNIT, 1000 * hz)
+        }
+        return f
+    }
 
     /// The safe band round the sweet spot after `ticks` covered: widest at the pull-in, narrowing to a floor.
     public func tubeBandHalf(_ ticks: Int) -> Int {
@@ -950,6 +985,8 @@ public final class FreeSim {
             let drift = st.tubeT < tubePullTicks ? pull(T.exitDriftMmps) : T.exitDriftMmps
             return max(0, st.peelMmps + drift + (tubeSweet - hq) * T.lineDriveMmpsPerHQ10)
         }
+        // Under the barrel balance's entry window (game-2.2.0) this older pull-in only acts inside the same window.
+        if let B = bal, B.entryReachMm != nil, balPull(B) == nil { return -1 }
         if st.tubeSpent == 0 && gapMm > 0 && gapMm < unitsToMm(barrel) + T.pullInMm && abs(hq - tubeSweet) <= T.bandHalfStartHQ10 {
             return max(0, st.peelMmps + pull(0))
         }
@@ -982,12 +1019,13 @@ public final class FreeSim {
         let T = F.tube
         if st.mode == .done { return }
         let barrel = barrelLen(st.foam, st.fSec)
-        if barrel <= 0 { st.tubeSpent = 0 }                                  // a new barrel can draw you in again
+        if barrel <= 0 { st.tubeSpent = 0; balLatched = false }              // a new barrel can draw you in again
         let ball = mmToUnits(T.foamBallMm)
         st.tubeClosing = (st.tubeLenPrev - barrel) * hz; st.tubeLenPrev = barrel
         let covered = barrel > 0 && st.s < st.foam + barrel && st.s > st.foam + (st.inTube != 0 ? 0 : ball)
         if st.inTube != 0 && st.s - st.foam <= ball { tubeFall(&ev, "foam"); return }
         if !covered, st.inTube == 0, let B = bal, balPull(B) != nil {
+            balLatched = true
             // Pulling in: the board is eased to the barrel's line on the way.
             let cap = idiv(B.pullHeightHQ10PerS * 64, hz)
             st.hF += clampi(tubeSweet * 64 - st.hF, -cap, cap)

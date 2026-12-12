@@ -164,6 +164,9 @@ public struct FreeData: Codable {
         public let pullInMm, pullDepthQ10, pullHeightHQ10PerS: Int
         public let updraftHQ10PerS, updraftRampHQ10PerS2, updraftMaxHQ10PerS, gustHQ10PerS, gustPeriodMs: Int
         public let trimQ10, graceMs, settleTicks: Int
+        /// Entry window (game-2.2.0): the pull-in starts only within entryReachMm of the mouth and entryLineHQ10 of the
+        /// barrel's line. Nil = anywhere within pullInMm (game-2.1).
+        public var entryReachMm: Int? = nil, entryLineHQ10: Int? = nil
     }
     /// Braking (thumb pulled down): the pocket drive's lead shrinks and a stall drag lets the pocket catch up.
     public struct Stall: Codable { public let minLeadMm, softMm, dragMmps2, pushCutQ10, riseRate, fallRate: Int }

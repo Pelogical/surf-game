@@ -50,6 +50,9 @@ targets:
       # The assisted top turn's camera move and slowdown (SurfRide ManeuverCam, founder playtest 2026-12-10).
       - path: ../data/maneuver_camera.json
         buildPhase: resources
+      # Barrel anticipation phases + subtle time dilation (SurfCore BarrelFlow, 2026-12-12).
+      - path: ../data/barrel_flow.json
+        buildPhase: resources
       - path: ../data/trig_q10.json
         buildPhase: resources
       - path: ../data/waves/newport_rep.json
