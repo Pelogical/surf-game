@@ -50,7 +50,12 @@ final class PocketDriveTests: XCTestCase {
             for b in boards.classes.map(\.id) {
                 for name in Self.relaxed {
                     let r = try ride(w, board: b, options: Self.game, bot: RideBots.named(name))
-                    XCTAssertTrue(["completed", "closeout"].contains(r.outcome), "\(path) \(b) \(name): \(r.outcome) at \(r.seconds) s")
+                    // Free movement's barrel is a balance (Jack 2026-12-11): a thumb that does not work against the lift can be
+                    // thrown over in a long barrel. That is the one way a relaxed player goes down; build 7's rules never do.
+                    XCTAssertTrue(["completed", "closeout", "fall_tube"].contains(r.outcome), "\(path) \(b) \(name): \(r.outcome) at \(r.seconds) s")
+                    var b7 = Self.game; b7.freeMovement = false
+                    let r7 = try ride(w, board: b, options: b7, bot: RideBots.named(name))
+                    XCTAssertTrue(["completed", "closeout"].contains(r7.outcome), "build 7 \(path) \(b) \(name): \(r7.outcome) at \(r7.seconds) s")
                 }
             }
         }
