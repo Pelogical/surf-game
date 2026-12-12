@@ -20,6 +20,8 @@ final class RideView: SKNode {
     /// The assisted top turn's slowdown (game seconds per real second); 1 when none (GameScene folds it into the
     /// session's time scale).
     var maneuverTimeScale: Double { adapter.maneuver.timeScale }
+    /// The equipped board's class (data/board_classes.json id): sets how the board carries its rail (BoardFeel).
+    var boardClass = "shortboard"
 
     override init() {
         super.init()
@@ -238,6 +240,9 @@ final class RideView: SKNode {
         lastTick = st.tick
         adapter.maneuver.enabled = PlaytestSwitches.maneuverCam
         ride.pocketFraming = PlaytestSwitches.pocketFraming
+        ride.boardMechanics = PlaytestSwitches.boardMechanics
+        ride.mechDebug = PlaytestSwitches.mechOverlay
+        ride.boardFeel = BoardFeel.named(boardClass)
         RideScene.barrelShot = PlaytestSwitches.mouthBarrelCam ? .hybrid : .inside
         shape(for: session.content.wave)
         ride.stance = goofy ? .goofy : .regular

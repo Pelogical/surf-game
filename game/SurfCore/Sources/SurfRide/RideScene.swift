@@ -94,6 +94,8 @@ public final class RideScene {
     public var barrelPhase: BarrelPhase { barrel.phase }
     /// The pose drawn last frame (rig stance space), for tests and the debug overlay.
     public internal(set) var lastPose = RigPose()
+    /// The board's frame drawn last frame (H nose, Y across, Z deck normal), for tests and the overlay.
+    public internal(set) var lastBoard = BoardBasis(H: V3(1, 0, 0), Y: V3(0, 1, 0), Z: V3(0, 0, 1))
     public var barrelRatio: Double { barrel.ratio }
     public var barrelTight: Double { barrel.wTight }
     public var barrelWeight: Double { barrel.cur.weight }
@@ -139,6 +141,15 @@ public final class RideScene {
     /// The A/B switch for the pocket-in-frame pull-back (maneuverTuning.pocket*).
     public var pocketFraming = true
     var tintCache: [Int: RGB] = [:]
+    /// Board-to-wave mechanics (BoardMechanics.swift): the board laid on the face it rides, a continuous rail
+    /// engagement, the body leaning along the force it stands against, spray from the engaged rail. false = build 8's
+    /// board (face normal + turn-rate roll) for A/B.
+    public var boardMechanics = true
+    /// The board class's rail feel (set by the app from the equipped board's class).
+    public var boardFeel = BoardFeel.shortboard
+    /// Development overlay of slope, board axes, rail engagement, feet, centre of mass and spray origins.
+    public var mechDebug = false
+    public internal(set) var mech = BoardMechState()
 
     public init() {}
 
@@ -163,12 +174,12 @@ public final class RideScene {
     /// smoothed limbs and crouch) so the hand-off has no pose snap.
     public func continueRider() {
         let cam = camS, comp = rs.comp
-        rs = RiderState(); ts = TubeState(); barrel.reset()
+        rs = RiderState(); ts = TubeState(); barrel.reset(); mech = BoardMechState()
         camS = cam; rs.comp = comp; rs.reset = BP == nil
     }
 
     public func resetRider() {
-        rs = RiderState(); ts = TubeState(); BP = nil; barrel.reset(); camS = CamS(); wparts = []; trail = []; peelMul = 1; tintCache = [:]
+        rs = RiderState(); ts = TubeState(); BP = nil; barrel.reset(); mech = BoardMechState(); camS = CamS(); wparts = []; trail = []; peelMul = 1; tintCache = [:]
     }
 
     // MARK: frames
@@ -187,7 +198,7 @@ public final class RideScene {
         rs.vel = (V3(1, 0, 0) * cos(rs.psi * d) + F.U * sin(rs.psi * d)) * rs.v
     }
 
-    struct BoardBasis { let H: V3, Y: V3, Z: V3 }
+    public struct BoardBasis { public let H: V3, Y: V3, Z: V3 }
 
     func boardFrame() -> BoardBasis {
         var U = rs.U, N = rs.N
@@ -212,17 +223,33 @@ public final class RideScene {
         // While pumping the board swings quickly; the body still leans into each swing, a little less than in a carve.
         let turnAcc = abs(rate) * D * rs.v * (1 - 0.45 * min(1, c.pump))
         let UPW = V3(0, 1, 0)
-        let upEff = rs.air ? UPW : norm(UPW * 9.8 + inside * min(8.5, turnAcc))
+        let mechOn = boardMechanics && mech.live && !rs.air
+        // With the mechanics on, the body stands along the force line (gravity + the slope hold + the turn's pull),
+        // which is not the board's normal: the difference is the lean into the wave.
+        let upEff = rs.air ? UPW : mechOn ? mech.axis : norm(UPW * 9.8 + inside * min(8.5, turnAcc))
         let up = toRig(B, upEff), rail = abs(rs.rail)
-        let load = min(1, turnAcc / 9)
-        let comp = clamp(rs.comp + rs.land * 0.45 + load * 0.22 * st.turnComp, 0, 1)
+        let load = mechOn ? min(1, mech.loadG * 0.9 + mech.engage * 0.25) : min(1, turnAcc / 9)
+        // A loaded rail sinks the rider into the legs (ankles and knees fold, hips drop toward the deck).
+        let railComp = mechOn ? 0.16 * mech.engage * boardFeel.load : 0
+        let comp = clamp(rs.comp + rs.land * 0.45 + load * 0.22 * st.turnComp + railComp, 0, 1)
         let Wd = st.width, fa = V3(0.23 * Wd, 0, 0.035), ba = V3(-0.27 * Wd, 0, 0.035), mid = V3((fa.x + ba.x) / 2, 0, 0.035)
         let wgt = clamp(c.w + st.hipFore * 0.5, -1, 1)
         let hipD = 0.44 - 0.27 * comp
         let dirHip = norm(up * 0.62 + V3(0, 0, 0.38))
         var P = mid + dirHip * hipD + V3(wgt * 0.075 * Wd, 0.03, 0)
+        if mechOn {
+            // Hips over the engaged rail: the centre of mass goes inside the board's edge as the rail loads, and drops.
+            let lean = toRig(B, mech.axis)
+            P = P + V3(0, lean.y * 0.06 * mech.engage, -0.03 * mech.engage)
+        }
         let bend = c.tube ? max(0, comp - 0.6) * 1.6 + max(0, comp - 0.85) * 6 : st.torso * 0.35 + max(0, comp - 0.6) * 0.7
         var sp = norm(norm(up * 0.7 + V3(0, 0, 0.3)) + V3(0.12 * bend + wgt * 0.06, 0.5 * bend + 0.05, 0))
+        if mechOn {
+            // Legs take the lean, the torso counterbalances: the chest stays nearer upright than the hips-to-feet line
+            // (and comes over the front knee as the legs fold), so the body is a chain, not one rigid stick.
+            let vert = toRig(B, V3(0, 1, 0))
+            sp = norm(mix3(sp, norm(vert + V3(0.18 * comp, 0, 0)), 0.18 + 0.22 * mech.engage))
+        }
         let tuck = clamp((0.25 + rail * 0.9 + max(0, comp - 0.4)) * st.tuck, 0, 1.2)
         var kb = mix3(V3(-0.35, 1, 0.25), V3(0.6, 0.85, -0.12), min(1, tuck))
         let kf = V3(0.35, 1, 0.25)
@@ -1096,24 +1123,29 @@ public final class RideScene {
         updateTube(dt: dt)
         if dt > 0 { settleCompression(c, dt: dt) }
         pumpSpray = c.pump * pow(max(0, cos(2 * Double.pi * (c.pumpPhase - 0.42))), 6)
-        var B = boardFrame(), pose = buildPose(B, c, dt > 0 ? dt : 0.016)
+        mech.live = false
+        if boardMechanics && !rs.air && rs.wipe == 0 { updateMechanics(c, dt: dt) }
+        var B = mech.live ? mechBoardFrame() : boardFrame(), pose = buildPose(B, c, dt > 0 ? dt : 0.016)
         wipeOff = V3(0, 0, 0)
         if rs.wipe > 0 { wipeout(&B, &pose) }
         lastPose = pose
         camera(dt > 0 ? dt : 0.016)
         if dt > 0 {
-            if rs.wipe == 0 { emitSpray(dt) }
+            if rs.wipe == 0 { if mech.live { emitRailSpray(B, c, dt) } else { emitSpray(dt) } }
             emitLip(dt); stepParts(dt)
             if rs.spit > 0 { emitSpit(); rs.spit = 0 }
         }
         if draw { render(B, pose) }
+        lastBoard = B
     }
 
     func render(_ B: BoardBasis, _ pose: RigPose) {
         let W = world
         W.drawSky(); W.drawWave(); drawContact(); drawWake()
+        if mech.live { drawRailWash(B) }
         if rs.wipe == 0 || rs.wipe < RideScene.wipeGone { drawRider(B, pose) }
         drawParts()
+        if mechDebug && mech.live { drawMechDebug(B, pose) }
         // light: the tube is in the lip's shadow; coming out, the light comes back with a brief lift
         let dk = rs.tube * 0.2 * clamp(ts.now.depth / 1.2, 0.3, 1), lift = rs.exitFlash * 0.16
         if dk > 0.01 || lift > 0.01 {
