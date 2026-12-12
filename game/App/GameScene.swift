@@ -550,6 +550,7 @@ final class GameScene: SKScene {
         feel?.reset()
         cover = 0; tubeDepth = 0
         if let t = feel?.tuning { rideView.ride.maxParticles = t.spray.maxParticles; rideView.ride.weakTurnLoad = t.spray.weakTurnLoad }
+        rideView.boardClass = progress?.profile.rideClass ?? "shortboard"
         wipeout = nil
         spray = Spray(tuning: content.presentation.spray)
         wipeLabel.text = ""
