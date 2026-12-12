@@ -79,3 +79,7 @@ playable break.
   tools/wavedesign/ (weighted picks walk JSON keys SORTED; regenerate tests/fixtures/wavedesign/cases.json after any
   data change). With forward drive (PR 36) the harness uses the shared RideBots; a barrel right at the takeoff made
   carvers fall at 6 ft, so ordinary waves may not open with a hollow section (tier `firstAllowed`).
+- 2026-12-12 (barrel anticipation): barrel sections now develop before they throw. `World.formingAt` (from
+  `RideAdapter.formingAt(sim.barrelZones)`) marks each barrel section; within `formingLeadWU` (peel x 4 s) of the break
+  point the face steepens, stands taller, leans, thickens and the trough deepens (`World.formingLook`), and fades
+  within half a phase behind the break (else the natural break lip throws a hollow lip the rules never cover).

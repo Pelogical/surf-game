@@ -51,7 +51,10 @@ enum RideBots {
             if sim.hollowNear || sim.st.inTube != 0 {
                 let e = sim.st.hF / 64 - sim.tubeSweet
                 let s = max(-70, min(70, e / 2))
-                return FreeInput(steer: s != 0 ? s : (e > 0 ? 13 : -13), thumb: 1)
+                // Reads the wave (barrel anticipation, 2026-12-12): holds back (thumb down) while the barrel comes, so the
+                // throwing lip catches it up instead of being outrun.
+                let wait = sim.st.inTube == 0 && sim.barrelLength == 0
+                return FreeInput(steer: s != 0 ? s : (e > 0 ? 13 : -13), thumb: 1, brake: wait ? 90 : 0)
             }
             return FreeInput(steer: max(-70, min(70, (sim.st.h - 600) / 4)), thumb: 1)
         }),

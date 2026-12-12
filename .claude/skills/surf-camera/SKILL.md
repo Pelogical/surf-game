@@ -64,3 +64,12 @@ tuning in `data/presentation.json` (`camera`, `ridingCamera`, `barrel`, `slowMot
   the lens. Build 5 held the board 8.4-10.3 m ahead, so Jack never saw the breaking section. `pocketFraming` eases
   the camera back. Top-turn camera and slowdown: `ManeuverCam.swift`, `data/maneuver_camera.json`, weight in
   `rs.maneuverW`, scaled by `st.trPower`.
+- 2026-12-12 (barrel anticipation): under free movement the lip throws from the white water BEHIND the rider
+  (barrelFromFoam), i.e. right where the chase camera sits, so the white wall filled the lens before the cut. Fix:
+  `rs.barrelApproach` (from SurfCore `BarrelFlow`) eases the camera in close behind the rider ~2-3 s ahead, distance
+  shrinks as `rs.barrelThrowS` nears 0; `rs.coverFrontX` clamps it ahead of the throw. A clearance pass after
+  smoothing (`camClearance`: point + near-plane samples + path from last frame) picks the nearest clear fix.
+  Two parking bugs seen: `keepInHollow` fell back to the old camera point while the rider rode away (freeze, then a
+  4-6 wu jump) and `camInside`/`leadHold` latched the barrel shot after the exit. Gate both on the barrel phase.
+  Test: `FreeMovementFilmTests.testBarrelCameraClearance` (headless, 10 scenarios, 0 frames in water, step < 2.5 wu).
+  Clips: `tools/playtest-film/barrel_debug.py` (--plain for the game view).
