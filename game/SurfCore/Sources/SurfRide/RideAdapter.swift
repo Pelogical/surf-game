@@ -32,13 +32,41 @@ public struct RideAdapter {
     /// The thrown lip ends this quickly past the rules' tube end (world units), so the mouth keeps the full curl's
     /// outline (a ring) instead of a stack of ever smaller lips that read as a flat-topped window.
     static let mouthRampWU = 0.9
-    public mutating func reset() { lastPhi = nil; omegaS = 0; body = BodyCommand(); pumpPh = 0; pumpW = 0; maneuver.reset(); pitchReset = true; wasInBarrel = false }
+    public mutating func reset() { lastPhi = nil; omegaS = 0; body = BodyCommand(); pumpPh = 0; pumpW = 0; maneuver.reset(); pitchReset = true; wasInBarrel = false; moveH = 0 }
     /// The next apply drops the thrown lip at once (a new ride must not inherit the last ride's barrel).
     var pitchReset = false
     /// Free movement (Jack 2026-12-11): the barrel grows out of the white water and folds in behind the rider. The
     /// caller passes the span from the white water only, and the lip throws over it wherever the rider is (never a
     /// lip pitching on its own ahead of them).
     public var barrelFromFoam = false
+
+    /// Height on the face (0 trough .. 1 lip) where the current move started: top turn or bottom turn.
+    var moveH = 0.0
+
+    /// What the maneuver camera frames, from the rules' move clock (DroneCamera.swift). Turns started high on the face
+    /// are top turns, low ones bottom turns; cutbacks and carves keep their own framing; a hard free-steered turn low on
+    /// the face is a bottom turn too.
+    mutating func droneCue(_ st: FreeState, air: Bool, low: Bool, wu: Double, tuning: DroneTuning) -> DroneCue {
+        var c = DroneCue()
+        if air {
+            c.kind = .air; c.airH = Double(st.z) / wu; c.airSpin = Double(st.rot)
+            return c
+        }
+        if st.mode == .move && st.trSwing > 0 && st.trKind != 5 {
+            if st.trT <= 1 { moveH = Double(st.hF) / 65536 }
+            switch st.trKind {
+            case 3: c.kind = .cutback
+            case 4: c.kind = moveH < tuning.topFromH ? .bottom : .carve
+            default: c.kind = moveH >= tuning.topFromH - 0.1 ? .top : .bottom
+            }
+            c.t = st.trT; c.swing = st.trSwing; c.dur = st.trDur; c.tier = st.trTier
+            return c
+        }
+        c.ret = st.ret
+        let load = min(1, abs(omegaS) * Double(st.v) / 609.6 / 900)
+        if st.mode == .ride && low && omegaS > 0 && load >= tuning.freeTurnLoad { c.kind = .bottom; c.freeLoad = load }
+        return c
+    }
 
     /// - Parameters:
     ///   - inBarrel: the rules have the surfer covered (st.inTube).
@@ -121,6 +149,9 @@ public struct RideAdapter {
         rs.momentum = Double(st.mom) / 65536
         if dt > 0 { maneuver.update(st, dt: dt) }
         rs.maneuverW = maneuver.weight
+        rs.drone = droneCue(st, air: air, low: low, wu: wu, tuning: sc.droneCam.tuning)
+        // The assisted top turn has its own camera move (ManeuverCam): the drone leaves that turn to it.
+        if rs.drone.kind == .top && (rs.maneuverW > 0.01 || (maneuver.enabled && ManeuverCam.assistedTurn(st))) { rs.drone = DroneCue() }
         sc.rs = rs
         if !air { sc.placeOnFace() }
 

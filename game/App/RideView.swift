@@ -36,7 +36,15 @@ final class RideView: SKNode {
             ?? Bundle.main.url(forResource: "barrel_poses", withExtension: "json"), let data = try? Data(contentsOf: url) {
             try? ride.loadBarrelPoses(data)
         }
+        // The maneuver camera (SurfRide/DroneCamera.swift, data/drone_camera.json). On unless the file turns it off or
+        // the "droneCamera" default is false (launch with `-droneCamera NO` to compare against the plain chase camera).
+        if let url = Bundle.main.url(forResource: "drone_camera", withExtension: "json"), let d = try? Data(contentsOf: url),
+           let t = try? DroneTuning.load(d) { ride.droneCam = DroneCamera(tuning: t) }
+        ride.droneOn = RideView.droneDefault && ride.droneCam.tuning.enabled
     }
+
+    /// Whether the maneuver camera is on: the "droneCamera" default (launch argument or the Graphics Lab), on if unset.
+    static var droneDefault: Bool { UserDefaults.standard.object(forKey: "droneCamera") as? Bool ?? true }
 
     required init?(coder aDecoder: NSCoder) { fatalError("not used") }
 
