@@ -27,6 +27,12 @@ final class BarrelBalanceTests: XCTestCase {
                 switch script {
                 case "balance": go(inTube ? ThumbPoint(200 + max(-60, min(60, off * 0.6)), 600) : rest)   // hold the line: thumb goes against the lift
                 case "late": go(inTube && off > 90 ? ThumbPoint(250, 600) : rest, 10)                     // only reacts when it is nearly too late
+                case "high-entry":                                                                        // rides a high line into the barrel, then balances
+                    let ahead = sim.barrelLength > 0 || sim.hollowAhead().map { unitsToMm($0.distance) < 12000 } == true
+                    go(inTube ? ThumbPoint(200 + max(-60, min(60, off * 0.6)), 600) : ahead && idiv(sim.st.hF, 64) < 800 ? ThumbPoint(150, 600) : rest)
+                case "high-rest":                                                                         // high line in, then a resting thumb
+                    let ahead = sim.barrelLength > 0 || sim.hollowAhead().map { unitsToMm($0.distance) < 12000 } == true
+                    go(!inTube && ahead && idiv(sim.st.hF, 64) < 800 ? ThumbPoint(150, 600) : rest)
                 case "hold-down": go(inTube ? ThumbPoint(250, 600) : rest)                                // leans down the whole way: runs out early
                 case "hold-up": go(inTube ? ThumbPoint(150, 600) : rest)
                 default: break                                                                            // neutral
@@ -50,9 +56,11 @@ final class BarrelBalanceTests: XCTestCase {
         }
         var n: [String: (rides: Int, entered: Int, made: Int, fell: Int, ticks: Int, pts: Int)] = [:]
         for (name, w) in waves {
-            for s in ["neutral", "balance", "late", "hold-down", "hold-up"] {
+            for s in ["neutral", "balance", "late", "high-entry", "high-rest", "hold-down", "hold-up"] {
                 let o = try ride(w, script: s)
                 print("BAL| \(name) \(o.hollow ? "hollow" : "open") | \(s) | \(o.outcome) | \(o.entered)/\(o.exited) | \(String(format: "%.1f", Double(o.longest) / 60)) s | \(o.tubeMilli) | \(o.why)")
+                // Nobody is thrown while still settling in: a fall takes at least 2 s covered unless the thumb leans up the wall.
+                if o.outcome == "fall_tube" && s != "hold-up" { XCTAssertGreaterThanOrEqual(o.longest, 120, "\(name) \(s): thrown after \(o.longest) ticks covered") }
                 guard o.hollow else { continue }
                 var a = n[s] ?? (0, 0, 0, 0, 0, 0)
                 a.rides += 1; a.entered += o.entered > 0 ? 1 : 0; a.made += o.exited; a.fell += o.outcome == "fall_tube" ? 1 : 0; a.ticks += o.longest; a.pts += o.tubeMilli
@@ -65,6 +73,8 @@ final class BarrelBalanceTests: XCTestCase {
         let neutral = try XCTUnwrap(n["neutral"]), bal = try XCTUnwrap(n["balance"]), up = try XCTUnwrap(n["hold-up"])
         XCTAssertEqual(neutral.entered, neutral.rides, "a thumb on the screen is pulled into every barrel")
         XCTAssertEqual(bal.fell, 0, "holding the board against the lift rides every barrel out")
+        let hiIn = try XCTUnwrap(n["high-entry"])
+        XCTAssertEqual(hiIn.fell, 0, "coming in from a high line and then balancing is never thrown (no false wipeout at the pull-in)")
         XCTAssertGreaterThan(up.fell, up.rides / 2, "leaning up the wall is thrown over")
         XCTAssertGreaterThan(bal.pts, neutral.pts, "balancing pays more than a neutral thumb")
     }

@@ -1019,6 +1019,12 @@ public final class FreeSim {
                     let cap = idiv(B.trimMaxHQ10PerS * 64, hz)
                     st.hF += idiv(clampi(idiv(idiv(idiv((tubeSweet * 64 - st.hF) * B.trimGainQ10, Q10) * w, Q10), hz), -cap, cap) * U.trimQ10, Q10)
                     st.hF += balUpdraftF(U)
+                    // Still settling in from a high line (the natural Lowers line): the wave brings the board down under
+                    // the roof before the balance starts (review 2026-12-12: thrown on the first judged tick otherwise).
+                    let roof = (tubeSweet + tubeBandHalf(st.tubeT) / 3) * 64   // well inside the band, so a resting thumb starts the balance like any other
+                    if st.tubeT < U.settleTicks + 30 && st.hF > roof {
+                        st.hF -= min(st.hF - roof, idiv(max(U.pullHeightHQ10PerS, 900) * 64, hz))
+                    }
                 } else if let B = barrelAssist {
                     // A neutral thumb is eased to the sweet line; the wall only draws the board up as far as it is steered.
                     let w = Q10 - min(Q10, idiv(abs(st.steerNow) * Q10, max(1, B.steerFull)))
@@ -1051,7 +1057,7 @@ public final class FreeSim {
             if side <= 0 { st.tubeGrace = 0 }
             else if settled {
                 st.tubeGrace -= 1
-                if st.tubeGrace <= 0 || hq > min(T.maxHQ10, hi + T.hardMarginHQ10) { fall = "high" }
+                if st.tubeGrace <= 0 || (U == nil && hq > min(T.maxHQ10, hi + T.hardMarginHQ10)) { fall = "high" }   // balance: the grace always runs first
             }
         }
         else if hq > min(T.maxHQ10, hi + T.hardMarginHQ10) { fall = "high" }      // the lip hit follows the top of the band

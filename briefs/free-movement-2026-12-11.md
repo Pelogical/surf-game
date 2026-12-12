@@ -120,6 +120,12 @@ controlling side to side against the upflowing barrel trying to flip you over.
   (start..start+30 m) ahead of the rider before the white water got there. Under free movement the drawn barrel now
   spans only from the white water to the rules' barrel length (`RideAdapter.barrelFromFoam`), so it grows out of the
   white water and comes over the rider from behind; nothing pitches ahead of them.
+- Independent review 2026-12-12 (PR 75 at a809534): a rider pulled in from a high line entered above the roof band and
+  the hard-margin check threw them on the first judged tick, even pushing down (20 of 21 hollow waves in its probe).
+  Fixed in game-2.1.1: while settling in (first 1.25 s) the wave brings the board down to a third of the band above the
+  barrel's line, and under the balance the hard margin never throws on its own (the 0.6 s grace always runs first).
+  BarrelBalanceTests now: high line in then balancing 12/12 made; high line in then resting 12/12 made; resting thumb
+  thrown 2/12 (was 5/12); leaning up thrown 12/12; no fall before 2 s covered except leaning up.
 - Not done: no on-screen cue for the lift beyond the board's height (pose lean, HUD, sound are the feel work); numbers
   are untested on a phone.
 
