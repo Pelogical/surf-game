@@ -33,6 +33,8 @@ enum PlaytestSwitches {
     static var contextManeuvers: Bool { get { get("contextManeuvers") } set { set("contextManeuvers", newValue) } }
     /// Holding the drag after a low-face swipe lengthens it into a power carve. Off = the swipe's compact turn only.
     static var sustainedTurn: Bool { get { get("sustainedTurn") } set { set("sustainedTurn", newValue) } }
+    /// Performance clips (art/production/anim/maneuvers.json). Off draws the procedural body only. `-maneuverClips NO`.
+    static var maneuverClips: Bool { get { get("maneuverClips") } set { set("maneuverClips", newValue) } }
     /// Airborne horizontal drag biases spin. Default off until a casual-profile run says accidental spins stay rare.
     static var airRotate: Bool {
         get { UserDefaults.standard.object(forKey: "airRotate") == nil ? false : UserDefaults.standard.bool(forKey: "airRotate") }

@@ -18,6 +18,8 @@ The animation agent owns clip keyframes (`art/production/anim/maneuvers.json`, `
 
 FS / BS is the existing side: frontside when stance and wave direction match (`regular` on a right, `goofy` on a left). Clips stay one per side. Goofy is the rig's toe-side sign, not a second clip.
 
+The app loads `art/production/anim/maneuvers.json` at ride start (`PlaytestSwitches.maneuverClips`, default on, `-maneuverClips NO` for the procedural body). The BS snap clip plays when the rules' top-turn anim id is `snap`.
+
 `hQ` is `hF / 64` (0 trough, about 1024 lip). Swipe 2 is the right trick, 4 the left trick, 1 an air. Selection is a pure function, `ManeuverContext.pick`. Same inputs, same category. No random cycling.
 
 ## Lifecycle
