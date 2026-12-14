@@ -82,12 +82,22 @@ public struct FreeOptions {
     public var freeMovement = true
     /// Experiments only: overrides freeMovement.travelQ10 (1024 = the reference face traversal rate).
     public var faceTravelQ10: Int? = nil
+    /// 2026-12-14: the swipe picks bottom turn, power carve, cutback or lip attack from height and heading.
+    /// Off keeps the pre-refinement mapping. Default off so golden fixtures and existing tests stay put; the app turns it on.
+    public var contextManeuvers = false
+    /// A held drag after a low-face swipe lengthens the carve (capped). A quick release stays a bottom turn.
+    public var sustainedTurn = false
+    /// While airborne, a horizontal drag past a dead band biases visual spin. Launch and landing are unchanged.
+    public var airRotate = false
+    /// In the barrel, drag toward the curl deepens and drag away releases the exit. No new gesture.
+    public var barrelDrag = false
     public init(surfer: SurferStats? = nil, turnLoadout: [String]? = nil, rhythmPump: Bool = true, waveLife: Bool = true,
-                pocketDrive: Bool = true, assistQ10: Int = 1024, startMmps: Int? = nil, assistedTurns: Bool = true, stall: Bool = true, ridingZone: Bool = true, assistedBarrel: Bool = true, freeMovement: Bool = true, faceTravelQ10: Int? = nil) {
+                pocketDrive: Bool = true, assistQ10: Int = 1024, startMmps: Int? = nil, assistedTurns: Bool = true, stall: Bool = true, ridingZone: Bool = true, assistedBarrel: Bool = true, freeMovement: Bool = true, faceTravelQ10: Int? = nil, contextManeuvers: Bool = false, sustainedTurn: Bool = false, airRotate: Bool = false, barrelDrag: Bool = false) {
         self.surfer = surfer; self.turnLoadout = turnLoadout; self.rhythmPump = rhythmPump; self.waveLife = waveLife
         self.pocketDrive = pocketDrive; self.assistQ10 = assistQ10; self.startMmps = startMmps
         self.assistedTurns = assistedTurns; self.stall = stall; self.ridingZone = ridingZone; self.assistedBarrel = assistedBarrel
         self.freeMovement = freeMovement; self.faceTravelQ10 = faceTravelQ10
+        self.contextManeuvers = contextManeuvers; self.sustainedTurn = sustainedTurn; self.airRotate = airRotate; self.barrelDrag = barrelDrag
     }
 }
 
@@ -132,6 +142,8 @@ public struct FreeState {
     /// revLo: the thumb's recent most-up steer (a quick reversal from it is a top-turn intent without a flick).
     /// trPower: how powerful the committed turn is (Q10, presentation only); trAssist: 1 assisted, 2 from a reversal.
     public var setupT = 0, setupH = 0, revLo = 0, trPower = 0, trAssist = 0, upT = 0
+    /// Low-face trick (1) and how many extra swing ticks a held drag has added. Not part of the checksum.
+    public var trLow = 0, trExtra = 0
     /// Free movement: the wave's carry down the line now (mm/s) and the cruise speed it holds the board at.
     public var carryV = 0, cruiseV = 0, carryPeel = 0
 }
@@ -196,13 +208,15 @@ public final class FreeSim {
     /// Free movement (nil = off): carry, face traversal and drive as separate layers.
     public let fm: FreeData.FreeMovement?
     public let assistData: FreeData.AssistedTurn?
+    let contextOn: Bool, sustainedOn: Bool, airRotateOn: Bool, barrelDragOn: Bool
     /// The pocket drive carries this ride (judges stop paying for plain trim).
     public var pocketDriveOn: Bool { drive != nil }
     /// Which rule set this ride plays: the shipping game rules when every game option is on, otherwise the reference
     /// rules version with the options that are off.
     public var rulesStamp: String {
         if rhythmOn && life != nil && drive != nil, let g = F.gameRulesVersion {
-            return g + (assistData == nil && F.assistedTurn != nil ? " -assist" : "") + (stallData == nil && F.stall != nil ? " -stall" : "") + (zone == nil && F.ridingZone != nil ? " -zone" : "") + (barrelAssist == nil && F.barrelAssist != nil ? " -barrel" : "") + (fm == nil && F.freeMovement != nil ? " -free" : "") + (fm != nil && travelOverride != nil ? " x\(travelOverride!)" : "")
+            let refine = (contextOn ? " +ctx" : "") + (sustainedOn ? " +hold" : "") + (airRotateOn ? " +airR" : "") + (barrelDragOn ? " +bDrag" : "")
+            return g + (assistData == nil && F.assistedTurn != nil ? " -assist" : "") + (stallData == nil && F.stall != nil ? " -stall" : "") + (zone == nil && F.ridingZone != nil ? " -zone" : "") + (barrelAssist == nil && F.barrelAssist != nil ? " -barrel" : "") + (fm == nil && F.freeMovement != nil ? " -free" : "") + (fm != nil && travelOverride != nil ? " x\(travelOverride!)" : "") + refine
         }
         return F.rulesVersion + (rhythmOn ? "" : " -rhythm") + (life != nil ? "" : " -life") + (drive != nil ? "" : " -drive")
     }
@@ -282,6 +296,8 @@ public final class FreeSim {
         stallData = drive != nil && options.stall ? F.stall : nil
         barrelAssist = drive != nil && options.assistedBarrel ? F.barrelAssist : nil
         assistData = drive != nil && options.assistedTurns ? F.assistedTurn : nil
+        contextOn = options.contextManeuvers; sustainedOn = options.sustainedTurn
+        airRotateOn = options.airRotate; barrelDragOn = options.barrelDrag
 
         st.s = mmToUnits(wave.startSurferMm)
         st.foam = mmToUnits(wave.startFoamMm)
@@ -762,10 +778,11 @@ public final class FreeSim {
     }
     func along(_ m0: Int, _ delta: Int) -> Int { delta >= 0 ? clampi(m0, 0, 3 * delta) : clampi(m0, 3 * delta, 0) }
 
-    func startTrick(_ ev: inout [FreeEvent], _ def: TrickDef) {
+    func startTrick(_ ev: inout [FreeEvent], _ def: TrickDef, as nameOverride: String? = nil, lowFace: Bool = false) {
         let T = def.t
         let tier = tierFor(st.carry)
         st.low = 0; st.driveT = 0; st.floatT = 0; st.floatDwell = 0; st.trBoost = 0; st.driveTurn = 0
+        st.trLow = lowFace ? 1 : 0; st.trExtra = 0
         st.mode = .move; st.trKind = T.code; st.trExt = 0; st.trT = 0; st.trDur = T.ticks[tier]; st.trTier = tier; st.trPeak = st.hF
         st.trFrom = st.ang; st.ret = 0
         st.trTo = T.relative ? st.ang + T.dir * T.target : reach(st.ang, T.target, T.dir)
@@ -812,6 +829,7 @@ public final class FreeSim {
             st.trM0 = along(st.dA * st.trSwing, st.trTo - st.trFrom)   // the swing carries on from how the board was already turning
             st.trM0H = along(st.dH * st.trApexT, st.trReach)
         }
+        if let o = nameOverride, !o.isEmpty { name = o }
         st.trName = name
         if rhythmOn { keep = momentumKeep(keep); momentumSpend() }
         st.v = idiv(st.v * keep, Q10)
@@ -851,6 +869,15 @@ public final class FreeSim {
             st.ang = st.trFrom + swingTo(st.trTo - st.trFrom, st.trM0, idiv(st.trT * Q10, st.trSwing))
             physics(0, 0, Q10, Q10, nil, true)
             st.ang = st.trFrom + swingTo(st.trTo - st.trFrom, st.trM0, idiv(st.trT * Q10, st.trSwing))   // the swing owns the heading
+            // Low-face turns stay below the lip. A power carve also drives up off the trough.
+            if st.trLow != 0 {
+                let cap = ManeuverContext.carveCapHQ * 64
+                if st.trName == "power carve" {
+                    let aim = ManeuverContext.carveAimHQ * 64
+                    if st.hF < aim { st.hF += max(64, (aim - st.hF) / 5) }
+                }
+                if st.hF > cap { st.hF = cap }
+            }
         } else {
             st.s += idiv(perTick(st.v) * cosQ(st.ang), Q10)
         }
@@ -871,6 +898,10 @@ public final class FreeSim {
             }
         }
         if st.hF > st.trPeak { st.trPeak = st.hF }
+        if sustainedOn && st.trLow != 0 && swinging && st.trT >= 4 && ManeuverContext.sustain(extra: st.trExtra, thumb: inp.thumb != 0, steer: inp.steer) {
+            st.trExtra += 1; st.trSwing += 1; st.trDur += 1
+            if st.trName != "power carve" { st.trName = "power carve" }
+        }
         if st.trExt == 0 && st.trT == (st.trSwing >> 1) {
             ev.append(FreeEvent(type: "trick_hit", tick: st.tick, name: st.trName, tier: st.trTier))
         }
@@ -1131,6 +1162,9 @@ public final class FreeSim {
             let want = inp.thumb != 0 && st.mode == .ride ? idiv(clampi(inp.brake, 0, 127) * Q10, 127) : 0
             st.brakeW += clampi(want - st.brakeW, -S.fallRate, S.riseRate)
         }
+        if barrelDragOn && st.inTube != 0 {
+            st.brakeW = ManeuverContext.barrelBrake(st.brakeW, steer: inp.thumb != 0 ? inp.steer : nil)
+        }
         advanceFoam()
         // remember a flick made near the end of a trick or an air
         if inp.swipe != 0 && (st.mode == .move || st.mode == .air) {
@@ -1141,7 +1175,9 @@ public final class FreeSim {
             }
         }
         if st.mode == .air {
-            st.airT += 1; st.s += st.airVs; st.z += st.vz; st.vz -= idiv(F.air.gravityMmps2 * UNIT, 1000 * hz * hz)
+            st.airT += 1
+            if airRotateOn { st.rot += ManeuverContext.airSpin(steer: inp.thumb != 0 ? inp.steer : nil) }
+            st.s += st.airVs; st.z += st.vz; st.vz -= idiv(F.air.gravityMmps2 * UNIT, 1000 * hz * hz)
             st.rot += st.airRotRate
             st.ang = st.airAng0 + idiv((st.airAng1 - st.airAng0) * smoothQ(idiv(st.airT * Q10, st.airTicks)), Q10)
             if st.z <= 0 && st.vz < 0 {
@@ -1174,8 +1210,15 @@ public final class FreeSim {
                 // on the way; the turn the player meant is the one from the line they were on when the flick began.
                 if assistData != nil { if up { st.upT = F.input.flickTicks + 4 } else if st.upT > 0 { st.upT -= 1; up = swipe == 2 } }
                 var T: TrickDef? = nil
+                var nameOverride: String? = nil
+                var lowFace = false
                 if swipe == 2 { T = up ? tricks[2] : (hQ >= F.cutbackMinHQ10 ? tricks[3] : nil) }
                 else if swipe == 4 { T = tricks[4] }
+                if contextOn, let pick = ManeuverContext.pick(hQ: hQ, climbing: up, swipe: swipe), st.inTube == 0 {
+                    T = tricks[pick.code]
+                    nameOverride = pick.name
+                    lowFace = pick.lowFace
+                }
                 // Assisted top turn: a quick thumb reversal while climbing high is the same intent as a right flick.
                 if let AT = assistData {
                     if thumb, let s = inp.steer, st.inTube == 0 {
@@ -1219,7 +1262,7 @@ public final class FreeSim {
                     launchAir(&ev, hQ, smoothAir ? 1 : 0)
                 } else if let T = T {
                     st.setupT = 0
-                    startTrick(&ev, T)
+                    startTrick(&ev, T, as: nameOverride, lowFace: lowFace)
                     moveStep(&ev, inp)                           // no frozen tick: the swing starts at once
                 } else if st.setupT > 0, let AT = assistData {
                     // Setup: the board keeps its line up the face (no steering, the soft top edge still applies)

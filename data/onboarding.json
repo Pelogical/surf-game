@@ -17,7 +17,7 @@
       "fromRide": 2,
       "delayS": 2.5,
       "maxAttempts": 3,
-      "text": "CLIMB TO THE LIP, THEN FLICK RIGHT TO TURN",
+      "text": "A HARD SWIPE TURNS. LOW ON THE WAVE IT CARVES. HIGH, IT SNAPS",
       "demo": "flick",
       "success": "FIRST TURN!",
       "xp": 60

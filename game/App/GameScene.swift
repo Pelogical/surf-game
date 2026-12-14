@@ -190,7 +190,7 @@ final class GameScene: SKScene {
     override func didMove(to view: SKView) {
         guard session == nil else { return }
         progress?.defaultTurns = content.surf.free.loadout.turn
-        do { session = try GameSession(content: content, options: progress?.rideOptions ?? FreeOptions(assistedBarrel: PlaytestSwitches.assistedBarrel, freeMovement: PlaytestSwitches.freeMovement)) } catch {
+        do { session = try GameSession(content: content, options: progress?.rideOptions ?? FreeOptions(assistedBarrel: PlaytestSwitches.assistedBarrel, freeMovement: PlaytestSwitches.freeMovement, contextManeuvers: PlaytestSwitches.contextManeuvers, sustainedTurn: PlaytestSwitches.sustainedTurn, airRotate: PlaytestSwitches.airRotate, barrelDrag: PlaytestSwitches.barrelDrag)) } catch {
             errorLabel.text = "Failed to start: \(error)"
         }
         addChild(renderer)
@@ -614,6 +614,10 @@ final class GameScene: SKScene {
             #endif
         })
         for e in events { show(e) }
+        if rideView.ride.peakHaptic > 0 {
+            haptics?.play(Feedback.Cue(strength: rideView.ride.peakHaptic, style: .medium, zoom: 0))
+            rideView.ride.peakHaptic = 0
+        }
         showJudged()
         let ridingNow = flow.screen == .riding && !session.finished
         cover += ((session.sim.st.inTube != 0 && ridingNow ? 1 : 0) - cover) * min(1, dt * (session.sim.st.inTube != 0 ? 7 : 3))
