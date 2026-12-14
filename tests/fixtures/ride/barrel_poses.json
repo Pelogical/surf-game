@@ -235,8 +235,8 @@
    },
    "grab": {
     "open": {
-     "comp": 0.873,
-     "hipDrop": -0.034,
+     "comp": 0.74,
+     "hipDrop": -0.028,
      "hipShift": [
       0.0,
       -0.075
@@ -328,8 +328,8 @@
    },
    "lean": {
     "open": {
-     "comp": 0.9,
-     "hipDrop": -0.035,
+     "comp": 0.76,
+     "hipDrop": -0.028,
      "hipShift": [
       0.0,
       -0.08
@@ -422,8 +422,8 @@
    },
    "hold": {
     "open": {
-     "comp": 0.9,
-     "hipDrop": -0.035,
+     "comp": 0.76,
+     "hipDrop": -0.028,
      "hipShift": [
       0.0,
       -0.08
