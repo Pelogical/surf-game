@@ -33,6 +33,7 @@ final class GameViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        PlayPerf.start()
         // WS05 graphics evaluation (experimental): a three-finger long press opens the Graphics Lab.
         let lab = UILongPressGestureRecognizer(target: self, action: #selector(openGraphicsLab(_:)))
         lab.numberOfTouchesRequired = 3; lab.minimumPressDuration = 1.2; lab.cancelsTouchesInView = false
