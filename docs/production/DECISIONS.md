@@ -31,3 +31,7 @@
 ## Automated control lab follow-up (2026-12-14)
 
 A paired Lower Trestles run is recorded in `PLAYTEST_REPORT.md` and `control-lab-results.jsonl`. Air rotation and barrel drag stay off: neither clearly won on held-out seeds. Sustained turn remains on provisionally, but the gate is **not closed**: the profiles did not produce a power carve, and no casual or first-time profile launched an air. No rules defaults or version stamps were changed. This is automated lab evidence, not human or device validation.
+
+## Targeted automated gesture exposure (2026-12-15)
+
+The follow-up in `PLAYTEST_REPORT.md` exercises held turns, continuous pumps, and up-swipes with incidental drift through `ThumbGesture`, with tuning and held-out seeds, both stances and both Trestles directions. Sustained turn remains provisionally on: all 72 held exposures converted to power carves, while the paired 72 pumping exposures had equal pump counts and no power carves. Air rotation stays off: all 48 controlled incidental-drift exposures applied extra spin when enabled, and landings did not improve. Barrel drag stays off. These are automated-lab results, not human or device testing, and the deliberate scripts are not population accident-rate estimates. No flag default or game-rules version changed.
