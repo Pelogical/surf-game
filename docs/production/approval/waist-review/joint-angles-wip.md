@@ -1,0 +1,5 @@
+# Joint-angle report — WIP
+
+`joint-angles-wip.csv` records every drawn frame of the four existing deterministic review rides, including non-clip ride and idle frames. Hip columns are unsigned angles between the hip-to-neck spine vector and hip-to-knee thigh vector; knee columns are unsigned angles between knee-to-hip and knee-to-ankle vectors. These values cannot distinguish anatomical flexion from extension. The rig has no articulated ankle orientation, so ankle range is not measured.
+
+For the 113 drawn frames where `bs_vertical_snap` was selected, the observed ranges in degrees were: front hip/spine 72.65–148.34, rear hip/spine 72.08–160.39, front knee 33.68–112.34, rear knee 13.50–82.33. These observations are not calibrated limits: they do not cover every possible snap execution, style, camera and player input. No margin or per-frame exceptions have been chosen and the report does not yet identify violations. `JOINT_REPORT=/tmp/joint-report.csv swift test --package-path game/SurfCore --filter ManeuverFilmTests/testJointAngleReport` regenerates the raw report.
