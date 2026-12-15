@@ -6,7 +6,7 @@ import XCTest
 import Foundation
 @testable import SurfCore
 
-final class PocketDriveTests: XCTestCase {
+class PocketDriveTests: XCTestCase {
     static let repo = FixtureTests.repo
     lazy var content = try! SurfContent(dataDir: Self.repo.appendingPathComponent("data"))
     lazy var boards = try! BoardClasses.load(Self.repo.appendingPathComponent("data/board_classes.json"))
@@ -14,7 +14,8 @@ final class PocketDriveTests: XCTestCase {
 
     static let reference = FreeOptions(waveLife: false)
     static let lifeOnly = FreeOptions(waveLife: true, pocketDrive: false)
-    static let game = FreeOptions()
+    /// The game's options; PocketDrivePacedTests reruns every check with wave pacing on.
+    class var game: FreeOptions { FreeOptions() }
 
     struct Run { var moves: [String] = []; var bottomTicks: [Int] = []; let outcome: String; let seconds: Double; let judged: Int; let maxStepMmps: Int; let minGapMm: Int; var meanGapMm = 0; var clampShare = 0.0 }
 
@@ -292,4 +293,17 @@ final class PocketDriveTests: XCTestCase {
             }
         }
     }
+}
+
+/// The same pocket-drive guarantees with wave pacing on (Pacing.swift): relaxed players still ride every wave out,
+/// nobody is run down, the drive never snaps, unchosen barrels are still refused. The stamp and the printed tables
+/// belong to the base class.
+final class PocketDrivePacedTests: PocketDriveTests {
+    override class var game: FreeOptions { FreeOptions(pacing: true) }
+    override func testRulesStamp() throws {
+        let w = try wave(Self.waves[0])
+        XCTAssertTrue(try FreeSim(content: content, wave: w, options: Self.game).rulesStamp.hasSuffix(" +pacing"))
+    }
+    override func testPrintComparison() throws {}
+    override func testPrintSizeSweep() throws {}
 }
