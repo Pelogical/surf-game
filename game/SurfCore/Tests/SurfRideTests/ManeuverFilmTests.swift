@@ -34,7 +34,7 @@ final class ManeuverFilmTests: XCTestCase {
                                   personality: p[1], closing: "close_soft")
     }
 
-    func film(_ s: Scenario, into root: URL, anims: Bool) throws {
+    func film(_ s: Scenario, into root: URL, anims: Bool, probeOverride: Bool = false, onFrame: ((Int, RideScene) -> Void)? = nil) throws {
         let w = wave(s.wave)
         let contextual = s.name.hasPrefix("low_power_")
         let sim = try FreeSim(content: content, wave: w, options: FreeOptions(contextManeuvers: contextual, sustainedTurn: contextual))
@@ -62,7 +62,7 @@ final class ManeuverFilmTests: XCTestCase {
         try? FileManager.default.removeItem(at: dir)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let closeups = ProcessInfo.processInfo.environment["MANEUVER_CLOSEUPS"] == "1"
-        let probe = ProcessInfo.processInfo.environment["MANEUVER_PROBE"] == "1"
+        let probe = probeOverride || ProcessInfo.processInfo.environment["MANEUVER_PROBE"] == "1"
         let cu = dir.appendingPathComponent("cu")
         if closeups { try FileManager.default.createDirectory(at: cu, withIntermediateDirectories: true) }
         var lines: [String] = []
@@ -91,6 +91,7 @@ final class ManeuverFilmTests: XCTestCase {
                      barrelSpanMm: span, tube: sim.tubeView, to: sc, dt: 1 / fps)
             sc.rs.pullingIn = sim.barrelPullingIn
             sc.frame(dt: 1 / fps, body: ad.body, draw: !probe)
+            onFrame?(f, sc)
             let buf = sc.world.buf, W = World.W, H = World.H
             var rgba = [UInt8](repeating: 255, count: W * H * 4)
             for i in 0..<(W * H) { rgba[i * 4] = buf[i * 4]; rgba[i * 4 + 1] = buf[i * 4 + 1]; rgba[i * 4 + 2] = buf[i * 4 + 2] }
@@ -192,6 +193,101 @@ final class ManeuverFilmTests: XCTestCase {
             p.then { $0.to(Self.cx - 100, Self.cy, 4); $0.hold(6); $0.to(Self.cx - 160, Self.cy, 12); $0.hold(18); $0.liftNow() }
         })
         return all
+    }
+
+    /// Check the actual recorded poses, including the tube stance. Shorts must stay inside
+    /// the projected torso/thigh hull with a small allowance for garment thickness.
+    func testWaistSilhouetteAtReviewFrames() throws {
+        let wanted: [String: Set<Int>] = [
+            "snaps_regular_right_FS": [0, 100, 323, 352, 357],
+            "low_power_regular_right_FS": [173],
+            "barrel_goofy_right_BS": Set(stride(from: 410, through: 488, by: 1))
+        ]
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        var seen: [String: Set<Int>] = [:]
+        for scenario in scenarios() {
+            guard let frames = wanted[scenario.name] else { continue }
+            try film(scenario, into: root, anims: true, probeOverride: true) { frame, sc in
+                guard frames.contains(frame), let canvas = sc.riderCloseup(S: 56) else { return }
+                seen[scenario.name, default: []].insert(frame)
+                if let base = ProcessInfo.processInfo.environment["WAIST_CROPS"] {
+                    let dir = URL(fileURLWithPath: base).appendingPathComponent(scenario.name)
+                    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                    var rgba = [UInt8](repeating: 255, count: canvas.w * canvas.h * 4)
+                    for i in 0..<(canvas.w * canvas.h) {
+                        let part = canvas.part[i]
+                        let c = part == .none || part == .shadow ? V3(26,74,112) : Rig.color(part, Int(canvas.tone[i]), canvas.look)
+                        rgba[i*4] = UInt8(c.x); rgba[i*4+1] = UInt8(c.y); rgba[i*4+2] = UInt8(c.z)
+                    }
+                    try? PNG.encode(rgba: rgba, w: canvas.w, h: canvas.h).write(to: dir.appendingPathComponent(String(format: "%05d.png", frame)))
+                }
+                self.checkWaistHull(sc, canvas, scenario.name, frame)
+            }
+        }
+        for (name, frames) in wanted { XCTAssertEqual(seen[name], frames, "missing review frames: \(name)") }
+    }
+
+    private func checkWaistHull(_ sc: RideScene, _ canvas: Rig.Canvas, _ name: String, _ frame: Int) {
+    let pose: RigPose = sc.lastPose
+    let j = Rig.skeleton(pose)
+    let f = Rig.frame(pose)
+    let b = sc.lastBoard
+    let cam = sc.world.cam
+    let sign: Double = sc.rigGoofy ? -1 : 1
+    func point(_ q: V3) -> V2 {
+        let v = f.X * q.x + f.Y * (sign * q.y) + f.Z * q.z
+        let w = b.H * v.y + b.Y * v.x + b.Z * v.z
+        return V2(Double(canvas.ox) + dot(w, cam.r) * 56, Double(canvas.oy) - dot(w, cam.u) * 56)
+    }
+    func cross2(_ a: V2, _ b: V2, _ c: V2) -> Double { (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x) }
+    let joints: [V3] = [j.P, j.N, j.hF, j.hB, j.kF, j.kB]
+    let projected: [V2] = joints.map { point($0) }
+    let points: [V2] = projected.sorted { a, b in if a.x == b.x { return a.y < b.y }; return a.x < b.x }
+    var lower: [V2] = [], upper: [V2] = []
+    for p in points { while lower.count > 1 && cross2(lower[lower.count-2], lower[lower.count-1], p) <= 0 { lower.removeLast() }; lower.append(p) }
+    for p in points.reversed() { while upper.count > 1 && cross2(upper[upper.count-2], upper[upper.count-1], p) <= 0 { upper.removeLast() }; upper.append(p) }
+    let hull = Array(lower.dropLast()) + Array(upper.dropLast())
+    func distance(_ p: V2, _ a: V2, _ b: V2) -> Double {
+        let d = b-a, t = max(0, min(1, dot2(p-a,d) / max(1e-9,dot2(d,d))))
+        return len2(p-(a+d*t))
+    }
+    for y in 0..<canvas.h { for x in 0..<canvas.w where canvas.part[y*canvas.w+x] == .shorts {
+        let p = V2(Double(x)+0.5, Double(y)+0.5)
+        let edges: [(V2, V2)] = hull.indices.map { (hull[$0], hull[($0+1)%hull.count]) }
+        let inside = edges.allSatisfy { cross2($0.0, $0.1, p) >= -0.001 }
+        let distances: [Double] = edges.map { distance(p, $0.0, $0.1) }
+        let near = (distances.min() ?? 999) <= 4.6
+        XCTAssertTrue(inside || near, "shorts outside body hull: \(name) f\(frame), distance \(distances.min() ?? 999)")
+    } }
+    for distance in stride(from: 0.0, through: 0.06, by: 0.01) {
+        let p = point(j.P + j.sd * distance), x = Int(p.x.rounded()), y = Int(p.y.rounded())
+        if x >= 0 && x < canvas.w && y >= 0 && y < canvas.h {
+            XCTAssertNotEqual(canvas.part[y*canvas.w+x], .none, "waist gap: \(name) f\(frame)")
+        } else { XCTFail("waist outside render") }
+    }
+    }
+
+    func testWaistDebugCapture() throws {
+        guard let path = ProcessInfo.processInfo.environment["WAIST_DEBUG"] else { throw XCTSkip("WAIST_DEBUG not set") }
+        let root = URL(fileURLWithPath: path), scenario = try XCTUnwrap(scenarios().first { $0.name == "snaps_regular_right_FS" })
+        try film(scenario, into: root, anims: true, probeOverride: true) { frame, sc in
+            guard [323, 327].contains(frame), let cv = sc.riderCloseup(S: 120) else { return }
+            let colors: [[UInt8]] = [[26,74,112], [50,205,90], [255,220,35], [40,190,245], [250,65,195], [255,140,30], [165,90,245], [230,230,230], [160,160,160]]
+            var rgba = [UInt8](repeating: 255, count: cv.w * cv.h * 4)
+            for i in 0..<(cv.w * cv.h) {
+                let c = colors[Int(cv.debug[i].rawValue)]
+                rgba[i*4] = c[0]; rgba[i*4+1] = c[1]; rgba[i*4+2] = c[2]
+            }
+            try! PNG.encode(rgba: rgba, w: cv.w, h: cv.h).write(to: root.appendingPathComponent("debug-\(frame).png"))
+            let j = Rig.skeleton(sc.lastPose)
+            func angle(_ a: V3, _ b: V3) -> Double { acos(max(-1, min(1, dot(norm(a), norm(b))))) * 180 / .pi }
+            let rear = j.kB - j.hB, front = j.kF - j.hF
+            print(String(format: "WAIST|frame=%d|rearHipSpine=%.2f|frontHipSpine=%.2f|rearKnee=%.2f|frontKnee=%.2f|rearHipYaw=%.2f|shoulderYaw=%.2f", frame, angle(j.sd,rear), angle(j.sd,front), angle(j.hB-j.kB,j.aB-j.kB), angle(j.hF-j.kF,j.aF-j.kF), sc.lastPose.hy, sc.lastPose.sw))
+            let b = sc.lastBoard, cam = sc.world.cam, f = Rig.frame(sc.lastPose), sg: Double = sc.rigGoofy ? -1 : 1
+            func depth(_ p: V3) -> Double { let v = f.X * p.x + f.Y * (sg * p.y) + f.Z * p.z; return dot(b.H * v.y + b.Y * v.x + b.Z * v.z, cam.f) }
+            print(String(format: "WAIST_DEPTH|frame=%d|rearThigh=%.4f|torso=%.4f", frame, (depth(j.hB)+depth(j.kB))/2, (depth(j.P+j.sd*0.035)+depth(j.N-j.sd*0.05))/2))
+        }
     }
 
     func testFilms() throws {
