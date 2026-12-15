@@ -36,12 +36,14 @@ final class ManeuverFilmTests: XCTestCase {
 
     func film(_ s: Scenario, into root: URL, anims: Bool) throws {
         let w = wave(s.wave)
-        let sim = try FreeSim(content: content, wave: w, options: FreeOptions())
+        let contextual = s.name.hasPrefix("low_power_")
+        let sim = try FreeSim(content: content, wave: w, options: FreeOptions(contextManeuvers: contextual, sustainedTurn: contextual))
         let pl = Player(sim, right: s.right)
         s.script(pl)
         let sc = RideScene()
-        try sc.loadBarrelPoses(Data(contentsOf: Self.repo.appendingPathComponent("art/production/anim/barrel_poses.json")))
-        if anims { try sc.loadManeuvers(Data(contentsOf: Self.repo.appendingPathComponent("art/production/anim/maneuvers.json"))) }
+        let animRoot = ProcessInfo.processInfo.environment["MANEUVER_DATA_ROOT"].map { URL(fileURLWithPath: $0) } ?? Self.repo.appendingPathComponent("art/production/anim")
+        try sc.loadBarrelPoses(Data(contentsOf: animRoot.appendingPathComponent("barrel_poses.json")))
+        if anims { try sc.loadManeuvers(Data(contentsOf: animRoot.appendingPathComponent("maneuvers.json"))) }
         sc.stance = s.goofy ? .goofy : .regular
         sc.waveDir = s.right ? .right : .left
         sc.maneuverTuning = camTuning
@@ -60,6 +62,7 @@ final class ManeuverFilmTests: XCTestCase {
         try? FileManager.default.removeItem(at: dir)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let closeups = ProcessInfo.processInfo.environment["MANEUVER_CLOSEUPS"] == "1"
+        let probe = ProcessInfo.processInfo.environment["MANEUVER_PROBE"] == "1"
         let cu = dir.appendingPathComponent("cu")
         if closeups { try FileManager.default.createDirectory(at: cu, withIntermediateDirectories: true) }
         var lines: [String] = []
@@ -87,11 +90,11 @@ final class ManeuverFilmTests: XCTestCase {
             ad.apply(st, waveHeightMm: w.heightMm, inBarrel: st.inTube != 0, barrelAhead: sim.hollowAhead() != nil, fell: fell, fallT: fallT,
                      barrelSpanMm: span, tube: sim.tubeView, to: sc, dt: 1 / fps)
             sc.rs.pullingIn = sim.barrelPullingIn
-            sc.frame(dt: 1 / fps, body: ad.body)
+            sc.frame(dt: 1 / fps, body: ad.body, draw: !probe)
             let buf = sc.world.buf, W = World.W, H = World.H
             var rgba = [UInt8](repeating: 255, count: W * H * 4)
             for i in 0..<(W * H) { rgba[i * 4] = buf[i * 4]; rgba[i * 4 + 1] = buf[i * 4 + 1]; rgba[i * 4 + 2] = buf[i * 4 + 2] }
-            try PNG.encode(rgba: rgba, w: W, h: H).write(to: dir.appendingPathComponent(String(format: "%05d.png", f)))
+            if !probe { try PNG.encode(rgba: rgba, w: W, h: H).write(to: dir.appendingPathComponent(String(format: "%05d.png", f))) }
             if closeups, let cv = sc.riderCloseup(S: 56) {
                 var px = [UInt8](repeating: 0, count: cv.w * cv.h * 4)
                 for y in 0..<cv.h { for x in 0..<cv.w {
@@ -181,6 +184,13 @@ final class ManeuverFilmTests: XCTestCase {
             all.append(Scenario(name: "barrel_\(tag)", wave: right ? "design:lowers_right_hollow:10:16" : "design:lowers_left_hollow:9:15",
                                 goofy: goofy, right: right, seconds: 30, script: Self.balance))
         }
+        all.append(Scenario(name: "low_power_regular_right_FS", wave: "trestles:right:101", right: true, seconds: 18) { p in
+            p.then { $0.to(Self.cx, Self.cy, 1); $0.hold(40) }
+            Self.pump(p, strokes: 6)
+            p.then { $0.to(Self.cx + 60, Self.cy, 10) }
+            p.waitUntil { idiv($0.st.hF, 64) < 300 }
+            p.then { $0.to(Self.cx - 100, Self.cy, 4); $0.hold(6); $0.to(Self.cx - 160, Self.cy, 12); $0.hold(18); $0.liftNow() }
+        })
         return all
     }
 
