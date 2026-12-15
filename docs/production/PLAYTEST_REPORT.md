@@ -45,3 +45,24 @@ None this cycle. Board mechanics default on is an integration choice, not an app
 ## What would change a tuning number
 
 Nothing was changed except the note string on `gameRulesVersion` and the integration of the existing `game-2.2.0` entry-window fields (`entryReachMm` 1800, `entryLineHQ10` 250) from `barrel/anticipation`. No bot score was edited.
+
+## Automated control lab — 2026-12-14 (not human or device testing)
+
+The #66 phone-thumb profiles were run through `ThumbGesture` and the current `FreeSim` on `WaveDesignConfig.trestles`. The comparison used shortboards, both stances and both Trestles directions, profiles first-time, casual, intermediate (experienced), ripper (aggressive), and barrel-specialist. Tuning seeds 11–13 and untouched held-out seeds 70001–70003 are reported separately. Each cell contains 60 rides (12 per profile); stance pairs have identical input and wave. Raw per-ride records: `control-lab-results.jsonl`. Run with `LAB_CONTROLS=1 swift test --package-path game/SurfCore --filter ControlDecisionLab`.
+
+| Set | Configuration | Pumps | Power carve hits | Air starts / lands | Tube entries / exits / tube falls | Exit depth mean Q10 (samples) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Tuning | app defaults | 24 | 0 | 58 / 54 | 18 / 16 / 2 | 250 (16) |
+| Tuning | sustained off | 24 | 0 | 58 / 54 | 18 / 16 / 2 | 250 (16) |
+| Tuning | air rotation on | 24 | 0 | 58 / 54 | 18 / 16 / 2 | 250 (16) |
+| Tuning | barrel drag on | 24 | 0 | 64 / 58 | 16 / 14 / 2 | 253 (14) |
+| Held-out | app defaults | 22 | 0 | 54 / 54 | 26 / 12 / 14 | 247 (12) |
+| Held-out | sustained off | 22 | 0 | 54 / 54 | 26 / 12 / 14 | 247 (12) |
+| Held-out | air rotation on | 22 | 0 | 54 / 54 | 26 / 12 / 14 | 247 (12) |
+| Held-out | barrel drag on | 22 | 0 | 54 / 54 | 26 / 12 / 14 | 247 (12) |
+
+The first-time and casual profiles had no air starts in either set, so accidental rotation and their landing success are **not measured**. Across all profiles the held-out inputs had two airborne ticks beyond the spin dead band (tuning: zero); these are exposure counts, not a judgment of intent. The matrix produced no power carves, so equal pump totals do not establish that held turns avoid pump interference or accidental carves. The existing focused maneuver test covers one held input, not player rates. The held-out tube exits span depth Q10 152–389 in both barrel configurations; the aggregate is over exits and does not establish a benefit. In held-out runs, first-time and casual each entered four tubes and fell in all four in both configurations. These are paired stance duplicates, not independent players.
+
+Regular/goofy checksum pairs matched 30/30 for each flag and each seed set. The inherited lab's same-wave mirrored thumb test also passed. Trestles left and right intentionally generate different waves, so comparing their outcomes is not a strict mirror-equivalence test. This matrix does not establish equivalence of those distinct wave populations.
+
+**Verdict:** keep air rotation and barrel drag off: neither showed a clear held-out win. Sustained turn remains at its existing on default, but its decision gate is **unresolved** because this batch did not trigger it. Do not treat this report as confirmation of feel, casual safety, or a completed control gate. More representative ordinary gestures with measurable exposure are needed before deciding that flag.
