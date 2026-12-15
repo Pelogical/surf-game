@@ -77,6 +77,9 @@ public struct FrontEndPrefs: Codable, Equatable {
     public var seenDrop: String?
     /// Items equipped or opened since last look, for the My Surfer dot.
     public var unseenItems: Int = 0
+    /// Free-surf personal records per break (product scope 2026-12-11). Kept with the prefs, not the SurfMeta save, so
+    /// the paused progression save is never touched by them.
+    public var personalBests: [String: PersonalBests] = [:]
 
     public init() {}
 
@@ -108,6 +111,21 @@ public struct FrontEndPrefs: Codable, Equatable {
         seen = (try? c.decode(Set<String>.self, forKey: .seen)) ?? d.seen
         seenDrop = try? c.decode(String.self, forKey: .seenDrop)
         unseenItems = (try? c.decode(Int.self, forKey: .unseenItems)) ?? d.unseenItems
+        personalBests = (try? c.decode([String: PersonalBests].self, forKey: .personalBests)) ?? d.personalBests
+    }
+
+    /// Folds a finished session into the break's records; returns the records as they were before it.
+    @discardableResult
+    public mutating func recordSession(_ l: SessionLedger, at breakId: String) -> PersonalBests {
+        let before = personalBests[breakId] ?? PersonalBests()
+        guard l.count > 0 else { return before }
+        var after = before
+        after.bestWaveMilli = max(before.bestWaveMilli, l.bestWaveMilli)
+        after.bestSessionMilli = max(before.bestSessionMilli, l.sessionScoreMilli)
+        after.mostWaves = max(before.mostWaves, l.count)
+        after.bestStreak = max(before.bestStreak, l.longestStreak)
+        personalBests[breakId] = after
+        return before
     }
 
     // MARK: tutorials
