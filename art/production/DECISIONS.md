@@ -53,3 +53,11 @@ Reversible calls made without asking, newest last. Each says what to change if y
     reef, bay, tow, fog, prism). Fixtures in art/cosmetics/pattern_fixtures.json are the Swift contract
     (tests/patterns.test.mjs keeps them in step); porting notes in art/cosmetics/PATTERNS.md. Reversible: the
     Swift side can drop or replace any id without touching base art.
+16. **Tube interior target (owner reference, 2026-12-08)**: Jack's tube-angle photo (camera inside the barrel looking
+    at the exit) is the look target for the barrel view. `tools/art/production/tube.py` draws it as one 195 x 422
+    art-pixel frame on the barrel canvas with the real `tubecam_hold` rider: round exit with sky and a low far
+    horizon, a white lip rim round the top of the exit, the lip pouring down the left as a pale translucent curtain
+    with falling streaks, green translucent ceiling, teal wall rising on the right, deep blue trough with ripple
+    arcs, flow lines spiralling out of the exit, light coming through the water (brightest at the rim), and only a
+    small foam ball in a corner. `art/production/env/tube_colors.json` is a drop-in proposal for
+    data/presentation.json `barrel.colors` (same keys and ramp lengths). The renderer and camera stay WS01's.
