@@ -347,6 +347,8 @@ public enum Rig {
     public struct Options {
         public var goofy = false
         public var noShadow = true
+        /// Test-only rendering of the same pose without rear limbs for occlusion checks.
+        var omitRearLimbs = false
         /// World-space mapping: a rig-space vector to [screen x, screen y (down), depth].
         public var view: (V3) -> V3
         /// Direction toward the camera in the rig's world frame (decides which side of the board is seen).
@@ -463,7 +465,7 @@ public enum Rig {
         list.append(headAt(false)); list.append(headAt(true))
         // Keep the rear limbs behind the torso even when a bent limb's average depth crosses it.
         // This prevents a back knee or hand from painting over the chest in compressed poses.
-        let torsoDepth = (dep(w0) + dep(n0)) / 2
+        let torsoDepth = list.filter { $0.grp == .torso }.map(\.z).max() ?? (dep(w0) + dep(n0)) / 2
         for i in list.indices where list[i].grp == .legB || list[i].grp == .armB {
             list[i].z = max(list[i].z, torsoDepth + 0.0001)
         }
@@ -483,6 +485,7 @@ public enum Rig {
         }
         if deckUp { drawBoard() }
         for var sh in list {
+            if opt.omitRearLimbs && (sh.grp == .legB || sh.grp == .armB) { continue }
             if sh.band { let f0 = sh.f; sh.f = { q in f0(q).map { Hit(part: nil, tone: 2, n: $0.n, t: $0.t) } } }
             put(&cv, sh, S)
         }

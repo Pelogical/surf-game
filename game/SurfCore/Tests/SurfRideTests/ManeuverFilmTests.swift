@@ -198,18 +198,14 @@ final class ManeuverFilmTests: XCTestCase {
     /// Check the actual recorded poses, including the tube stance. Shorts must stay inside
     /// the projected torso/thigh hull with a small allowance for garment thickness.
     func testWaistSilhouetteAtReviewFrames() throws {
-        let wanted: [String: Set<Int>] = [
-            "snaps_regular_right_FS": [0, 100, 323, 352, 357],
-            "low_power_regular_right_FS": [173],
-            "barrel_goofy_right_BS": Set(stride(from: 410, through: 488, by: 1))
-        ]
+        let wanted = Set(["snaps_regular_right_FS", "snaps_goofy_right_BS", "low_power_regular_right_FS", "barrel_goofy_right_BS"])
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         var seen: [String: Set<Int>] = [:]
         for scenario in scenarios() {
-            guard let frames = wanted[scenario.name] else { continue }
+            guard wanted.contains(scenario.name) else { continue }
             try film(scenario, into: root, anims: true, probeOverride: true) { frame, sc in
-                guard frames.contains(frame), let canvas = sc.riderCloseup(S: 56) else { return }
+                guard let canvas = sc.riderCloseup(S: 56) else { return }
                 seen[scenario.name, default: []].insert(frame)
                 if let base = ProcessInfo.processInfo.environment["WAIST_CROPS"] {
                     let dir = URL(fileURLWithPath: base).appendingPathComponent(scenario.name)
@@ -225,7 +221,7 @@ final class ManeuverFilmTests: XCTestCase {
                 self.checkWaistHull(sc, canvas, scenario.name, frame)
             }
         }
-        for (name, frames) in wanted { XCTAssertEqual(seen[name], frames, "missing review frames: \(name)") }
+        for name in wanted { XCTAssertGreaterThan(seen[name]?.count ?? 0, 0, "missing review frames: \(name)") }
     }
 
     private func checkWaistHull(_ sc: RideScene, _ canvas: Rig.Canvas, _ name: String, _ frame: Int) {
@@ -266,6 +262,51 @@ final class ManeuverFilmTests: XCTestCase {
             XCTAssertNotEqual(canvas.part[y*canvas.w+x], .none, "waist gap: \(name) f\(frame)")
         } else { XCTFail("waist outside render") }
     }
+    }
+
+    /// Compare the actual chase render with the same pose with rear limbs omitted.
+    /// No pixel belonging to the visible torso may be painted by a rear limb.
+    func testRearLimbsRemainBehindTorso() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let names = Set(["snaps_regular_right_FS", "snaps_goofy_right_BS", "low_power_regular_right_FS", "barrel_goofy_right_BS"])
+        for scenario in scenarios() where names.contains(scenario.name) {
+            try film(scenario, into: root, anims: true, probeOverride: true) { frame, sc in
+                let b = sc.lastBoard, cam = sc.world.cam
+                let view: (V3) -> V3 = { q in
+                    let w = b.H * q.y + b.Y * q.x + b.Z * q.z
+                    return V3(dot(w,cam.r), -dot(w,cam.u), dot(w,cam.f))
+                }
+                let c = cam.f * -1, toCam = V3(dot(c,b.Y), dot(c,b.H), dot(c,b.Z))
+                var options = Rig.Options(goofy: sc.rigGoofy, view: view, toCam: toCam)
+                let withRear = Rig.sprite(sc.lastPose, look: sc.look, S: 56, opt: options)
+                options.omitRearLimbs = true
+                let withoutRear = Rig.sprite(sc.lastPose, look: sc.look, S: 56, opt: options)
+                for i in withRear.grp.indices where withoutRear.grp[i] == .torso {
+                    XCTAssertFalse(withRear.grp[i] == .legB || withRear.grp[i] == .armB,
+                                   "rear limb overlaps torso in \(scenario.name) frame \(frame)")
+                }
+            }
+        }
+    }
+
+    /// Calibrated against the recorded approved snap (minimum -119.0963°),
+    /// with five degrees of margin. This is a presentation regression bound.
+    func testRecordedHipExtension() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let names = Set(["snaps_regular_right_FS", "snaps_goofy_right_BS", "low_power_regular_right_FS", "barrel_goofy_right_BS"])
+        for scenario in scenarios() where names.contains(scenario.name) {
+            try film(scenario, into: root, anims: true, probeOverride: true) { frame, sc in
+                let j = Rig.skeleton(sc.lastPose)
+                for (label, thigh) in [("front", j.kF-j.hF), ("rear", j.kB-j.hB)] {
+                    guard let angle = Rig.signedHipAngle(sc.lastPose, thigh: thigh) else {
+                        XCTFail("undefined hip angle \(scenario.name) f\(frame) \(label)"); continue
+                    }
+                    XCTAssertGreaterThanOrEqual(angle, -124.1, "hip extension \(scenario.name) f\(frame) \(label)")
+                }
+            }
+        }
     }
 
     /// Collect solved joint angles for every frame of the four deterministic review rides.
