@@ -54,6 +54,15 @@ final class ManeuverAnimTests: XCTestCase {
         }
     }
 
+    func testSignedHipAngleUsesTorsoFacingDirection() throws {
+        var pose = RigPose(); pose.sp = V3(0, 0, 1); pose.sw = 0
+        XCTAssertEqual(try XCTUnwrap(Rig.signedHipAngle(pose, thigh: V3(0, 1, -1))), 45, accuracy: 1e-8)
+        XCTAssertEqual(try XCTUnwrap(Rig.signedHipAngle(pose, thigh: V3(0, -1, -1))), -45, accuracy: 1e-8)
+        pose.sw = 90
+        XCTAssertEqual(try XCTUnwrap(Rig.signedHipAngle(pose, thigh: V3(-1, 0, -1))), 45, accuracy: 1e-8)
+        XCTAssertNil(Rig.signedHipAngle(pose, thigh: V3(0, 1, 0)))
+    }
+
     func testClipSelectionBySideAndMove() {
         func pick(_ kind: String, _ anim: String, _ tier: Int, fs: Bool) -> String? {
             lib.clip(for: ManeuverCue(kind: kind, anim: anim, tier: tier, t: 0.5, power: 0.5), fs: fs)?.id

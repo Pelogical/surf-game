@@ -275,14 +275,15 @@ final class ManeuverFilmTests: XCTestCase {
         let names = Set(["snaps_goofy_right_BS", "snaps_regular_right_FS", "low_power_regular_right_FS", "barrel_goofy_right_BS"])
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
-        var lines = ["scenario,frame,clip,clip_time,front_hip_spine,rear_hip_spine,front_knee,rear_knee"]
+        var lines = ["scenario,frame,clip,clip_time,front_hip_spine,rear_hip_spine,front_knee,rear_knee,front_hip_signed,rear_hip_signed,phase"]
         for scenario in scenarios() where names.contains(scenario.name) {
             try film(scenario, into: root, anims: true, probeOverride: true) { frame, sc in
                 let j = Rig.skeleton(sc.lastPose)
                 func angle(_ a: V3, _ b: V3) -> Double { acos(max(-1, min(1, dot(norm(a), norm(b))))) * 180 / .pi }
-                lines.append(String(format: "%@,%d,%@,%.4f,%.4f,%.4f,%.4f,%.4f", scenario.name, frame, sc.maneuverClip?.id ?? "", sc.maneuvers.lastT,
+                lines.append(String(format: "%@,%d,%@,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%@", scenario.name, frame, sc.maneuverClip?.id ?? "", sc.maneuvers.lastT,
                     angle(j.sd, j.kF-j.hF), angle(j.sd, j.kB-j.hB),
-                    angle(j.hF-j.kF, j.aF-j.kF), angle(j.hB-j.kB, j.aB-j.kB)))
+                    angle(j.hF-j.kF, j.aF-j.kF), angle(j.hB-j.kB, j.aB-j.kB),
+                    Rig.signedHipAngle(sc.lastPose, thigh: j.kF-j.hF) ?? .nan, Rig.signedHipAngle(sc.lastPose, thigh: j.kB-j.hB) ?? .nan, sc.barrelPhase.rawValue))
             }
         }
         try lines.joined(separator: "\n").write(toFile: path, atomically: true, encoding: .utf8)

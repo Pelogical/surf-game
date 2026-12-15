@@ -203,6 +203,21 @@ public enum Rig {
         public var hF, hB, aF, aB, kF, kB, sd, N, sF, sB, eF, wF, eB, wB, up, H, lk, P: V3
     }
 
+    /// Signed sagittal thigh angle relative to the downward spine. Positive points
+    /// toward the chest; negative points behind it. Angles are in degrees.
+    /// Returns nil when the thigh has no meaningful projection into that plane.
+    public static func signedHipAngle(_ p: RigPose, thigh: V3) -> Double? {
+        let spine = norm(p.sp)
+        let yaw = p.sw * D
+        let chest = V3(-sin(yaw), cos(yaw), 0)
+        let tangent = chest - spine * dot(chest, spine)
+        guard len(tangent) > 1e-6 else { return nil }
+        let forward = norm(tangent)
+        let x = dot(thigh, forward), y = dot(thigh, spine * -1)
+        guard x*x + y*y > 1e-12 else { return nil }
+        return atan2(x, y) / D
+    }
+
     public static func skeleton(_ p: RigPose) -> Joints {
         let hy = p.hy * D, sw = p.sw * D, hA = V3(cos(hy), sin(hy), 0), P = p.P
         let hF = P + hA * 0.075, hB = P - hA * 0.075
