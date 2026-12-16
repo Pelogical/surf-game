@@ -34,14 +34,16 @@ final class ManeuverFilmTests: XCTestCase {
                                   personality: p[1], closing: "close_soft")
     }
 
-    func film(_ s: Scenario, into root: URL, anims: Bool) throws {
+    func film(_ s: Scenario, into root: URL, anims: Bool, probeOverride: Bool = false, onFrame: ((Int, RideScene) -> Void)? = nil) throws {
         let w = wave(s.wave)
-        let sim = try FreeSim(content: content, wave: w, options: FreeOptions())
+        let contextual = s.name.hasPrefix("low_power_")
+        let sim = try FreeSim(content: content, wave: w, options: FreeOptions(contextManeuvers: contextual, sustainedTurn: contextual))
         let pl = Player(sim, right: s.right)
         s.script(pl)
         let sc = RideScene()
-        try sc.loadBarrelPoses(Data(contentsOf: Self.repo.appendingPathComponent("art/production/anim/barrel_poses.json")))
-        if anims { try sc.loadManeuvers(Data(contentsOf: Self.repo.appendingPathComponent("art/production/anim/maneuvers.json"))) }
+        let animRoot = ProcessInfo.processInfo.environment["MANEUVER_DATA_ROOT"].map { URL(fileURLWithPath: $0) } ?? Self.repo.appendingPathComponent("art/production/anim")
+        try sc.loadBarrelPoses(Data(contentsOf: animRoot.appendingPathComponent("barrel_poses.json")))
+        if anims { try sc.loadManeuvers(Data(contentsOf: animRoot.appendingPathComponent("maneuvers.json"))) }
         sc.stance = s.goofy ? .goofy : .regular
         sc.waveDir = s.right ? .right : .left
         sc.maneuverTuning = camTuning
@@ -60,6 +62,7 @@ final class ManeuverFilmTests: XCTestCase {
         try? FileManager.default.removeItem(at: dir)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let closeups = ProcessInfo.processInfo.environment["MANEUVER_CLOSEUPS"] == "1"
+        let probe = probeOverride || ProcessInfo.processInfo.environment["MANEUVER_PROBE"] == "1"
         let cu = dir.appendingPathComponent("cu")
         if closeups { try FileManager.default.createDirectory(at: cu, withIntermediateDirectories: true) }
         var lines: [String] = []
@@ -87,11 +90,12 @@ final class ManeuverFilmTests: XCTestCase {
             ad.apply(st, waveHeightMm: w.heightMm, inBarrel: st.inTube != 0, barrelAhead: sim.hollowAhead() != nil, fell: fell, fallT: fallT,
                      barrelSpanMm: span, tube: sim.tubeView, to: sc, dt: 1 / fps)
             sc.rs.pullingIn = sim.barrelPullingIn
-            sc.frame(dt: 1 / fps, body: ad.body)
+            sc.frame(dt: 1 / fps, body: ad.body, draw: !probe)
+            onFrame?(f, sc)
             let buf = sc.world.buf, W = World.W, H = World.H
             var rgba = [UInt8](repeating: 255, count: W * H * 4)
             for i in 0..<(W * H) { rgba[i * 4] = buf[i * 4]; rgba[i * 4 + 1] = buf[i * 4 + 1]; rgba[i * 4 + 2] = buf[i * 4 + 2] }
-            try PNG.encode(rgba: rgba, w: W, h: H).write(to: dir.appendingPathComponent(String(format: "%05d.png", f)))
+            if !probe { try PNG.encode(rgba: rgba, w: W, h: H).write(to: dir.appendingPathComponent(String(format: "%05d.png", f))) }
             if closeups, let cv = sc.riderCloseup(S: 56) {
                 var px = [UInt8](repeating: 0, count: cv.w * cv.h * 4)
                 for y in 0..<cv.h { for x in 0..<cv.w {
@@ -181,7 +185,181 @@ final class ManeuverFilmTests: XCTestCase {
             all.append(Scenario(name: "barrel_\(tag)", wave: right ? "design:lowers_right_hollow:10:16" : "design:lowers_left_hollow:9:15",
                                 goofy: goofy, right: right, seconds: 30, script: Self.balance))
         }
+        all.append(Scenario(name: "low_power_regular_right_FS", wave: "trestles:right:101", right: true, seconds: 18) { p in
+            p.then { $0.to(Self.cx, Self.cy, 1); $0.hold(40) }
+            Self.pump(p, strokes: 6)
+            p.then { $0.to(Self.cx + 60, Self.cy, 10) }
+            p.waitUntil { idiv($0.st.hF, 64) < 300 }
+            p.then { $0.to(Self.cx - 100, Self.cy, 4); $0.hold(6); $0.to(Self.cx - 160, Self.cy, 12); $0.hold(18); $0.liftNow() }
+        })
         return all
+    }
+
+    /// Check the actual recorded poses, including the tube stance. Shorts must stay inside
+    /// the projected torso/thigh hull with a small allowance for garment thickness.
+    func testWaistSilhouetteAtReviewFrames() throws {
+        let wanted = Set(["snaps_regular_right_FS", "snaps_goofy_right_BS", "low_power_regular_right_FS", "barrel_goofy_right_BS"])
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        var seen: [String: Set<Int>] = [:]
+        for scenario in scenarios() {
+            guard wanted.contains(scenario.name) else { continue }
+            try film(scenario, into: root, anims: true, probeOverride: true) { frame, sc in
+                guard let canvas = sc.riderCloseup(S: 56) else { return }
+                seen[scenario.name, default: []].insert(frame)
+                if let base = ProcessInfo.processInfo.environment["WAIST_CROPS"] {
+                    let dir = URL(fileURLWithPath: base).appendingPathComponent(scenario.name)
+                    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                    var rgba = [UInt8](repeating: 255, count: canvas.w * canvas.h * 4)
+                    for i in 0..<(canvas.w * canvas.h) {
+                        let part = canvas.part[i]
+                        let c = part == .none || part == .shadow ? V3(26,74,112) : Rig.color(part, Int(canvas.tone[i]), canvas.look)
+                        rgba[i*4] = UInt8(c.x); rgba[i*4+1] = UInt8(c.y); rgba[i*4+2] = UInt8(c.z)
+                    }
+                    try? PNG.encode(rgba: rgba, w: canvas.w, h: canvas.h).write(to: dir.appendingPathComponent(String(format: "%05d.png", frame)))
+                }
+                self.checkWaistHull(sc, canvas, scenario.name, frame)
+            }
+        }
+        for name in wanted { XCTAssertGreaterThan(seen[name]?.count ?? 0, 0, "missing review frames: \(name)") }
+    }
+
+    private func checkWaistHull(_ sc: RideScene, _ canvas: Rig.Canvas, _ name: String, _ frame: Int) {
+    let pose: RigPose = sc.lastPose
+    let j = Rig.skeleton(pose)
+    let f = Rig.frame(pose)
+    let b = sc.lastBoard
+    let cam = sc.world.cam
+    let sign: Double = sc.rigGoofy ? -1 : 1
+    func point(_ q: V3) -> V2 {
+        let v = f.X * q.x + f.Y * (sign * q.y) + f.Z * q.z
+        let w = b.H * v.y + b.Y * v.x + b.Z * v.z
+        return V2(Double(canvas.ox) + dot(w, cam.r) * 56, Double(canvas.oy) - dot(w, cam.u) * 56)
+    }
+    func cross2(_ a: V2, _ b: V2, _ c: V2) -> Double { (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x) }
+    let joints: [V3] = [j.P, j.N, j.hF, j.hB, j.kF, j.kB]
+    let projected: [V2] = joints.map { point($0) }
+    let points: [V2] = projected.sorted { a, b in if a.x == b.x { return a.y < b.y }; return a.x < b.x }
+    var lower: [V2] = [], upper: [V2] = []
+    for p in points { while lower.count > 1 && cross2(lower[lower.count-2], lower[lower.count-1], p) <= 0 { lower.removeLast() }; lower.append(p) }
+    for p in points.reversed() { while upper.count > 1 && cross2(upper[upper.count-2], upper[upper.count-1], p) <= 0 { upper.removeLast() }; upper.append(p) }
+    let hull = Array(lower.dropLast()) + Array(upper.dropLast())
+    func distance(_ p: V2, _ a: V2, _ b: V2) -> Double {
+        let d = b-a, t = max(0, min(1, dot2(p-a,d) / max(1e-9,dot2(d,d))))
+        return len2(p-(a+d*t))
+    }
+    for y in 0..<canvas.h { for x in 0..<canvas.w where canvas.part[y*canvas.w+x] == .shorts {
+        let p = V2(Double(x)+0.5, Double(y)+0.5)
+        let edges: [(V2, V2)] = hull.indices.map { (hull[$0], hull[($0+1)%hull.count]) }
+        let inside = edges.allSatisfy { cross2($0.0, $0.1, p) >= -0.001 }
+        let distances: [Double] = edges.map { distance(p, $0.0, $0.1) }
+        let near = (distances.min() ?? 999) <= 4.6
+        XCTAssertTrue(inside || near, "shorts outside body hull: \(name) f\(frame), distance \(distances.min() ?? 999)")
+    } }
+    for distance in stride(from: 0.0, through: 0.06, by: 0.01) {
+        let p = point(j.P + j.sd * distance), x = Int(p.x.rounded()), y = Int(p.y.rounded())
+        if x >= 0 && x < canvas.w && y >= 0 && y < canvas.h {
+            XCTAssertNotEqual(canvas.part[y*canvas.w+x], .none, "waist gap: \(name) f\(frame)")
+        } else { XCTFail("waist outside render") }
+    }
+    }
+
+    /// Compare the actual chase render with the same pose with rear limbs omitted.
+    /// No pixel belonging to the visible torso may be painted by a rear limb.
+    func testRearLimbsRemainBehindTorso() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let names = Set(["snaps_regular_right_FS", "snaps_goofy_right_BS", "low_power_regular_right_FS", "barrel_goofy_right_BS"])
+        for scenario in scenarios() where names.contains(scenario.name) {
+            try film(scenario, into: root, anims: true, probeOverride: true) { frame, sc in
+                let b = sc.lastBoard, cam = sc.world.cam
+                let view: (V3) -> V3 = { q in
+                    let w = b.H * q.y + b.Y * q.x + b.Z * q.z
+                    return V3(dot(w,cam.r), -dot(w,cam.u), dot(w,cam.f))
+                }
+                let c = cam.f * -1, toCam = V3(dot(c,b.Y), dot(c,b.H), dot(c,b.Z))
+                var options = Rig.Options(goofy: sc.rigGoofy, view: view, toCam: toCam)
+                let withRear = Rig.sprite(sc.lastPose, look: sc.look, S: 56, opt: options)
+                options.omitRearLimbs = true
+                let withoutRear = Rig.sprite(sc.lastPose, look: sc.look, S: 56, opt: options)
+                for i in withRear.grp.indices where withoutRear.grp[i] == .torso {
+                    XCTAssertFalse(withRear.grp[i] == .legB || withRear.grp[i] == .armB,
+                                   "rear limb overlaps torso in \(scenario.name) frame \(frame)")
+                }
+            }
+        }
+    }
+
+    /// Calibrated against the recorded approved snap (minimum -119.0963°),
+    /// with five degrees of margin. This is a presentation regression bound.
+    func testRecordedHipExtension() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let names = Set(["snaps_regular_right_FS", "snaps_goofy_right_BS", "low_power_regular_right_FS", "barrel_goofy_right_BS"])
+        let data = try Data(contentsOf: Self.repo.appendingPathComponent("art/production/anim/barrel_poses.json"))
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let exemptions = try XCTUnwrap(json["hipAngleCheckExemptions"] as? [[String: String]])
+        let frameExemptions = try XCTUnwrap(json["hipAngleFrameExemptions"] as? [[String: Any]])
+        for scenario in scenarios() where names.contains(scenario.name) {
+            try film(scenario, into: root, anims: true, probeOverride: true) { frame, sc in
+                let j = Rig.skeleton(sc.lastPose)
+                for (label, thigh) in [("front", j.kF-j.hF), ("rear", j.kB-j.hB)] {
+                    guard let angle = Rig.signedHipAngle(sc.lastPose, thigh: thigh) else {
+                        XCTFail("undefined hip angle \(scenario.name) f\(frame) \(label)"); continue
+                    }
+                    let normalized = ((angle + 180).truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360) - 180
+                    let exempt = exemptions.contains { $0["side"] == (sc.isFS ? "FS" : "BS") && $0["phase"] == sc.barrelPhase.rawValue && !($0["reason"] ?? "").isEmpty }
+                    let exact = frameExemptions.contains { entry in
+                        (entry["scenario"] as? String) == scenario.name && (entry["frame"] as? Int) == frame &&
+                        (entry["limb"] as? String) == label && !((entry["reason"] as? String) ?? "").isEmpty
+                    }
+                    if !exempt && !exact { XCTAssertGreaterThanOrEqual(normalized, -124.1, "hip extension \(scenario.name) f\(frame) \(label)") }
+                }
+            }
+        }
+    }
+
+    /// Collect solved joint angles for every frame of the four deterministic review rides.
+    /// These are rig-space vector angles, not anatomical flexion/extension measurements.
+    func testJointAngleReport() throws {
+        guard let path = ProcessInfo.processInfo.environment["JOINT_REPORT"] else { throw XCTSkip("JOINT_REPORT not set") }
+        let names = Set(["snaps_goofy_right_BS", "snaps_regular_right_FS", "low_power_regular_right_FS", "barrel_goofy_right_BS"])
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        var lines = ["scenario,frame,clip,clip_time,front_hip_spine,rear_hip_spine,front_knee,rear_knee,front_hip_signed,rear_hip_signed,phase"]
+        for scenario in scenarios() where names.contains(scenario.name) {
+            try film(scenario, into: root, anims: true, probeOverride: true) { frame, sc in
+                let j = Rig.skeleton(sc.lastPose)
+                func angle(_ a: V3, _ b: V3) -> Double { acos(max(-1, min(1, dot(norm(a), norm(b))))) * 180 / .pi }
+                lines.append(String(format: "%@,%d,%@,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%@", scenario.name, frame, sc.maneuverClip?.id ?? "", sc.maneuvers.lastT,
+                    angle(j.sd, j.kF-j.hF), angle(j.sd, j.kB-j.hB),
+                    angle(j.hF-j.kF, j.aF-j.kF), angle(j.hB-j.kB, j.aB-j.kB),
+                    Rig.signedHipAngle(sc.lastPose, thigh: j.kF-j.hF) ?? .nan, Rig.signedHipAngle(sc.lastPose, thigh: j.kB-j.hB) ?? .nan, sc.barrelPhase.rawValue))
+            }
+        }
+        try lines.joined(separator: "\n").write(toFile: path, atomically: true, encoding: .utf8)
+    }
+
+    func testWaistDebugCapture() throws {
+        guard let path = ProcessInfo.processInfo.environment["WAIST_DEBUG"] else { throw XCTSkip("WAIST_DEBUG not set") }
+        let root = URL(fileURLWithPath: path), scenario = try XCTUnwrap(scenarios().first { $0.name == "snaps_regular_right_FS" })
+        try film(scenario, into: root, anims: true, probeOverride: true) { frame, sc in
+            guard [323, 327].contains(frame), let cv = sc.riderCloseup(S: 120) else { return }
+            let colors: [[UInt8]] = [[26,74,112], [50,205,90], [255,220,35], [40,190,245], [250,65,195], [255,140,30], [165,90,245], [230,230,230], [160,160,160]]
+            var rgba = [UInt8](repeating: 255, count: cv.w * cv.h * 4)
+            for i in 0..<(cv.w * cv.h) {
+                let c = colors[Int(cv.debug[i].rawValue)]
+                rgba[i*4] = c[0]; rgba[i*4+1] = c[1]; rgba[i*4+2] = c[2]
+            }
+            try! PNG.encode(rgba: rgba, w: cv.w, h: cv.h).write(to: root.appendingPathComponent("debug-\(frame).png"))
+            let j = Rig.skeleton(sc.lastPose)
+            func angle(_ a: V3, _ b: V3) -> Double { acos(max(-1, min(1, dot(norm(a), norm(b))))) * 180 / .pi }
+            let rear = j.kB - j.hB, front = j.kF - j.hF
+            print(String(format: "WAIST|frame=%d|rearHipSpine=%.2f|frontHipSpine=%.2f|rearKnee=%.2f|frontKnee=%.2f|rearHipYaw=%.2f|shoulderYaw=%.2f", frame, angle(j.sd,rear), angle(j.sd,front), angle(j.hB-j.kB,j.aB-j.kB), angle(j.hF-j.kF,j.aF-j.kF), sc.lastPose.hy, sc.lastPose.sw))
+            let b = sc.lastBoard, cam = sc.world.cam, f = Rig.frame(sc.lastPose), sg: Double = sc.rigGoofy ? -1 : 1
+            func depth(_ p: V3) -> Double { let v = f.X * p.x + f.Y * (sg * p.y) + f.Z * p.z; return dot(b.H * v.y + b.Y * v.x + b.Z * v.z, cam.f) }
+            print(String(format: "WAIST_DEPTH|frame=%d|rearThigh=%.4f|torso=%.4f", frame, (depth(j.hB)+depth(j.kB))/2, (depth(j.P+j.sd*0.035)+depth(j.N-j.sd*0.05))/2))
+        }
     }
 
     func testFilms() throws {

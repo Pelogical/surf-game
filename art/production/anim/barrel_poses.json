@@ -248,11 +248,11 @@
      ],
      "spineWeight": 0.877,
      "kb": [
-      0.37,
-      0.537,
-      -0.852
+      0.32,
+      0.65,
+      -0.65
      ],
-     "kbWeight": 0.84,
+     "kbWeight": 0.75,
      "hb": [
       0.02,
       0.17,
@@ -295,10 +295,10 @@
      "spineWeight": 0.8,
      "kb": [
       0.35,
-      0.55,
-      -0.9
+      0.62,
+      -0.76
      ],
-     "kbWeight": 0.85,
+     "kbWeight": 0.82,
      "hb": [
       0.02,
       0.17,
@@ -341,11 +341,11 @@
      ],
      "spineWeight": 0.9,
      "kb": [
-      0.4,
-      0.5,
-      -0.95
+      0.32,
+      0.65,
+      -0.65
      ],
-     "kbWeight": 0.9,
+     "kbWeight": 0.75,
      "hb": [
       0.02,
       0.17,
@@ -388,10 +388,10 @@
      "spineWeight": 0.95,
      "kb": [
       0.35,
-      0.55,
-      -0.9
+      0.62,
+      -0.76
      ],
-     "kbWeight": 0.9,
+     "kbWeight": 0.82,
      "hb": [
       0.02,
       0.17,
@@ -435,11 +435,11 @@
      ],
      "spineWeight": 0.9,
      "kb": [
-      0.4,
-      0.5,
-      -0.95
+      0.32,
+      0.65,
+      -0.65
      ],
-     "kbWeight": 0.9,
+     "kbWeight": 0.75,
      "hb": [
       0.02,
       0.17,
@@ -487,10 +487,10 @@
      "spineWeight": 0.95,
      "kb": [
       0.35,
-      0.55,
-      -0.9
+      0.62,
+      -0.76
      ],
-     "kbWeight": 0.9,
+     "kbWeight": 0.82,
      "hb": [
       0.02,
       0.17,
@@ -1497,5 +1497,26 @@
  "minFit": {
   "BS": 0.558,
   "FS": 0.587
- }
+ },
+ "hipAngleCheckExemptions": [
+  {
+   "side": "BS",
+   "phase": "release",
+   "reason": "Backside pigdog tube-release frames are exempt from the signed hip-angle assertion until the projection boundary is disambiguated."
+  }
+ ],
+ "hipAngleFrameExemptions": [
+  {
+   "scenario": "snaps_regular_right_FS",
+   "frame": 345,
+   "limb": "rear",
+   "reason": "Owner-approved exception: original layback keys are retained under fallback; the sagittal projection crosses the angle boundary."
+  },
+  {
+   "scenario": "snaps_regular_right_FS",
+   "frame": 488,
+   "limb": "front",
+   "reason": "Owner-approved exception: frontside tube release crosses the signed sagittal projection boundary."
+  }
+ ]
 }

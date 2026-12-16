@@ -23,6 +23,46 @@ final class ManeuverAnimTests: XCTestCase {
         }
     }
 
+    /// The hit event is at half swing. The declared expression must be on that clock,
+    /// and the carve must rise out of its load instead of reaching the peak already extended.
+    func testDeclaredPeakAndCarveExtension() throws {
+        let url = Self.repo.appendingPathComponent("art/production/anim/maneuvers.json")
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let records = try XCTUnwrap(root["clips"] as? [[String: Any]])
+        for record in records {
+            XCTAssertEqual(record["peakTime"] as? Double, 0.5, "peak must coincide with trick_hit")
+        }
+        let carve = try XCTUnwrap(lib.clips.first { $0.id == "fs_power_carve" })
+        let load = ManeuverSampler.sample(carve, 0.22)
+        let peak = ManeuverSampler.sample(carve, 0.5)
+        XCTAssertGreaterThan(peak.hip.z - load.hip.z, 0.2, "carve drives upward from compression")
+        XCTAssertGreaterThan(peak.sw - load.sw, 25, "shoulders rotate into the extension")
+    }
+
+    /// Bound sampled channel changes at the 30 Hz film rate for a typical half-second swing.
+    /// This catches discontinuities in the authored curves; it is not a biomechanical joint-speed measurement.
+    func testSampledChannelsHaveNoSingleFrameJumps() {
+        for clip in lib.clips {
+            var previous = ManeuverSampler.sample(clip, 0)
+            for frame in 1...30 {
+                let sample = ManeuverSampler.sample(clip, Double(frame) / 15)
+                XCTAssertLessThan(abs(sample.sw - previous.sw), 35, "\(clip.id) shoulder at frame \(frame)")
+                XCTAssertLessThan(abs(sample.yaw - previous.yaw), 35, "\(clip.id) board at frame \(frame)")
+                XCTAssertLessThan(abs(sample.hip.z - previous.hip.z), 0.15, "\(clip.id) hip at frame \(frame)")
+                previous = sample
+            }
+        }
+    }
+
+    func testSignedHipAngleUsesTorsoFacingDirection() throws {
+        var pose = RigPose(); pose.sp = V3(0, 0, 1); pose.sw = 0
+        XCTAssertEqual(try XCTUnwrap(Rig.signedHipAngle(pose, thigh: V3(0, 1, -1))), 45, accuracy: 1e-8)
+        XCTAssertEqual(try XCTUnwrap(Rig.signedHipAngle(pose, thigh: V3(0, -1, -1))), -45, accuracy: 1e-8)
+        pose.sw = 90
+        XCTAssertEqual(try XCTUnwrap(Rig.signedHipAngle(pose, thigh: V3(-1, 0, -1))), 45, accuracy: 1e-8)
+        XCTAssertNil(Rig.signedHipAngle(pose, thigh: V3(0, 1, 0)))
+    }
+
     func testClipSelectionBySideAndMove() {
         func pick(_ kind: String, _ anim: String, _ tier: Int, fs: Bool) -> String? {
             lib.clip(for: ManeuverCue(kind: kind, anim: anim, tier: tier, t: 0.5, power: 0.5), fs: fs)?.id

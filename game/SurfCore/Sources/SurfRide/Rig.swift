@@ -41,6 +41,7 @@ public struct RigPose: Equatable {
 }
 
 public enum RigPart: UInt8 { case none = 0, skin, hair, shorts, suit, panel, gfx, gfx2, deck, pad, bottom, ink, fx, shadow, top, hat, acc, acc2 }
+enum RigDebugPart: UInt8 { case none, torso, pelvis, frontThigh, rearThigh, shins, arms, board, head }
 enum RigGroup: UInt8 { case none = 0, legF, legB, torso, armF, armB, head, board }
 
 public struct RigLook: Equatable {
@@ -202,6 +203,21 @@ public enum Rig {
         public var hF, hB, aF, aB, kF, kB, sd, N, sF, sB, eF, wF, eB, wB, up, H, lk, P: V3
     }
 
+    /// Signed sagittal thigh angle relative to the downward spine. Positive points
+    /// toward the chest; negative points behind it. Angles are in degrees.
+    /// Returns nil when the thigh has no meaningful projection into that plane.
+    public static func signedHipAngle(_ p: RigPose, thigh: V3) -> Double? {
+        let spine = norm(p.sp)
+        let yaw = p.sw * D
+        let chest = V3(-sin(yaw), cos(yaw), 0)
+        let tangent = chest - spine * dot(chest, spine)
+        guard len(tangent) > 1e-6 else { return nil }
+        let forward = norm(tangent)
+        let x = dot(thigh, forward), y = dot(thigh, spine * -1)
+        guard x*x + y*y > 1e-12 else { return nil }
+        return atan2(x, y) / D
+    }
+
     public static func skeleton(_ p: RigPose) -> Joints {
         let hy = p.hy * D, sw = p.sw * D, hA = V3(cos(hy), sin(hy), 0), P = p.P
         let hF = P + hA * 0.075, hB = P - hA * 0.075
@@ -232,6 +248,7 @@ public enum Rig {
         var bb: (Double, Double, Double, Double)
         var z = 0.0
         var decor: Decor? = nil
+        var debug: RigDebugPart = .none
         var f: (V2) -> Hit?
     }
 
@@ -240,11 +257,12 @@ public enum Rig {
         public var part: [RigPart]
         public var tone: [UInt8]
         var grp: [RigGroup]
+        var debug: [RigDebugPart]
         public var ox = 0, oy = 0
         public var look = RigLook()
         init(_ w: Int, _ h: Int) {
             self.w = w; self.h = h
-            part = Array(repeating: .none, count: w * h); tone = Array(repeating: 0, count: w * h); grp = Array(repeating: .none, count: w * h)
+            part = Array(repeating: .none, count: w * h); tone = Array(repeating: 0, count: w * h); grp = Array(repeating: .none, count: w * h); debug = Array(repeating: .none, count: w * h)
         }
     }
 
@@ -271,7 +289,7 @@ public enum Rig {
                 if edge { if S >= 45 { part = .ink } else { t = 2 } }
             }
             if let dec = sh.decor, part != .ink, let tt = r.t, let ss = r.s, let d = dec(max(0, min(1, tt)), ss, t, i % cv.w, i / cv.w) { part = d.0; t = d.1 }
-            cv.part[i] = part; cv.tone[i] = UInt8(t); cv.grp[i] = sh.grp
+            cv.part[i] = part; cv.tone[i] = UInt8(t); cv.grp[i] = sh.grp; cv.debug[i] = sh.debug == .none && sh.grp == .board ? .board : sh.debug
         }
     }
 
@@ -329,6 +347,8 @@ public enum Rig {
     public struct Options {
         public var goofy = false
         public var noShadow = true
+        /// Test-only rendering of the same pose without rear limbs for occlusion checks.
+        var omitRearLimbs = false
         /// World-space mapping: a rig-space vector to [screen x, screen y (down), depth].
         public var view: (V3) -> V3
         /// Direction toward the camera in the rig's world frame (decides which side of the board is seen).
@@ -358,10 +378,11 @@ public enum Rig {
                 return (part, absolute ? o.tone : min(2, o.tone + (tone > 0 ? 1 : 0)))
             }
         }
-        func C(_ a: V3, _ b: V3, _ ra: Double, _ rb: Double, _ part: RigPart, _ grp: RigGroup, root: Bool = false, sq: Bool = false, zb: Double = 0, band: Bool = false, decor: Decor? = nil) {
+        func C(_ a: V3, _ b: V3, _ ra: Double, _ rb: Double, _ part: RigPart, _ grp: RigGroup, root: Bool = false, sq: Bool = false, zb: Double = 0, band: Bool = false, decor: Decor? = nil, debug: RigDebugPart = .none) {
             var s = cap(px(a), px(b), ra * S, rb * S, part: part, grp: grp, root: root, sq: sq)
             s.z = (dep(a) + dep(b)) / 2 + zb
             s.band = band
+            s.debug = debug == .none ? (grp == .armF || grp == .armB ? .arms : grp == .torso ? .torso : .none) : debug
             s.decor = decor
             list.append(s)
         }
@@ -372,29 +393,26 @@ public enum Rig {
             let front = s == 0
             let h = front ? J.hF : J.hB, k = front ? J.kF : J.kB, a = front ? J.aF : J.aB, g: RigGroup = front ? .legF : .legB
             let toe = front ? V3(0.035, 0.07, 0) : V3(0, 0.08, 0)
-            C(k, a, 0.04, 0.028, .skin, g)
+            C(k, a, 0.04, 0.028, .skin, g, debug: .shins)
             if full { C(k, mix3(k, a, 0.92), 0.041, 0.03, .suit, g, zb: -0.001) }
             C(a - V3(toe.x * 0.4, toe.y * 0.4, 0.012), a + V3(toe.x, toe.y, -0.012), 0.026, 0.022, .skin, g, zb: -0.002)
-            C(h, k, 0.058, 0.044, .skin, g, root: true)
+            C(h, k, 0.058, 0.044, .skin, g, root: true, debug: front ? .frontThigh : .rearThigh)
             if suit != nil { C(h, full ? k : mix3(h, k, 0.62), 0.059, full ? 0.045 : 0.05, .suit, g, root: true, sq: !full, zb: -0.001,
                                decor: pattern(look.suitPat, front ? "legF" : "legB", .suit)) }
             if suit == nil, let sh = look.shorts {
-                let SH: (Double, Double, Double) = sh == "mid" ? (1, 0.07, 0.071) : sh == "short" ? (0.9, 0.07, 0.066)
-                    : sh == "pro" ? (1.04, 0.066, 0.064) : (1.1, 0.07, 0.074)
-                C(h, mix3(h, k, SH.0), SH.1, SH.2, .shorts, g, root: true, sq: true, zb: -0.003, decor: pattern(look.pat, front ? "legF" : "legB", .shorts))
+                let SH: (Double, Double, Double) = sh == "mid" ? (0.55, 0.058, 0.050) : sh == "short" ? (0.38, 0.058, 0.050)
+                    : sh == "pro" ? (0.65, 0.058, 0.050) : (0.70, 0.058, 0.050)
+                C(h, mix3(h, k, SH.0), SH.1, SH.2, .shorts, g, root: true, sq: false, zb: -0.003, decor: pattern(look.pat, front ? "legF" : "legB", .shorts), debug: front ? .frontThigh : .rearThigh)
             }
         }
         C(J.hF, J.hB, 0.08, 0.08, suit != nil ? .suit : look.shorts != nil ? .shorts : .skin, .torso, zb: -0.002,
-          decor: suit != nil ? pattern(look.suitPat, "hip", .suit) : look.shorts != nil ? pattern(look.pat, "hip", .shorts) : nil)
-        let w0 = J.P + J.sd * 0.07, n0 = J.N - J.sd * 0.05
+          decor: suit != nil ? pattern(look.suitPat, "hip", .suit) : look.shorts != nil ? pattern(look.pat, "hip", .shorts) : nil, debug: .pelvis)
+        let w0 = J.P + J.sd * 0.035, n0 = J.N - J.sd * 0.05
         C(w0, n0, 0.074, 0.09, bp, .torso, decor: suit != nil ? pattern(look.suitPat, "torso", .suit) : top != nil ? pattern(look.topPat, "torso", .top) : nil)
         C(J.sF, J.sB, 0.045, 0.045, bp, .torso, zb: -0.001)
-        if suit == nil && look.shorts != nil { C(J.hF + J.sd * 0.05, J.hB + J.sd * 0.05, 0.078, 0.078, .shorts, .torso, zb: -0.004, band: true) }
-        if suit == nil && look.shorts == "short" {
-            let zT = (dep(w0) + dep(n0)) / 2
-            let bA = J.hF + J.sd * 0.08, bB = J.hB + J.sd * 0.08, wA = J.hF + J.sd * 0.05, wB = J.hB + J.sd * 0.05
-            C(bA, bB, 0.079, 0.079, .shorts, .torso, zb: zT - 0.0004 - (dep(bA) + dep(bB)) / 2, band: true)
-            C(wA, wB, 0.08, 0.08, .shorts, .torso, zb: zT - 0.0006 - (dep(wA) + dep(wB)) / 2)
+        if suit == nil && look.shorts != nil {
+            let waist = J.P + J.sd * 0.045
+            C(J.P, waist, 0.075, 0.074, .shorts, .torso, zb: -0.004, debug: .pelvis)
         }
         for s in 0..<2 {
             let front = s == 0
@@ -445,6 +463,12 @@ public enum Rig {
             return s
         }
         list.append(headAt(false)); list.append(headAt(true))
+        // Keep the rear limbs behind the torso even when a bent limb's average depth crosses it.
+        // This prevents a back knee or hand from painting over the chest in compressed poses.
+        let torsoDepth = list.filter { $0.grp == .torso }.map(\.z).max() ?? (dep(w0) + dep(n0)) / 2
+        for i in list.indices where list[i].grp == .legB || list[i].grp == .armB {
+            list[i].z = max(list[i].z, torsoDepth + 0.0001)
+        }
         // stable sort, far to near (Array.prototype.sort is stable)
         list = list.enumerated().sorted { $0.element.z != $1.element.z ? $0.element.z > $1.element.z : $0.offset < $1.offset }.map(\.element)
         // board
@@ -461,6 +485,7 @@ public enum Rig {
         }
         if deckUp { drawBoard() }
         for var sh in list {
+            if opt.omitRearLimbs && (sh.grp == .legB || sh.grp == .armB) { continue }
             if sh.band { let f0 = sh.f; sh.f = { q in f0(q).map { Hit(part: nil, tone: 2, n: $0.n, t: $0.t) } } }
             put(&cv, sh, S)
         }
