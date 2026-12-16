@@ -986,6 +986,7 @@ final class GameScene: SKScene {
         f.swing = moment.view
         f.exit = moment.exit
         f.lane = settings.practice || barrelsThisSession == 0
+        f.updraft = Double(sim.barrelUpdraftHQ10PerS)
         f.side = settings.side
         // The barrel view shows only drawings made for its camera. A riding drawing still on its smooth way into the
         // barrel (the riding view shows that chain while the camera swings) is drawn as the barrel crouch's start.

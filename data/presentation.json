@@ -88,7 +88,7 @@
       "white": "#FFFFFF"
     },
     "view": {
-      "note": "Camera behind the surfer and a little above the board, looking down the line; art pixels on the 195 x 422 canvas. The surfer stands on a ring of ringRadiusPx round the tube's axis (the vanishing point ahead), at profileDegByHQ10 of their height on the face; the camera follows that angle by cameraFollow (1 = the surfer never moves on screen, 0 = only the surfer moves). Angles are degrees from straight down, positive toward the wall. foldMaxDeg is how far over the lip reaches beside the surfer at full depth, foldMinDeg at the mouth; the face meets the flats at -footDeg with a footBlendPx dither. exitRadiusPx is the opening ahead when just inside, exitMinPx at full depth. ribsPerRing wall ribs per halving of distance, drifting toward the camera at ribSpeedMmps. A lip-edge band edgePx wide is pure white. The foam ball comes in from the bottom corners up to foamBallMaxPx.",
+      "note": "Camera behind the surfer and a little above the board, looking down the line; art pixels on the 195 x 422 canvas. The surfer stands on a ring of ringRadiusPx round the tube's axis (the vanishing point ahead), at profileDegByHQ10 of their height on the face; the camera follows that angle by cameraFollow (1 = the surfer never moves on screen, 0 = only the surfer moves). Angles are degrees from straight down, positive toward the wall. foldMaxDeg is how far over the lip reaches beside the surfer at full depth, foldMinDeg at the mouth; the face meets the flats at -footDeg with a footBlendPx dither. exitRadiusPx is the opening ahead when just inside, exitMinPx at full depth. ribsPerRing wall ribs per halving of distance, drifting toward the camera at ribSpeedMmps. Water rushing up the wall (game-2.3.0 surges): dashes rushStreakDeg apart climb from the foot toward the lip at rushDegPerS degrees a second when the rules' updraft is rushRefHQ10PerS, faster or slower with each surge. A lip-edge band edgePx wide is pure white. The foam ball comes in from the bottom corners up to foamBallMaxPx.",
       "ringRadiusPx": 70,
       "surferX": 0.44,
       "surferY": 0.80,
@@ -105,7 +105,10 @@
       "foamBallMaxPx": 120,
       "sprayPerSecond": 70,
       "sprayLifeMs": 900,
-      "laneDots": 3
+      "laneDots": 3,
+      "rushDegPerS": 120,
+      "rushStreakDeg": 26,
+      "rushRefHQ10PerS": 120
     },
     "swing": { "inMs": 650, "outMs": 500 },
     "tell": { "note": "Drawn over the riding view from App/BarrelRenderer.swift (WaveRenderer is not touched). Placed in screen fractions along lipLine, the lip ahead of the surfer in the riding camera (from the camera review shots); WaveRenderer does not expose its projection, so the tell does not follow the wave exactly (asked of sprint B). Starts leadMs before the foam reaches a hollow section.", "leadMs": 1800, "lines": 5, "standPx": 10, "whitenAtQ10": 600, "lipLine": [[0.50, 0.29], [1.0, 0.21]] },
