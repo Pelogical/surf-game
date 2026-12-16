@@ -1,37 +1,37 @@
 # SURF.EXE production status
 
-Updated 2026-12-14. Facts below were read from the repo and GitHub Actions. Assumptions are marked.
+Updated 2026-12-16. Facts below were read from the repo and GitHub Actions. Evidence types are kept apart: automated (tests, lab bots), Linux render, simulator, device, human.
 
-Release candidate: `integration/rc` at `afe238d` (Free movement at Lower Trestles, PR #75).
-`main` is the old browser prototype. `production` is the December 6 sprint-B snapshot (`73f69ba`) and is an ancestor of `integration/rc`. Do not merge into `production`.
+Release candidate: `integration/rc` at `2148464`. `main` is the old browser prototype. `production` is `73f69ba` (December 6 snapshot); do not merge into it.
 
-This cycle's candidate (not merged): `cursor/trestles-beta-2ec8`.
-Visual-approval branch (draft, do not merge until Jack approves the moves): `cursor/maneuver-approval-2ec8`.
+## What `integration/rc` is
 
-## Source of truth
+| Commit | What it is |
+| --- | --- |
+| `4bc1b03` | PR #78 merged (Jack approved 2026-12-15): Lower Trestles free-surf beta, four-door menu, board mechanics, barrel anticipation, `gameRulesVersion` `game-2.2.0` |
+| `8e9b14e` | App icon: the board (Jack's pick, 2026-12-15), drawn by `tools/art/icon/make-icon.py` |
+| `2148464` | `BarrelScreenshotUITests` shoots the old tell overlay with `-freeMovement NO` (#78 turned the overlay off under free movement, Jack 2026-12-12) |
 
-| System | Where it lives | Automated tests | Native compile | Simulator | iPhone | Jack visual approval |
-| --- | --- | --- | --- | --- | --- | --- |
-| Free movement, Lower Trestles waves, open-face look | `integration/rc` `afe238d` (squash of `gameplay/free-movement`; trees match) | Linux swift-core on that push (see CI) | ios-native run [48912943885](https://github.com/Pelogical/surf-game/actions/runs/48912943885) success | qa/screens branches hold stills from earlier pushes; not a feel test | TestFlight upload of this SHA succeeded (run 8). No play report from that build is in the repo | Not recorded for free movement |
-| Career, packs, store, Newport Tour | On `integration/rc`, hidden when product scope is the free-surf beta | SurfMeta tests | Compiled in the same ios-native run | Older journey UI tests | Not this cycle | N/A (paused for beta, not deleted) |
-| Product scope: 4-door menu, beta access, session records | `cursor/trestles-beta-2ec8` (from PR #74, cherry-picked). Not on rc yet | Node `tests/product-scope.test.mjs`; SurfFrontEnd `ScopeTests`; SurfMeta `BetaAccessTests` (this cycle, Linux) | Pending this PR's ios-native | UI test `FreeSurfScopeUITests` not run here (no Xcode) | No | Direction is Jack's 2026-12-11 brief; the menu art is not newly approved |
-| Board on the face, rail bank, body lean, rail spray | Same beta branch (PR #76). Presentation only. `-boardMechanics NO` restores the previous pose | `BoardMechanicsTests` passed locally 2026-12-14 | Pending ios-native | No new stills | No | Not approved. Default on |
-| Barrel forming shape, approach camera, entry window (`game-2.2.0`) | Same beta branch (`barrel/anticipation`, two commits). Read-only phase machine plus a pull-in that starts only near the mouth | `BarrelFlowTests` in that commit; full SurfCore run this cycle | Pending ios-native | No | No | The complaint (barrels appear suddenly) is Jack's. This integration is not yet approved on a phone |
-| Performance maneuver clips (4 moves) | `cursor/maneuver-approval-2ec8` only. Reconciled with board mechanics: clip offset applies after `mechBoardFrame()`; one `lastBoard` | Maneuver tests on that branch | Not requested (draft) | Films rendered on Linux if present under `docs/production/approval/` | No | **Blocked on Jack.** Do not merge |
-| Drone camera, wave pacing, surf-style library, gameplay lab, perf recorder | Open PRs, not in rc | As claimed in those PRs; not re-run here | Mixed / stale bases | qa/screens for several PRs are generic wave stills, not the feature | No | Drone and pacing are drafts "for the build after next" |
-| Barrel camera / lip geometry (PR #63) | Already inside the free-movement tree on rc (`tubePitch`, `BarrelShot`) | On rc | On rc | Prior capture branches | Jack said the barrel cam still needed work (build 5). Later free-movement camera is in rc | Not closed |
-| Studio intro, old TestFlight-ready branch, progression PR | PRs #1 #2 #3 against `production` / `beta/testflight-ready` | Superseded by rc | Superseded | — | — | Do not merge those PRs |
+ios-native on `2148464` (push, with simulator UI tests): [49618899098](https://github.com/Pelogical/surf-game/actions/runs/49618899098) success, all 28 UI tests.
 
-## Latest playable build that was actually uploaded
+## Latest build uploaded
 
-- Branch `release/testflight`, commit `afe238d96cd92ff78aafc6ef2b646ab8ba87bf74` (same tree as `integration/rc`).
-- Marketing version `0.1.0` (`game/project.yml`). Build number is the TestFlight workflow `run_number`: **8**.
-- Workflow: [testflight run 48934159901](https://github.com/Pelogical/surf-game/actions/runs/48934159901) (attempt 2), job `upload` success, 2026-12-12. The log step "Upload to App Store Connect" succeeded. This agent did not upload anything.
-- Native evidence gate for that upload: ios-native [48912943885](https://github.com/Pelogical/surf-game/actions/runs/48912943885) success on the same SHA.
-- That build does **not** include product scope, board mechanics, barrel anticipation, or maneuver clips. Play Now on that build still uses the pre-scope menus. Free movement is on by default, and with it every ride is a composed Lower Trestles wave (`GameScene.designedRide`).
+- TestFlight 0.1.0 (9) from `release/testflight` at `2148464`, testflight run [49631816539](https://github.com/Pelogical/surf-game/actions/runs/49631816539), 2026-12-15, uploaded at Jack's request. Internal testers only. The export warned that uploads need the iOS 27 SDK from April 2027.
+- No play verdict on build 9 is recorded in the repo yet.
 
-## What this cycle did not do
+## Open work (none of it on rc)
 
-- No merge to `production`. No TestFlight or App Store upload. No monetization SDK.
-- No merge of PR #77 and no mass-produced animation library.
-- No physical iPhone session. No claim that the beta feels right.
+| PR | Branch | Contents | State | Evidence |
+| --- | --- | --- | --- | --- |
+| #79 | `cursor/maneuver-approval-2ec8` | Four maneuver clips (approval package) | Draft. Carries rc `2148464`. **Blocked on Jack's approval of the four moves** | Linux tests green; ios cancelled for Mac capacity, re-run requested |
+| #81 | `cursor/gameplay-closure-2ec8` | Contextual maneuvers, power carve capped below the lip, sustained turn; app loads the clips (`-maneuverClips`, default on) | Stacked on #79. #83 merged into it 2026-12-16 | Linux tests and ios green on `c786460` |
+| #82 | `codex/maneuver-review-a1` | Refined clips, draw-order fix, pixel checks | Draft, stacked on #81 | Linux tests green; ios re-run requested |
+| #84 | `claude/maneuver-clips-rules-proof` → #81 | Test: clips leave every rules event (tick, type, points) unchanged | Open | Linux tests and ios green |
+| #85 | `claude/barrel-beginner-trim` → rc | Proposal: a resting thumb holds the barrel line (`trimQ10` 300 → 600, `game-2.3.0`) | Draft. **Not for merge without Jack** | Automated lab only |
+| #86 | `claude/d044-layback-front-hip` → #82 | Layback front hip opened in compression (D044, partial) | Draft | Automated + Linux render; not visually solved |
+
+Lab verdicts (automated lab only, #83): sustained turn on, air rotation off, barrel drag off. No rules version changed by them.
+
+## Hard rules for this cycle (Jack, 2026-12-16)
+
+No merges to `production`, no TestFlight or App Store upload without Jack, no distribution workflow, no ads, purchases, paid services or new dependencies, `macos-15` arm runners only. #79 and #82 content stays off rc until Jack approves the four moves. Controls stay exactly as they are. Rendering never writes the simulation. Rule changes bump `gameRulesVersion` and fixtures in the open.
