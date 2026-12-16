@@ -17,7 +17,7 @@ jobs:
       - run: |
           mkdir -p /tmp/diag
           TUBE_DIAG=1 swift test --skip-build --package-path game/SurfCore --filter TubeDiagLab 2>&1 | grep -E "TUBEDIAG|error|failed" > /tmp/diag/tube.txt || true
-          LAB_CONTROLS=1 swift test --skip-build --package-path game/SurfCore --filter ControlDecisionLab 2>&1 | grep -E "CONTROL-LAB" > /tmp/diag/control.jsonl || true
+          TUBE_TUNE=1 swift test --skip-build --package-path game/SurfCore --filter TubeTuneLab 2>&1 | grep -E "TUBETUNE|error|failed" > /tmp/diag/tune.txt || true
           wc -l /tmp/diag/*
       - uses: actions/upload-artifact@v4
         with:
