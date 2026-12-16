@@ -12,17 +12,12 @@ jobs:
       - run: |
           mkdir -p /tmp/diag
           cp data/free.json /tmp/free.orig
-          apt-get update -qq >/dev/null && apt-get install -y -qq python3 >/dev/null || true
           for v in "A 350 700" "B 350 350" "C 300 350" "D 0 350"; do
             set -- $v
             cp /tmp/free.orig data/free.json
-            python3 - "$2" "$3" <<'PY'
-          import json,sys,re
-          p='data/free.json'; s=open(p).read()
-          cap,low=sys.argv[1],sys.argv[2]
-          s=s.replace('"lowGraceMs": 700}', '"lowGraceMs": %s%s}' % (low, '' if cap=='0' else ', "surgeCapHQ10PerS": %s' % cap))
-          json.loads(s); open(p,'w').write(s)
-          PY
+            if [ "$2" = 0 ]; then rep="\"lowGraceMs\": $3}"; else rep="\"lowGraceMs\": $3, \"surgeCapHQ10PerS\": $2}"; fi
+            sed -i "s/\"lowGraceMs\": 700}/$rep/" data/free.json
+            grep -o '"lowGraceMs[^}]*}' data/free.json
             swift test --skip-build --package-path game/SurfCore --filter BarrelBalanceTests 2>&1 | grep -E "BAL|error" | sed "s/^/$1|/" >> /tmp/diag/tune.txt || true
           done
           wc -l /tmp/diag/*
