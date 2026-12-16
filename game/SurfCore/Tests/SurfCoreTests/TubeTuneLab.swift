@@ -9,11 +9,12 @@ final class TubeTuneLab: XCTestCase {
         let lab = GameplayLab(name: "tube-tune", testClosure: { _ in })
         let variants: [(String, [String: Int])] = [
             ("base", [:]),
-            ("grace1200", ["graceMs": 1200]),
-            ("updraftHalf", ["updraftRampHQ10PerS2": 22, "updraftMaxHQ10PerS": 140]),
-            ("updraftHalf+gust", ["updraftHQ10PerS": 30, "updraftRampHQ10PerS2": 22, "updraftMaxHQ10PerS": 140, "gustHQ10PerS": 35]),
-            ("trim600", ["trimQ10": 600]),
-            ("trim600+grace900", ["trimQ10": 600, "graceMs": 900]),
+            ("g8k-c500", ["trackGainQ10": 8192, "trackDecayQ10": 960, "trackCutQ10": 500]),
+            ("g8k-c700", ["trackGainQ10": 8192, "trackDecayQ10": 960, "trackCutQ10": 700]),
+            ("g16k-c500", ["trackGainQ10": 16384, "trackDecayQ10": 960, "trackCutQ10": 500]),
+            ("g16k-c700", ["trackGainQ10": 16384, "trackDecayQ10": 960, "trackCutQ10": 700]),
+            ("g32k-c600", ["trackGainQ10": 32768, "trackDecayQ10": 960, "trackCutQ10": 600]),
+            ("g16k-c600-d985", ["trackGainQ10": 16384, "trackDecayQ10": 985, "trackCutQ10": 600]),
         ]
         let src = GameplayLab.repo.appendingPathComponent("data")
         for (vname, patch) in variants {
@@ -28,7 +29,7 @@ final class TubeTuneLab: XCTestCase {
             let content0 = try SurfContent(dataDir: dir)
             for (set, seeds) in [("tuning", GameplayLab.tuningSeeds), ("held-out", GameplayLab.heldOutSeeds), ("extra", [80_001, 80_002, 80_003, 80_004, 80_005, 80_006])] {
                 for p in GameplayLab.profiles {
-                    var tubes = 0, exits = 0, falls = 0, depthSum = 0, rides = 0, score = 0
+                    var tubes = 0, exits = 0, falls = 0, depthSum = 0, rides = 0, score = 0, covered = 0, roof = 0, trackSum = 0
                     for seed in seeds { for right in [false, true] {
                         guard let w = lab.design.trestles(seed: seed, right: right) else { continue }
                         let content = try content0.riding(lab.boards["shortboard"]!, wave: w)
@@ -40,6 +41,7 @@ final class TubeTuneLab: XCTestCase {
                         while sim.st.mode != .done && sim.st.tick < 120 * sim.hz {
                             let view = lab.view(sim)
                             if view.t % p.reactTicks == 0 { p.act(view, &thumb, &rng) }
+                            if sim.st.inTube != 0 { covered += 1; roof += sim.st.tubeSide > 0 ? 1 : 0; trackSum += sim.st.tubeTrack }
                             for e in sim.step(thumb.sample()) {
                                 if e.type == "tube_entered" { tubes += 1 }
                                 if e.type == "tube_exited" { exits += 1; depthSum += e.values["depthQ10"] ?? 0 }
@@ -48,7 +50,7 @@ final class TubeTuneLab: XCTestCase {
                         }
                         rides += 1; score += sim.st.score
                     } }
-                    print("TUBETUNE|\(vname)|\(set)|\(p.name)|rides=\(rides) tubes=\(tubes) exits=\(exits) falls=\(falls) depthAvg=\(exits > 0 ? depthSum / exits : 0) scoreAvg=\(rides > 0 ? score / rides : 0)")
+                    print("TUBETUNE|\(vname)|\(set)|\(p.name)|rides=\(rides) tubes=\(tubes) exits=\(exits) falls=\(falls) depthAvg=\(exits > 0 ? depthSum / exits : 0) scoreAvg=\(rides > 0 ? score / rides : 0) covered=\(covered) roofTicks=\(roof) trackAvg=\(covered > 0 ? trackSum / covered : 0)")
                 }
             }
             try? FileManager.default.removeItem(at: dir)
