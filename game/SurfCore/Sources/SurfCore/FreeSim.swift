@@ -114,8 +114,6 @@ public struct FreeState {
     public var assistW = 1024   // pocket drive weight now (Q10): relaxed in maneuvers, cutbacks and the barrel
     public var thumbNow = 0, tubeDepthAcc = 0, tubeLenPrev = 0, tubeClosing = 0
     public var steerNow = 0, dragNow = 0, tubeActive = 0, tubeUnchosen = 0   // this tick's thumb; steered since entering the barrel
-    /// Barrel tracking (BarrelBalance.trackGainQ10): side-to-side work while covered, Q10, and the last tick's steer.
-    public var tubeTrack = 0, tubePrevSteer = 0
     // Rhythm pumping (Rhythm.swift). pOn: pumping recognised. pCount: linked half strokes. pDir: the thumb's current
     // direction (+1 steering further down the face). pExtS/pExtT: furthest steer this half and its tick; pPrevExtS/T the
     // last extreme. pHalfQ4: running half-stroke length in 1/16 ticks. pAngLo/Hi: heading range this half (rail).
@@ -366,11 +364,38 @@ public final class FreeSim {
     func balUpdraftF(_ B: FreeData.BarrelBalance) -> Int {
         let t = st.tubeT
         var up = min(B.updraftMaxHQ10PerS, B.updraftHQ10PerS + idiv(B.updraftRampHQ10PerS2 * t, hz))
-        let per = max(4, rdiv(B.gustPeriodMs * hz, 1000)), ph = (t + tubeSweet * 7) % per
-        let tri = ph * 2 < per ? idiv(ph * 4 * Q10, per) - Q10 : 3 * Q10 - idiv(ph * 4 * Q10, per)   // -Q10..Q10
-        up += idiv(B.gustHQ10PerS * tri, Q10)
+        if B.surgeMinQ10 != nil {
+            up = idiv(up * balSurgeQ10(B), Q10)
+        } else {
+            let per = max(4, rdiv(B.gustPeriodMs * hz, 1000)), ph = (t + tubeSweet * 7) % per
+            let tri = ph * 2 < per ? idiv(ph * 4 * Q10, per) - Q10 : 3 * Q10 - idiv(ph * 4 * Q10, per)   // -Q10..Q10
+            up += idiv(B.gustHQ10PerS * tri, Q10)
+        }
         up = idiv(up * min(t, max(1, B.settleTicks)), max(1, B.settleTicks))
         return idiv(up * 64, hz)
+    }
+
+    /// How hard the water is running up the wall this tick, as a share of the updraft (Q10): a new random strength every
+    /// surgeKnotMs, eased between. Seeded by the tick the rider went in and the barrel's line, so it is the same on replay.
+    func balSurgeQ10(_ B: FreeData.BarrelBalance) -> Int {
+        let lo = B.surgeMinQ10 ?? Q10, hi = max(lo, B.surgeMaxQ10 ?? lo)
+        let per = max(2, rdiv((B.surgeKnotMs ?? 500) * hz, 1000))
+        let t = max(0, st.tubeT), k = t / per, seed = hashInt(hashInt(hashInit(), st.tick - st.tubeT), tubeSweet)
+        func level(_ i: Int) -> Int { lo + Int(hashInt(seed, i) % UInt32(hi - lo + 1)) }
+        let a = level(k), b = level(k + 1), s = idiv((t % per) * Q10, per)
+        let ease = idiv(idiv(s * s, Q10) * (3 * Q10 - 2 * s), Q10)          // smoothstep, no corners in the pull
+        return a + idiv((b - a) * ease, Q10)
+    }
+    /// The water's run up the wall now (Q10 of the plain updraft; Q10 when the barrel has no surges or the rider is not
+    /// covered). Read-only, for the renderer: the faster it runs, the faster the wall is drawn rushing up.
+    public var barrelSurgeQ10: Int {
+        guard st.inTube != 0, let B = bal, B.surgeMinQ10 != nil else { return Q10 }
+        return balSurgeQ10(B)
+    }
+    /// The updraft now, in HQ10 per second (0 when not covered by a balance barrel). Read-only, for the renderer.
+    public var barrelUpdraftHQ10PerS: Int {
+        guard st.inTube != 0, let B = bal else { return 0 }
+        return idiv(balUpdraftF(B) * hz, 64)
     }
 
     /// Length of the covered barrel ahead of the foam, in units.
@@ -438,7 +463,8 @@ public final class FreeSim {
                         depthMm: depth, depthQ10: barrel > 0 ? clampi(idiv((st.foam + barrel - st.s) * Q10, barrel), 0, Q10) : 0,
                         toFoamBallMm: unitsToMm(st.s - st.foam) - T.foamBallMm, lineHQ10: idiv(st.hF, 64),
                         sweetHQ10: tubeSweet, roofHQ10: hi, hardRoofHQ10: min(T.maxHQ10, hi + T.hardMarginHQ10), floorHQ10: tubeSweet - half,
-                        dangerQ10: st.inTube != 0 && st.tubeSide > 0 ? clampi(Q10 - idiv(st.tubeGrace * Q10, graceTicks), 0, Q10) : 0,
+                        dangerQ10: st.inTube != 0 && (st.tubeSide > 0 || (st.tubeSide < 0 && bal?.lowGraceMs != nil))
+                            ? clampi(Q10 - idiv(st.tubeGrace * Q10, st.tubeSide < 0 ? max(1, rdiv((bal?.lowGraceMs ?? 0) * hz, 1000)) : graceTicks), 0, Q10) : 0,
                         exitQ10: st.inTube != 0 ? clampi(Q10 - idiv(depth * Q10, 1500), 0, Q10) : 0)
     }
 
@@ -1044,7 +1070,7 @@ public final class FreeSim {
             return
         }
         if st.inTube == 0 {
-            st.inTube = 1; st.tubeAcc = 0; st.tubeT = 0; st.tubeGrace = 0; st.tubeSide = 0; st.tubeActive = 0; st.tubeDepthAcc = 0; st.tubeTrack = 0; st.tubePrevSteer = st.steerNow
+            st.inTube = 1; st.tubeAcc = 0; st.tubeT = 0; st.tubeGrace = 0; st.tubeSide = 0; st.tubeActive = 0; st.tubeDepthAcc = 0
             // Swung into the barrel mid-carve (heading far off the line): not a barrel the rider chose. Spat out, unscored.
             st.tubeUnchosen = bal != nil ? 0 : (drive.map { ($0.unchosenEntryAng > 0 && abs(normAng(st.ang)) > $0.unchosenEntryAng) || st.tick < $0.unchosenBeforeTicks } ?? false) ? 1 : 0
             ev.append(FreeEvent(type: "tube_entered", tick: st.tick, text: "free",
@@ -1058,14 +1084,7 @@ public final class FreeSim {
                     let w = Q10 - min(Q10, idiv(abs(st.steerNow) * Q10, max(1, B.steerFull)))
                     let cap = idiv(B.trimMaxHQ10PerS * 64, hz)
                     st.hF += idiv(clampi(idiv(idiv(idiv((tubeSweet * 64 - st.hF) * B.trimGainQ10, Q10) * w, Q10), hz), -cap, cap) * U.trimQ10, Q10)
-                    var updraft = balUpdraftF(U)
-                    if let gain = U.trackGainQ10 {
-                        let moved = abs(st.steerNow - st.tubePrevSteer)
-                        st.tubeTrack = clampi(idiv(st.tubeTrack * (U.trackDecayQ10 ?? 960), Q10) + idiv(moved * gain, Q10), 0, Q10)
-                        updraft -= idiv(idiv(updraft * (U.trackCutQ10 ?? 0), Q10) * st.tubeTrack, Q10)
-                    }
-                    st.tubePrevSteer = st.steerNow
-                    st.hF += updraft
+                    st.hF += balUpdraftF(U)
                     // Still settling in from a high line (the natural Lowers line): the wave brings the board down under
                     // the roof before the balance starts (review 2026-12-12: thrown on the first judged tick otherwise).
                     let roof = (tubeSweet + tubeBandHalf(st.tubeT) / 3) * 64   // well inside the band, so a resting thumb starts the balance like any other
@@ -1098,13 +1117,14 @@ public final class FreeSim {
             let side = hq > hi ? (pushing ? 1 : 0) : hq < lo ? -1 : 0
             if side != st.tubeSide {
                 if side > 0 { st.tubeGrace = max(1, rdiv((U?.graceMs ?? B.graceMs) * hz, 1000)) }
+                if side < 0, let low = U?.lowGraceMs { st.tubeGrace = max(1, rdiv(low * hz, 1000)) }   // too far down the face
                 ev.append(FreeEvent(type: "tube_band", tick: st.tick, text: (side != 0 ? side : st.tubeSide) > 0 ? "high" : "low", values: ["inside": side == 0 ? 1 : 0]))
                 st.tubeSide = side
             }
-            if side <= 0 { st.tubeGrace = 0 }
+            if side == 0 || (side < 0 && U?.lowGraceMs == nil) { st.tubeGrace = 0 }
             else if settled {
                 st.tubeGrace -= 1
-                if st.tubeGrace <= 0 || (U == nil && hq > min(T.maxHQ10, hi + T.hardMarginHQ10)) { fall = "high" }   // balance: the grace always runs first
+                if st.tubeGrace <= 0 || (side > 0 && U == nil && hq > min(T.maxHQ10, hi + T.hardMarginHQ10)) { fall = side > 0 ? "high" : "low" }   // balance: the grace always runs first
             }
         }
         else if hq > min(T.maxHQ10, hi + T.hardMarginHQ10) { fall = "high" }      // the lip hit follows the top of the band
