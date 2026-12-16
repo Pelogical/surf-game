@@ -114,6 +114,8 @@ public struct FreeState {
     public var assistW = 1024   // pocket drive weight now (Q10): relaxed in maneuvers, cutbacks and the barrel
     public var thumbNow = 0, tubeDepthAcc = 0, tubeLenPrev = 0, tubeClosing = 0
     public var steerNow = 0, dragNow = 0, tubeActive = 0, tubeUnchosen = 0   // this tick's thumb; steered since entering the barrel
+    /// Barrel tracking (BarrelBalance.trackGainQ10): side-to-side work while covered, Q10, and the last tick's steer.
+    public var tubeTrack = 0, tubePrevSteer = 0
     // Rhythm pumping (Rhythm.swift). pOn: pumping recognised. pCount: linked half strokes. pDir: the thumb's current
     // direction (+1 steering further down the face). pExtS/pExtT: furthest steer this half and its tick; pPrevExtS/T the
     // last extreme. pHalfQ4: running half-stroke length in 1/16 ticks. pAngLo/Hi: heading range this half (rail).
@@ -1042,7 +1044,7 @@ public final class FreeSim {
             return
         }
         if st.inTube == 0 {
-            st.inTube = 1; st.tubeAcc = 0; st.tubeT = 0; st.tubeGrace = 0; st.tubeSide = 0; st.tubeActive = 0; st.tubeDepthAcc = 0
+            st.inTube = 1; st.tubeAcc = 0; st.tubeT = 0; st.tubeGrace = 0; st.tubeSide = 0; st.tubeActive = 0; st.tubeDepthAcc = 0; st.tubeTrack = 0; st.tubePrevSteer = st.steerNow
             // Swung into the barrel mid-carve (heading far off the line): not a barrel the rider chose. Spat out, unscored.
             st.tubeUnchosen = bal != nil ? 0 : (drive.map { ($0.unchosenEntryAng > 0 && abs(normAng(st.ang)) > $0.unchosenEntryAng) || st.tick < $0.unchosenBeforeTicks } ?? false) ? 1 : 0
             ev.append(FreeEvent(type: "tube_entered", tick: st.tick, text: "free",
@@ -1056,7 +1058,14 @@ public final class FreeSim {
                     let w = Q10 - min(Q10, idiv(abs(st.steerNow) * Q10, max(1, B.steerFull)))
                     let cap = idiv(B.trimMaxHQ10PerS * 64, hz)
                     st.hF += idiv(clampi(idiv(idiv(idiv((tubeSweet * 64 - st.hF) * B.trimGainQ10, Q10) * w, Q10), hz), -cap, cap) * U.trimQ10, Q10)
-                    st.hF += balUpdraftF(U)
+                    var updraft = balUpdraftF(U)
+                    if let gain = U.trackGainQ10 {
+                        let moved = abs(st.steerNow - st.tubePrevSteer)
+                        st.tubeTrack = clampi(idiv(st.tubeTrack * (U.trackDecayQ10 ?? 960), Q10) + idiv(moved * gain, Q10), 0, Q10)
+                        updraft -= idiv(idiv(updraft * (U.trackCutQ10 ?? 0), Q10) * st.tubeTrack, Q10)
+                    }
+                    st.tubePrevSteer = st.steerNow
+                    st.hF += updraft
                     // Still settling in from a high line (the natural Lowers line): the wave brings the board down under
                     // the roof before the balance starts (review 2026-12-12: thrown on the first judged tick otherwise).
                     let roof = (tubeSweet + tubeBandHalf(st.tubeT) / 3) * 64   // well inside the band, so a resting thumb starts the balance like any other

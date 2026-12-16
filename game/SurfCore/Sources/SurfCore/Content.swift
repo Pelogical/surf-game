@@ -167,6 +167,12 @@ public struct FreeData: Codable {
         /// Entry window (game-2.2.0): the pull-in starts only within entryReachMm of the mouth and entryLineHQ10 of the
         /// barrel's line. Nil = anywhere within pullInMm (game-2.1).
         public var entryReachMm: Int? = nil, entryLineHQ10: Int? = nil
+        /// Tracking (game-2.3.0, Jack 2026-12-16: "for a big wave you should be tracking side to side to fight the
+        /// water being sucked out from under you"). Each tick covered, the change in steer (|steer - last steer|)
+        /// times trackGainQ10 / Q10 adds to a tracking level (0..Q10) that keeps trackDecayQ10 / Q10 of itself per
+        /// tick. The updraft is cut by trackCutQ10 x the tracking level: a working thumb fights part of the lift, a
+        /// still thumb none of it. Nil = no tracking (game-2.2).
+        public var trackGainQ10: Int? = nil, trackDecayQ10: Int? = nil, trackCutQ10: Int? = nil
     }
     /// Braking (thumb pulled down): the pocket drive's lead shrinks and a stall drag lets the pocket catch up.
     public struct Stall: Codable { public let minLeadMm, softMm, dragMmps2, pushCutQ10, riseRate, fallRate: Int }

@@ -9,7 +9,7 @@ final class BarrelBalanceTests: XCTestCase {
     lazy var content = try! SurfContent(dataDir: Self.repo.appendingPathComponent("data"))
     lazy var design = try! WaveDesignConfig.load(Self.repo.appendingPathComponent("data/wave_design.json"))
 
-    struct Out { var outcome = "", entered = 0, exited = 0, longest = 0, tubeMilli = 0, why = "", hollow = false }
+    struct Out { var outcome = "", entered = 0, exited = 0, longest = 0, tubeMilli = 0, why = "", hollow = false, maxTrack = 0 }
 
     func ride(_ wave: Wave, script: String) throws -> Out {
         let sim = try FreeSim(content: content, wave: wave, options: FreeOptions())
@@ -35,9 +35,12 @@ final class BarrelBalanceTests: XCTestCase {
                     go(!inTube && ahead && idiv(sim.st.hF, 64) < 800 ? ThumbPoint(150, 600) : rest)
                 case "hold-down": go(inTube ? ThumbPoint(250, 600) : rest)                                // leans down the whole way: runs out early
                 case "hold-up": go(inTube ? ThumbPoint(150, 600) : rest)
+                case "track":                                                                            // works the thumb side to side under the lip
+                    go(inTube ? ThumbPoint((sim.st.tubeT / 15) % 2 == 0 ? 175 : 225, 600) : rest, 4)
                 default: break                                                                            // neutral
                 }
             }
+            o.maxTrack = max(o.maxTrack, sim.st.tubeTrack)
             for e in t.tick() {
                 if e.type == "tube_entered" { o.entered += 1 }
                 if e.type == "tube_exited" { o.exited += 1; o.tubeMilli += e.pointsMilli ?? 0; o.longest = max(o.longest, e.values["ticks"] ?? 0) }
@@ -56,10 +59,12 @@ final class BarrelBalanceTests: XCTestCase {
         }
         var n: [String: (rides: Int, entered: Int, made: Int, fell: Int, ticks: Int, pts: Int)] = [:]
         for (name, w) in waves {
-            for s in ["neutral", "balance", "late", "high-entry", "high-rest", "hold-down", "hold-up"] {
+            for s in ["neutral", "balance", "late", "high-entry", "high-rest", "hold-down", "hold-up", "track"] {
                 let o = try ride(w, script: s)
                 print("BAL| \(name) \(o.hollow ? "hollow" : "open") | \(s) | \(o.outcome) | \(o.entered)/\(o.exited) | \(String(format: "%.1f", Double(o.longest) / 60)) s | \(o.tubeMilli) | \(o.why)")
                 // Nobody is thrown while still settling in: a fall takes at least 2 s covered unless the thumb leans up the wall.
+                // Tracking (game-2.3.0): a resting thumb does no side-to-side work, so it gets no help against the lift.
+                if s == "neutral" { XCTAssertEqual(o.maxTrack, 0, "\(name): a still thumb must not count as tracking") }
                 if o.outcome == "fall_tube" && s != "hold-up" { XCTAssertGreaterThanOrEqual(o.longest, 120, "\(name) \(s): thrown after \(o.longest) ticks covered") }
                 guard o.hollow else { continue }
                 var a = n[s] ?? (0, 0, 0, 0, 0, 0)
@@ -79,5 +84,7 @@ final class BarrelBalanceTests: XCTestCase {
         XCTAssertEqual(hiIn.fell, 0, "coming in from a high line and then balancing is never thrown (no false wipeout at the pull-in)")
         XCTAssertGreaterThan(up.fell, up.rides / 2, "leaning up the wall is thrown over")
         XCTAssertGreaterThan(bal.pts, neutral.pts, "balancing pays more than a neutral thumb")
+        let track = try XCTUnwrap(n["track"])
+        XCTAssertLessThanOrEqual(track.fell, neutral.fell, "working the thumb side to side is never worse than a still thumb")
     }
 }
