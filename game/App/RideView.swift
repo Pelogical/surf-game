@@ -62,6 +62,13 @@ final class RideView: SKNode {
             ?? Bundle.main.url(forResource: "barrel_poses", withExtension: "json"), let data = try? Data(contentsOf: url) {
             try? ride.loadBarrelPoses(data)
         }
+        // Approved and keep-and-refine clips. Off = the procedural body. The folder is already a bundle resource.
+        if PlaytestSwitches.maneuverClips,
+           let url = Bundle.main.url(forResource: "maneuvers", withExtension: "json", subdirectory: "anim")
+            ?? Bundle.main.url(forResource: "maneuvers", withExtension: "json"),
+           let data = try? Data(contentsOf: url) {
+            try? ride.loadManeuvers(data)
+        }
     }
 
     required init?(coder aDecoder: NSCoder) { fatalError("not used") }

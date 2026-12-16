@@ -1061,6 +1061,26 @@ public final class RideScene {
 
     /// A camera punch: push in by `zoom` (0.05 = 5 % closer) with a little `shake`, easing out over `seconds`.
     /// A weaker punch never cuts a stronger one short.
+    /// Render-side peak hold. The sim is not stepped from here. 0 until notePeak arms it.
+    public var peakHoldFrames = 0
+    /// 0..1 for the app to play one impact haptic, then clear.
+    public var peakHaptic = 0.0
+    public private(set) var peakMark = -1
+    var peakBuf: [UInt8]? = nil
+
+    /// Freeze the picture around a major move's peak. Frames are 60 Hz display frames, about 66–116 ms.
+    public func notePeak(tick: Int, name: String, tier: Int, powerQ: Int) {
+        guard peakMark != tick, peakBuf == nil, peakHoldFrames == 0 else { return }
+        let major = name == "power carve" || name == "snap" || name == "layback hack" || name == "cutback" || name == "roundhouse" || name == "power roundhouse"
+        let q = powerQ > 0 ? powerQ : tier * 340
+        guard major, tier >= 2 || q >= 680 else { return }
+        peakMark = tick
+        peakHoldFrames = 4 + min(3, q / 340)
+        peakHaptic = 0.45 + 0.55 * Double(min(q, 1024)) / 1024
+        punch(zoom: 0.03 + 0.04 * Double(min(q, 1024)) / 1024, shake: 0.15, seconds: 0.1)
+        sprayBurst(.fan, count: 8 + q / 80, power: Double(min(q, 1024)) / 1024)
+    }
+
     public func punch(zoom: Double, shake: Double, seconds: Double) {
         let left = camS.punchDur > 0 ? camS.punchT / camS.punchDur : 0
         if camS.punchZ * left * left > zoom && camS.punchShake * left * left >= shake { return }
@@ -1328,6 +1348,14 @@ public final class RideScene {
             if rs.spit > 0 { emitSpit(); rs.spit = 0 }
         }
         if draw { render(B, pose) }
+        if let saved = peakBuf {
+            world.buf = saved
+            peakHoldFrames -= 1
+            if peakHoldFrames <= 0 { peakBuf = nil }
+        } else if peakHoldFrames > 0, draw {
+            peakBuf = world.buf
+            peakHoldFrames -= 1
+        }
         lastBoard = B
     }
 

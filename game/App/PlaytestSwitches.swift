@@ -29,6 +29,22 @@ enum PlaytestSwitches {
     /// Free movement (Jack 2026-12-11, FreeOptions.freeMovement): fast face traversal decoupled from forward drive, the
     /// open-face look, Lower Trestles waves 8-12 ft (rights and lefts follow the wave setting). Off = build 7 exactly.
     static var freeMovement: Bool { get { get("freeMovement") } set { set("freeMovement", newValue) } }
+    /// Height and heading pick the maneuver (2026-12-14). Off = the previous swipe mapping.
+    static var contextManeuvers: Bool { get { get("contextManeuvers") } set { set("contextManeuvers", newValue) } }
+    /// Holding the drag after a low-face swipe lengthens it into a power carve. Off = the swipe's compact turn only.
+    static var sustainedTurn: Bool { get { get("sustainedTurn") } set { set("sustainedTurn", newValue) } }
+    /// Performance clips (art/production/anim/maneuvers.json). Off draws the procedural body only. `-maneuverClips NO`.
+    static var maneuverClips: Bool { get { get("maneuverClips") } set { set("maneuverClips", newValue) } }
+    /// Airborne horizontal drag biases spin. Default off until a casual-profile run says accidental spins stay rare.
+    static var airRotate: Bool {
+        get { UserDefaults.standard.object(forKey: "airRotate") == nil ? false : UserDefaults.standard.bool(forKey: "airRotate") }
+        set { set("airRotate", newValue) }
+    }
+    /// In the barrel, drag toward the curl deepens and drag away releases. Default off until completion versus wipeouts is measured.
+    static var barrelDrag: Bool {
+        get { UserDefaults.standard.object(forKey: "barrelDrag") == nil ? false : UserDefaults.standard.bool(forKey: "barrelDrag") }
+        set { set("barrelDrag", newValue) }
+    }
     /// Board-to-wave mechanics (Jack 2026-12-12, RideScene.boardMechanics): board laid on the face it rides, continuous
     /// rail engagement per board class, body leaning along the force, spray from the engaged rail. Off = build 8's board.
     static var boardMechanics: Bool { get { get("boardMechanics") } set { set("boardMechanics", newValue) } }

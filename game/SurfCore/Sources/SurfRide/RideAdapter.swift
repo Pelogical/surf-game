@@ -195,6 +195,9 @@ public struct RideAdapter {
             c.snapArms = c.snapArms && pumpW < 0.5
         }
         if !rs.air && !(inBarrel || sc.ts.covered) { maneuverBody(st, &c) }
+        if st.mode == .move, st.trSwing > 0, st.trT == max(1, st.trSwing / 2) {
+            sc.notePeak(tick: st.tick, name: st.trName, tier: st.trTier, powerQ: st.trPower)
+        }
         body = c
     }
 
@@ -220,7 +223,14 @@ public struct RideAdapter {
             return
         }
         guard st.mode == .move, st.trSwing > 0, st.trName != "floater" else { return }
-        let kind = st.trKind == 2 ? "turn" : st.trKind == 3 ? "cutback" : st.trKind == 4 ? "carve" : "other"
+        let kind: String
+        switch st.trName {
+        case "bottom turn": kind = "bottomTurn"
+        case "power carve": kind = "carve"
+        case "upper carve": kind = "upperCarve"
+        case "cutback", "roundhouse", "power roundhouse": kind = "cutback"
+        default: kind = st.trKind == 2 ? "turn" : st.trKind == 3 ? "cutback" : st.trKind == 4 ? "carve" : "other"
+        }
         let ct = st.trT <= st.trSwing ? Double(st.trT) / Double(st.trSwing)
             : 1 + Double(st.trT - st.trSwing) / Double(max(1, st.trDur - st.trSwing))
         let power = st.trPower > 0 ? Double(st.trPower) / 1024 : Double(st.trTier) / 2

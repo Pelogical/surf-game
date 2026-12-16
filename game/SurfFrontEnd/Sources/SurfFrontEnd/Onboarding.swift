@@ -143,7 +143,7 @@ public struct OnboardingConfig: Codable, Equatable {
         lessons: [
             LessonSpec(lesson: .move, fromRide: 1, delayS: 1.2, maxAttempts: 3, text: "SLIDE YOUR THUMB LEFT AND RIGHT TO CLIMB AND DROP",
                        demo: "swing", success: "THAT'S YOUR LINE", xp: 60),
-            LessonSpec(lesson: .turn, fromRide: 2, delayS: 2.5, maxAttempts: 3, text: "CLIMB TO THE LIP, THEN FLICK RIGHT TO TURN",
+            LessonSpec(lesson: .turn, fromRide: 2, delayS: 2.5, maxAttempts: 3, text: "A HARD SWIPE TURNS. LOW ON THE WAVE IT CARVES. HIGH, IT SNAPS",
                        demo: "flick", success: "FIRST TURN!", xp: 60),
             LessonSpec(lesson: .energy, fromRide: 3, delayS: 3.0, maxAttempts: 3, text: "STEADY SWEEPS, LEFT AND RIGHT, TO PUMP FOR SPEED",
                        demo: "pump", success: "PUMPING. ENERGY BUILDS", xp: 60),

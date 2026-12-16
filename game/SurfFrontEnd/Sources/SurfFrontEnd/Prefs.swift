@@ -80,6 +80,8 @@ public struct FrontEndPrefs: Codable, Equatable {
     /// Free-surf personal records per break (product scope 2026-12-11). Kept with the prefs, not the SurfMeta save, so
     /// the paused progression save is never touched by them.
     public var personalBests: [String: PersonalBests] = [:]
+    /// Equipped maneuver id per "category.FS" / "category.BS". Empty means the standard clip. Cosmetic only.
+    public var repertoire: [String: String] = [:]
 
     public init() {}
 
@@ -112,6 +114,7 @@ public struct FrontEndPrefs: Codable, Equatable {
         seenDrop = try? c.decode(String.self, forKey: .seenDrop)
         unseenItems = (try? c.decode(Int.self, forKey: .unseenItems)) ?? d.unseenItems
         personalBests = (try? c.decode([String: PersonalBests].self, forKey: .personalBests)) ?? d.personalBests
+        repertoire = (try? c.decode([String: String].self, forKey: .repertoire)) ?? d.repertoire
     }
 
     /// Folds a finished session into the break's records; returns the records as they were before it.

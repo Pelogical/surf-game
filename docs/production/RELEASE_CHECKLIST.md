@@ -2,6 +2,10 @@
 
 2026-12-14. Internal TestFlight is allowed only when Jack asks. This checklist does not authorise an upload. Public App Store submission is not approved. Real-money purchases and ads stay off.
 
+## macOS runner (2026-12-14)
+
+`ios-native` on PRs #78 and #79 was cancelled before any step ran. The check annotation was: "The job was not acquired by Runner of type hosted even after multiple attempts" plus a notice that macOS arm64 runners are capacity-constrained. The workflow label is `macos-15`, which is the arm64 hosted image, overridden only by the repository variable `IOS_RUNNER`. No log line mentioned a spending limit or a missing payment method. Do not switch the default to `macos-15-intel`: that image was tried on 2026-12-09 and the simulator did not reach unit tests. Do not switch to a larger paid runner.
+
 ## Already true of `integration/rc` `afe238d`
 
 - [x] ios-native success on that SHA: run [48912943885](https://github.com/Pelogical/surf-game/actions/runs/48912943885).

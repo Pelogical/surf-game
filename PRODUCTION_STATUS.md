@@ -1,6 +1,26 @@
 # SURF.EXE production status
 
-Updated 2026-12-14. Facts below were read from the repo and GitHub Actions. Assumptions are marked.
+Updated 2026-12-14, refinement sprint. Facts below were read from the repo and GitHub Actions. Assumptions are marked.
+
+## Refinement sprint (on `cursor/gameplay-closure-2ec8`, stacked above PR #79)
+
+Jack, 2026-12-14: BS vertical snap is the quality benchmark. FS power carve, FS layback and BS pigdog stay and get refined. Rail mechanics and barrel anticipation are provisionally accepted; comparison switches stay (`-boardMechanics NO`, `-freeMovement NO`).
+
+Contract: `docs/production/MANEUVER_CONTRACT.md`. Selection is `ManeuverContext` (flag `contextManeuvers`, on in the app). A low-face swipe is a bottom turn; holding the drag becomes a power carve that climbs toward mid-face and is capped below the lip. A quick release stays a bottom turn. Lip swipes stay the loadout top turn, so the approved snap clip still matches `kind: turn` / `anim: snap`. Upper-face carves are a separate id (`upper carve`) and do not play the power-carve clip.
+
+Control experiments, one cycle, evidence in `ManeuverContextTests` (not the full #66 matrix; that branch still touches `RideScene` / `RideAdapter` and was not rebased on top of the animation files):
+
+| Experiment | App default | Evidence |
+| --- | --- | --- |
+| Sustained turn | on | Held rail becomes `power carve`, peak height stays at or under hQ 620, and pump count does not rise by more than one. Quick release stays `bottom turn`. Two runs checksum-equal. |
+| Airborne horizontal spin | off | Dead band ignores steer under 20. Casual-profile rates on held-out seeds were not re-run, so the flag stays off. |
+| Barrel drag | off | Steer toward the curl raises brake weight; small steer does not. Completion versus wipeouts was not measured, so the flag stays off. |
+
+Peak feedback is render-only (`RideScene.notePeak`): 4–7 held frames, rail spray, a small camera punch, one impact haptic. It does not change `session.timeScale`.
+
+macOS CI: both #78 and #79 `ios` jobs were cancelled with annotation "The job was not acquired by Runner of type hosted even after multiple attempts" and "capacity constraints" on macOS arm64. `runs-on` is `macos-15` (arm64). This is not a spending-limit message and not a wrong label. Intel (`macos-15-intel`) is deliberately not the default: a 2026-12-09 run booted the simulator in 18 minutes and never started unit tests. Jack does not need to change billing for this message. Re-run `ios-native` when the arm pool has capacity. The Actions rerun API is not available to this agent's token.
+
+#66 gameplay lab and #62 perf recorder are not rebased in this commit. Both edit files the ride and the animation branch also edit. The closure tests above are the evidence for the flags that shipped.
 
 Release candidate: `integration/rc` at `afe238d` (Free movement at Lower Trestles, PR #75).
 `main` is the old browser prototype. `production` is the December 6 sprint-B snapshot (`73f69ba`) and is an ancestor of `integration/rc`. Do not merge into `production`.
