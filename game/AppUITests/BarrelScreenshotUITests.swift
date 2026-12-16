@@ -30,6 +30,9 @@ final class BarrelScreenshotUITests: XCTestCase {
             // The assisted barrel (game-1.4.0) has no low fall: a rider on the low line runs out of the barrel instead of
             // being hit by the lip. That fall only exists under the build 5 rules, still in the game behind the A/B switch.
             if state == "fallLow" { app.launchArguments += ["-assistedBarrel", "NO"] }
+            // Under free movement (Jack 2026-12-12) the tell overlay is off: the wave's own shape is the cue
+            // (GameScene.updateBarrel). The overlay still exists behind the switch, so shoot it with free movement off.
+            if state == "tell" { app.launchArguments += ["-freeMovement", "NO"] }
             app.launch()
             let game = app.otherElements["game"]
             XCTAssertTrue(game.waitForExistence(timeout: 20))
