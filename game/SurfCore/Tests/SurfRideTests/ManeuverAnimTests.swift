@@ -43,7 +43,7 @@ final class ManeuverAnimTests: XCTestCase {
         }
     }
 
-    struct Run { var states: [String] = []; var pixels: [UInt64] = []; var feet: [Double] = []; var clips: Set<String> = [] }
+    struct Run { var states: [String] = []; var events: [String] = []; var pixels: [UInt64] = []; var feet: [Double] = []; var clips: Set<String> = [] }
 
     /// A ride with the same thumb, rules -> adapter -> scene, recording the rules' state and a hash of each drawn frame.
     func ride(maneuvers: Bool, goofy: Bool = false, right: Bool = false) throws -> Run {
@@ -78,12 +78,16 @@ final class ManeuverAnimTests: XCTestCase {
             run.states.append("\(s.tick) \(s.s) \(s.hF) \(s.ang) \(s.v) \(s.mode.rawValue) \(s.trT) \(s.score)")
             if s.mode == .done { break }
         }
+        // Every rules event (tricks, turns, barrels, falls) with the tick it fired on and its points: what scoring sees.
+        run.events = pl.events.map { "\($0.tick) \($0.type) \($0.name) \($0.pointsMilli ?? -1) \($0.text)" }
         return run
     }
 
     func testPresentationOnlyAndDeterministic() throws {
         let off = try ride(maneuvers: false), on = try ride(maneuvers: true), again = try ride(maneuvers: true)
         XCTAssertEqual(off.states, on.states, "maneuver clips must never change the rules")
+        XCTAssertFalse(on.events.isEmpty, "the test ride must score something")
+        XCTAssertEqual(off.events, on.events, "maneuver clips must never change which tricks fire, their ticks or their points")
         XCTAssertEqual(on.pixels, again.pixels, "drawing a maneuver must be deterministic")
         XCTAssertNotEqual(off.pixels, on.pixels, "the clips must actually change the drawn rider")
         XCTAssertTrue(on.clips.contains("bs_vertical_snap"), "a backside snap on a left must play its clip (got \(on.clips))")
