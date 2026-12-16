@@ -10,7 +10,7 @@ final class BarrelBalanceTests: XCTestCase {
     lazy var content = try! SurfContent(dataDir: Self.repo.appendingPathComponent("data"))
     lazy var design = try! WaveDesignConfig.load(Self.repo.appendingPathComponent("data/wave_design.json"))
 
-    struct Out { var outcome = "", entered = 0, exited = 0, longest = 0, tubeMilli = 0, why = "", hollow = false }
+    struct Out { var minFloor = 9999, lowTicks = 0, maxUp = 0, outcome = "", entered = 0, exited = 0, longest = 0, tubeMilli = 0, why = "", hollow = false }
 
     func ride(_ wave: Wave, script: String) throws -> Out {
         let sim = try FreeSim(content: content, wave: wave, options: FreeOptions())
@@ -36,9 +36,12 @@ final class BarrelBalanceTests: XCTestCase {
                     go(!inTube && ahead && idiv(sim.st.hF, 64) < 800 ? ThumbPoint(150, 600) : rest)
                 case "hold-down": go(inTube ? ThumbPoint(250, 600) : rest)                                // leans down the whole way: too low, the lip lands on you
                 case "hold-up": go(inTube ? ThumbPoint(150, 600) : rest)
+                case "slam-down": go(inTube ? ThumbPoint(305, 600) : rest)
+                case "balance-full": go(inTube ? ThumbPoint(200 + max(-100, min(100, off * 1.2)), 600) : rest, 4)
                 default: break                                                                            // neutral
                 }
             }
+            if sim.st.inTube != 0 { let tv = sim.tubeView; o.minFloor = min(o.minFloor, tv.lineHQ10 - tv.floorHQ10); o.lowTicks += sim.st.tubeSide < 0 ? 1 : 0; o.maxUp = max(o.maxUp, sim.barrelUpdraftHQ10PerS) }
             for e in t.tick() {
                 if e.type == "tube_entered" { o.entered += 1 }
                 if e.type == "tube_exited" { o.exited += 1; o.tubeMilli += e.pointsMilli ?? 0; o.longest = max(o.longest, e.values["ticks"] ?? 0) }
@@ -58,9 +61,9 @@ final class BarrelBalanceTests: XCTestCase {
         var n: [String: (rides: Int, entered: Int, made: Int, fell: Int, ticks: Int, pts: Int)] = [:]
         var lowFell: [String: Int] = [:]
         for (name, w) in waves {
-            for s in ["neutral", "balance", "late", "high-entry", "high-rest", "hold-down", "hold-up"] {
+            for s in ["neutral", "balance", "balance-full", "late", "hold-down", "slam-down", "hold-up"] {
                 let o = try ride(w, script: s)
-                print("BAL| \(name) \(o.hollow ? "hollow" : "open") | \(s) | \(o.outcome) | \(o.entered)/\(o.exited) | \(String(format: "%.1f", Double(o.longest) / 60)) s | \(o.tubeMilli) | \(o.why)")
+                print("BAL| \(name) \(o.hollow ? "hollow" : "open") | \(s) | \(o.outcome) | \(o.entered)/\(o.exited) | \(String(format: "%.1f", Double(o.longest) / 60)) s | \(o.tubeMilli) | \(o.why) | minFloor \(o.minFloor) low \(o.lowTicks) maxUp \(o.maxUp)")
                 // Nobody is thrown while still settling in: a fall takes at least 2 s covered unless the thumb leans up the wall.
                 if o.outcome == "fall_tube" && s != "hold-up" && s != "hold-down" { XCTAssertGreaterThanOrEqual(o.longest, 120, "\(name) \(s): thrown after \(o.longest) ticks covered") }
                 guard o.hollow else { continue }

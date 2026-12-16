@@ -173,7 +173,8 @@ public struct FreeData: Codable {
         /// With surgeMinQ10 set, the gust is replaced by a random strength (surgeMinQ10 ... surgeMaxQ10 of the updraft) drawn
         /// every surgeKnotMs and blended between, seeded by where and when the rider went in, so a replay rides the same
         /// surges; and a line held below the band falls after lowGraceMs. Nil = game-2.2 (steady gust, a low line runs out).
-        public var surgeMinQ10: Int? = nil, surgeMaxQ10: Int? = nil, surgeKnotMs: Int? = nil, lowGraceMs: Int? = nil
+        /// surgeCapHQ10PerS: the strongest the pull may get, so a full-down thumb can always hold against it.
+        public var surgeMinQ10: Int? = nil, surgeMaxQ10: Int? = nil, surgeKnotMs: Int? = nil, lowGraceMs: Int? = nil, surgeCapHQ10PerS: Int? = nil
     }
     /// Braking (thumb pulled down): the pocket drive's lead shrinks and a stall drag lets the pocket catch up.
     public struct Stall: Codable { public let minLeadMm, softMm, dragMmps2, pushCutQ10, riseRate, fallRate: Int }

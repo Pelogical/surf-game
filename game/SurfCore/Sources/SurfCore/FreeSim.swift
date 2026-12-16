@@ -365,7 +365,7 @@ public final class FreeSim {
         let t = st.tubeT
         var up = min(B.updraftMaxHQ10PerS, B.updraftHQ10PerS + idiv(B.updraftRampHQ10PerS2 * t, hz))
         if B.surgeMinQ10 != nil {
-            up = idiv(up * balSurgeQ10(B), Q10)
+            up = min(idiv(up * balSurgeQ10(B), Q10), B.surgeCapHQ10PerS ?? Int.max)
         } else {
             let per = max(4, rdiv(B.gustPeriodMs * hz, 1000)), ph = (t + tubeSweet * 7) % per
             let tri = ph * 2 < per ? idiv(ph * 4 * Q10, per) - Q10 : 3 * Q10 - idiv(ph * 4 * Q10, per)   // -Q10..Q10
