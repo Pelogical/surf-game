@@ -1,15 +1,10 @@
 name: swift-core
-# Builds the Swift rules core and replays the golden fixtures recorded from the JavaScript rules.
+# SCRATCH BRANCH ONLY (claude/scratch-barrel): barrel diagnostics. Never merge this file.
 on:
-  push:
-    branches: [production, 'integration/**']
-    paths: ['game/SurfCore/**', 'data/**', 'tests/fixtures/**', '.github/workflows/swift-core.yml']
-  pull_request:
-    paths: ['game/SurfCore/**', 'data/**', 'tests/fixtures/**', '.github/workflows/swift-core.yml']
   workflow_dispatch:
     inputs:
       snapshots:
-        description: 'Only write contact frames whose name contains this (empty = all)'
+        description: 'unused'
         required: false
         default: ''
 jobs:
@@ -18,15 +13,14 @@ jobs:
     container: swift:6.0
     steps:
       - uses: actions/checkout@v4
-      - run: swift test --package-path game/SurfCore
-        env:
-          # Manual runs also write contact frames of the riding view (SurfRideTests/SnapshotTests) and keep them.
-          RIDE_SNAPSHOTS: ${{ github.event_name == 'workflow_dispatch' && '/tmp/ride-snapshots' || '' }}
-          RIDE_SNAPSHOTS_ONLY: ${{ inputs.snapshots }}
-      - if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
+      - run: swift build --build-tests --package-path game/SurfCore
+      - run: |
+          mkdir -p /tmp/diag
+          TUBE_DIAG=1 swift test --skip-build --package-path game/SurfCore --filter TubeDiagLab 2>&1 | grep -E "TUBEDIAG|error|failed" > /tmp/diag/tube.txt || true
+          LAB_CONTROLS=1 swift test --skip-build --package-path game/SurfCore --filter ControlDecisionLab 2>&1 | grep -E "CONTROL-LAB" > /tmp/diag/control.jsonl || true
+          wc -l /tmp/diag/*
+      - uses: actions/upload-artifact@v4
         with:
-          name: ride-snapshots
-          path: /tmp/ride-snapshots
-          if-no-files-found: ignore
-          retention-days: 7
+          name: barrel-diag
+          path: /tmp/diag
+          retention-days: 3
