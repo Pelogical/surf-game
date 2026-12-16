@@ -9,11 +9,7 @@ final class TubeTuneLab: XCTestCase {
         let lab = GameplayLab(name: "tube-tune", testClosure: { _ in })
         let variants: [(String, [String: Int])] = [
             ("base", [:]),
-            ("g8k-c500", ["trackGainQ10": 8192, "trackDecayQ10": 960, "trackCutQ10": 500]),
-            ("g8k-c700", ["trackGainQ10": 8192, "trackDecayQ10": 960, "trackCutQ10": 700]),
-            ("g16k-c500", ["trackGainQ10": 16384, "trackDecayQ10": 960, "trackCutQ10": 500]),
             ("g16k-c700", ["trackGainQ10": 16384, "trackDecayQ10": 960, "trackCutQ10": 700]),
-            ("g32k-c600", ["trackGainQ10": 32768, "trackDecayQ10": 960, "trackCutQ10": 600]),
             ("g16k-c600-d985", ["trackGainQ10": 16384, "trackDecayQ10": 985, "trackCutQ10": 600]),
         ]
         let src = GameplayLab.repo.appendingPathComponent("data")
@@ -28,7 +24,16 @@ final class TubeTuneLab: XCTestCase {
             try JSONSerialization.data(withJSONObject: json).write(to: fu)
             let content0 = try SurfContent(dataDir: dir)
             for (set, seeds) in [("tuning", GameplayLab.tuningSeeds), ("held-out", GameplayLab.heldOutSeeds), ("extra", [80_001, 80_002, 80_003, 80_004, 80_005, 80_006])] {
-                for p in GameplayLab.profiles {
+                let wiggle = { (amp: Double, period: Int, name: String) in
+                    GameplayLab.Profile(name: name, boards: nil, reactTicks: 6) { v, th, r in
+                        // A beginner who has been told to work the thumb side to side in the barrel, gently.
+                        th.press(); th.maxPtPerTick = 4
+                        if v.covered { th.aim((v.t / period) % 2 == 0 ? amp : -amp) }
+                        else { GameplayLab.hold(v, &th, mid: 550, gain: 0.08, cap: 25) }
+                    }
+                }
+                let extra = [wiggle(15, 30, "wiggle-gentle"), wiggle(30, 20, "wiggle-firm")]
+                for p in GameplayLab.profiles.filter({ ["thumb-still", "first-time", "casual", "ripper", "barrel-specialist", "longboarder"].contains($0.name) }) + extra {
                     var tubes = 0, exits = 0, falls = 0, depthSum = 0, rides = 0, score = 0, covered = 0, roof = 0, trackSum = 0
                     for seed in seeds { for right in [false, true] {
                         guard let w = lab.design.trestles(seed: seed, right: right) else { continue }
