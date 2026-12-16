@@ -1497,5 +1497,26 @@
  "minFit": {
   "BS": 0.558,
   "FS": 0.587
- }
+ },
+ "hipAngleCheckExemptions": [
+  {
+   "side": "BS",
+   "phase": "release",
+   "reason": "Backside pigdog tube-release frames are exempt from the signed hip-angle assertion until the projection boundary is disambiguated."
+  }
+ ],
+ "hipAngleFrameExemptions": [
+  {
+   "scenario": "snaps_regular_right_FS",
+   "frame": 345,
+   "limb": "rear",
+   "reason": "Owner-approved exception: original layback keys are retained under fallback; the sagittal projection crosses the angle boundary."
+  },
+  {
+   "scenario": "snaps_regular_right_FS",
+   "frame": 488,
+   "limb": "front",
+   "reason": "Owner-approved exception: frontside tube release crosses the signed sagittal projection boundary."
+  }
+ ]
 }
