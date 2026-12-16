@@ -1,0 +1,401 @@
+A|BAL| hollowR s11 hollow | neutral | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s11 hollow | balance | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s11 hollow | balance-full | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s11 hollow | late | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s11 hollow | hold-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s11 hollow | slam-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s11 hollow | hold-up | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowL s11 hollow | neutral | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 198 low 0 maxUp 137
+A|BAL| hollowL s11 hollow | balance | completed | 1/1 | 2.7 s | 12052 |  | minFloor 198 low 0 maxUp 157
+A|BAL| hollowL s11 hollow | balance-full | completed | 1/1 | 2.7 s | 12661 |  | minFloor 176 low 0 maxUp 162
+A|BAL| hollowL s11 hollow | late | fall_tube | 1/0 | 2.6 s | 0 | high | minFloor 198 low 0 maxUp 139
+A|BAL| hollowL s11 hollow | hold-down | completed | 1/1 | 1.6 s | 7569 |  | minFloor 81 low 0 maxUp 121
+A|BAL| hollowL s11 hollow | slam-down | completed | 1/1 | 1.4 s | 4291 |  | minFloor -331 low 39 maxUp 99
+A|BAL| hollowL s11 hollow | hold-up | fall_tube | 1/0 | 2.2 s | 0 | high | minFloor 199 low 0 maxUp 137
+A|BAL| hollowR s12 hollow | neutral | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s12 hollow | balance | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s12 hollow | balance-full | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s12 hollow | late | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s12 hollow | hold-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s12 hollow | slam-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s12 hollow | hold-up | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowL s12 hollow | neutral | completed | 1/1 | 2.8 s | 11627 |  | minFloor 204 low 0 maxUp 295
+A|BAL| hollowL s12 hollow | balance | completed | 1/1 | 3.0 s | 12532 |  | minFloor 204 low 0 maxUp 327
+A|BAL| hollowL s12 hollow | balance-full | completed | 1/1 | 3.1 s | 12995 |  | minFloor 178 low 0 maxUp 328
+A|BAL| hollowL s12 hollow | late | completed | 1/1 | 3.0 s | 12406 |  | minFloor 204 low 0 maxUp 327
+A|BAL| hollowL s12 hollow | hold-down | completed | 1/1 | 1.9 s | 9174 |  | minFloor 80 low 0 maxUp 120
+A|BAL| hollowL s12 hollow | slam-down | closeout | 1/1 | 1.4 s | 4772 |  | minFloor -299 low 34 maxUp 105
+A|BAL| hollowL s12 hollow | hold-up | fall_tube | 1/0 | 2.3 s | 0 | high | minFloor 205 low 0 maxUp 219
+A|BAL| hollowR s13 hollow | neutral | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s13 hollow | balance | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s13 hollow | balance-full | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s13 hollow | late | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s13 hollow | hold-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s13 hollow | slam-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s13 hollow | hold-up | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowL s13 hollow | neutral | fall_tube | 1/0 | 2.8 s | 0 | high | minFloor 222 low 0 maxUp 157
+A|BAL| hollowL s13 hollow | balance | completed | 1/1 | 3.1 s | 13013 |  | minFloor 217 low 0 maxUp 192
+A|BAL| hollowL s13 hollow | balance-full | completed | 1/1 | 3.6 s | 14067 |  | minFloor 184 low 0 maxUp 250
+A|BAL| hollowL s13 hollow | late | completed | 1/1 | 3.0 s | 12574 |  | minFloor 222 low 0 maxUp 180
+A|BAL| hollowL s13 hollow | hold-down | completed | 1/1 | 2.4 s | 12283 |  | minFloor 104 low 0 maxUp 129
+A|BAL| hollowL s13 hollow | slam-down | fall_tube | 1/0 | 1.6 s | 0 | low | minFloor -342 low 41 maxUp 114
+A|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("99") is less than ("120") - hollowL s13 slam-down: thrown after 99 ticks covered
+A|BAL| hollowL s13 hollow | hold-up | fall_tube | 1/0 | 2.3 s | 0 | high | minFloor 223 low 0 maxUp 129
+A|BAL| hollowR s14 hollow | neutral | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s14 hollow | balance | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s14 hollow | balance-full | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s14 hollow | late | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s14 hollow | hold-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s14 hollow | slam-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowR s14 hollow | hold-up | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+A|BAL| hollowL s14 hollow | neutral | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 208 low 0 maxUp 100
+A|BAL| hollowL s14 hollow | balance | completed | 1/1 | 2.8 s | 12945 |  | minFloor 208 low 0 maxUp 128
+A|BAL| hollowL s14 hollow | balance-full | completed | 1/1 | 2.9 s | 13972 |  | minFloor 181 low 0 maxUp 133
+A|BAL| hollowL s14 hollow | late | completed | 1/1 | 2.8 s | 12225 |  | minFloor 208 low 0 maxUp 124
+A|BAL| hollowL s14 hollow | hold-down | completed | 1/1 | 2.9 s | 14075 |  | minFloor 156 low 0 maxUp 131
+A|BAL| hollowL s14 hollow | slam-down | fall_tube | 1/0 | 1.5 s | 0 | low | minFloor -319 low 41 maxUp 98
+A|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("92") is less than ("120") - hollowL s14 slam-down: thrown after 92 ticks covered
+A|BAL| hollowL s14 hollow | hold-up | fall_tube | 1/0 | 2.2 s | 0 | high | minFloor 211 low 0 maxUp 100
+A|BAL| hollowR s15 hollow | neutral | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 197 low 0 maxUp 140
+A|BAL| hollowR s15 hollow | balance | completed | 1/1 | 2.8 s | 13411 |  | minFloor 197 low 0 maxUp 140
+A|BAL| hollowR s15 hollow | balance-full | completed | 1/1 | 2.8 s | 14195 |  | minFloor 183 low 0 maxUp 140
+A|BAL| hollowR s15 hollow | late | completed | 1/1 | 2.7 s | 12919 |  | minFloor 197 low 0 maxUp 140
+A|BAL| hollowR s15 hollow | hold-down | completed | 1/1 | 1.9 s | 9625 |  | minFloor 109 low 0 maxUp 135
+A|BAL| hollowR s15 hollow | slam-down | fall_tube | 1/0 | 1.5 s | 0 | low | minFloor -314 low 41 maxUp 135
+A|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("89") is less than ("120") - hollowR s15 slam-down: thrown after 89 ticks covered
+A|BAL| hollowR s15 hollow | hold-up | fall_tube | 1/0 | 2.2 s | 0 | high | minFloor 198 low 0 maxUp 135
+A|BAL| hollowL s15 hollow | neutral | fall_tube | 1/0 | 2.3 s | 0 | high | minFloor 228 low 0 maxUp 246
+A|BAL| hollowL s15 hollow | balance | fall_tube | 1/0 | 3.1 s | 0 | high | minFloor 228 low 0 maxUp 246
+A|BAL| hollowL s15 hollow | balance-full | completed | 1/1 | 3.8 s | 18730 |  | minFloor 177 low 0 maxUp 250
+A|BAL| hollowL s15 hollow | late | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 228 low 0 maxUp 246
+A|BAL| hollowL s15 hollow | hold-down | fall_tube | 1/0 | 3.1 s | 0 | high | minFloor 201 low 0 maxUp 246
+A|BAL| hollowL s15 hollow | slam-down | fall_tube | 1/0 | 1.6 s | 0 | low | minFloor -307 low 41 maxUp 225
+A|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("99") is less than ("120") - hollowL s15 slam-down: thrown after 99 ticks covered
+A|BAL| hollowL s15 hollow | hold-up | fall_tube | 1/0 | 2.1 s | 0 | high | minFloor 228 low 0 maxUp 246
+A|BAL| hollowR s16 hollow | neutral | fall_tube | 1/0 | 2.4 s | 0 | high | minFloor 228 low 0 maxUp 245
+A|BAL| hollowR s16 hollow | balance | fall_tube | 1/0 | 3.1 s | 0 | high | minFloor 228 low 0 maxUp 245
+A|BAL| hollowR s16 hollow | balance-full | completed | 1/1 | 3.8 s | 21370 |  | minFloor 183 low 0 maxUp 245
+A|BAL| hollowR s16 hollow | late | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 228 low 0 maxUp 245
+A|BAL| hollowR s16 hollow | hold-down | fall_tube | 1/0 | 3.1 s | 0 | high | minFloor 203 low 0 maxUp 245
+A|BAL| hollowR s16 hollow | slam-down | fall_tube | 1/0 | 1.7 s | 0 | low | minFloor -281 low 41 maxUp 218
+A|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("102") is less than ("120") - hollowR s16 slam-down: thrown after 102 ticks covered
+A|BAL| hollowR s16 hollow | hold-up | fall_tube | 1/0 | 2.1 s | 0 | high | minFloor 228 low 0 maxUp 245
+A|BAL| hollowL s16 hollow | neutral | completed | 1/1 | 2.2 s | 10245 |  | minFloor 197 low 0 maxUp 225
+A|BAL| hollowL s16 hollow | balance | completed | 1/1 | 2.2 s | 10401 |  | minFloor 197 low 0 maxUp 225
+A|BAL| hollowL s16 hollow | balance-full | completed | 1/1 | 2.2 s | 10617 |  | minFloor 188 low 0 maxUp 225
+A|BAL| hollowL s16 hollow | late | completed | 1/1 | 2.2 s | 10285 |  | minFloor 197 low 0 maxUp 225
+A|BAL| hollowL s16 hollow | hold-down | completed | 1/1 | 1.6 s | 6781 |  | minFloor 96 low 0 maxUp 191
+A|BAL| hollowL s16 hollow | slam-down | completed | 1/1 | 1.1 s | 3929 |  | minFloor -210 low 24 maxUp 141
+A|BAL| hollowL s16 hollow | hold-up | completed | 1/1 | 2.2 s | 10311 |  | minFloor 198 low 0 maxUp 225
+A|BALSUM| balance | rides 12 | pulled in 8 | barrels made 6 | thrown 2 | mean longest 1.9 s | pts 6196
+A|BALSUM| balance-full | rides 12 | pulled in 8 | barrels made 8 | thrown 0 | mean longest 2.1 s | pts 9883
+A|BALSUM| hold-down | rides 12 | pulled in 8 | barrels made 6 | thrown 2 | mean longest 1.5 s | pts 4958
+A|BALSUM| hold-up | rides 12 | pulled in 8 | barrels made 1 | thrown 7 | mean longest 1.5 s | pts 859
+A|BALSUM| late | rides 12 | pulled in 8 | barrels made 5 | thrown 3 | mean longest 1.8 s | pts 5034
+A|BALSUM| neutral | rides 12 | pulled in 8 | barrels made 2 | thrown 6 | mean longest 1.7 s | pts 1822
+A|BALSUM| slam-down | rides 12 | pulled in 8 | barrels made 3 | thrown 5 | mean longest 1.0 s | pts 1082
+A|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:83: error: BarrelBalanceTests.testBalanceTable : XCTAssertEqual failed: ("2") is not equal to ("0") - holding the board against the lift rides every barrel out
+A|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:84: error: BarrelBalanceTests.testBalanceTable : XCTUnwrap failed: expected non-nil value of type "(rides: Int, entered: Int, made: Int, fell: Int, ticks: Int, pts: Int)" - 
+B|BAL| hollowR s11 hollow | neutral | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s11 hollow | balance | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s11 hollow | balance-full | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s11 hollow | late | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s11 hollow | hold-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s11 hollow | slam-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s11 hollow | hold-up | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowL s11 hollow | neutral | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 198 low 0 maxUp 137
+B|BAL| hollowL s11 hollow | balance | completed | 1/1 | 2.7 s | 12052 |  | minFloor 198 low 0 maxUp 157
+B|BAL| hollowL s11 hollow | balance-full | completed | 1/1 | 2.7 s | 12661 |  | minFloor 176 low 0 maxUp 162
+B|BAL| hollowL s11 hollow | late | fall_tube | 1/0 | 2.6 s | 0 | high | minFloor 198 low 0 maxUp 139
+B|BAL| hollowL s11 hollow | hold-down | completed | 1/1 | 1.6 s | 7569 |  | minFloor 81 low 0 maxUp 121
+B|BAL| hollowL s11 hollow | slam-down | fall_tube | 1/0 | 1.1 s | 0 | low | minFloor -181 low 20 maxUp 79
+B|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("67") is less than ("120") - hollowL s11 slam-down: thrown after 67 ticks covered
+B|BAL| hollowL s11 hollow | hold-up | fall_tube | 1/0 | 2.2 s | 0 | high | minFloor 199 low 0 maxUp 137
+B|BAL| hollowR s12 hollow | neutral | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s12 hollow | balance | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s12 hollow | balance-full | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s12 hollow | late | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s12 hollow | hold-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s12 hollow | slam-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s12 hollow | hold-up | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowL s12 hollow | neutral | completed | 1/1 | 2.8 s | 11627 |  | minFloor 204 low 0 maxUp 295
+B|BAL| hollowL s12 hollow | balance | completed | 1/1 | 3.0 s | 12532 |  | minFloor 204 low 0 maxUp 327
+B|BAL| hollowL s12 hollow | balance-full | completed | 1/1 | 3.1 s | 12995 |  | minFloor 178 low 0 maxUp 328
+B|BAL| hollowL s12 hollow | late | completed | 1/1 | 3.0 s | 12406 |  | minFloor 204 low 0 maxUp 327
+B|BAL| hollowL s12 hollow | hold-down | completed | 1/1 | 1.9 s | 9174 |  | minFloor 80 low 0 maxUp 120
+B|BAL| hollowL s12 hollow | slam-down | fall_tube | 1/0 | 1.2 s | 0 | low | minFloor -173 low 20 maxUp 105
+B|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("70") is less than ("120") - hollowL s12 slam-down: thrown after 70 ticks covered
+B|BAL| hollowL s12 hollow | hold-up | fall_tube | 1/0 | 2.3 s | 0 | high | minFloor 205 low 0 maxUp 219
+B|BAL| hollowR s13 hollow | neutral | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s13 hollow | balance | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s13 hollow | balance-full | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s13 hollow | late | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s13 hollow | hold-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s13 hollow | slam-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s13 hollow | hold-up | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowL s13 hollow | neutral | fall_tube | 1/0 | 2.8 s | 0 | high | minFloor 222 low 0 maxUp 157
+B|BAL| hollowL s13 hollow | balance | completed | 1/1 | 3.1 s | 13013 |  | minFloor 217 low 0 maxUp 192
+B|BAL| hollowL s13 hollow | balance-full | completed | 1/1 | 3.6 s | 14067 |  | minFloor 184 low 0 maxUp 250
+B|BAL| hollowL s13 hollow | late | completed | 1/1 | 3.0 s | 12574 |  | minFloor 222 low 0 maxUp 180
+B|BAL| hollowL s13 hollow | hold-down | completed | 1/1 | 2.4 s | 12283 |  | minFloor 104 low 0 maxUp 129
+B|BAL| hollowL s13 hollow | slam-down | fall_tube | 1/0 | 1.3 s | 0 | low | minFloor -184 low 20 maxUp 82
+B|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("78") is less than ("120") - hollowL s13 slam-down: thrown after 78 ticks covered
+B|BAL| hollowL s13 hollow | hold-up | fall_tube | 1/0 | 2.3 s | 0 | high | minFloor 223 low 0 maxUp 129
+B|BAL| hollowR s14 hollow | neutral | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s14 hollow | balance | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s14 hollow | balance-full | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s14 hollow | late | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s14 hollow | hold-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s14 hollow | slam-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowR s14 hollow | hold-up | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+B|BAL| hollowL s14 hollow | neutral | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 208 low 0 maxUp 100
+B|BAL| hollowL s14 hollow | balance | completed | 1/1 | 2.8 s | 12945 |  | minFloor 208 low 0 maxUp 128
+B|BAL| hollowL s14 hollow | balance-full | completed | 1/1 | 2.9 s | 13972 |  | minFloor 181 low 0 maxUp 133
+B|BAL| hollowL s14 hollow | late | completed | 1/1 | 2.8 s | 12225 |  | minFloor 208 low 0 maxUp 124
+B|BAL| hollowL s14 hollow | hold-down | completed | 1/1 | 2.9 s | 14075 |  | minFloor 156 low 0 maxUp 131
+B|BAL| hollowL s14 hollow | slam-down | fall_tube | 1/0 | 1.2 s | 0 | low | minFloor -169 low 20 maxUp 98
+B|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("71") is less than ("120") - hollowL s14 slam-down: thrown after 71 ticks covered
+B|BAL| hollowL s14 hollow | hold-up | fall_tube | 1/0 | 2.2 s | 0 | high | minFloor 211 low 0 maxUp 100
+B|BAL| hollowR s15 hollow | neutral | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 197 low 0 maxUp 140
+B|BAL| hollowR s15 hollow | balance | completed | 1/1 | 2.8 s | 13411 |  | minFloor 197 low 0 maxUp 140
+B|BAL| hollowR s15 hollow | balance-full | completed | 1/1 | 2.8 s | 14195 |  | minFloor 183 low 0 maxUp 140
+B|BAL| hollowR s15 hollow | late | completed | 1/1 | 2.7 s | 12919 |  | minFloor 197 low 0 maxUp 140
+B|BAL| hollowR s15 hollow | hold-down | completed | 1/1 | 1.9 s | 9625 |  | minFloor 109 low 0 maxUp 135
+B|BAL| hollowR s15 hollow | slam-down | fall_tube | 1/0 | 1.1 s | 0 | low | minFloor -161 low 20 maxUp 135
+B|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("68") is less than ("120") - hollowR s15 slam-down: thrown after 68 ticks covered
+B|BAL| hollowR s15 hollow | hold-up | fall_tube | 1/0 | 2.2 s | 0 | high | minFloor 198 low 0 maxUp 135
+B|BAL| hollowL s15 hollow | neutral | fall_tube | 1/0 | 2.3 s | 0 | high | minFloor 228 low 0 maxUp 246
+B|BAL| hollowL s15 hollow | balance | fall_tube | 1/0 | 3.1 s | 0 | high | minFloor 228 low 0 maxUp 246
+B|BAL| hollowL s15 hollow | balance-full | completed | 1/1 | 3.8 s | 18730 |  | minFloor 177 low 0 maxUp 250
+B|BAL| hollowL s15 hollow | late | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 228 low 0 maxUp 246
+B|BAL| hollowL s15 hollow | hold-down | fall_tube | 1/0 | 3.1 s | 0 | high | minFloor 201 low 0 maxUp 246
+B|BAL| hollowL s15 hollow | slam-down | fall_tube | 1/0 | 1.3 s | 0 | low | minFloor -158 low 20 maxUp 175
+B|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("78") is less than ("120") - hollowL s15 slam-down: thrown after 78 ticks covered
+B|BAL| hollowL s15 hollow | hold-up | fall_tube | 1/0 | 2.1 s | 0 | high | minFloor 228 low 0 maxUp 246
+B|BAL| hollowR s16 hollow | neutral | fall_tube | 1/0 | 2.4 s | 0 | high | minFloor 228 low 0 maxUp 245
+B|BAL| hollowR s16 hollow | balance | fall_tube | 1/0 | 3.1 s | 0 | high | minFloor 228 low 0 maxUp 245
+B|BAL| hollowR s16 hollow | balance-full | completed | 1/1 | 3.8 s | 21370 |  | minFloor 183 low 0 maxUp 245
+B|BAL| hollowR s16 hollow | late | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 228 low 0 maxUp 245
+B|BAL| hollowR s16 hollow | hold-down | fall_tube | 1/0 | 3.1 s | 0 | high | minFloor 203 low 0 maxUp 245
+B|BAL| hollowR s16 hollow | slam-down | fall_tube | 1/0 | 1.4 s | 0 | low | minFloor -142 low 20 maxUp 107
+B|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("81") is less than ("120") - hollowR s16 slam-down: thrown after 81 ticks covered
+B|BAL| hollowR s16 hollow | hold-up | fall_tube | 1/0 | 2.1 s | 0 | high | minFloor 228 low 0 maxUp 245
+B|BAL| hollowL s16 hollow | neutral | completed | 1/1 | 2.2 s | 10245 |  | minFloor 197 low 0 maxUp 225
+B|BAL| hollowL s16 hollow | balance | completed | 1/1 | 2.2 s | 10401 |  | minFloor 197 low 0 maxUp 225
+B|BAL| hollowL s16 hollow | balance-full | completed | 1/1 | 2.2 s | 10617 |  | minFloor 188 low 0 maxUp 225
+B|BAL| hollowL s16 hollow | late | completed | 1/1 | 2.2 s | 10285 |  | minFloor 197 low 0 maxUp 225
+B|BAL| hollowL s16 hollow | hold-down | completed | 1/1 | 1.6 s | 6781 |  | minFloor 96 low 0 maxUp 191
+B|BAL| hollowL s16 hollow | slam-down | fall_tube | 1/0 | 1.1 s | 0 | low | minFloor -171 low 20 maxUp 130
+B|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("65") is less than ("120") - hollowL s16 slam-down: thrown after 65 ticks covered
+B|BAL| hollowL s16 hollow | hold-up | completed | 1/1 | 2.2 s | 10311 |  | minFloor 198 low 0 maxUp 225
+B|BALSUM| balance | rides 12 | pulled in 8 | barrels made 6 | thrown 2 | mean longest 1.9 s | pts 6196
+B|BALSUM| balance-full | rides 12 | pulled in 8 | barrels made 8 | thrown 0 | mean longest 2.1 s | pts 9883
+B|BALSUM| hold-down | rides 12 | pulled in 8 | barrels made 6 | thrown 2 | mean longest 1.5 s | pts 4958
+B|BALSUM| hold-up | rides 12 | pulled in 8 | barrels made 1 | thrown 7 | mean longest 1.5 s | pts 859
+B|BALSUM| late | rides 12 | pulled in 8 | barrels made 5 | thrown 3 | mean longest 1.8 s | pts 5034
+B|BALSUM| neutral | rides 12 | pulled in 8 | barrels made 2 | thrown 6 | mean longest 1.7 s | pts 1822
+B|BALSUM| slam-down | rides 12 | pulled in 8 | barrels made 0 | thrown 8 | mean longest 0.8 s | pts 0
+B|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:83: error: BarrelBalanceTests.testBalanceTable : XCTAssertEqual failed: ("2") is not equal to ("0") - holding the board against the lift rides every barrel out
+B|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:84: error: BarrelBalanceTests.testBalanceTable : XCTUnwrap failed: expected non-nil value of type "(rides: Int, entered: Int, made: Int, fell: Int, ticks: Int, pts: Int)" - 
+C|BAL| hollowR s11 hollow | neutral | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s11 hollow | balance | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s11 hollow | balance-full | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s11 hollow | late | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s11 hollow | hold-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s11 hollow | slam-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s11 hollow | hold-up | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowL s11 hollow | neutral | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 198 low 0 maxUp 137
+C|BAL| hollowL s11 hollow | balance | completed | 1/1 | 2.7 s | 12052 |  | minFloor 198 low 0 maxUp 157
+C|BAL| hollowL s11 hollow | balance-full | completed | 1/1 | 2.7 s | 12661 |  | minFloor 176 low 0 maxUp 162
+C|BAL| hollowL s11 hollow | late | fall_tube | 1/0 | 2.6 s | 0 | high | minFloor 198 low 0 maxUp 139
+C|BAL| hollowL s11 hollow | hold-down | completed | 1/1 | 1.6 s | 7569 |  | minFloor 81 low 0 maxUp 121
+C|BAL| hollowL s11 hollow | slam-down | fall_tube | 1/0 | 1.1 s | 0 | low | minFloor -181 low 20 maxUp 79
+C|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("67") is less than ("120") - hollowL s11 slam-down: thrown after 67 ticks covered
+C|BAL| hollowL s11 hollow | hold-up | fall_tube | 1/0 | 2.2 s | 0 | high | minFloor 199 low 0 maxUp 137
+C|BAL| hollowR s12 hollow | neutral | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s12 hollow | balance | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s12 hollow | balance-full | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s12 hollow | late | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s12 hollow | hold-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s12 hollow | slam-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s12 hollow | hold-up | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowL s12 hollow | neutral | completed | 1/1 | 2.8 s | 11627 |  | minFloor 204 low 0 maxUp 295
+C|BAL| hollowL s12 hollow | balance | completed | 1/1 | 3.0 s | 12532 |  | minFloor 204 low 0 maxUp 300
+C|BAL| hollowL s12 hollow | balance-full | completed | 1/1 | 3.1 s | 12995 |  | minFloor 178 low 0 maxUp 300
+C|BAL| hollowL s12 hollow | late | completed | 1/1 | 3.0 s | 12406 |  | minFloor 204 low 0 maxUp 300
+C|BAL| hollowL s12 hollow | hold-down | completed | 1/1 | 1.9 s | 9174 |  | minFloor 80 low 0 maxUp 120
+C|BAL| hollowL s12 hollow | slam-down | fall_tube | 1/0 | 1.2 s | 0 | low | minFloor -173 low 20 maxUp 105
+C|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("70") is less than ("120") - hollowL s12 slam-down: thrown after 70 ticks covered
+C|BAL| hollowL s12 hollow | hold-up | fall_tube | 1/0 | 2.3 s | 0 | high | minFloor 205 low 0 maxUp 219
+C|BAL| hollowR s13 hollow | neutral | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s13 hollow | balance | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s13 hollow | balance-full | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s13 hollow | late | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s13 hollow | hold-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s13 hollow | slam-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s13 hollow | hold-up | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowL s13 hollow | neutral | fall_tube | 1/0 | 2.8 s | 0 | high | minFloor 222 low 0 maxUp 157
+C|BAL| hollowL s13 hollow | balance | completed | 1/1 | 3.1 s | 13013 |  | minFloor 217 low 0 maxUp 192
+C|BAL| hollowL s13 hollow | balance-full | completed | 1/1 | 3.6 s | 14066 |  | minFloor 184 low 0 maxUp 248
+C|BAL| hollowL s13 hollow | late | completed | 1/1 | 3.0 s | 12574 |  | minFloor 222 low 0 maxUp 180
+C|BAL| hollowL s13 hollow | hold-down | completed | 1/1 | 2.4 s | 12283 |  | minFloor 104 low 0 maxUp 129
+C|BAL| hollowL s13 hollow | slam-down | fall_tube | 1/0 | 1.3 s | 0 | low | minFloor -184 low 20 maxUp 82
+C|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("78") is less than ("120") - hollowL s13 slam-down: thrown after 78 ticks covered
+C|BAL| hollowL s13 hollow | hold-up | fall_tube | 1/0 | 2.3 s | 0 | high | minFloor 223 low 0 maxUp 129
+C|BAL| hollowR s14 hollow | neutral | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s14 hollow | balance | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s14 hollow | balance-full | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s14 hollow | late | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s14 hollow | hold-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s14 hollow | slam-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowR s14 hollow | hold-up | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+C|BAL| hollowL s14 hollow | neutral | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 208 low 0 maxUp 100
+C|BAL| hollowL s14 hollow | balance | completed | 1/1 | 2.8 s | 12945 |  | minFloor 208 low 0 maxUp 128
+C|BAL| hollowL s14 hollow | balance-full | completed | 1/1 | 2.9 s | 13972 |  | minFloor 181 low 0 maxUp 133
+C|BAL| hollowL s14 hollow | late | completed | 1/1 | 2.8 s | 12225 |  | minFloor 208 low 0 maxUp 124
+C|BAL| hollowL s14 hollow | hold-down | completed | 1/1 | 2.9 s | 14075 |  | minFloor 156 low 0 maxUp 131
+C|BAL| hollowL s14 hollow | slam-down | fall_tube | 1/0 | 1.2 s | 0 | low | minFloor -169 low 20 maxUp 98
+C|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("71") is less than ("120") - hollowL s14 slam-down: thrown after 71 ticks covered
+C|BAL| hollowL s14 hollow | hold-up | fall_tube | 1/0 | 2.2 s | 0 | high | minFloor 211 low 0 maxUp 100
+C|BAL| hollowR s15 hollow | neutral | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 197 low 0 maxUp 140
+C|BAL| hollowR s15 hollow | balance | completed | 1/1 | 2.8 s | 13411 |  | minFloor 197 low 0 maxUp 140
+C|BAL| hollowR s15 hollow | balance-full | completed | 1/1 | 2.8 s | 14195 |  | minFloor 183 low 0 maxUp 140
+C|BAL| hollowR s15 hollow | late | completed | 1/1 | 2.7 s | 12919 |  | minFloor 197 low 0 maxUp 140
+C|BAL| hollowR s15 hollow | hold-down | completed | 1/1 | 1.9 s | 9625 |  | minFloor 109 low 0 maxUp 135
+C|BAL| hollowR s15 hollow | slam-down | fall_tube | 1/0 | 1.1 s | 0 | low | minFloor -161 low 20 maxUp 135
+C|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("68") is less than ("120") - hollowR s15 slam-down: thrown after 68 ticks covered
+C|BAL| hollowR s15 hollow | hold-up | fall_tube | 1/0 | 2.2 s | 0 | high | minFloor 198 low 0 maxUp 135
+C|BAL| hollowL s15 hollow | neutral | fall_tube | 1/0 | 2.3 s | 0 | high | minFloor 228 low 0 maxUp 246
+C|BAL| hollowL s15 hollow | balance | fall_tube | 1/0 | 3.1 s | 0 | high | minFloor 228 low 0 maxUp 246
+C|BAL| hollowL s15 hollow | balance-full | completed | 1/1 | 3.8 s | 18730 |  | minFloor 177 low 0 maxUp 250
+C|BAL| hollowL s15 hollow | late | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 228 low 0 maxUp 246
+C|BAL| hollowL s15 hollow | hold-down | fall_tube | 1/0 | 3.1 s | 0 | high | minFloor 201 low 0 maxUp 246
+C|BAL| hollowL s15 hollow | slam-down | fall_tube | 1/0 | 1.3 s | 0 | low | minFloor -158 low 20 maxUp 175
+C|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("78") is less than ("120") - hollowL s15 slam-down: thrown after 78 ticks covered
+C|BAL| hollowL s15 hollow | hold-up | fall_tube | 1/0 | 2.1 s | 0 | high | minFloor 228 low 0 maxUp 246
+C|BAL| hollowR s16 hollow | neutral | fall_tube | 1/0 | 2.4 s | 0 | high | minFloor 228 low 0 maxUp 245
+C|BAL| hollowR s16 hollow | balance | fall_tube | 1/0 | 3.1 s | 0 | high | minFloor 228 low 0 maxUp 245
+C|BAL| hollowR s16 hollow | balance-full | completed | 1/1 | 3.8 s | 21292 |  | minFloor 183 low 0 maxUp 245
+C|BAL| hollowR s16 hollow | late | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 228 low 0 maxUp 245
+C|BAL| hollowR s16 hollow | hold-down | fall_tube | 1/0 | 3.1 s | 0 | high | minFloor 203 low 0 maxUp 245
+C|BAL| hollowR s16 hollow | slam-down | fall_tube | 1/0 | 1.4 s | 0 | low | minFloor -142 low 20 maxUp 107
+C|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("81") is less than ("120") - hollowR s16 slam-down: thrown after 81 ticks covered
+C|BAL| hollowR s16 hollow | hold-up | fall_tube | 1/0 | 2.1 s | 0 | high | minFloor 228 low 0 maxUp 245
+C|BAL| hollowL s16 hollow | neutral | completed | 1/1 | 2.2 s | 10245 |  | minFloor 197 low 0 maxUp 225
+C|BAL| hollowL s16 hollow | balance | completed | 1/1 | 2.2 s | 10401 |  | minFloor 197 low 0 maxUp 225
+C|BAL| hollowL s16 hollow | balance-full | completed | 1/1 | 2.2 s | 10617 |  | minFloor 188 low 0 maxUp 225
+C|BAL| hollowL s16 hollow | late | completed | 1/1 | 2.2 s | 10285 |  | minFloor 197 low 0 maxUp 225
+C|BAL| hollowL s16 hollow | hold-down | completed | 1/1 | 1.6 s | 6781 |  | minFloor 96 low 0 maxUp 191
+C|BAL| hollowL s16 hollow | slam-down | fall_tube | 1/0 | 1.1 s | 0 | low | minFloor -171 low 20 maxUp 130
+C|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("65") is less than ("120") - hollowL s16 slam-down: thrown after 65 ticks covered
+C|BAL| hollowL s16 hollow | hold-up | completed | 1/1 | 2.2 s | 10311 |  | minFloor 198 low 0 maxUp 225
+C|BALSUM| balance | rides 12 | pulled in 8 | barrels made 6 | thrown 2 | mean longest 1.9 s | pts 6196
+C|BALSUM| balance-full | rides 12 | pulled in 8 | barrels made 8 | thrown 0 | mean longest 2.1 s | pts 9877
+C|BALSUM| hold-down | rides 12 | pulled in 8 | barrels made 6 | thrown 2 | mean longest 1.5 s | pts 4958
+C|BALSUM| hold-up | rides 12 | pulled in 8 | barrels made 1 | thrown 7 | mean longest 1.5 s | pts 859
+C|BALSUM| late | rides 12 | pulled in 8 | barrels made 5 | thrown 3 | mean longest 1.8 s | pts 5034
+C|BALSUM| neutral | rides 12 | pulled in 8 | barrels made 2 | thrown 6 | mean longest 1.7 s | pts 1822
+C|BALSUM| slam-down | rides 12 | pulled in 8 | barrels made 0 | thrown 8 | mean longest 0.8 s | pts 0
+C|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:83: error: BarrelBalanceTests.testBalanceTable : XCTAssertEqual failed: ("2") is not equal to ("0") - holding the board against the lift rides every barrel out
+C|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:84: error: BarrelBalanceTests.testBalanceTable : XCTUnwrap failed: expected non-nil value of type "(rides: Int, entered: Int, made: Int, fell: Int, ticks: Int, pts: Int)" - 
+D|BAL| hollowR s11 hollow | neutral | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s11 hollow | balance | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s11 hollow | balance-full | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s11 hollow | late | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s11 hollow | hold-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s11 hollow | slam-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s11 hollow | hold-up | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowL s11 hollow | neutral | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 198 low 0 maxUp 137
+D|BAL| hollowL s11 hollow | balance | completed | 1/1 | 2.7 s | 12052 |  | minFloor 198 low 0 maxUp 157
+D|BAL| hollowL s11 hollow | balance-full | completed | 1/1 | 2.7 s | 12661 |  | minFloor 176 low 0 maxUp 162
+D|BAL| hollowL s11 hollow | late | fall_tube | 1/0 | 2.6 s | 0 | high | minFloor 198 low 0 maxUp 139
+D|BAL| hollowL s11 hollow | hold-down | completed | 1/1 | 1.6 s | 7569 |  | minFloor 81 low 0 maxUp 121
+D|BAL| hollowL s11 hollow | slam-down | fall_tube | 1/0 | 1.1 s | 0 | low | minFloor -181 low 20 maxUp 79
+D|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("67") is less than ("120") - hollowL s11 slam-down: thrown after 67 ticks covered
+D|BAL| hollowL s11 hollow | hold-up | fall_tube | 1/0 | 2.2 s | 0 | high | minFloor 199 low 0 maxUp 137
+D|BAL| hollowR s12 hollow | neutral | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s12 hollow | balance | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s12 hollow | balance-full | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s12 hollow | late | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s12 hollow | hold-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s12 hollow | slam-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s12 hollow | hold-up | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowL s12 hollow | neutral | completed | 1/1 | 2.8 s | 11627 |  | minFloor 204 low 0 maxUp 295
+D|BAL| hollowL s12 hollow | balance | completed | 1/1 | 3.0 s | 12532 |  | minFloor 204 low 0 maxUp 327
+D|BAL| hollowL s12 hollow | balance-full | completed | 1/1 | 3.1 s | 12995 |  | minFloor 178 low 0 maxUp 328
+D|BAL| hollowL s12 hollow | late | completed | 1/1 | 3.0 s | 12406 |  | minFloor 204 low 0 maxUp 327
+D|BAL| hollowL s12 hollow | hold-down | completed | 1/1 | 1.9 s | 9174 |  | minFloor 80 low 0 maxUp 120
+D|BAL| hollowL s12 hollow | slam-down | fall_tube | 1/0 | 1.2 s | 0 | low | minFloor -173 low 20 maxUp 105
+D|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("70") is less than ("120") - hollowL s12 slam-down: thrown after 70 ticks covered
+D|BAL| hollowL s12 hollow | hold-up | fall_tube | 1/0 | 2.3 s | 0 | high | minFloor 205 low 0 maxUp 219
+D|BAL| hollowR s13 hollow | neutral | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s13 hollow | balance | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s13 hollow | balance-full | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s13 hollow | late | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s13 hollow | hold-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s13 hollow | slam-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s13 hollow | hold-up | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowL s13 hollow | neutral | fall_tube | 1/0 | 2.8 s | 0 | high | minFloor 222 low 0 maxUp 157
+D|BAL| hollowL s13 hollow | balance | completed | 1/1 | 3.1 s | 13013 |  | minFloor 217 low 0 maxUp 192
+D|BAL| hollowL s13 hollow | balance-full | completed | 1/1 | 3.6 s | 14067 |  | minFloor 184 low 0 maxUp 250
+D|BAL| hollowL s13 hollow | late | completed | 1/1 | 3.0 s | 12574 |  | minFloor 222 low 0 maxUp 180
+D|BAL| hollowL s13 hollow | hold-down | completed | 1/1 | 2.4 s | 12283 |  | minFloor 104 low 0 maxUp 129
+D|BAL| hollowL s13 hollow | slam-down | fall_tube | 1/0 | 1.3 s | 0 | low | minFloor -184 low 20 maxUp 82
+D|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("78") is less than ("120") - hollowL s13 slam-down: thrown after 78 ticks covered
+D|BAL| hollowL s13 hollow | hold-up | fall_tube | 1/0 | 2.3 s | 0 | high | minFloor 223 low 0 maxUp 129
+D|BAL| hollowR s14 hollow | neutral | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s14 hollow | balance | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s14 hollow | balance-full | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s14 hollow | late | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s14 hollow | hold-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s14 hollow | slam-down | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowR s14 hollow | hold-up | completed | 0/0 | 0.0 s | 0 |  | minFloor 9999 low 0 maxUp 0
+D|BAL| hollowL s14 hollow | neutral | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 208 low 0 maxUp 100
+D|BAL| hollowL s14 hollow | balance | completed | 1/1 | 2.8 s | 12945 |  | minFloor 208 low 0 maxUp 128
+D|BAL| hollowL s14 hollow | balance-full | completed | 1/1 | 2.9 s | 13972 |  | minFloor 181 low 0 maxUp 133
+D|BAL| hollowL s14 hollow | late | completed | 1/1 | 2.8 s | 12225 |  | minFloor 208 low 0 maxUp 124
+D|BAL| hollowL s14 hollow | hold-down | completed | 1/1 | 2.9 s | 14075 |  | minFloor 156 low 0 maxUp 131
+D|BAL| hollowL s14 hollow | slam-down | fall_tube | 1/0 | 1.2 s | 0 | low | minFloor -169 low 20 maxUp 98
+D|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("71") is less than ("120") - hollowL s14 slam-down: thrown after 71 ticks covered
+D|BAL| hollowL s14 hollow | hold-up | fall_tube | 1/0 | 2.2 s | 0 | high | minFloor 211 low 0 maxUp 100
+D|BAL| hollowR s15 hollow | neutral | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 197 low 0 maxUp 140
+D|BAL| hollowR s15 hollow | balance | completed | 1/1 | 2.8 s | 13411 |  | minFloor 197 low 0 maxUp 140
+D|BAL| hollowR s15 hollow | balance-full | completed | 1/1 | 2.8 s | 14195 |  | minFloor 183 low 0 maxUp 140
+D|BAL| hollowR s15 hollow | late | completed | 1/1 | 2.7 s | 12919 |  | minFloor 197 low 0 maxUp 140
+D|BAL| hollowR s15 hollow | hold-down | completed | 1/1 | 1.9 s | 9625 |  | minFloor 109 low 0 maxUp 135
+D|BAL| hollowR s15 hollow | slam-down | fall_tube | 1/0 | 1.1 s | 0 | low | minFloor -161 low 20 maxUp 135
+D|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("68") is less than ("120") - hollowR s15 slam-down: thrown after 68 ticks covered
+D|BAL| hollowR s15 hollow | hold-up | fall_tube | 1/0 | 2.2 s | 0 | high | minFloor 198 low 0 maxUp 135
+D|BAL| hollowL s15 hollow | neutral | fall_tube | 1/0 | 2.3 s | 0 | high | minFloor 228 low 0 maxUp 246
+D|BAL| hollowL s15 hollow | balance | fall_tube | 1/0 | 3.1 s | 0 | high | minFloor 228 low 0 maxUp 246
+D|BAL| hollowL s15 hollow | balance-full | completed | 1/1 | 3.8 s | 18730 |  | minFloor 177 low 0 maxUp 250
+D|BAL| hollowL s15 hollow | late | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 228 low 0 maxUp 246
+D|BAL| hollowL s15 hollow | hold-down | fall_tube | 1/0 | 3.1 s | 0 | high | minFloor 201 low 0 maxUp 246
+D|BAL| hollowL s15 hollow | slam-down | fall_tube | 1/0 | 1.3 s | 0 | low | minFloor -158 low 20 maxUp 175
+D|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("78") is less than ("120") - hollowL s15 slam-down: thrown after 78 ticks covered
+D|BAL| hollowL s15 hollow | hold-up | fall_tube | 1/0 | 2.1 s | 0 | high | minFloor 228 low 0 maxUp 246
+D|BAL| hollowR s16 hollow | neutral | fall_tube | 1/0 | 2.4 s | 0 | high | minFloor 228 low 0 maxUp 245
+D|BAL| hollowR s16 hollow | balance | fall_tube | 1/0 | 3.1 s | 0 | high | minFloor 228 low 0 maxUp 245
+D|BAL| hollowR s16 hollow | balance-full | completed | 1/1 | 3.8 s | 21370 |  | minFloor 183 low 0 maxUp 245
+D|BAL| hollowR s16 hollow | late | fall_tube | 1/0 | 2.5 s | 0 | high | minFloor 228 low 0 maxUp 245
+D|BAL| hollowR s16 hollow | hold-down | fall_tube | 1/0 | 3.1 s | 0 | high | minFloor 203 low 0 maxUp 245
+D|BAL| hollowR s16 hollow | slam-down | fall_tube | 1/0 | 1.4 s | 0 | low | minFloor -142 low 20 maxUp 107
+D|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("81") is less than ("120") - hollowR s16 slam-down: thrown after 81 ticks covered
+D|BAL| hollowR s16 hollow | hold-up | fall_tube | 1/0 | 2.1 s | 0 | high | minFloor 228 low 0 maxUp 245
+D|BAL| hollowL s16 hollow | neutral | completed | 1/1 | 2.2 s | 10245 |  | minFloor 197 low 0 maxUp 225
+D|BAL| hollowL s16 hollow | balance | completed | 1/1 | 2.2 s | 10401 |  | minFloor 197 low 0 maxUp 225
+D|BAL| hollowL s16 hollow | balance-full | completed | 1/1 | 2.2 s | 10617 |  | minFloor 188 low 0 maxUp 225
+D|BAL| hollowL s16 hollow | late | completed | 1/1 | 2.2 s | 10285 |  | minFloor 197 low 0 maxUp 225
+D|BAL| hollowL s16 hollow | hold-down | completed | 1/1 | 1.6 s | 6781 |  | minFloor 96 low 0 maxUp 191
+D|BAL| hollowL s16 hollow | slam-down | fall_tube | 1/0 | 1.1 s | 0 | low | minFloor -171 low 20 maxUp 130
+D|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:68: error: BarrelBalanceTests.testBalanceTable : XCTAssertGreaterThanOrEqual failed: ("65") is less than ("120") - hollowL s16 slam-down: thrown after 65 ticks covered
+D|BAL| hollowL s16 hollow | hold-up | completed | 1/1 | 2.2 s | 10311 |  | minFloor 198 low 0 maxUp 225
+D|BALSUM| balance | rides 12 | pulled in 8 | barrels made 6 | thrown 2 | mean longest 1.9 s | pts 6196
+D|BALSUM| balance-full | rides 12 | pulled in 8 | barrels made 8 | thrown 0 | mean longest 2.1 s | pts 9883
+D|BALSUM| hold-down | rides 12 | pulled in 8 | barrels made 6 | thrown 2 | mean longest 1.5 s | pts 4958
+D|BALSUM| hold-up | rides 12 | pulled in 8 | barrels made 1 | thrown 7 | mean longest 1.5 s | pts 859
+D|BALSUM| late | rides 12 | pulled in 8 | barrels made 5 | thrown 3 | mean longest 1.8 s | pts 5034
+D|BALSUM| neutral | rides 12 | pulled in 8 | barrels made 2 | thrown 6 | mean longest 1.7 s | pts 1822
+D|BALSUM| slam-down | rides 12 | pulled in 8 | barrels made 0 | thrown 8 | mean longest 0.8 s | pts 0
+D|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:83: error: BarrelBalanceTests.testBalanceTable : XCTAssertEqual failed: ("2") is not equal to ("0") - holding the board against the lift rides every barrel out
+D|/__w/surf-game/surf-game/game/SurfCore/Tests/SurfCoreTests/BarrelBalanceTests.swift:84: error: BarrelBalanceTests.testBalanceTable : XCTUnwrap failed: expected non-nil value of type "(rides: Int, entered: Int, made: Int, fell: Int, ticks: Int, pts: Int)" - 
