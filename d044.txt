@@ -1,0 +1,19 @@
+D044|frame=322|t=0.030|frontHipSpine=97.33|frontKnee=54.46
+D044|frame=323|t=0.091|frontHipSpine=86.70|frontKnee=49.76
+D044|frame=324|t=0.152|frontHipSpine=77.67|frontKnee=45.74
+D044|frame=325|t=0.212|frontHipSpine=78.95|frontKnee=47.10
+D044|frame=326|t=0.273|frontHipSpine=94.89|frontKnee=57.33
+D044|frame=473|t=0.030|frontHipSpine=100.95|frontKnee=51.46
+D044|frame=474|t=0.091|frontHipSpine=89.89|frontKnee=46.13
+D044|frame=475|t=0.152|frontHipSpine=80.10|frontKnee=41.66
+D044|frame=476|t=0.212|frontHipSpine=80.42|frontKnee=42.26
+D044|frame=477|t=0.273|frontHipSpine=96.28|frontKnee=52.50
+D044|frame=623|t=0.061|frontHipSpine=96.36|frontKnee=46.65
+D044|frame=624|t=0.121|frontHipSpine=84.44|frontKnee=42.53
+D044|frame=625|t=0.182|frontHipSpine=78.96|frontKnee=41.08
+D044|frame=626|t=0.242|frontHipSpine=88.40|frontKnee=47.11
+/__w/surf-game/surf-game/game/SurfCore/Tests/SurfRideTests/ManeuverFilmTests.swift:339: error: ManeuverFilmTests.testLaybackFrontHipOpensUnderTorso : XCTAssertGreaterThanOrEqual failed: ("77.66824709541251") is less than ("80.0") - front thigh folds up behind the torso (D044)
+Test Case 'ManeuverFilmTests.testLaybackFrontHipOpensUnderTorso' failed (1.324 seconds)
+Test Suite 'ManeuverFilmTests' failed at 2026-12-16 14:59:32.614
+Test Suite 'Selected tests' failed at 2026-12-16 14:59:32.614
+✔ Test run with 0 tests passed after 0.001 seconds.
