@@ -1,15 +1,10 @@
 name: swift-core
-# Builds the Swift rules core and replays the golden fixtures recorded from the JavaScript rules.
+# SCRATCH BRANCH ONLY (claude/scratch-d044): diagnostic renders for D044. Never merge this file.
 on:
-  push:
-    branches: [production, 'integration/**']
-    paths: ['game/SurfCore/**', 'data/**', 'tests/fixtures/**', '.github/workflows/swift-core.yml']
-  pull_request:
-    paths: ['game/SurfCore/**', 'data/**', 'tests/fixtures/**', '.github/workflows/swift-core.yml']
   workflow_dispatch:
     inputs:
       snapshots:
-        description: 'Only write contact frames whose name contains this (empty = all)'
+        description: 'unused'
         required: false
         default: ''
 jobs:
@@ -18,15 +13,15 @@ jobs:
     container: swift:6.0
     steps:
       - uses: actions/checkout@v4
-      - run: swift test --package-path game/SurfCore
-        env:
-          # Manual runs also write contact frames of the riding view (SurfRideTests/SnapshotTests) and keep them.
-          RIDE_SNAPSHOTS: ${{ github.event_name == 'workflow_dispatch' && '/tmp/ride-snapshots' || '' }}
-          RIDE_SNAPSHOTS_ONLY: ${{ inputs.snapshots }}
-      - if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
+      - run: swift build --build-tests --package-path game/SurfCore
+      - run: |
+          mkdir -p /tmp/diag/waist /tmp/diag/film
+          WAIST_DEBUG=/tmp/diag/waist swift test --skip-build --package-path game/SurfCore --filter ManeuverFilmTests/testWaistDebugCapture 2>&1 | grep -E "WAIST|passed|failed|error" || true
+          JOINT_REPORT=/tmp/diag/joints.csv swift test --skip-build --package-path game/SurfCore --filter ManeuverFilmTests/testJointAngleReport 2>&1 | tail -3 || true
+          MANEUVER_FILM=/tmp/diag/film MANEUVER_FILM_ONLY=snaps_regular_right_FS swift test --skip-build --package-path game/SurfCore --filter ManeuverFilmTests/testFilms 2>&1 | tail -3 || true
+          swift test --skip-build --package-path game/SurfCore --filter "ManeuverFilmTests|ManeuverAnimTests" 2>&1 | grep -E "error|failed|Executed" | tail -20 || true
+      - uses: actions/upload-artifact@v4
         with:
-          name: ride-snapshots
-          path: /tmp/ride-snapshots
-          if-no-files-found: ignore
-          retention-days: 7
+          name: d044-diag
+          path: /tmp/diag
+          retention-days: 3
