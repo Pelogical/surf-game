@@ -27,3 +27,11 @@
 7. **PR #63 is treated as already integrated** via the free-movement merge (`tubePitch`, `BarrelShot` are on rc). The open PR still targets `gameplay/barrel-assist`. Closing it is Jack's or the integrator's call; this cycle did not close it.
 
 8. **ios-native is allowed once** on the beta PR (compile and unit tests). UI tests are not labelled, so the simulator UI suite does not run. gpu-bench, ios-capture, and testflight workflows are not triggered (they are branch- or dispatch-gated).
+
+## Automated control lab follow-up (2026-12-14)
+
+A paired Lower Trestles run is recorded in `PLAYTEST_REPORT.md` and `control-lab-results.jsonl`. Air rotation and barrel drag stay off: neither clearly won on held-out seeds. Sustained turn remains on provisionally, but the gate is **not closed**: the profiles did not produce a power carve, and no casual or first-time profile launched an air. No rules defaults or version stamps were changed. This is automated lab evidence, not human or device validation.
+
+## Targeted automated gesture exposure (2026-12-15)
+
+The follow-up in `PLAYTEST_REPORT.md` exercises held turns, continuous pumps, and up-swipes with incidental drift through `ThumbGesture`, with tuning and held-out seeds, both stances and both Trestles directions. Sustained turn remains provisionally on: all 72 held exposures converted to power carves, while the paired 72 pumping exposures had equal pump counts and no power carves. Air rotation stays off: all 48 controlled incidental-drift exposures applied extra spin when enabled, and landings did not improve. Barrel drag stays off. These are automated-lab results, not human or device testing, and the deliberate scripts are not population accident-rate estimates. No flag default or game-rules version changed.
