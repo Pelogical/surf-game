@@ -1,0 +1,18 @@
+D044|frame=322|t=0.030|frontHipSpine=97.97|frontKnee=54.46
+D044|frame=323|t=0.091|frontHipSpine=89.03|frontKnee=49.76
+D044|frame=324|t=0.152|frontHipSpine=80.60|frontKnee=45.74
+D044|frame=325|t=0.212|frontHipSpine=80.26|frontKnee=47.10
+D044|frame=326|t=0.273|frontHipSpine=93.86|frontKnee=57.33
+D044|frame=473|t=0.030|frontHipSpine=101.62|frontKnee=51.46
+D044|frame=474|t=0.091|frontHipSpine=92.26|frontKnee=46.13
+D044|frame=475|t=0.152|frontHipSpine=82.86|frontKnee=41.66
+D044|frame=476|t=0.212|frontHipSpine=81.23|frontKnee=42.26
+D044|frame=477|t=0.273|frontHipSpine=94.72|frontKnee=52.50
+D044|frame=623|t=0.061|frontHipSpine=97.61|frontKnee=46.65
+D044|frame=624|t=0.121|frontHipSpine=86.71|frontKnee=42.53
+D044|frame=625|t=0.182|frontHipSpine=80.52|frontKnee=41.08
+D044|frame=626|t=0.242|frontHipSpine=87.85|frontKnee=47.11
+Test Case 'ManeuverFilmTests.testLaybackFrontHipOpensUnderTorso' passed (1.274 seconds)
+Test Suite 'ManeuverFilmTests' passed at 2026-12-16 15:06:13.166
+Test Suite 'Selected tests' passed at 2026-12-16 15:06:13.166
+✔ Test run with 0 tests passed after 0.001 seconds.
