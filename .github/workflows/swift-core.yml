@@ -19,7 +19,7 @@ jobs:
           WAIST_DEBUG=/tmp/diag/waist swift test --skip-build --package-path game/SurfCore --filter ManeuverFilmTests/testWaistDebugCapture 2>&1 | grep -E "WAIST|passed|failed|error" || true
           JOINT_REPORT=/tmp/diag/joints.csv swift test --skip-build --package-path game/SurfCore --filter ManeuverFilmTests/testJointAngleReport 2>&1 | tail -3 || true
           MANEUVER_FILM=/tmp/diag/film MANEUVER_FILM_ONLY=snaps_regular_right_FS swift test --skip-build --package-path game/SurfCore --filter ManeuverFilmTests/testFilms 2>&1 | tail -3 || true
-          find /tmp/diag/film -name '*.png' | while read f; do n=$(basename "$f" .png); n=$((10#$n)); [ $n -ge 312 ] && [ $n -le 340 ] || rm "$f"; done
+          find /tmp/diag/film -name '*.png' | while read f; do n=$(basename "$f" .png); n=$(expr $n + 0); [ $n -ge 312 ] && [ $n -le 340 ] || rm "$f"; done
           swift test --skip-build --package-path game/SurfCore --filter ManeuverFilmTests/testLaybackFrontHipOpensUnderTorso 2>&1 | grep -E "D044|error|passed|failed" | tee /tmp/diag/d044.txt || true
           swift test --skip-build --package-path game/SurfCore --filter "ManeuverFilmTests|ManeuverAnimTests" 2>&1 | grep -E "error|failed|Executed" | tail -20 || true
       - uses: actions/upload-artifact@v4
