@@ -1,0 +1,670 @@
+TUBEDIAG|tuning|thumb-still|seed11|L|tubes=1 exits=1 fall= outcome=completed
+TUBEDIAG|  ENTER t270 h480 sweet439 wave3200mm
+TUBEDIAG|  t271 tT0 h480 sw439 roof639 floor239 side0 gr0 act1 th1 st0 br0 ball5685 dep14 bar6299 dng0
+TUBEDIAG|  t277 tT6 h478 sw439 roof637 floor241 side0 gr0 act1 th1 st0 br0 ball5291 dep408 bar6299 dng0
+TUBEDIAG|  t283 tT12 h477 sw439 roof635 floor243 side0 gr0 act1 th1 st0 br0 ball4942 dep757 bar6299 dng0
+TUBEDIAG|  t289 tT18 h477 sw439 roof632 floor246 side0 gr0 act1 th1 st0 br0 ball4644 dep1055 bar6299 dng0
+TUBEDIAG|  t295 tT24 h479 sw439 roof630 floor248 side0 gr0 act1 th1 st0 br0 ball4393 dep1306 bar6299 dng0
+TUBEDIAG|  t301 tT30 h480 sw439 roof627 floor251 side0 gr0 act1 th1 st0 br0 ball4185 dep1514 bar6299 dng0
+TUBEDIAG|  t307 tT36 h481 sw439 roof625 floor253 side0 gr0 act1 th1 st0 br0 ball4012 dep1687 bar6299 dng0
+TUBEDIAG|  t313 tT42 h481 sw439 roof623 floor255 side0 gr0 act1 th1 st0 br0 ball3869 dep1830 bar6299 dng0
+TUBEDIAG|  t319 tT48 h481 sw439 roof620 floor258 side0 gr0 act1 th1 st0 br0 ball3752 dep1947 bar6299 dng0
+TUBEDIAG|  t325 tT54 h481 sw439 roof618 floor260 side0 gr0 act1 th1 st0 br0 ball3656 dep2043 bar6299 dng0
+TUBEDIAG|  t331 tT60 h485 sw439 roof615 floor263 side0 gr0 act1 th1 st0 br0 ball3640 dep2059 bar6299 dng0
+TUBEDIAG|  t337 tT66 h490 sw439 roof613 floor265 side0 gr0 act1 th1 st0 br0 ball3694 dep2005 bar6299 dng0
+TUBEDIAG|  t343 tT72 h496 sw439 roof611 floor267 side0 gr0 act1 th1 st0 br0 ball3776 dep1923 bar6299 dng0
+TUBEDIAG|  t349 tT78 h502 sw439 roof608 floor270 side0 gr0 act1 th1 st0 br0 ball3869 dep1830 bar6299 dng0
+TUBEDIAG|  t355 tT84 h514 sw439 roof606 floor272 side0 gr0 act1 th1 st0 br0 ball3966 dep1733 bar6299 dng0
+TUBEDIAG|  t361 tT90 h525 sw439 roof603 floor275 side0 gr0 act1 th1 st0 br0 ball4069 dep1630 bar6299 dng0
+TUBEDIAG|  t367 tT96 h535 sw439 roof601 floor277 side0 gr0 act1 th1 st0 br0 ball4188 dep1511 bar6299 dng0
+TUBEDIAG|  t373 tT102 h543 sw439 roof599 floor279 side0 gr0 act1 th1 st0 br0 ball4314 dep1385 bar6299 dng0
+TUBEDIAG|  t379 tT108 h549 sw439 roof596 floor282 side0 gr0 act1 th1 st0 br0 ball4441 dep1258 bar6299 dng0
+TUBEDIAG|  t385 tT114 h554 sw439 roof594 floor284 side0 gr0 act1 th1 st0 br0 ball4566 dep1133 bar6299 dng0
+TUBEDIAG|  t391 tT120 h557 sw439 roof591 floor287 side0 gr0 act1 th1 st0 br0 ball4679 dep1020 bar6299 dng0
+TUBEDIAG|  t397 tT126 h558 sw439 roof589 floor289 side0 gr0 act1 th1 st0 br0 ball4785 dep914 bar6299 dng0
+TUBEDIAG|  t403 tT132 h561 sw439 roof587 floor291 side0 gr0 act1 th1 st0 br0 ball4887 dep812 bar6299 dng0
+TUBEDIAG|  t409 tT138 h566 sw439 roof584 floor294 side0 gr0 act1 th1 st0 br0 ball4988 dep711 bar6299 dng0
+TUBEDIAG|  t415 tT144 h574 sw439 roof582 floor296 side0 gr0 act1 th1 st0 br0 ball5083 dep616 bar6299 dng0
+TUBEDIAG|  t421 tT150 h584 sw439 roof579 floor299 side1 gr34 act1 th1 st0 br0 ball5167 dep532 bar6299 dng57
+TUBEDIAG|  t427 tT156 h597 sw439 roof579 floor299 side1 gr28 act1 th1 st0 br0 ball5246 dep453 bar6299 dng228
+TUBEDIAG|  t433 tT162 h613 sw439 roof579 floor299 side1 gr22 act1 th1 st0 br0 ball5322 dep371 bar6293 dng399
+TUBEDIAG|  t439 tT168 h630 sw439 roof579 floor299 side1 gr16 act1 th1 st0 br0 ball5397 dep43 bar6041 dng569
+TUBEDIAG|  EXIT t439
+TUBEDIAG|tuning|thumb-still|seed11|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|thumb-still|seed12|L|tubes=1 exits=1 fall= outcome=completed
+TUBEDIAG|  ENTER t341 h475 sweet439 wave3300mm
+TUBEDIAG|  t342 tT0 h475 sw439 roof639 floor239 side0 gr0 act1 th1 st0 br0 ball5580 dep19 bar6199 dng0
+TUBEDIAG|  t348 tT6 h472 sw439 roof637 floor241 side0 gr0 act1 th1 st0 br0 ball5184 dep415 bar6199 dng0
+TUBEDIAG|  t354 tT12 h472 sw439 roof635 floor243 side0 gr0 act1 th1 st0 br0 ball4838 dep761 bar6199 dng0
+TUBEDIAG|  t360 tT18 h473 sw439 roof632 floor246 side0 gr0 act1 th1 st0 br0 ball4544 dep1055 bar6199 dng0
+TUBEDIAG|  t366 tT24 h475 sw439 roof630 floor248 side0 gr0 act1 th1 st0 br0 ball4298 dep1301 bar6199 dng0
+TUBEDIAG|  t372 tT30 h476 sw439 roof627 floor251 side0 gr0 act1 th1 st0 br0 ball4094 dep1505 bar6199 dng0
+TUBEDIAG|  t378 tT36 h478 sw439 roof625 floor253 side0 gr0 act1 th1 st0 br0 ball3926 dep1673 bar6199 dng0
+TUBEDIAG|  t384 tT42 h478 sw439 roof623 floor255 side0 gr0 act1 th1 st0 br0 ball3787 dep1812 bar6199 dng0
+TUBEDIAG|  t390 tT48 h478 sw439 roof620 floor258 side0 gr0 act1 th1 st0 br0 ball3672 dep1927 bar6199 dng0
+TUBEDIAG|  t396 tT54 h479 sw439 roof618 floor260 side0 gr0 act1 th1 st0 br0 ball3578 dep2021 bar6199 dng0
+TUBEDIAG|  t402 tT60 h482 sw439 roof615 floor263 side0 gr0 act1 th1 st0 br0 ball3562 dep2037 bar6199 dng0
+TUBEDIAG|  t408 tT66 h488 sw439 roof613 floor265 side0 gr0 act1 th1 st0 br0 ball3610 dep1989 bar6199 dng0
+TUBEDIAG|  t414 tT72 h495 sw439 roof611 floor267 side0 gr0 act1 th1 st0 br0 ball3688 dep1911 bar6199 dng0
+TUBEDIAG|  t420 tT78 h502 sw439 roof608 floor270 side0 gr0 act1 th1 st0 br0 ball3779 dep1820 bar6199 dng0
+TUBEDIAG|  t426 tT84 h514 sw439 roof606 floor272 side0 gr0 act1 th1 st0 br0 ball3876 dep1723 bar6199 dng0
+TUBEDIAG|  t432 tT90 h525 sw439 roof603 floor275 side0 gr0 act1 th1 st0 br0 ball3974 dep1625 bar6199 dng0
+TUBEDIAG|  t438 tT96 h535 sw439 roof601 floor277 side0 gr0 act1 th1 st0 br0 ball4073 dep1526 bar6199 dng0
+TUBEDIAG|  t444 tT102 h543 sw439 roof599 floor279 side0 gr0 act1 th1 st0 br0 ball4180 dep1419 bar6199 dng0
+TUBEDIAG|  t450 tT108 h549 sw439 roof596 floor282 side0 gr0 act1 th1 st0 br0 ball4293 dep1306 bar6199 dng0
+TUBEDIAG|  t456 tT114 h554 sw439 roof594 floor284 side0 gr0 act1 th1 st0 br0 ball4409 dep1190 bar6199 dng0
+TUBEDIAG|  t462 tT120 h557 sw439 roof591 floor287 side0 gr0 act1 th1 st0 br0 ball4526 dep1073 bar6199 dng0
+TUBEDIAG|  t468 tT126 h558 sw439 roof589 floor289 side0 gr0 act1 th1 st0 br0 ball4643 dep956 bar6199 dng0
+TUBEDIAG|  t474 tT132 h561 sw439 roof587 floor291 side0 gr0 act1 th1 st0 br0 ball4760 dep839 bar6199 dng0
+TUBEDIAG|  t480 tT138 h566 sw439 roof584 floor294 side0 gr0 act1 th1 st0 br0 ball4873 dep726 bar6199 dng0
+TUBEDIAG|  t486 tT144 h574 sw439 roof582 floor296 side0 gr0 act1 th1 st0 br0 ball4978 dep621 bar6199 dng0
+TUBEDIAG|  t492 tT150 h584 sw439 roof579 floor299 side1 gr34 act1 th1 st0 br0 ball5080 dep519 bar6199 dng57
+TUBEDIAG|  t498 tT156 h597 sw439 roof579 floor299 side1 gr28 act1 th1 st0 br0 ball5181 dep418 bar6199 dng228
+TUBEDIAG|  t504 tT162 h613 sw439 roof579 floor299 side1 gr22 act1 th1 st0 br0 ball5282 dep317 bar6199 dng399
+TUBEDIAG|  t510 tT168 h630 sw439 roof579 floor299 side1 gr16 act1 th1 st0 br0 ball5382 dep217 bar6199 dng569
+TUBEDIAG|  t516 tT174 h645 sw439 roof579 floor299 side1 gr10 act1 th1 st0 br0 ball5480 dep119 bar6199 dng740
+TUBEDIAG|  t522 tT180 h659 sw439 roof579 floor299 side1 gr4 act1 th1 st0 br0 ball5577 dep22 bar6199 dng911
+TUBEDIAG|  EXIT t523
+TUBEDIAG|tuning|thumb-still|seed12|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|thumb-still|seed13|L|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|thumb-still|seed13|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|first-time|seed11|L|tubes=1 exits=1 fall= outcome=completed
+TUBEDIAG|  ENTER t270 h480 sweet439 wave3200mm
+TUBEDIAG|  t271 tT0 h480 sw439 roof639 floor239 side0 gr0 act1 th1 st0 br0 ball5685 dep14 bar6299 dng0
+TUBEDIAG|  t277 tT6 h478 sw439 roof637 floor241 side0 gr0 act1 th1 st0 br0 ball5291 dep408 bar6299 dng0
+TUBEDIAG|  t283 tT12 h477 sw439 roof635 floor243 side0 gr0 act1 th0 st0 br0 ball4942 dep757 bar6299 dng0
+TUBEDIAG|  t289 tT18 h477 sw439 roof632 floor246 side0 gr0 act1 th0 st0 br0 ball4644 dep1055 bar6299 dng0
+TUBEDIAG|  t295 tT24 h479 sw439 roof630 floor248 side0 gr0 act1 th0 st0 br0 ball4393 dep1306 bar6299 dng0
+TUBEDIAG|  t301 tT30 h480 sw439 roof627 floor251 side0 gr0 act1 th0 st0 br0 ball4185 dep1514 bar6299 dng0
+TUBEDIAG|  t307 tT36 h481 sw439 roof625 floor253 side0 gr0 act1 th0 st0 br0 ball4012 dep1687 bar6299 dng0
+TUBEDIAG|  t313 tT42 h481 sw439 roof623 floor255 side0 gr0 act1 th0 st0 br0 ball3869 dep1830 bar6299 dng0
+TUBEDIAG|  t319 tT48 h481 sw439 roof620 floor258 side0 gr0 act1 th0 st0 br0 ball3752 dep1947 bar6299 dng0
+TUBEDIAG|  t325 tT54 h481 sw439 roof618 floor260 side0 gr0 act1 th1 st0 br0 ball3656 dep2043 bar6299 dng0
+TUBEDIAG|  t331 tT60 h485 sw439 roof615 floor263 side0 gr0 act1 th1 st0 br0 ball3640 dep2059 bar6299 dng0
+TUBEDIAG|  t337 tT66 h490 sw439 roof613 floor265 side0 gr0 act1 th1 st0 br0 ball3694 dep2005 bar6299 dng0
+TUBEDIAG|  t343 tT72 h496 sw439 roof611 floor267 side0 gr0 act1 th1 st0 br0 ball3776 dep1923 bar6299 dng0
+TUBEDIAG|  t349 tT78 h502 sw439 roof608 floor270 side0 gr0 act1 th1 st0 br0 ball3869 dep1830 bar6299 dng0
+TUBEDIAG|  t355 tT84 h514 sw439 roof606 floor272 side0 gr0 act1 th1 st0 br0 ball3966 dep1733 bar6299 dng0
+TUBEDIAG|  t361 tT90 h525 sw439 roof603 floor275 side0 gr0 act1 th1 st0 br0 ball4069 dep1630 bar6299 dng0
+TUBEDIAG|  t367 tT96 h535 sw439 roof601 floor277 side0 gr0 act1 th1 st0 br0 ball4188 dep1511 bar6299 dng0
+TUBEDIAG|  t373 tT102 h543 sw439 roof599 floor279 side0 gr0 act1 th1 st0 br0 ball4314 dep1385 bar6299 dng0
+TUBEDIAG|  t379 tT108 h549 sw439 roof596 floor282 side0 gr0 act1 th1 st0 br0 ball4441 dep1258 bar6299 dng0
+TUBEDIAG|  t385 tT114 h554 sw439 roof594 floor284 side0 gr0 act1 th1 st0 br0 ball4566 dep1133 bar6299 dng0
+TUBEDIAG|  t391 tT120 h557 sw439 roof591 floor287 side0 gr0 act1 th1 st0 br0 ball4679 dep1020 bar6299 dng0
+TUBEDIAG|  t397 tT126 h558 sw439 roof589 floor289 side0 gr0 act1 th1 st0 br0 ball4785 dep914 bar6299 dng0
+TUBEDIAG|  t403 tT132 h561 sw439 roof587 floor291 side0 gr0 act1 th1 st0 br0 ball4887 dep812 bar6299 dng0
+TUBEDIAG|  t409 tT138 h566 sw439 roof584 floor294 side0 gr0 act1 th1 st0 br0 ball4988 dep711 bar6299 dng0
+TUBEDIAG|  t415 tT144 h574 sw439 roof582 floor296 side0 gr0 act1 th1 st0 br0 ball5083 dep616 bar6299 dng0
+TUBEDIAG|  t421 tT150 h584 sw439 roof579 floor299 side1 gr34 act1 th1 st0 br0 ball5167 dep532 bar6299 dng57
+TUBEDIAG|  t427 tT156 h597 sw439 roof579 floor299 side1 gr28 act1 th1 st0 br0 ball5246 dep453 bar6299 dng228
+TUBEDIAG|  t433 tT162 h613 sw439 roof579 floor299 side1 gr22 act1 th1 st0 br0 ball5322 dep371 bar6293 dng399
+TUBEDIAG|  t439 tT168 h630 sw439 roof579 floor299 side1 gr16 act1 th1 st0 br0 ball5397 dep43 bar6041 dng569
+TUBEDIAG|  EXIT t439
+TUBEDIAG|tuning|first-time|seed11|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|first-time|seed12|L|tubes=1 exits=1 fall= outcome=completed
+TUBEDIAG|  ENTER t341 h475 sweet439 wave3300mm
+TUBEDIAG|  t342 tT0 h475 sw439 roof639 floor239 side0 gr0 act1 th1 st0 br0 ball5580 dep19 bar6199 dng0
+TUBEDIAG|  t348 tT6 h472 sw439 roof637 floor241 side0 gr0 act1 th1 st0 br0 ball5184 dep415 bar6199 dng0
+TUBEDIAG|  t354 tT12 h472 sw439 roof635 floor243 side0 gr0 act1 th1 st0 br0 ball4838 dep761 bar6199 dng0
+TUBEDIAG|  t360 tT18 h473 sw439 roof632 floor246 side0 gr0 act1 th1 st0 br0 ball4544 dep1055 bar6199 dng0
+TUBEDIAG|  t366 tT24 h475 sw439 roof630 floor248 side0 gr0 act1 th1 st-1 br0 ball4298 dep1301 bar6199 dng0
+TUBEDIAG|  t372 tT30 h476 sw439 roof627 floor251 side0 gr0 act1 th1 st-1 br0 ball4094 dep1505 bar6199 dng0
+TUBEDIAG|  t378 tT36 h478 sw439 roof625 floor253 side0 gr0 act1 th1 st-1 br0 ball3926 dep1673 bar6199 dng0
+TUBEDIAG|  t384 tT42 h478 sw439 roof623 floor255 side0 gr0 act1 th1 st-1 br0 ball3787 dep1812 bar6199 dng0
+TUBEDIAG|  t390 tT48 h478 sw439 roof620 floor258 side0 gr0 act1 th1 st-1 br0 ball3672 dep1927 bar6199 dng0
+TUBEDIAG|  t396 tT54 h479 sw439 roof618 floor260 side0 gr0 act1 th1 st-1 br0 ball3578 dep2021 bar6199 dng0
+TUBEDIAG|  t402 tT60 h482 sw439 roof615 floor263 side0 gr0 act1 th1 st-1 br0 ball3562 dep2037 bar6199 dng0
+TUBEDIAG|  t408 tT66 h488 sw439 roof613 floor265 side0 gr0 act1 th1 st-1 br0 ball3610 dep1989 bar6199 dng0
+TUBEDIAG|  t414 tT72 h496 sw439 roof611 floor267 side0 gr0 act1 th1 st-1 br0 ball3688 dep1911 bar6199 dng0
+TUBEDIAG|  t420 tT78 h502 sw439 roof608 floor270 side0 gr0 act1 th1 st-1 br0 ball3779 dep1820 bar6199 dng0
+TUBEDIAG|  t426 tT84 h514 sw439 roof606 floor272 side0 gr0 act1 th1 st-1 br0 ball3876 dep1723 bar6199 dng0
+TUBEDIAG|  t432 tT90 h526 sw439 roof603 floor275 side0 gr0 act1 th1 st-1 br0 ball3974 dep1625 bar6199 dng0
+TUBEDIAG|  t438 tT96 h535 sw439 roof601 floor277 side0 gr0 act1 th1 st-1 br0 ball4073 dep1526 bar6199 dng0
+TUBEDIAG|  t444 tT102 h543 sw439 roof599 floor279 side0 gr0 act1 th0 st0 br0 ball4180 dep1419 bar6199 dng0
+TUBEDIAG|  t450 tT108 h549 sw439 roof596 floor282 side0 gr0 act1 th0 st0 br0 ball4293 dep1306 bar6199 dng0
+TUBEDIAG|  t456 tT114 h554 sw439 roof594 floor284 side0 gr0 act1 th0 st0 br0 ball4409 dep1190 bar6199 dng0
+TUBEDIAG|  t462 tT120 h557 sw439 roof591 floor287 side0 gr0 act1 th0 st0 br0 ball4526 dep1073 bar6199 dng0
+TUBEDIAG|  t468 tT126 h558 sw439 roof589 floor289 side0 gr0 act1 th0 st0 br0 ball4643 dep956 bar6199 dng0
+TUBEDIAG|  t474 tT132 h561 sw439 roof587 floor291 side0 gr0 act1 th0 st0 br0 ball4760 dep839 bar6199 dng0
+TUBEDIAG|  t480 tT138 h566 sw439 roof584 floor294 side0 gr0 act1 th0 st0 br0 ball4873 dep726 bar6199 dng0
+TUBEDIAG|  t486 tT144 h574 sw439 roof582 floor296 side0 gr0 act1 th0 st0 br0 ball4978 dep621 bar6199 dng0
+TUBEDIAG|  t492 tT150 h584 sw439 roof579 floor299 side1 gr33 act1 th0 st0 br0 ball5080 dep519 bar6199 dng86
+TUBEDIAG|  t498 tT156 h597 sw439 roof579 floor299 side1 gr27 act1 th0 st0 br0 ball5181 dep418 bar6199 dng256
+TUBEDIAG|  t504 tT162 h613 sw439 roof579 floor299 side1 gr21 act1 th0 st0 br0 ball5282 dep317 bar6199 dng427
+TUBEDIAG|  t510 tT168 h630 sw439 roof579 floor299 side1 gr15 act1 th0 st0 br0 ball5382 dep217 bar6199 dng598
+TUBEDIAG|  t516 tT174 h646 sw439 roof579 floor299 side1 gr9 act1 th0 st0 br0 ball5480 dep119 bar6199 dng768
+TUBEDIAG|  t522 tT180 h659 sw439 roof579 floor299 side1 gr3 act1 th1 st0 br0 ball5577 dep22 bar6199 dng939
+TUBEDIAG|  EXIT t523
+TUBEDIAG|tuning|first-time|seed12|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|first-time|seed13|L|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|first-time|seed13|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|casual|seed11|L|tubes=1 exits=1 fall= outcome=completed
+TUBEDIAG|  ENTER t270 h480 sweet439 wave3200mm
+TUBEDIAG|  t271 tT0 h480 sw439 roof639 floor239 side0 gr0 act1 th1 st0 br0 ball5685 dep14 bar6299 dng0
+TUBEDIAG|  t277 tT6 h478 sw439 roof637 floor241 side0 gr0 act1 th1 st-3 br0 ball5291 dep408 bar6299 dng0
+TUBEDIAG|  t283 tT12 h477 sw439 roof635 floor243 side0 gr0 act1 th1 st-3 br0 ball4942 dep757 bar6299 dng0
+TUBEDIAG|  t289 tT18 h478 sw439 roof632 floor246 side0 gr0 act1 th1 st-3 br0 ball4644 dep1055 bar6299 dng0
+TUBEDIAG|  t295 tT24 h480 sw439 roof630 floor248 side0 gr0 act1 th1 st-3 br0 ball4393 dep1306 bar6299 dng0
+TUBEDIAG|  t301 tT30 h481 sw439 roof627 floor251 side0 gr0 act1 th1 st-3 br0 ball4185 dep1514 bar6299 dng0
+TUBEDIAG|  t307 tT36 h482 sw439 roof625 floor253 side0 gr0 act1 th1 st-3 br0 ball4012 dep1687 bar6299 dng0
+TUBEDIAG|  t313 tT42 h483 sw439 roof623 floor255 side0 gr0 act1 th1 st-3 br0 ball3869 dep1830 bar6299 dng0
+TUBEDIAG|  t319 tT48 h483 sw439 roof620 floor258 side0 gr0 act1 th1 st-3 br0 ball3752 dep1947 bar6299 dng0
+TUBEDIAG|  t325 tT54 h484 sw439 roof618 floor260 side0 gr0 act1 th1 st-3 br0 ball3656 dep2043 bar6299 dng0
+TUBEDIAG|  t331 tT60 h487 sw439 roof615 floor263 side0 gr0 act1 th1 st-3 br0 ball3640 dep2059 bar6299 dng0
+TUBEDIAG|  t337 tT66 h493 sw439 roof613 floor265 side0 gr0 act1 th1 st-3 br0 ball3694 dep2005 bar6299 dng0
+TUBEDIAG|  t343 tT72 h496 sw439 roof611 floor267 side0 gr0 act1 th1 st-3 br0 ball3776 dep1923 bar6299 dng0
+TUBEDIAG|  t349 tT78 h503 sw439 roof608 floor270 side0 gr0 act1 th1 st-3 br0 ball3869 dep1830 bar6299 dng0
+TUBEDIAG|  t355 tT84 h515 sw439 roof606 floor272 side0 gr0 act1 th1 st-2 br0 ball3966 dep1733 bar6299 dng0
+TUBEDIAG|  t361 tT90 h527 sw439 roof603 floor275 side0 gr0 act1 th1 st-2 br0 ball4069 dep1630 bar6299 dng0
+TUBEDIAG|  t367 tT96 h537 sw439 roof601 floor277 side0 gr0 act1 th1 st-2 br0 ball4188 dep1511 bar6299 dng0
+TUBEDIAG|  t373 tT102 h545 sw439 roof599 floor279 side0 gr0 act1 th1 st-2 br0 ball4314 dep1385 bar6299 dng0
+TUBEDIAG|  t379 tT108 h551 sw439 roof596 floor282 side0 gr0 act1 th1 st0 br0 ball4441 dep1258 bar6299 dng0
+TUBEDIAG|  t385 tT114 h556 sw439 roof594 floor284 side0 gr0 act1 th1 st0 br0 ball4566 dep1133 bar6299 dng0
+TUBEDIAG|  t391 tT120 h559 sw439 roof591 floor287 side0 gr0 act1 th1 st0 br0 ball4679 dep1020 bar6299 dng0
+TUBEDIAG|  t397 tT126 h560 sw439 roof589 floor289 side0 gr0 act1 th1 st0 br0 ball4785 dep914 bar6299 dng0
+TUBEDIAG|  t403 tT132 h563 sw439 roof587 floor291 side0 gr0 act1 th1 st0 br0 ball4887 dep812 bar6299 dng0
+TUBEDIAG|  t409 tT138 h568 sw439 roof584 floor294 side0 gr0 act1 th1 st0 br0 ball4988 dep711 bar6299 dng0
+TUBEDIAG|  t415 tT144 h576 sw439 roof582 floor296 side0 gr0 act1 th1 st0 br0 ball5083 dep616 bar6299 dng0
+TUBEDIAG|  t421 tT150 h586 sw439 roof579 floor299 side1 gr33 act1 th1 st0 br0 ball5167 dep532 bar6299 dng86
+TUBEDIAG|  t427 tT156 h599 sw439 roof579 floor299 side1 gr27 act1 th1 st0 br0 ball5246 dep453 bar6299 dng256
+TUBEDIAG|  t433 tT162 h615 sw439 roof579 floor299 side1 gr21 act1 th1 st0 br0 ball5322 dep371 bar6293 dng427
+TUBEDIAG|  t439 tT168 h632 sw439 roof579 floor299 side1 gr15 act1 th1 st0 br0 ball5397 dep43 bar6041 dng598
+TUBEDIAG|  EXIT t439
+TUBEDIAG|tuning|casual|seed11|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|casual|seed12|L|tubes=1 exits=1 fall= outcome=completed
+TUBEDIAG|  ENTER t341 h475 sweet439 wave3300mm
+TUBEDIAG|  t342 tT0 h475 sw439 roof639 floor239 side0 gr0 act1 th1 st0 br0 ball5564 dep35 bar6199 dng0
+TUBEDIAG|  t348 tT6 h472 sw439 roof637 floor241 side0 gr0 act1 th1 st0 br0 ball5169 dep430 bar6199 dng0
+TUBEDIAG|  t354 tT12 h472 sw439 roof635 floor243 side0 gr0 act1 th1 st-4 br0 ball4824 dep775 bar6199 dng0
+TUBEDIAG|  t360 tT18 h474 sw439 roof632 floor246 side0 gr0 act1 th1 st-4 br0 ball4532 dep1067 bar6199 dng0
+TUBEDIAG|  t366 tT24 h476 sw439 roof630 floor248 side0 gr0 act1 th1 st-4 br0 ball4288 dep1311 bar6199 dng0
+TUBEDIAG|  t372 tT30 h479 sw439 roof627 floor251 side0 gr0 act1 th1 st-4 br0 ball4086 dep1513 bar6199 dng0
+TUBEDIAG|  t378 tT36 h481 sw439 roof625 floor253 side0 gr0 act1 th1 st-3 br0 ball3919 dep1680 bar6199 dng0
+TUBEDIAG|  t384 tT42 h481 sw439 roof623 floor255 side0 gr0 act1 th1 st-3 br0 ball3781 dep1818 bar6199 dng0
+TUBEDIAG|  t390 tT48 h481 sw439 roof620 floor258 side0 gr0 act1 th1 st-3 br0 ball3668 dep1931 bar6199 dng0
+TUBEDIAG|  t396 tT54 h482 sw439 roof618 floor260 side0 gr0 act1 th1 st-3 br0 ball3574 dep2025 bar6199 dng0
+TUBEDIAG|  t402 tT60 h486 sw439 roof615 floor263 side0 gr0 act1 th1 st-3 br0 ball3559 dep2040 bar6199 dng0
+TUBEDIAG|  t408 tT66 h492 sw439 roof613 floor265 side0 gr0 act1 th1 st-3 br0 ball3607 dep1992 bar6199 dng0
+TUBEDIAG|  t414 tT72 h496 sw439 roof611 floor267 side0 gr0 act1 th1 st-3 br0 ball3685 dep1914 bar6199 dng0
+TUBEDIAG|  t420 tT78 h503 sw439 roof608 floor270 side0 gr0 act1 th1 st-3 br0 ball3776 dep1823 bar6199 dng0
+TUBEDIAG|  t426 tT84 h515 sw439 roof606 floor272 side0 gr0 act1 th1 st-2 br0 ball3873 dep1726 bar6199 dng0
+TUBEDIAG|  t432 tT90 h527 sw439 roof603 floor275 side0 gr0 act1 th1 st-2 br0 ball3971 dep1628 bar6199 dng0
+TUBEDIAG|  t438 tT96 h537 sw439 roof601 floor277 side0 gr0 act1 th1 st-2 br0 ball4070 dep1529 bar6199 dng0
+TUBEDIAG|  t444 tT102 h545 sw439 roof599 floor279 side0 gr0 act1 th1 st-2 br0 ball4177 dep1422 bar6199 dng0
+TUBEDIAG|  t450 tT108 h552 sw439 roof596 floor282 side0 gr0 act1 th1 st0 br0 ball4290 dep1309 bar6199 dng0
+TUBEDIAG|  t456 tT114 h556 sw439 roof594 floor284 side0 gr0 act1 th1 st0 br0 ball4406 dep1193 bar6199 dng0
+TUBEDIAG|  t462 tT120 h559 sw439 roof591 floor287 side0 gr0 act1 th1 st0 br0 ball4523 dep1076 bar6199 dng0
+TUBEDIAG|  t468 tT126 h560 sw439 roof589 floor289 side0 gr0 act1 th1 st0 br0 ball4640 dep959 bar6199 dng0
+TUBEDIAG|  t474 tT132 h563 sw439 roof587 floor291 side0 gr0 act1 th1 st0 br0 ball4757 dep842 bar6199 dng0
+TUBEDIAG|  t480 tT138 h568 sw439 roof584 floor294 side0 gr0 act1 th1 st0 br0 ball4870 dep729 bar6199 dng0
+TUBEDIAG|  t486 tT144 h576 sw439 roof582 floor296 side0 gr0 act1 th1 st0 br0 ball4975 dep624 bar6199 dng0
+TUBEDIAG|  t492 tT150 h587 sw439 roof579 floor299 side1 gr33 act1 th1 st0 br0 ball5077 dep522 bar6199 dng86
+TUBEDIAG|  t498 tT156 h600 sw439 roof579 floor299 side1 gr27 act1 th1 st0 br0 ball5178 dep421 bar6199 dng256
+TUBEDIAG|  t504 tT162 h615 sw439 roof579 floor299 side1 gr21 act1 th1 st0 br0 ball5279 dep320 bar6199 dng427
+TUBEDIAG|  t510 tT168 h632 sw439 roof579 floor299 side1 gr15 act1 th1 st0 br0 ball5379 dep220 bar6199 dng598
+TUBEDIAG|  t516 tT174 h648 sw439 roof579 floor299 side1 gr9 act1 th1 st0 br0 ball5477 dep122 bar6199 dng768
+TUBEDIAG|  t522 tT180 h662 sw439 roof579 floor299 side1 gr3 act1 th1 st0 br0 ball5574 dep25 bar6199 dng939
+TUBEDIAG|  EXIT t523
+TUBEDIAG|tuning|casual|seed12|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|casual|seed13|L|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|casual|seed13|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|intermediate|seed11|L|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|intermediate|seed11|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|intermediate|seed12|L|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|intermediate|seed12|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|intermediate|seed13|L|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|intermediate|seed13|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|barrel-specialist|seed11|L|tubes=1 exits=1 fall= outcome=completed
+TUBEDIAG|  ENTER t242 h439 sweet439 wave3200mm
+TUBEDIAG|  t243 tT0 h439 sw439 roof639 floor239 side0 gr0 act1 th1 st0 br612 ball2092 dep75 bar2768 dng0
+TUBEDIAG|  t249 tT6 h439 sw439 roof637 floor241 side0 gr0 act1 th1 st0 br432 ball1858 dep1681 bar4140 dng0
+TUBEDIAG|  t255 tT12 h442 sw439 roof635 floor243 side0 gr0 act1 th1 st0 br72 ball1765 dep2968 bar5334 dng0
+TUBEDIAG|  t261 tT18 h445 sw439 roof632 floor246 side0 gr0 act1 th1 st1 br0 ball1780 dep3741 bar6121 dng0
+TUBEDIAG|  t267 tT24 h449 sw439 roof630 floor248 side0 gr0 act1 th1 st1 br0 ball1842 dep3857 bar6299 dng0
+TUBEDIAG|  t273 tT30 h453 sw439 roof627 floor251 side0 gr0 act1 th1 st3 br0 ball1924 dep3775 bar6299 dng0
+TUBEDIAG|  t279 tT36 h456 sw439 roof625 floor253 side0 gr0 act1 th1 st4 br0 ball2012 dep3687 bar6299 dng0
+TUBEDIAG|  t285 tT42 h457 sw439 roof623 floor255 side0 gr0 act1 th1 st5 br0 ball2103 dep3596 bar6299 dng0
+TUBEDIAG|  t291 tT48 h457 sw439 roof620 floor258 side0 gr0 act1 th1 st5 br0 ball2195 dep3504 bar6299 dng0
+TUBEDIAG|  t297 tT54 h459 sw439 roof618 floor260 side0 gr0 act1 th1 st6 br0 ball2287 dep3412 bar6299 dng0
+TUBEDIAG|  t303 tT60 h463 sw439 roof615 floor263 side0 gr0 act1 th1 st8 br0 ball2379 dep3320 bar6299 dng0
+TUBEDIAG|  t309 tT66 h468 sw439 roof613 floor265 side0 gr0 act1 th1 st10 br0 ball2469 dep3230 bar6299 dng0
+TUBEDIAG|  t315 tT72 h474 sw439 roof611 floor267 side0 gr0 act1 th1 st15 br0 ball2558 dep3141 bar6299 dng0
+TUBEDIAG|  t321 tT78 h482 sw439 roof608 floor270 side0 gr0 act1 th1 st21 br0 ball2646 dep3053 bar6299 dng0
+TUBEDIAG|  t327 tT84 h490 sw439 roof606 floor272 side0 gr0 act1 th1 st30 br0 ball2731 dep2968 bar6299 dng0
+TUBEDIAG|  t333 tT90 h497 sw439 roof603 floor275 side0 gr0 act1 th1 st39 br0 ball2814 dep2885 bar6299 dng0
+TUBEDIAG|  t339 tT96 h501 sw439 roof601 floor277 side0 gr0 act1 th1 st46 br0 ball2894 dep2805 bar6299 dng0
+TUBEDIAG|  t345 tT102 h500 sw439 roof599 floor279 side0 gr0 act1 th1 st49 br0 ball2969 dep2730 bar6299 dng0
+TUBEDIAG|  t351 tT108 h497 sw439 roof596 floor282 side0 gr0 act1 th1 st46 br0 ball3039 dep2660 bar6299 dng0
+TUBEDIAG|  t357 tT114 h492 sw439 roof594 floor284 side0 gr0 act1 th1 st41 br0 ball3111 dep2588 bar6299 dng0
+TUBEDIAG|  t363 tT120 h488 sw439 roof591 floor287 side0 gr0 act1 th1 st34 br0 ball3201 dep2498 bar6299 dng0
+TUBEDIAG|  t369 tT126 h483 sw439 roof589 floor289 side0 gr0 act1 th1 st28 br0 ball3308 dep2391 bar6299 dng0
+TUBEDIAG|  t375 tT132 h483 sw439 roof587 floor291 side0 gr0 act1 th1 st26 br0 ball3425 dep2274 bar6299 dng0
+TUBEDIAG|  t381 tT138 h485 sw439 roof584 floor294 side0 gr0 act1 th1 st27 br0 ball3545 dep2154 bar6299 dng0
+TUBEDIAG|  t387 tT144 h490 sw439 roof582 floor296 side0 gr0 act1 th1 st31 br0 ball3659 dep2040 bar6299 dng0
+TUBEDIAG|  t393 tT150 h497 sw439 roof579 floor299 side0 gr0 act1 th1 st38 br0 ball3757 dep1942 bar6299 dng0
+TUBEDIAG|  t399 tT156 h504 sw439 roof579 floor299 side0 gr0 act1 th1 st47 br0 ball3845 dep1854 bar6299 dng0
+TUBEDIAG|  t405 tT162 h513 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball3923 dep1776 bar6299 dng0
+TUBEDIAG|  t411 tT168 h521 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball3993 dep1706 bar6299 dng0
+TUBEDIAG|  t417 tT174 h526 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4046 dep1653 bar6299 dng0
+TUBEDIAG|  t423 tT180 h529 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4089 dep1610 bar6299 dng0
+TUBEDIAG|  t429 tT186 h530 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4128 dep1571 bar6299 dng0
+TUBEDIAG|  t435 tT192 h529 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4164 dep1486 bar6250 dng0
+TUBEDIAG|  t441 tT198 h525 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4198 dep1083 bar5881 dng0
+TUBEDIAG|  t447 tT204 h520 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4242 dep338 bar5180 dng0
+TUBEDIAG|  EXIT t449
+TUBEDIAG|tuning|barrel-specialist|seed11|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|barrel-specialist|seed12|L|tubes=1 exits=1 fall= outcome=completed
+TUBEDIAG|  t312 tT0 h439 sw439 roof639 floor239 side0 gr0 act1 th1 st0 br612 ball2391 dep41 bar3033 dng0
+TUBEDIAG|  t318 tT6 h439 sw439 roof637 floor241 side0 gr0 act1 th1 st0 br252 ball2135 dep1399 bar4135 dng0
+TUBEDIAG|  t324 tT12 h442 sw439 roof635 floor243 side0 gr0 act1 th1 st0 br0 ball2027 dep2524 bar5152 dng0
+TUBEDIAG|  t330 tT18 h445 sw439 roof632 floor246 side0 gr0 act1 th1 st1 br0 ball2041 dep3249 bar5891 dng0
+TUBEDIAG|  t336 tT24 h449 sw439 roof630 floor248 side0 gr0 act1 th1 st2 br0 ball2102 dep3491 bar6193 dng0
+TUBEDIAG|  t342 tT30 h453 sw439 roof627 floor251 side0 gr0 act1 th1 st3 br0 ball2182 dep3417 bar6199 dng0
+TUBEDIAG|  t348 tT36 h456 sw439 roof625 floor253 side0 gr0 act1 th1 st5 br0 ball2269 dep3330 bar6199 dng0
+TUBEDIAG|  t354 tT42 h457 sw439 roof623 floor255 side0 gr0 act1 th1 st5 br0 ball2358 dep3241 bar6199 dng0
+TUBEDIAG|  t360 tT48 h458 sw439 roof620 floor258 side0 gr0 act1 th1 st6 br0 ball2448 dep3151 bar6199 dng0
+TUBEDIAG|  t366 tT54 h459 sw439 roof618 floor260 side0 gr0 act1 th1 st6 br0 ball2538 dep3061 bar6199 dng0
+TUBEDIAG|  t372 tT60 h463 sw439 roof615 floor263 side0 gr0 act1 th1 st9 br0 ball2629 dep2970 bar6199 dng0
+TUBEDIAG|  t378 tT66 h469 sw439 roof613 floor265 side0 gr0 act1 th1 st13 br0 ball2719 dep2880 bar6199 dng0
+TUBEDIAG|  t384 tT72 h475 sw439 roof611 floor267 side0 gr0 act1 th1 st18 br0 ball2807 dep2792 bar6199 dng0
+TUBEDIAG|  t390 tT78 h483 sw439 roof608 floor270 side0 gr0 act1 th1 st26 br0 ball2893 dep2706 bar6199 dng0
+TUBEDIAG|  t396 tT84 h490 sw439 roof606 floor272 side0 gr0 act1 th1 st34 br0 ball2976 dep2623 bar6199 dng0
+TUBEDIAG|  t402 tT90 h497 sw439 roof603 floor275 side0 gr0 act1 th1 st43 br0 ball3054 dep2545 bar6199 dng0
+TUBEDIAG|  t408 tT96 h501 sw439 roof601 floor277 side0 gr0 act1 th1 st49 br0 ball3125 dep2474 bar6199 dng0
+TUBEDIAG|  t414 tT102 h500 sw439 roof599 floor279 side0 gr0 act1 th1 st47 br0 ball3192 dep2406 bar6199 dng0
+TUBEDIAG|  t420 tT108 h497 sw439 roof596 floor282 side0 gr0 act1 th1 st43 br0 ball3260 dep2339 bar6199 dng0
+TUBEDIAG|  t426 tT114 h493 sw439 roof594 floor284 side0 gr0 act1 th1 st38 br0 ball3334 dep2265 bar6199 dng0
+TUBEDIAG|  t432 tT120 h489 sw439 roof591 floor287 side0 gr0 act1 th1 st33 br0 ball3413 dep2186 bar6199 dng0
+TUBEDIAG|  t438 tT126 h484 sw439 roof589 floor289 side0 gr0 act1 th1 st27 br0 ball3497 dep2102 bar6199 dng0
+TUBEDIAG|  t444 tT132 h483 sw439 roof587 floor291 side0 gr0 act1 th1 st26 br0 ball3593 dep2006 bar6199 dng0
+TUBEDIAG|  t450 tT138 h485 sw439 roof584 floor294 side0 gr0 act1 th1 st28 br0 ball3698 dep1901 bar6199 dng0
+TUBEDIAG|  t456 tT144 h489 sw439 roof582 floor296 side0 gr0 act1 th1 st33 br0 ball3804 dep1795 bar6199 dng0
+TUBEDIAG|  t462 tT150 h495 sw439 roof579 floor299 side0 gr0 act1 th1 st41 br0 ball3908 dep1691 bar6199 dng0
+TUBEDIAG|  t468 tT156 h502 sw439 roof579 floor299 side0 gr0 act1 th1 st50 br0 ball4008 dep1591 bar6199 dng0
+TUBEDIAG|  t474 tT162 h510 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4101 dep1498 bar6199 dng0
+TUBEDIAG|  t480 tT168 h518 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4182 dep1417 bar6199 dng0
+TUBEDIAG|  t486 tT174 h523 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4248 dep1351 bar6199 dng0
+TUBEDIAG|  t492 tT180 h526 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4311 dep1288 bar6199 dng0
+TUBEDIAG|  t498 tT186 h527 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4373 dep1226 bar6199 dng0
+TUBEDIAG|  t504 tT192 h527 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4434 dep1165 bar6199 dng0
+TUBEDIAG|  t510 tT198 h525 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4495 dep1104 bar6199 dng0
+TUBEDIAG|  t516 tT204 h521 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4554 dep1045 bar6199 dng0
+TUBEDIAG|  t522 tT210 h519 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4611 dep988 bar6199 dng0
+TUBEDIAG|  t528 tT216 h520 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4668 dep931 bar6199 dng0
+TUBEDIAG|  t534 tT222 h523 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4725 dep753 bar6078 dng0
+TUBEDIAG|  t540 tT228 h528 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4782 dep357 bar5739 dng0
+TUBEDIAG|  EXIT t543
+TUBEDIAG|tuning|barrel-specialist|seed12|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|barrel-specialist|seed13|L|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|tuning|barrel-specialist|seed13|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|thumb-still|seed70001|L|tubes=1 exits=0 fall=high outcome=fall_tube
+TUBEDIAG|  ENTER t293 h504 sweet439 wave3400mm
+TUBEDIAG|  t294 tT0 h504 sw439 roof639 floor239 side0 gr0 act1 th1 st0 br0 ball6157 dep95 bar6852 dng0
+TUBEDIAG|  t300 tT6 h499 sw439 roof637 floor241 side0 gr0 act1 th1 st0 br0 ball5776 dep523 bar6899 dng0
+TUBEDIAG|  t306 tT12 h497 sw439 roof635 floor243 side0 gr0 act1 th1 st0 br0 ball5421 dep878 bar6899 dng0
+TUBEDIAG|  t312 tT18 h495 sw439 roof632 floor246 side0 gr0 act1 th1 st0 br0 ball5108 dep1191 bar6899 dng0
+TUBEDIAG|  t318 tT24 h495 sw439 roof630 floor248 side0 gr0 act1 th1 st0 br0 ball4842 dep1457 bar6899 dng0
+TUBEDIAG|  t324 tT30 h495 sw439 roof627 floor251 side0 gr0 act1 th1 st0 br0 ball4620 dep1679 bar6899 dng0
+TUBEDIAG|  t330 tT36 h495 sw439 roof625 floor253 side0 gr0 act1 th1 st0 br0 ball4435 dep1864 bar6899 dng0
+TUBEDIAG|  t336 tT42 h494 sw439 roof623 floor255 side0 gr0 act1 th1 st0 br0 ball4283 dep2016 bar6899 dng0
+TUBEDIAG|  t342 tT48 h492 sw439 roof620 floor258 side0 gr0 act1 th1 st0 br0 ball4157 dep2142 bar6899 dng0
+TUBEDIAG|  t348 tT54 h492 sw439 roof618 floor260 side0 gr0 act1 th1 st0 br0 ball4052 dep2247 bar6899 dng0
+TUBEDIAG|  t354 tT60 h494 sw439 roof615 floor263 side0 gr0 act1 th1 st0 br0 ball4032 dep2267 bar6899 dng0
+TUBEDIAG|  t360 tT66 h497 sw439 roof613 floor265 side0 gr0 act1 th1 st0 br0 ball4079 dep2220 bar6899 dng0
+TUBEDIAG|  t366 tT72 h496 sw439 roof611 floor267 side0 gr0 act1 th1 st0 br0 ball4153 dep2146 bar6899 dng0
+TUBEDIAG|  t372 tT78 h502 sw439 roof608 floor270 side0 gr0 act1 th1 st0 br0 ball4236 dep2063 bar6899 dng0
+TUBEDIAG|  t378 tT84 h514 sw439 roof606 floor272 side0 gr0 act1 th1 st0 br0 ball4327 dep1972 bar6899 dng0
+TUBEDIAG|  t384 tT90 h525 sw439 roof603 floor275 side0 gr0 act1 th1 st0 br0 ball4424 dep1875 bar6899 dng0
+TUBEDIAG|  t390 tT96 h535 sw439 roof601 floor277 side0 gr0 act1 th1 st0 br0 ball4522 dep1777 bar6899 dng0
+TUBEDIAG|  t396 tT102 h543 sw439 roof599 floor279 side0 gr0 act1 th1 st0 br0 ball4621 dep1678 bar6899 dng0
+TUBEDIAG|  t402 tT108 h549 sw439 roof596 floor282 side0 gr0 act1 th1 st0 br0 ball4721 dep1578 bar6899 dng0
+TUBEDIAG|  t408 tT114 h554 sw439 roof594 floor284 side0 gr0 act1 th1 st0 br0 ball4820 dep1479 bar6899 dng0
+TUBEDIAG|  t414 tT120 h557 sw439 roof591 floor287 side0 gr0 act1 th1 st0 br0 ball4923 dep1376 bar6899 dng0
+TUBEDIAG|  t420 tT126 h558 sw439 roof589 floor289 side0 gr0 act1 th1 st0 br0 ball5033 dep1266 bar6899 dng0
+TUBEDIAG|  t426 tT132 h561 sw439 roof587 floor291 side0 gr0 act1 th1 st0 br0 ball5147 dep1152 bar6899 dng0
+TUBEDIAG|  t432 tT138 h566 sw439 roof584 floor294 side0 gr0 act1 th1 st0 br0 ball5262 dep1037 bar6899 dng0
+TUBEDIAG|  t438 tT144 h574 sw439 roof582 floor296 side0 gr0 act1 th1 st0 br0 ball5377 dep922 bar6899 dng0
+TUBEDIAG|  t444 tT150 h584 sw439 roof579 floor299 side1 gr34 act1 th1 st0 br0 ball5492 dep807 bar6899 dng57
+TUBEDIAG|  t450 tT156 h597 sw439 roof579 floor299 side1 gr28 act1 th1 st0 br0 ball5603 dep696 bar6899 dng228
+TUBEDIAG|  t456 tT162 h613 sw439 roof579 floor299 side1 gr22 act1 th1 st0 br0 ball5707 dep592 bar6899 dng399
+TUBEDIAG|  t462 tT168 h630 sw439 roof579 floor299 side1 gr16 act1 th1 st0 br0 ball5809 dep490 bar6899 dng569
+TUBEDIAG|  t468 tT174 h645 sw439 roof579 floor299 side1 gr10 act1 th1 st0 br0 ball5910 dep389 bar6899 dng740
+TUBEDIAG|  t474 tT180 h659 sw439 roof579 floor299 side1 gr4 act1 th1 st0 br0 ball6011 dep288 bar6899 dng911
+TUBEDIAG|  FALL t477 high
+TUBEDIAG|held-out|thumb-still|seed70001|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|thumb-still|seed70002|L|tubes=1 exits=0 fall=high outcome=fall_tube
+TUBEDIAG|  ENTER t322 h492 sweet439 wave3300mm
+TUBEDIAG|  t323 tT0 h492 sw439 roof639 floor239 side0 gr0 act1 th1 st0 br0 ball5849 dep44 bar6493 dng0
+TUBEDIAG|  t329 tT6 h488 sw439 roof637 floor241 side0 gr0 act1 th1 st0 br0 ball5460 dep439 bar6500 dng0
+TUBEDIAG|  t335 tT12 h487 sw439 roof635 floor243 side0 gr0 act1 th1 st0 br0 ball5108 dep791 bar6500 dng0
+TUBEDIAG|  t341 tT18 h486 sw439 roof632 floor246 side0 gr0 act1 th1 st0 br0 ball4804 dep1095 bar6500 dng0
+TUBEDIAG|  t347 tT24 h487 sw439 roof630 floor248 side0 gr0 act1 th1 st0 br0 ball4547 dep1352 bar6500 dng0
+TUBEDIAG|  t353 tT30 h487 sw439 roof627 floor251 side0 gr0 act1 th1 st0 br0 ball4332 dep1567 bar6500 dng0
+TUBEDIAG|  t359 tT36 h488 sw439 roof625 floor253 side0 gr0 act1 th1 st0 br0 ball4155 dep1744 bar6500 dng0
+TUBEDIAG|  t365 tT42 h488 sw439 roof623 floor255 side0 gr0 act1 th1 st0 br0 ball4008 dep1891 bar6500 dng0
+TUBEDIAG|  t371 tT48 h486 sw439 roof620 floor258 side0 gr0 act1 th1 st0 br0 ball3887 dep2012 bar6500 dng0
+TUBEDIAG|  t377 tT54 h487 sw439 roof618 floor260 side0 gr0 act1 th1 st0 br0 ball3784 dep2115 bar6500 dng0
+TUBEDIAG|  t383 tT60 h489 sw439 roof615 floor263 side0 gr0 act1 th1 st0 br0 ball3761 dep2138 bar6500 dng0
+TUBEDIAG|  t389 tT66 h495 sw439 roof613 floor265 side0 gr0 act1 th1 st0 br0 ball3804 dep2095 bar6500 dng0
+TUBEDIAG|  t395 tT72 h496 sw439 roof611 floor267 side0 gr0 act1 th1 st0 br0 ball3872 dep2027 bar6500 dng0
+TUBEDIAG|  t401 tT78 h502 sw439 roof608 floor270 side0 gr0 act1 th1 st0 br0 ball3951 dep1948 bar6500 dng0
+TUBEDIAG|  t407 tT84 h514 sw439 roof606 floor272 side0 gr0 act1 th1 st0 br0 ball4042 dep1857 bar6500 dng0
+TUBEDIAG|  t413 tT90 h525 sw439 roof603 floor275 side0 gr0 act1 th1 st0 br0 ball4138 dep1761 bar6500 dng0
+TUBEDIAG|  t419 tT96 h535 sw439 roof601 floor277 side0 gr0 act1 th1 st0 br0 ball4237 dep1662 bar6500 dng0
+TUBEDIAG|  t425 tT102 h543 sw439 roof599 floor279 side0 gr0 act1 th1 st0 br0 ball4336 dep1563 bar6500 dng0
+TUBEDIAG|  t431 tT108 h549 sw439 roof596 floor282 side0 gr0 act1 th1 st0 br0 ball4440 dep1459 bar6500 dng0
+TUBEDIAG|  t437 tT114 h554 sw439 roof594 floor284 side0 gr0 act1 th1 st0 br0 ball4555 dep1344 bar6500 dng0
+TUBEDIAG|  t443 tT120 h557 sw439 roof591 floor287 side0 gr0 act1 th1 st0 br0 ball4675 dep1224 bar6500 dng0
+TUBEDIAG|  t449 tT126 h558 sw439 roof589 floor289 side0 gr0 act1 th1 st0 br0 ball4797 dep1102 bar6500 dng0
+TUBEDIAG|  t455 tT132 h561 sw439 roof587 floor291 side0 gr0 act1 th1 st0 br0 ball4918 dep981 bar6500 dng0
+TUBEDIAG|  t461 tT138 h566 sw439 roof584 floor294 side0 gr0 act1 th1 st0 br0 ball5040 dep859 bar6500 dng0
+TUBEDIAG|  t467 tT144 h574 sw439 roof582 floor296 side0 gr0 act1 th1 st0 br0 ball5159 dep740 bar6500 dng0
+TUBEDIAG|  t473 tT150 h584 sw439 roof579 floor299 side1 gr34 act1 th1 st0 br0 ball5268 dep631 bar6500 dng57
+TUBEDIAG|  t479 tT156 h597 sw439 roof579 floor299 side1 gr28 act1 th1 st0 br0 ball5372 dep527 bar6500 dng228
+TUBEDIAG|  t485 tT162 h613 sw439 roof579 floor299 side1 gr22 act1 th1 st0 br0 ball5473 dep426 bar6500 dng399
+TUBEDIAG|  t491 tT168 h630 sw439 roof579 floor299 side1 gr16 act1 th1 st0 br0 ball5574 dep325 bar6500 dng569
+TUBEDIAG|  t497 tT174 h645 sw439 roof579 floor299 side1 gr10 act1 th1 st0 br0 ball5675 dep224 bar6500 dng740
+TUBEDIAG|  t503 tT180 h659 sw439 roof579 floor299 side1 gr4 act1 th1 st0 br0 ball5775 dep124 bar6500 dng911
+TUBEDIAG|  FALL t506 high
+TUBEDIAG|held-out|thumb-still|seed70002|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|thumb-still|seed70003|L|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|thumb-still|seed70003|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|first-time|seed70001|L|tubes=1 exits=0 fall=high outcome=fall_tube
+TUBEDIAG|  ENTER t293 h504 sweet439 wave3400mm
+TUBEDIAG|  t294 tT0 h504 sw439 roof639 floor239 side0 gr0 act1 th1 st0 br0 ball6157 dep95 bar6852 dng0
+TUBEDIAG|  t300 tT6 h499 sw439 roof637 floor241 side0 gr0 act1 th1 st0 br0 ball5776 dep523 bar6899 dng0
+TUBEDIAG|  t306 tT12 h497 sw439 roof635 floor243 side0 gr0 act1 th1 st0 br0 ball5421 dep878 bar6899 dng0
+TUBEDIAG|  t312 tT18 h495 sw439 roof632 floor246 side0 gr0 act1 th1 st0 br0 ball5108 dep1191 bar6899 dng0
+TUBEDIAG|  t318 tT24 h495 sw439 roof630 floor248 side0 gr0 act1 th1 st0 br0 ball4842 dep1457 bar6899 dng0
+TUBEDIAG|  t324 tT30 h495 sw439 roof627 floor251 side0 gr0 act1 th1 st-1 br0 ball4620 dep1679 bar6899 dng0
+TUBEDIAG|  t330 tT36 h495 sw439 roof625 floor253 side0 gr0 act1 th1 st-1 br0 ball4435 dep1864 bar6899 dng0
+TUBEDIAG|  t336 tT42 h494 sw439 roof623 floor255 side0 gr0 act1 th1 st-1 br0 ball4283 dep2016 bar6899 dng0
+TUBEDIAG|  t342 tT48 h492 sw439 roof620 floor258 side0 gr0 act1 th1 st-1 br0 ball4157 dep2142 bar6899 dng0
+TUBEDIAG|  t348 tT54 h492 sw439 roof618 floor260 side0 gr0 act1 th1 st-1 br0 ball4052 dep2247 bar6899 dng0
+TUBEDIAG|  t354 tT60 h495 sw439 roof615 floor263 side0 gr0 act1 th1 st-1 br0 ball4032 dep2267 bar6899 dng0
+TUBEDIAG|  t360 tT66 h497 sw439 roof613 floor265 side0 gr0 act1 th1 st0 br0 ball4079 dep2220 bar6899 dng0
+TUBEDIAG|  t366 tT72 h496 sw439 roof611 floor267 side0 gr0 act1 th1 st0 br0 ball4153 dep2146 bar6899 dng0
+TUBEDIAG|  t372 tT78 h502 sw439 roof608 floor270 side0 gr0 act1 th1 st0 br0 ball4236 dep2063 bar6899 dng0
+TUBEDIAG|  t378 tT84 h514 sw439 roof606 floor272 side0 gr0 act1 th1 st0 br0 ball4327 dep1972 bar6899 dng0
+TUBEDIAG|  t384 tT90 h525 sw439 roof603 floor275 side0 gr0 act1 th1 st0 br0 ball4424 dep1875 bar6899 dng0
+TUBEDIAG|  t390 tT96 h535 sw439 roof601 floor277 side0 gr0 act1 th1 st0 br0 ball4522 dep1777 bar6899 dng0
+TUBEDIAG|  t396 tT102 h543 sw439 roof599 floor279 side0 gr0 act1 th1 st0 br0 ball4621 dep1678 bar6899 dng0
+TUBEDIAG|  t402 tT108 h549 sw439 roof596 floor282 side0 gr0 act1 th0 st0 br0 ball4721 dep1578 bar6899 dng0
+TUBEDIAG|  t408 tT114 h554 sw439 roof594 floor284 side0 gr0 act1 th0 st0 br0 ball4820 dep1479 bar6899 dng0
+TUBEDIAG|  t414 tT120 h557 sw439 roof591 floor287 side0 gr0 act1 th0 st0 br0 ball4923 dep1376 bar6899 dng0
+TUBEDIAG|  t420 tT126 h558 sw439 roof589 floor289 side0 gr0 act1 th0 st0 br0 ball5033 dep1266 bar6899 dng0
+TUBEDIAG|  t426 tT132 h561 sw439 roof587 floor291 side0 gr0 act1 th0 st0 br0 ball5147 dep1152 bar6899 dng0
+TUBEDIAG|  t432 tT138 h566 sw439 roof584 floor294 side0 gr0 act1 th0 st0 br0 ball5262 dep1037 bar6899 dng0
+TUBEDIAG|  t438 tT144 h574 sw439 roof582 floor296 side0 gr0 act1 th0 st0 br0 ball5377 dep922 bar6899 dng0
+TUBEDIAG|  t444 tT150 h584 sw439 roof579 floor299 side1 gr34 act1 th1 st0 br0 ball5492 dep807 bar6899 dng57
+TUBEDIAG|  t450 tT156 h597 sw439 roof579 floor299 side1 gr28 act1 th1 st0 br0 ball5603 dep696 bar6899 dng228
+TUBEDIAG|  t456 tT162 h613 sw439 roof579 floor299 side1 gr22 act1 th1 st0 br0 ball5707 dep592 bar6899 dng399
+TUBEDIAG|  t462 tT168 h630 sw439 roof579 floor299 side1 gr16 act1 th1 st0 br0 ball5809 dep490 bar6899 dng569
+TUBEDIAG|  t468 tT174 h645 sw439 roof579 floor299 side1 gr10 act1 th1 st0 br0 ball5910 dep389 bar6899 dng740
+TUBEDIAG|  t474 tT180 h659 sw439 roof579 floor299 side1 gr4 act1 th1 st0 br0 ball6011 dep288 bar6899 dng911
+TUBEDIAG|  FALL t477 high
+TUBEDIAG|held-out|first-time|seed70001|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|first-time|seed70002|L|tubes=1 exits=0 fall=high outcome=fall_tube
+TUBEDIAG|  ENTER t322 h492 sweet439 wave3300mm
+TUBEDIAG|  t323 tT0 h492 sw439 roof639 floor239 side0 gr0 act1 th1 st0 br0 ball5849 dep44 bar6493 dng0
+TUBEDIAG|  t329 tT6 h488 sw439 roof637 floor241 side0 gr0 act1 th1 st0 br0 ball5460 dep439 bar6500 dng0
+TUBEDIAG|  t335 tT12 h487 sw439 roof635 floor243 side0 gr0 act1 th1 st0 br0 ball5108 dep791 bar6500 dng0
+TUBEDIAG|  t341 tT18 h486 sw439 roof632 floor246 side0 gr0 act1 th1 st0 br0 ball4804 dep1095 bar6500 dng0
+TUBEDIAG|  t347 tT24 h487 sw439 roof630 floor248 side0 gr0 act1 th1 st0 br0 ball4547 dep1352 bar6500 dng0
+TUBEDIAG|  t353 tT30 h487 sw439 roof627 floor251 side0 gr0 act1 th1 st0 br0 ball4332 dep1567 bar6500 dng0
+TUBEDIAG|  t359 tT36 h488 sw439 roof625 floor253 side0 gr0 act1 th1 st0 br0 ball4155 dep1744 bar6500 dng0
+TUBEDIAG|  t365 tT42 h488 sw439 roof623 floor255 side0 gr0 act1 th1 st-1 br0 ball4008 dep1891 bar6500 dng0
+TUBEDIAG|  t371 tT48 h486 sw439 roof620 floor258 side0 gr0 act1 th1 st-1 br0 ball3887 dep2012 bar6500 dng0
+TUBEDIAG|  t377 tT54 h487 sw439 roof618 floor260 side0 gr0 act1 th1 st-1 br0 ball3784 dep2115 bar6500 dng0
+TUBEDIAG|  t383 tT60 h490 sw439 roof615 floor263 side0 gr0 act1 th1 st-1 br0 ball3761 dep2138 bar6500 dng0
+TUBEDIAG|  t389 tT66 h495 sw439 roof613 floor265 side0 gr0 act1 th1 st-1 br0 ball3804 dep2095 bar6500 dng0
+TUBEDIAG|  t395 tT72 h496 sw439 roof611 floor267 side0 gr0 act1 th1 st-1 br0 ball3872 dep2027 bar6500 dng0
+TUBEDIAG|  t401 tT78 h502 sw439 roof608 floor270 side0 gr0 act1 th1 st0 br0 ball3951 dep1948 bar6500 dng0
+TUBEDIAG|  t407 tT84 h514 sw439 roof606 floor272 side0 gr0 act1 th1 st0 br0 ball4042 dep1857 bar6500 dng0
+TUBEDIAG|  t413 tT90 h525 sw439 roof603 floor275 side0 gr0 act1 th1 st0 br0 ball4138 dep1761 bar6500 dng0
+TUBEDIAG|  t419 tT96 h535 sw439 roof601 floor277 side0 gr0 act1 th1 st0 br0 ball4237 dep1662 bar6500 dng0
+TUBEDIAG|  t425 tT102 h543 sw439 roof599 floor279 side0 gr0 act1 th1 st0 br0 ball4336 dep1563 bar6500 dng0
+TUBEDIAG|  t431 tT108 h549 sw439 roof596 floor282 side0 gr0 act1 th1 st0 br0 ball4440 dep1459 bar6500 dng0
+TUBEDIAG|  t437 tT114 h554 sw439 roof594 floor284 side0 gr0 act1 th1 st0 br0 ball4555 dep1344 bar6500 dng0
+TUBEDIAG|  t443 tT120 h557 sw439 roof591 floor287 side0 gr0 act1 th1 st0 br0 ball4675 dep1224 bar6500 dng0
+TUBEDIAG|  t449 tT126 h558 sw439 roof589 floor289 side0 gr0 act1 th1 st0 br0 ball4797 dep1102 bar6500 dng0
+TUBEDIAG|  t455 tT132 h561 sw439 roof587 floor291 side0 gr0 act1 th1 st0 br0 ball4918 dep981 bar6500 dng0
+TUBEDIAG|  t461 tT138 h566 sw439 roof584 floor294 side0 gr0 act1 th1 st0 br0 ball5040 dep859 bar6500 dng0
+TUBEDIAG|  t467 tT144 h574 sw439 roof582 floor296 side0 gr0 act1 th1 st0 br0 ball5159 dep740 bar6500 dng0
+TUBEDIAG|  t473 tT150 h584 sw439 roof579 floor299 side1 gr33 act1 th1 st0 br0 ball5268 dep631 bar6500 dng86
+TUBEDIAG|  t479 tT156 h597 sw439 roof579 floor299 side1 gr27 act1 th1 st0 br0 ball5372 dep527 bar6500 dng256
+TUBEDIAG|  t485 tT162 h613 sw439 roof579 floor299 side1 gr21 act1 th1 st0 br0 ball5473 dep426 bar6500 dng427
+TUBEDIAG|  t491 tT168 h630 sw439 roof579 floor299 side1 gr15 act1 th1 st0 br0 ball5574 dep325 bar6500 dng598
+TUBEDIAG|  t497 tT174 h645 sw439 roof579 floor299 side1 gr9 act1 th1 st0 br0 ball5675 dep224 bar6500 dng768
+TUBEDIAG|  t503 tT180 h659 sw439 roof579 floor299 side1 gr3 act1 th1 st0 br0 ball5775 dep124 bar6500 dng939
+TUBEDIAG|  FALL t505 high
+TUBEDIAG|held-out|first-time|seed70002|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|first-time|seed70003|L|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|first-time|seed70003|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|casual|seed70001|L|tubes=1 exits=0 fall=high outcome=fall_tube
+TUBEDIAG|  ENTER t293 h498 sweet439 wave3400mm
+TUBEDIAG|  t294 tT0 h498 sw439 roof639 floor239 side0 gr0 act1 th1 st0 br0 ball6124 dep127 bar6852 dng0
+TUBEDIAG|  t300 tT6 h494 sw439 roof637 floor241 side0 gr0 act1 th1 st-1 br0 ball5746 dep553 bar6899 dng0
+TUBEDIAG|  t306 tT12 h492 sw439 roof635 floor243 side0 gr0 act1 th1 st-2 br0 ball5394 dep905 bar6899 dng0
+TUBEDIAG|  t312 tT18 h491 sw439 roof632 floor246 side0 gr0 act1 th1 st-2 br0 ball5085 dep1214 bar6899 dng0
+TUBEDIAG|  t318 tT24 h492 sw439 roof630 floor248 side0 gr0 act1 th1 st-2 br0 ball4823 dep1476 bar6899 dng0
+TUBEDIAG|  t324 tT30 h492 sw439 roof627 floor251 side0 gr0 act1 th1 st-2 br0 ball4604 dep1695 bar6899 dng0
+TUBEDIAG|  t330 tT36 h493 sw439 roof625 floor253 side0 gr0 act1 th1 st-2 br0 ball4422 dep1877 bar6899 dng0
+TUBEDIAG|  t336 tT42 h492 sw439 roof623 floor255 side0 gr0 act1 th1 st-2 br0 ball4272 dep2027 bar6899 dng0
+TUBEDIAG|  t342 tT48 h491 sw439 roof620 floor258 side0 gr0 act1 th1 st-2 br0 ball4148 dep2151 bar6899 dng0
+TUBEDIAG|  t348 tT54 h491 sw439 roof618 floor260 side0 gr0 act1 th1 st-2 br0 ball4045 dep2254 bar6899 dng0
+TUBEDIAG|  t354 tT60 h494 sw439 roof615 floor263 side0 gr0 act1 th1 st-2 br0 ball4025 dep2274 bar6899 dng0
+TUBEDIAG|  t360 tT66 h497 sw439 roof613 floor265 side0 gr0 act1 th1 st-2 br0 ball4073 dep2226 bar6899 dng0
+TUBEDIAG|  t366 tT72 h496 sw439 roof611 floor267 side0 gr0 act1 th1 st-2 br0 ball4147 dep2152 bar6899 dng0
+TUBEDIAG|  t372 tT78 h503 sw439 roof608 floor270 side0 gr0 act1 th1 st-2 br0 ball4230 dep2069 bar6899 dng0
+TUBEDIAG|  t378 tT84 h514 sw439 roof606 floor272 side0 gr0 act1 th1 st-2 br0 ball4321 dep1978 bar6899 dng0
+TUBEDIAG|  t384 tT90 h527 sw439 roof603 floor275 side0 gr0 act1 th1 st-2 br0 ball4418 dep1881 bar6899 dng0
+TUBEDIAG|  t390 tT96 h537 sw439 roof601 floor277 side0 gr0 act1 th1 st-2 br0 ball4516 dep1783 bar6899 dng0
+TUBEDIAG|  t396 tT102 h545 sw439 roof599 floor279 side0 gr0 act1 th1 st-2 br0 ball4615 dep1684 bar6899 dng0
+TUBEDIAG|  t402 tT108 h551 sw439 roof596 floor282 side0 gr0 act1 th1 st0 br0 ball4715 dep1584 bar6899 dng0
+TUBEDIAG|  t408 tT114 h556 sw439 roof594 floor284 side0 gr0 act1 th1 st0 br0 ball4814 dep1485 bar6899 dng0
+TUBEDIAG|  t414 tT120 h559 sw439 roof591 floor287 side0 gr0 act1 th1 st0 br0 ball4917 dep1382 bar6899 dng0
+TUBEDIAG|  t420 tT126 h560 sw439 roof589 floor289 side0 gr0 act1 th1 st0 br0 ball5027 dep1272 bar6899 dng0
+TUBEDIAG|  t426 tT132 h563 sw439 roof587 floor291 side0 gr0 act1 th1 st0 br0 ball5141 dep1158 bar6899 dng0
+TUBEDIAG|  t432 tT138 h568 sw439 roof584 floor294 side0 gr0 act1 th1 st0 br0 ball5256 dep1043 bar6899 dng0
+TUBEDIAG|  t438 tT144 h576 sw439 roof582 floor296 side0 gr0 act1 th1 st0 br0 ball5371 dep928 bar6899 dng0
+TUBEDIAG|  t444 tT150 h587 sw439 roof579 floor299 side1 gr33 act1 th1 st0 br0 ball5486 dep813 bar6899 dng86
+TUBEDIAG|  t450 tT156 h600 sw439 roof579 floor299 side1 gr27 act1 th1 st0 br0 ball5597 dep702 bar6899 dng256
+TUBEDIAG|  t456 tT162 h615 sw439 roof579 floor299 side1 gr21 act1 th1 st0 br0 ball5701 dep598 bar6899 dng427
+TUBEDIAG|  t462 tT168 h632 sw439 roof579 floor299 side1 gr15 act1 th1 st0 br0 ball5803 dep496 bar6899 dng598
+TUBEDIAG|  t468 tT174 h648 sw439 roof579 floor299 side1 gr9 act1 th1 st0 br0 ball5904 dep395 bar6899 dng768
+TUBEDIAG|  t474 tT180 h661 sw439 roof579 floor299 side1 gr3 act1 th1 st0 br0 ball6005 dep294 bar6899 dng939
+TUBEDIAG|  FALL t476 high
+TUBEDIAG|held-out|casual|seed70001|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|casual|seed70002|L|tubes=1 exits=0 fall=high outcome=fall_tube
+TUBEDIAG|  ENTER t322 h492 sweet439 wave3300mm
+TUBEDIAG|  t323 tT0 h492 sw439 roof639 floor239 side0 gr0 act1 th1 st0 br0 ball5849 dep44 bar6493 dng0
+TUBEDIAG|  t329 tT6 h489 sw439 roof637 floor241 side0 gr0 act1 th1 st-2 br0 ball5460 dep439 bar6500 dng0
+TUBEDIAG|  t335 tT12 h487 sw439 roof635 floor243 side0 gr0 act1 th1 st-2 br0 ball5108 dep791 bar6500 dng0
+TUBEDIAG|  t341 tT18 h487 sw439 roof632 floor246 side0 gr0 act1 th1 st-2 br0 ball4804 dep1095 bar6500 dng0
+TUBEDIAG|  t347 tT24 h488 sw439 roof630 floor248 side0 gr0 act1 th1 st-2 br0 ball4547 dep1352 bar6500 dng0
+TUBEDIAG|  t353 tT30 h489 sw439 roof627 floor251 side0 gr0 act1 th1 st-3 br0 ball4332 dep1567 bar6500 dng0
+TUBEDIAG|  t359 tT36 h489 sw439 roof625 floor253 side0 gr0 act1 th1 st-3 br0 ball4155 dep1744 bar6500 dng0
+TUBEDIAG|  t365 tT42 h489 sw439 roof623 floor255 side0 gr0 act1 th1 st-3 br0 ball4008 dep1891 bar6500 dng0
+TUBEDIAG|  t371 tT48 h488 sw439 roof620 floor258 side0 gr0 act1 th1 st-3 br0 ball3887 dep2012 bar6500 dng0
+TUBEDIAG|  t377 tT54 h489 sw439 roof618 floor260 side0 gr0 act1 th1 st-3 br0 ball3784 dep2115 bar6500 dng0
+TUBEDIAG|  t383 tT60 h492 sw439 roof615 floor263 side0 gr0 act1 th1 st-3 br0 ball3761 dep2138 bar6500 dng0
+TUBEDIAG|  t389 tT66 h497 sw439 roof613 floor265 side0 gr0 act1 th1 st-3 br0 ball3804 dep2095 bar6500 dng0
+TUBEDIAG|  t395 tT72 h496 sw439 roof611 floor267 side0 gr0 act1 th1 st-3 br0 ball3872 dep2027 bar6500 dng0
+TUBEDIAG|  t401 tT78 h503 sw439 roof608 floor270 side0 gr0 act1 th1 st-2 br0 ball3951 dep1948 bar6500 dng0
+TUBEDIAG|  t407 tT84 h514 sw439 roof606 floor272 side0 gr0 act1 th1 st-2 br0 ball4042 dep1857 bar6500 dng0
+TUBEDIAG|  t413 tT90 h527 sw439 roof603 floor275 side0 gr0 act1 th1 st-2 br0 ball4138 dep1761 bar6500 dng0
+TUBEDIAG|  t419 tT96 h537 sw439 roof601 floor277 side0 gr0 act1 th1 st-2 br0 ball4237 dep1662 bar6500 dng0
+TUBEDIAG|  t425 tT102 h545 sw439 roof599 floor279 side0 gr0 act1 th1 st-1 br0 ball4336 dep1563 bar6500 dng0
+TUBEDIAG|  t431 tT108 h551 sw439 roof596 floor282 side0 gr0 act1 th1 st0 br0 ball4440 dep1459 bar6500 dng0
+TUBEDIAG|  t437 tT114 h556 sw439 roof594 floor284 side0 gr0 act1 th1 st0 br0 ball4555 dep1344 bar6500 dng0
+TUBEDIAG|  t443 tT120 h559 sw439 roof591 floor287 side0 gr0 act1 th1 st0 br0 ball4675 dep1224 bar6500 dng0
+TUBEDIAG|  t449 tT126 h560 sw439 roof589 floor289 side0 gr0 act1 th1 st0 br0 ball4797 dep1102 bar6500 dng0
+TUBEDIAG|  t455 tT132 h563 sw439 roof587 floor291 side0 gr0 act1 th1 st0 br0 ball4918 dep981 bar6500 dng0
+TUBEDIAG|  t461 tT138 h568 sw439 roof584 floor294 side0 gr0 act1 th1 st0 br0 ball5040 dep859 bar6500 dng0
+TUBEDIAG|  t467 tT144 h576 sw439 roof582 floor296 side0 gr0 act1 th1 st0 br0 ball5159 dep740 bar6500 dng0
+TUBEDIAG|  t473 tT150 h586 sw439 roof579 floor299 side1 gr33 act1 th1 st0 br0 ball5268 dep631 bar6500 dng86
+TUBEDIAG|  t479 tT156 h599 sw439 roof579 floor299 side1 gr27 act1 th1 st0 br0 ball5372 dep527 bar6500 dng256
+TUBEDIAG|  t485 tT162 h615 sw439 roof579 floor299 side1 gr21 act1 th1 st0 br0 ball5473 dep426 bar6500 dng427
+TUBEDIAG|  t491 tT168 h632 sw439 roof579 floor299 side1 gr15 act1 th1 st0 br0 ball5574 dep325 bar6500 dng598
+TUBEDIAG|  t497 tT174 h647 sw439 roof579 floor299 side1 gr9 act1 th1 st0 br0 ball5675 dep224 bar6500 dng768
+TUBEDIAG|  t503 tT180 h661 sw439 roof579 floor299 side1 gr3 act1 th1 st2 br0 ball5775 dep124 bar6500 dng939
+TUBEDIAG|  FALL t505 high
+TUBEDIAG|held-out|casual|seed70002|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|casual|seed70003|L|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|casual|seed70003|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|intermediate|seed70001|L|tubes=1 exits=1 fall= outcome=completed
+TUBEDIAG|  ENTER t318 h428 sweet439 wave3400mm
+TUBEDIAG|  t319 tT0 h428 sw439 roof639 floor239 side0 gr0 act1 th1 st56 br0 ball6299 dep0 bar6899 dng0
+TUBEDIAG|  t325 tT6 h413 sw439 roof637 floor241 side0 gr0 act1 th1 st56 br0 ball5821 dep478 bar6899 dng0
+TUBEDIAG|  t331 tT12 h401 sw439 roof635 floor243 side0 gr0 act1 th1 st56 br0 ball5446 dep853 bar6899 dng0
+TUBEDIAG|  t337 tT18 h390 sw439 roof632 floor246 side0 gr0 act1 th1 st56 br0 ball5168 dep1131 bar6899 dng0
+TUBEDIAG|  t343 tT24 h380 sw439 roof630 floor248 side0 gr0 act1 th1 st56 br0 ball4974 dep1325 bar6899 dng0
+TUBEDIAG|  t349 tT30 h370 sw439 roof627 floor251 side0 gr0 act1 th1 st56 br0 ball4854 dep1445 bar6899 dng0
+TUBEDIAG|  t355 tT36 h360 sw439 roof625 floor253 side0 gr0 act1 th1 st56 br0 ball4789 dep1510 bar6899 dng0
+TUBEDIAG|  t361 tT42 h349 sw439 roof623 floor255 side0 gr0 act1 th1 st56 br0 ball4768 dep1531 bar6899 dng0
+TUBEDIAG|  t367 tT48 h336 sw439 roof620 floor258 side0 gr0 act1 th1 st56 br0 ball4785 dep1514 bar6899 dng0
+TUBEDIAG|  t373 tT54 h324 sw439 roof618 floor260 side0 gr0 act1 th1 st56 br0 ball4838 dep1461 bar6899 dng0
+TUBEDIAG|  t379 tT60 h312 sw439 roof615 floor263 side0 gr0 act1 th1 st56 br0 ball5039 dep1260 bar6899 dng0
+TUBEDIAG|  t385 tT66 h300 sw439 roof613 floor265 side0 gr0 act1 th1 st56 br0 ball5360 dep939 bar6899 dng0
+TUBEDIAG|  t391 tT72 h292 sw439 roof611 floor267 side0 gr0 act1 th1 st32 br0 ball5690 dep609 bar6899 dng0
+TUBEDIAG|  t397 tT78 h296 sw439 roof608 floor270 side0 gr0 act1 th1 st0 br0 ball6040 dep259 bar6899 dng0
+TUBEDIAG|  EXIT t401
+TUBEDIAG|held-out|intermediate|seed70001|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|intermediate|seed70002|L|tubes=1 exits=1 fall= outcome=completed
+TUBEDIAG|  ENTER t451 h431 sweet439 wave3300mm
+TUBEDIAG|  t452 tT0 h431 sw439 roof639 floor239 side0 gr0 act1 th1 st56 br0 ball5869 dep30 bar6500 dng0
+TUBEDIAG|  t458 tT6 h417 sw439 roof637 floor241 side0 gr0 act1 th1 st56 br0 ball5432 dep467 bar6500 dng0
+TUBEDIAG|  t464 tT12 h406 sw439 roof635 floor243 side0 gr0 act1 th1 st56 br0 ball5100 dep799 bar6500 dng0
+TUBEDIAG|  t470 tT18 h396 sw439 roof632 floor246 side0 gr0 act1 th1 st56 br0 ball4853 dep1046 bar6500 dng0
+TUBEDIAG|  t476 tT24 h388 sw439 roof630 floor248 side0 gr0 act1 th1 st56 br0 ball4675 dep1224 bar6500 dng0
+TUBEDIAG|  t482 tT30 h381 sw439 roof627 floor251 side0 gr0 act1 th1 st56 br0 ball4558 dep1341 bar6500 dng0
+TUBEDIAG|  t488 tT36 h373 sw439 roof625 floor253 side0 gr0 act1 th1 st56 br0 ball4489 dep1410 bar6500 dng0
+TUBEDIAG|  t494 tT42 h364 sw439 roof623 floor255 side0 gr0 act1 th1 st56 br0 ball4457 dep1442 bar6500 dng0
+TUBEDIAG|  t500 tT48 h353 sw439 roof620 floor258 side0 gr0 act1 th1 st56 br0 ball4459 dep1440 bar6500 dng0
+TUBEDIAG|  t506 tT54 h344 sw439 roof618 floor260 side0 gr0 act1 th1 st56 br0 ball4492 dep1407 bar6500 dng0
+TUBEDIAG|  t512 tT60 h335 sw439 roof615 floor263 side0 gr0 act1 th1 st56 br0 ball4655 dep1244 bar6500 dng0
+TUBEDIAG|  t518 tT66 h326 sw439 roof613 floor265 side0 gr0 act1 th1 st56 br0 ball4932 dep967 bar6500 dng0
+TUBEDIAG|  t524 tT72 h319 sw439 roof611 floor267 side0 gr0 act1 th1 st56 br0 ball5266 dep633 bar6500 dng0
+TUBEDIAG|  t530 tT78 h313 sw439 roof608 floor270 side0 gr0 act1 th1 st56 br0 ball5634 dep265 bar6500 dng0
+TUBEDIAG|  EXIT t534
+TUBEDIAG|held-out|intermediate|seed70002|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|intermediate|seed70003|L|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|intermediate|seed70003|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|barrel-specialist|seed70001|L|tubes=1 exits=1 fall= outcome=completed
+TUBEDIAG|  t282 tT12 h442 sw439 roof635 floor243 side0 gr0 act1 th1 st0 br0 ball2248 dep2670 bar5518 dng0
+TUBEDIAG|  t288 tT18 h445 sw439 roof632 floor246 side0 gr0 act1 th1 st1 br0 ball2260 dep3520 bar6381 dng0
+TUBEDIAG|  t294 tT24 h449 sw439 roof630 floor248 side0 gr0 act1 th1 st2 br0 ball2322 dep3930 bar6852 dng0
+TUBEDIAG|  t300 tT30 h453 sw439 roof627 floor251 side0 gr0 act1 th1 st3 br0 ball2402 dep3897 bar6899 dng0
+TUBEDIAG|  t306 tT36 h456 sw439 roof625 floor253 side0 gr0 act1 th1 st5 br0 ball2490 dep3809 bar6899 dng0
+TUBEDIAG|  t312 tT42 h457 sw439 roof623 floor255 side0 gr0 act1 th1 st5 br0 ball2581 dep3718 bar6899 dng0
+TUBEDIAG|  t318 tT48 h458 sw439 roof620 floor258 side0 gr0 act1 th1 st6 br0 ball2673 dep3626 bar6899 dng0
+TUBEDIAG|  t324 tT54 h459 sw439 roof618 floor260 side0 gr0 act1 th1 st6 br0 ball2765 dep3534 bar6899 dng0
+TUBEDIAG|  t330 tT60 h463 sw439 roof615 floor263 side0 gr0 act1 th1 st9 br0 ball2858 dep3441 bar6899 dng0
+TUBEDIAG|  t336 tT66 h469 sw439 roof613 floor265 side0 gr0 act1 th1 st13 br0 ball2949 dep3350 bar6899 dng0
+TUBEDIAG|  t342 tT72 h475 sw439 roof611 floor267 side0 gr0 act1 th1 st18 br0 ball3039 dep3260 bar6899 dng0
+TUBEDIAG|  t348 tT78 h483 sw439 roof608 floor270 side0 gr0 act1 th1 st26 br0 ball3127 dep3172 bar6899 dng0
+TUBEDIAG|  t354 tT84 h491 sw439 roof606 floor272 side0 gr0 act1 th1 st36 br0 ball3212 dep3087 bar6899 dng0
+TUBEDIAG|  t360 tT90 h498 sw439 roof603 floor275 side0 gr0 act1 th1 st45 br0 ball3291 dep3008 bar6899 dng0
+TUBEDIAG|  t366 tT96 h502 sw439 roof601 floor277 side0 gr0 act1 th1 st50 br0 ball3363 dep2936 bar6899 dng0
+TUBEDIAG|  t372 tT102 h501 sw439 roof599 floor279 side0 gr0 act1 th1 st49 br0 ball3427 dep2872 bar6899 dng0
+TUBEDIAG|  t378 tT108 h498 sw439 roof596 floor282 side0 gr0 act1 th1 st45 br0 ball3489 dep2810 bar6899 dng0
+TUBEDIAG|  t384 tT114 h494 sw439 roof594 floor284 side0 gr0 act1 th1 st39 br0 ball3558 dep2741 bar6899 dng0
+TUBEDIAG|  t390 tT120 h489 sw439 roof591 floor287 side0 gr0 act1 th1 st33 br0 ball3635 dep2664 bar6899 dng0
+TUBEDIAG|  t396 tT126 h484 sw439 roof589 floor289 side0 gr0 act1 th1 st27 br0 ball3718 dep2581 bar6899 dng0
+TUBEDIAG|  t402 tT132 h483 sw439 roof587 floor291 side0 gr0 act1 th1 st26 br0 ball3807 dep2492 bar6899 dng0
+TUBEDIAG|  t408 tT138 h485 sw439 roof584 floor294 side0 gr0 act1 th1 st28 br0 ball3898 dep2401 bar6899 dng0
+TUBEDIAG|  t414 tT144 h489 sw439 roof582 floor296 side0 gr0 act1 th1 st33 br0 ball3990 dep2309 bar6899 dng0
+TUBEDIAG|  t420 tT150 h494 sw439 roof579 floor299 side0 gr0 act1 th1 st39 br0 ball4086 dep2212 bar6899 dng0
+TUBEDIAG|  t426 tT156 h501 sw439 roof579 floor299 side0 gr0 act1 th1 st49 br0 ball4183 dep2116 bar6899 dng0
+TUBEDIAG|  t432 tT162 h509 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4273 dep2026 bar6899 dng0
+TUBEDIAG|  t438 tT168 h517 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4356 dep1943 bar6899 dng0
+TUBEDIAG|  t444 tT174 h521 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4429 dep1870 bar6899 dng0
+TUBEDIAG|  t450 tT180 h524 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4499 dep1800 bar6899 dng0
+TUBEDIAG|  t456 tT186 h525 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4563 dep1736 bar6899 dng0
+TUBEDIAG|  t462 tT192 h524 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4624 dep1675 bar6899 dng0
+TUBEDIAG|  t468 tT198 h522 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4683 dep1615 bar6899 dng0
+TUBEDIAG|  t474 tT204 h518 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4743 dep1556 bar6899 dng0
+TUBEDIAG|  t480 tT210 h516 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4800 dep1499 bar6899 dng0
+TUBEDIAG|  t486 tT216 h516 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4846 dep1453 bar6899 dng0
+TUBEDIAG|  t492 tT222 h519 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4888 dep1411 bar6899 dng0
+TUBEDIAG|  t498 tT228 h523 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4926 dep1366 bar6893 dng0
+TUBEDIAG|  t504 tT234 h530 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4963 dep1127 bar6691 dng0
+TUBEDIAG|  t510 tT240 h539 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4998 dep627 bar6226 dng0
+TUBEDIAG|  EXIT t515
+TUBEDIAG|held-out|barrel-specialist|seed70001|R|tubes=1 exits=1 fall= outcome=completed
+TUBEDIAG|  ENTER t830 h439 sweet439 wave3000mm
+TUBEDIAG|  t831 tT0 h439 sw439 roof639 floor239 side0 gr0 act1 th1 st0 br612 ball2288 dep80 bar2969 dng0
+TUBEDIAG|  t837 tT6 h439 sw439 roof637 floor241 side0 gr0 act1 th1 st0 br432 ball2011 dep980 bar3592 dng0
+TUBEDIAG|  t843 tT12 h442 sw439 roof635 floor243 side0 gr0 act1 th1 st0 br72 ball1836 dep1658 bar4094 dng0
+TUBEDIAG|  t849 tT18 h445 sw439 roof632 floor246 side0 gr0 act1 th1 st1 br0 ball1808 dep1961 bar4369 dng0
+TUBEDIAG|  t855 tT24 h449 sw439 roof630 floor248 side0 gr0 act1 th1 st1 br0 ball1851 dep1948 bar4399 dng0
+TUBEDIAG|  t861 tT30 h453 sw439 roof627 floor251 side0 gr0 act1 th1 st3 br0 ball1922 dep1877 bar4399 dng0
+TUBEDIAG|  t867 tT36 h456 sw439 roof625 floor253 side0 gr0 act1 th1 st4 br0 ball2003 dep1796 bar4399 dng0
+TUBEDIAG|  t873 tT42 h457 sw439 roof623 floor255 side0 gr0 act1 th1 st5 br0 ball2088 dep1711 bar4399 dng0
+TUBEDIAG|  t879 tT48 h457 sw439 roof620 floor258 side0 gr0 act1 th1 st5 br0 ball2168 dep1631 bar4399 dng0
+TUBEDIAG|  t885 tT54 h459 sw439 roof618 floor260 side0 gr0 act1 th1 st6 br0 ball2196 dep1603 bar4399 dng0
+TUBEDIAG|  t891 tT60 h463 sw439 roof615 floor263 side0 gr0 act1 th1 st8 br0 ball2238 dep1561 bar4399 dng0
+TUBEDIAG|  t897 tT66 h468 sw439 roof613 floor265 side0 gr0 act1 th1 st10 br0 ball2306 dep1493 bar4399 dng0
+TUBEDIAG|  t903 tT72 h474 sw439 roof611 floor267 side0 gr0 act1 th1 st15 br0 ball2383 dep1416 bar4399 dng0
+TUBEDIAG|  t909 tT78 h481 sw439 roof608 floor270 side0 gr0 act1 th1 st21 br0 ball2461 dep1338 bar4399 dng0
+TUBEDIAG|  t915 tT84 h489 sw439 roof606 floor272 side0 gr0 act1 th1 st28 br0 ball2537 dep1262 bar4399 dng0
+TUBEDIAG|  t921 tT90 h496 sw439 roof603 floor275 side0 gr0 act1 th1 st38 br0 ball2608 dep1191 bar4399 dng0
+TUBEDIAG|  t927 tT96 h499 sw439 roof601 floor277 side0 gr0 act1 th1 st45 br0 ball2674 dep1125 bar4399 dng0
+TUBEDIAG|  t933 tT102 h497 sw439 roof599 floor279 side0 gr0 act1 th1 st45 br0 ball2739 dep1060 bar4399 dng0
+TUBEDIAG|  t939 tT108 h493 sw439 roof596 floor282 side0 gr0 act1 th1 st41 br0 ball2810 dep989 bar4399 dng0
+TUBEDIAG|  t945 tT114 h489 sw439 roof594 floor284 side0 gr0 act1 th1 st36 br0 ball2887 dep912 bar4399 dng0
+TUBEDIAG|  t951 tT120 h485 sw439 roof591 floor287 side0 gr0 act1 th1 st31 br0 ball2971 dep828 bar4399 dng0
+TUBEDIAG|  t957 tT126 h481 sw439 roof589 floor289 side0 gr0 act1 th1 st26 br0 ball3059 dep740 bar4399 dng0
+TUBEDIAG|  t963 tT132 h480 sw439 roof587 floor291 side0 gr0 act1 th1 st23 br0 ball3154 dep645 bar4399 dng0
+TUBEDIAG|  t969 tT138 h483 sw439 roof584 floor294 side0 gr0 act1 th1 st24 br0 ball3264 dep535 bar4399 dng0
+TUBEDIAG|  t975 tT144 h487 sw439 roof582 floor296 side0 gr0 act1 th1 st28 br0 ball3379 dep420 bar4399 dng0
+TUBEDIAG|  t981 tT150 h492 sw439 roof579 floor299 side0 gr0 act1 th1 st34 br0 ball3493 dep306 bar4399 dng0
+TUBEDIAG|  t987 tT156 h499 sw439 roof579 floor299 side0 gr0 act1 th1 st42 br0 ball3603 dep196 bar4399 dng0
+TUBEDIAG|  t993 tT162 h507 sw439 roof579 floor299 side0 gr0 act1 th1 st52 br0 ball3702 dep97 bar4399 dng0
+TUBEDIAG|  t999 tT168 h514 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball3781 dep18 bar4399 dng0
+TUBEDIAG|  EXIT t1000
+TUBEDIAG|held-out|barrel-specialist|seed70002|L|tubes=1 exits=1 fall= outcome=completed
+TUBEDIAG|  t325 tT30 h453 sw439 roof627 floor251 side0 gr0 act1 th1 st3 br0 ball1905 dep3994 bar6500 dng0
+TUBEDIAG|  t331 tT36 h456 sw439 roof625 floor253 side0 gr0 act1 th1 st4 br0 ball1992 dep3907 bar6500 dng0
+TUBEDIAG|  t337 tT42 h457 sw439 roof623 floor255 side0 gr0 act1 th1 st5 br0 ball2083 dep3816 bar6500 dng0
+TUBEDIAG|  t343 tT48 h458 sw439 roof620 floor258 side0 gr0 act1 th1 st6 br0 ball2175 dep3724 bar6500 dng0
+TUBEDIAG|  t349 tT54 h459 sw439 roof618 floor260 side0 gr0 act1 th1 st6 br0 ball2268 dep3631 bar6500 dng0
+TUBEDIAG|  t355 tT60 h463 sw439 roof615 floor263 side0 gr0 act1 th1 st8 br0 ball2361 dep3538 bar6500 dng0
+TUBEDIAG|  t361 tT66 h469 sw439 roof613 floor265 side0 gr0 act1 th1 st12 br0 ball2453 dep3446 bar6500 dng0
+TUBEDIAG|  t367 tT72 h475 sw439 roof611 floor267 side0 gr0 act1 th1 st17 br0 ball2544 dep3355 bar6500 dng0
+TUBEDIAG|  t373 tT78 h483 sw439 roof608 floor270 side0 gr0 act1 th1 st24 br0 ball2632 dep3267 bar6500 dng0
+TUBEDIAG|  t379 tT84 h491 sw439 roof606 floor272 side0 gr0 act1 th1 st34 br0 ball2713 dep3186 bar6500 dng0
+TUBEDIAG|  t385 tT90 h499 sw439 roof603 floor275 side0 gr0 act1 th1 st45 br0 ball2789 dep3110 bar6500 dng0
+TUBEDIAG|  t391 tT96 h503 sw439 roof601 floor277 side0 gr0 act1 th1 st50 br0 ball2857 dep3042 bar6500 dng0
+TUBEDIAG|  t397 tT102 h503 sw439 roof599 floor279 side0 gr0 act1 th1 st52 br0 ball2916 dep2983 bar6500 dng0
+TUBEDIAG|  t403 tT108 h499 sw439 roof596 floor282 side0 gr0 act1 th1 st47 br0 ball2971 dep2928 bar6500 dng0
+TUBEDIAG|  t409 tT114 h494 sw439 roof594 floor284 side0 gr0 act1 th1 st41 br0 ball3037 dep2862 bar6500 dng0
+TUBEDIAG|  t415 tT120 h489 sw439 roof591 floor287 side0 gr0 act1 th1 st34 br0 ball3112 dep2787 bar6500 dng0
+TUBEDIAG|  t421 tT126 h484 sw439 roof589 floor289 side0 gr0 act1 th1 st28 br0 ball3194 dep2705 bar6500 dng0
+TUBEDIAG|  t427 tT132 h483 sw439 roof587 floor291 side0 gr0 act1 th1 st26 br0 ball3282 dep2617 bar6500 dng0
+TUBEDIAG|  t433 tT138 h485 sw439 roof584 floor294 side0 gr0 act1 th1 st28 br0 ball3382 dep2517 bar6500 dng0
+TUBEDIAG|  t439 tT144 h489 sw439 roof582 floor296 side0 gr0 act1 th1 st32 br0 ball3489 dep2410 bar6500 dng0
+TUBEDIAG|  t445 tT150 h495 sw439 roof579 floor299 side0 gr0 act1 th1 st38 br0 ball3597 dep2302 bar6500 dng0
+TUBEDIAG|  t451 tT156 h502 sw439 roof579 floor299 side0 gr0 act1 th1 st47 br0 ball3701 dep2198 bar6500 dng0
+TUBEDIAG|  t457 tT162 h510 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball3799 dep2100 bar6500 dng0
+TUBEDIAG|  t463 tT168 h518 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball3889 dep2010 bar6500 dng0
+TUBEDIAG|  t469 tT174 h524 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball3968 dep1931 bar6500 dng0
+TUBEDIAG|  t475 tT180 h528 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4037 dep1862 bar6500 dng0
+TUBEDIAG|  t481 tT186 h530 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4103 dep1796 bar6500 dng0
+TUBEDIAG|  t487 tT192 h530 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4167 dep1732 bar6500 dng0
+TUBEDIAG|  t493 tT198 h529 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4230 dep1669 bar6500 dng0
+TUBEDIAG|  t499 tT204 h527 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4294 dep1605 bar6500 dng0
+TUBEDIAG|  t505 tT210 h525 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4357 dep1542 bar6500 dng0
+TUBEDIAG|  t511 tT216 h527 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4420 dep1479 bar6500 dng0
+TUBEDIAG|  t517 tT222 h531 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4473 dep1426 bar6500 dng0
+TUBEDIAG|  t523 tT228 h537 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4520 dep1379 bar6500 dng0
+TUBEDIAG|  t529 tT234 h545 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4565 dep1334 bar6500 dng0
+TUBEDIAG|  t535 tT240 h555 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4607 dep1292 bar6500 dng0
+TUBEDIAG|  t541 tT246 h566 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4649 dep1238 bar6487 dng0
+TUBEDIAG|  t547 tT252 h575 sw439 roof579 floor299 side0 gr0 act1 th1 st56 br0 ball4689 dep1014 bar6303 dng0
+TUBEDIAG|  t553 tT258 h582 sw439 roof579 floor299 side1 gr33 act1 th1 st56 br0 ball4728 dep568 bar5896 dng86
+TUBEDIAG|  EXIT t558
+TUBEDIAG|held-out|barrel-specialist|seed70002|R|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|barrel-specialist|seed70003|L|tubes=0 exits=0 fall= outcome=completed
+TUBEDIAG|held-out|barrel-specialist|seed70003|R|tubes=0 exits=0 fall= outcome=completed
