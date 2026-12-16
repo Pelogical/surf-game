@@ -319,6 +319,27 @@ final class ManeuverFilmTests: XCTestCase {
         }
     }
 
+    /// D044: in the layback's compression and initiation the front thigh sits under the torso (front hip open), while
+    /// the crouch stays deep (front knee well bent). Before the fix f323 measured 63.6° hip / 37.3° knee and the front
+    /// thigh drew up behind the torso at chase scale.
+    func testLaybackFrontHipOpensUnderTorso() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let scenario = try XCTUnwrap(scenarios().first { $0.name == "snaps_regular_right_FS" })
+        var seen = 0, minHip = 999.0, maxKnee = 0.0
+        try film(scenario, into: root, anims: true, probeOverride: true) { frame, sc in
+            guard sc.maneuverClip?.id == "fs_layback_snap", (0.0...0.3).contains(sc.maneuvers.lastT) else { return }
+            let j = Rig.skeleton(sc.lastPose)
+            func angle(_ a: V3, _ b: V3) -> Double { acos(max(-1, min(1, dot(norm(a), norm(b))))) * 180 / .pi }
+            let hip = angle(j.sd, j.kF - j.hF), knee = angle(j.hF - j.kF, j.aF - j.kF)
+            print(String(format: "D044|frame=%d|t=%.3f|frontHipSpine=%.2f|frontKnee=%.2f", frame, sc.maneuvers.lastT, hip, knee))
+            seen += 1; minHip = min(minHip, hip); maxKnee = max(maxKnee, knee)
+        }
+        XCTAssertGreaterThan(seen, 0, "the layback never played in its compression")
+        XCTAssertGreaterThanOrEqual(minHip, 80, "front thigh folds up behind the torso (D044)")
+        XCTAssertLessThanOrEqual(maxKnee, 95, "the crouch must stay deep")
+    }
+
     /// Collect solved joint angles for every frame of the four deterministic review rides.
     /// These are rig-space vector angles, not anatomical flexion/extension measurements.
     func testJointAngleReport() throws {
