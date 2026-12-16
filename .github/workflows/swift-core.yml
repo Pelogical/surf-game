@@ -11,10 +11,11 @@ jobs:
       - run: swift build --build-tests --package-path game/SurfCore
       - run: |
           mkdir -p /tmp/diag
+          cp data/free.json /tmp/free.orig
           apt-get update -qq >/dev/null && apt-get install -y -qq python3 >/dev/null || true
           for v in "A 350 700" "B 350 350" "C 300 350" "D 0 350"; do
             set -- $v
-            git checkout -- data/free.json
+            cp /tmp/free.orig data/free.json
             python3 - "$2" "$3" <<'PY'
           import json,sys,re
           p='data/free.json'; s=open(p).read()
