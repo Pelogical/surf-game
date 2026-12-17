@@ -63,3 +63,7 @@ matters with a one-line command before relying on it, and update the table (see 
 - 2026-12-09: Verified in a cloud thread: repo skills loaded after `register_repo_root`; headless Blender 4.0.2 from
   apt rendered with Cycles CPU; ffmpeg contact sheets readable with the Read tool.
 - 2026-12-14: download.swift.org returned the Swift 6.0.3 Ubuntu 24.04 toolchain (HTTP 200). `swift` needs `libncurses.so.6` (`apt install libncurses6`). `gameplay/free-movement` and `integration/rc` at `afe238d` have the same tree, so a commit on top of the unsquashed branch cherry-picks onto rc.
+- 2026-12-17: When download.swift.org is blocked, a cloud thread with root can run `dockerd` itself and pull
+  `mirror.gcr.io/library/swift:6.0` (Docker Hub and public ECR refused with 429 / data limit). Mount the repo and run
+  `swift test --package-path game/SurfCore`; full suite about 18 min on 4 cores. `MANEUVER_DATA_ROOT=/dir` points the
+  maneuver films and tests at a copy of `maneuvers.json`, so pose variants run in parallel without rebuilding.
