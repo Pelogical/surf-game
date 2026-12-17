@@ -319,6 +319,43 @@ final class ManeuverFilmTests: XCTestCase {
         }
     }
 
+    /// D044: in the layback's compression and initiation the front thigh must not stand up beside the laid-back torso.
+    /// Measured where the defect shows, on screen from the gameplay camera: the front knee's offset from the torso line
+    /// (hips to neck), perpendicular to it, in body heights. Before the fix every compression frame measured 0.20-0.24
+    /// (the knee pointed toward the toes, which this camera shows as straight up); after it the first blend-in frame
+    /// measures about 0.13 and the rest 0.10 or less. Normal riding also sits near 0.2, which is fine while the rider is
+    /// upright. The crouch must stay as deep as before: front knee well bent and the
+    /// hips no higher off the deck than the approved compression (0.13 body heights at most before the fix).
+    /// Regular rights and goofy lefts are the frontside rides that play this clip.
+    func testLaybackFrontThighStaysUnderTorso() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        for name in ["snaps_regular_right_FS", "snaps_goofy_left_FS"] {
+            let scenario = try XCTUnwrap(scenarios().first { $0.name == name })
+            var seen = 0, maxOff = 0.0, maxKnee = 0.0, maxHip = 0.0
+            try film(scenario, into: root, anims: true, probeOverride: true) { frame, sc in
+                guard sc.maneuverClip?.id == "fs_layback_snap", (0.0...0.25).contains(sc.maneuvers.lastT) else { return }
+                let pose = sc.lastPose, j = Rig.skeleton(pose), f = Rig.frame(pose), b = sc.lastBoard, cam = sc.world.cam
+                let sign: Double = sc.rigGoofy ? -1 : 1
+                func screen(_ q: V3) -> V2 {
+                    let v = f.X * q.x + f.Y * (sign * q.y) + f.Z * q.z
+                    let w = b.H * v.y + b.Y * v.x + b.Z * v.z
+                    return V2(dot(w, cam.r), dot(w, cam.u))
+                }
+                let torso = screen(j.N) - screen(j.P), thigh = screen(j.kF) - screen(j.hF)
+                let off = abs(torso.x * thigh.y - torso.y * thigh.x) / max(1e-9, len2(torso))
+                func angle(_ a: V3, _ c: V3) -> Double { acos(max(-1, min(1, dot(norm(a), norm(c))))) * 180 / .pi }
+                let knee = angle(j.hF - j.kF, j.aF - j.kF)
+                print(String(format: "D044|%@|frame=%d|t=%.3f|kneeOffTorso=%.3f|frontKnee=%.2f|hipZ=%.3f", name, frame, sc.maneuvers.lastT, off, knee, j.P.z))
+                seen += 1; maxOff = max(maxOff, off); maxKnee = max(maxKnee, knee); maxHip = max(maxHip, j.P.z)
+            }
+            XCTAssertGreaterThan(seen, 0, "the layback never played in its compression: \(name)")
+            XCTAssertLessThanOrEqual(maxOff, 0.14, "front thigh stands up beside the torso (D044): \(name)")
+            XCTAssertLessThanOrEqual(maxKnee, 95, "the crouch must stay deep: \(name)")
+            XCTAssertLessThanOrEqual(maxHip, 0.135, "the hips must stay as low as the approved compression: \(name)")
+        }
+    }
+
     /// Collect solved joint angles for every frame of the four deterministic review rides.
     /// These are rig-space vector angles, not anatomical flexion/extension measurements.
     func testJointAngleReport() throws {
