@@ -189,7 +189,8 @@ final class MetaAdapter: GameDataPort {
 
     /// A reward in plain words, or nil for ones shown elsewhere (XP, coins).
     func grantXP(_ amount: Int) -> [String] {
-        progress.grantXP(amount).grants.compactMap(grantLine)
+        guard scope.systems.xp else { return [] }
+        return progress.grantXP(amount).grants.compactMap(grantLine)
     }
 
     func grantLine(_ g: Grant) -> String? {
@@ -422,7 +423,26 @@ final class MetaAdapter: GameDataPort {
         "waimea_bay": "Hawaii", "jaws": "Hawaii", "teahupoo": "Tahiti",
     ]
 
+    /// Breaks with wave data in this build (data/breaks.json status "playable").
+    static let playableBreakIds: Set<String> = {
+        guard let url = Bundle.main.url(forResource: "breaks", withExtension: "json"), let data = try? Data(contentsOf: url),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let list = root["breaks"] as? [[String: Any]] else { return [] }
+        return Set(list.compactMap { $0["status"] as? String == "playable" ? $0["id"] as? String : nil })
+    }()
+
+    var scope: ProductScope { progress.scope }
+
+    /// The one break the free-surf product offers: the play break once it has waves, else the stand-in, by its own name.
+    var surfBreak: BreakInfo {
+        let id = scope.surfBreak(playable: Self.playableBreakIds)
+        let name = id == scope.playBreak ? scope.playBreakName : (progress.campaign?.venues.first { $0.id == id }?.name ?? Format.label(id).capitalized)
+        return BreakInfo(id: id, name: name, region: Self.regions[id] ?? "California", playable: true, unlocked: true, suggestedLevel: 1)
+    }
+
     var breaks: [BreakInfo] {
+        // Extra breaks paused (product scope 2026-12-11): Play Now surfs one break; hidden breaks are never listed.
+        if !scope.systems.extraBreaks { return [surfBreak] }
         guard let c = progress.campaign else {
             return [BreakInfo(id: "newport", name: "Newport", region: "California", playable: true, unlocked: true, suggestedLevel: 1)]
         }
