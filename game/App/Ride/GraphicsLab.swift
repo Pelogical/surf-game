@@ -91,6 +91,12 @@ final class GraphicsLabViewController: UIViewController, MTKViewDelegate {
         let fm = UISwitch(); fm.isOn = PlaytestSwitches.freeMovement
         fm.addAction(UIAction { _ in PlaytestSwitches.freeMovement = fm.isOn }, for: .valueChanged)
         stack.addArrangedSubview(row("Free movement at Trestles (off = build 7)", fm))
+        let bm = UISwitch(); bm.isOn = PlaytestSwitches.boardMechanics
+        bm.addAction(UIAction { _ in PlaytestSwitches.boardMechanics = bm.isOn }, for: .valueChanged)
+        stack.addArrangedSubview(row("Board leans into the wave (off = build 8)", bm))
+        let mo = UISwitch(); mo.isOn = PlaytestSwitches.mechOverlay
+        mo.addAction(UIAction { _ in PlaytestSwitches.mechOverlay = mo.isOn }, for: .valueChanged)
+        stack.addArrangedSubview(row("Board/body debug overlay", mo))
         let buttons = UIStackView(); buttons.axis = .horizontal; buttons.distribution = .fillEqually; buttons.spacing = 6
         buttons.addArrangedSubview(button("Benchmark") { [weak self] in self?.startBenchmark(sustained: false) })
         buttons.addArrangedSubview(button("3 min") { [weak self] in self?.startBenchmark(sustained: true) })

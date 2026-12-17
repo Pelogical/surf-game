@@ -272,6 +272,7 @@ public struct OnboardingNote: Equatable {
     public let kind: Kind
     public let title: String
     public let detail: String
+    public init(kind: Kind, title: String, detail: String) { self.kind = kind; self.title = title; self.detail = detail }
 }
 
 public struct Onboarding: Equatable {

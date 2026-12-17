@@ -59,6 +59,8 @@ final class MenuPage: Page {
 
     override func build() {
         let fe = self.fe
+        // Product scope 2026-12-11: free surfing only, four doors (Play Now, My Quiver, My Surfer, Settings).
+        if fe.scope.isFreeSurfOnly { return buildFreeSurf() }
         let m = MainMenuModel(port: fe.port, prefs: fe.prefs, now: fe.now())
         let w = size.width - 32
 
@@ -188,6 +190,98 @@ final class MenuPage: Page {
         if fe.port.player.rides > 0, let h = fe.hint(.welcome) { (scene as? FrontEndScene)?.coach(h) }
     }
 
+    /// The free-surf beach: Play Now (biggest, where the thumb rests), My Quiver, My Surfer, Settings; your surfer and
+    /// board on the sand, and the break's records. No level, coins, packs, Career or Shop.
+    private func buildFreeSurf() {
+        let fe = self.fe
+        let w = size.width - 32
+        let br = fe.port.breakInfo(fe.prefs.breakId) ?? fe.port.activeBreak
+        let cls = fe.port.rideClass
+        let clsLabel = fe.port.boardClasses.first { $0.id == cls }?.label ?? Format.label(cls)
+
+        // Top edge: the break, and its records once there are some.
+        let barY = top - 24
+        let where_ = PixelLabel((br?.name ?? fe.scope.playBreakName).uppercased(), scale: 2.5, color: UI.gold, align: .left, shadow: UI.ink)
+        where_.position = CGPoint(x: 16, y: barY)
+        where_.name = "breakName"
+        addChild(where_)
+        if let b = fe.personalBests, b.bestWaveMilli > 0 {
+            let rec = PixelLabel("BEST WAVE \(Format.score(b.bestWaveMilli))  ·  BEST SESSION \(Format.points(b.bestSessionMilli))",
+                                 scale: 1.5, color: UI.foam, align: .left, shadow: UI.ink)
+            rec.maxWidth = w
+            rec.position = CGPoint(x: 16, y: barY - 24)
+            rec.name = "personalBests"
+            addChild(rec)
+        }
+
+        // The doors, from the thumb up.
+        var y = bottom + 16
+        let playH: CGFloat = 92
+        let play = PixelButton("PLAY NOW", sub: clsLabel.uppercased() + " · " + fe.prefs.conditions.label, size: CGSize(width: w, height: playH),
+                               style: .primary, scale: 4) { fe.surf(.freeSurf) }
+        play.position = CGPoint(x: midX, y: y + playH / 2)
+        play.name = "freeSurf"
+        addChild(play)
+        // The chevron opens conditions (time of day, wind, takeoff); anywhere else on the button surfs.
+        let chev = PixelButton("▶", size: CGSize(width: 44, height: playH - 24), style: .dark) { fe.present(.breakPicker) }
+        chev.position = CGPoint(x: midX + w / 2 - 30, y: y + playH / 2)
+        chev.name = "breakPicker"
+        addChild(chev)
+        y += playH + 12
+
+        let halfW = (w - 12) / 2, rowH: CGFloat = 64
+        let quiver = PixelButton("MY QUIVER", sub: clsLabel.uppercased(), size: CGSize(width: halfW, height: rowH), style: .secondary, scale: 2.5) {
+            fe.go(.mySurfer(.quiver))
+        }
+        quiver.position = CGPoint(x: 16 + halfW / 2, y: y + rowH / 2)
+        quiver.name = "myQuiver"
+        addChild(quiver)
+        let surfer = PixelButton("MY SURFER", sub: "LOOK · STYLE", size: CGSize(width: halfW, height: rowH), style: .secondary, scale: 2.5) {
+            fe.go(.mySurfer(fe.prefs.surferTab == .quiver ? .character : fe.prefs.surferTab))
+        }
+        surfer.position = CGPoint(x: size.width - 16 - halfW / 2, y: y + rowH / 2)
+        surfer.name = "mySurfer"
+        addChild(surfer)
+        y += rowH + 10
+        let settingsH: CGFloat = 44
+        let settings = PixelButton("SETTINGS", size: CGSize(width: w, height: settingsH), style: .dark, scale: 2) { fe.go(.settings) }
+        settings.position = CGPoint(x: midX, y: y + settingsH / 2)
+        settings.name = "settings"
+        addChild(settings)
+        y += settingsH + 8 + 22
+
+        // The stage: your surfer and the board you ride next. Tap either to change it.
+        let stageTop = barY - 46, stageBottom = y + 6
+        let stageH = max(120, stageTop - stageBottom)
+        let scale = max(2, min(5, floor(stageH / CGFloat(HeroAvatar.h + 4))))
+        let av = SKSpriteNode(texture: HeroAvatar.texture(outfit: fe.port.outfit, look: fe.prefs.appearance))
+        av.size = CGSize(width: CGFloat(HeroAvatar.w) * scale, height: CGFloat(HeroAvatar.h) * scale)
+        av.anchorPoint = CGPoint(x: 0.5, y: 0)
+        av.position = CGPoint(x: midX - 24, y: stageBottom)
+        addChild(av)
+        avatar = av
+        let avTap = TapArea(size: av.size) { fe.go(.mySurfer(.character)) }
+        avTap.position = CGPoint(x: av.position.x, y: av.position.y + av.size.height / 2)
+        avTap.pressTarget = av
+        avTap.name = "avatar"
+        addChild(avTap)
+        let board: SKSpriteNode
+        if let b = fe.port.boards(ofClass: cls).first(where: { $0.equipped }) { board = BoardArt.node(b, scale: scale * 0.9) }
+        else { board = BoardArt.node(cls: cls, scale: scale * 0.9) }
+        board.anchorPoint = CGPoint(x: 0.5, y: 0)
+        board.position = CGPoint(x: av.position.x + av.size.width / 2 + board.size.width / 2 + 6, y: stageBottom)
+        if board.size.height > av.size.height * 1.1 { board.zRotation = -0.12 }
+        addChild(board)
+        let bTap = TapArea(size: CGSize(width: board.size.width + 20, height: board.size.height)) { fe.go(.mySurfer(.quiver)) }
+        bTap.position = CGPoint(x: board.position.x, y: board.position.y + board.size.height / 2)
+        bTap.pressTarget = board
+        bTap.name = "board"
+        addChild(bTap)
+        let boardLabel = PixelLabel(clsLabel.uppercased(), scale: 1.5, shadow: UI.ink)
+        boardLabel.position = CGPoint(x: board.position.x, y: stageBottom - 12)
+        addChild(boardLabel)
+    }
+
     override func tick(_ dt: Double) {
         t += dt
         blinkAt -= dt
@@ -245,7 +339,19 @@ final class WaterHUD: SKNode {
     }
 
     func takesTouch(at p: CGPoint) -> Bool {
-        !isHidden && pauseButton.hitTest(convert(p, to: pauseButton))
+        guard !isHidden else { return false }
+        if pauseButton.hitTest(convert(p, to: pauseButton)) { return true }
+        // Free surf: a tap on the score card goes straight to the next wave.
+        if cardShowing, let t = cardTap, t.hitTest(convert(p, to: t)) { return true }
+        return false
+    }
+
+    /// The score card's tap target (free surf only): the next wave now, instead of waiting out the card.
+    private var cardTap: TapArea?
+
+    func skipCard() {
+        guard cardShowing, fe.nav.sheet == nil else { return }
+        cardLeft = 0
     }
 
     func refresh() {
@@ -374,6 +480,17 @@ final class WaterHUD: SKNode {
         let p = PixelLabel(pay, scale: 2, color: UI.gold, shadow: UI.ink)
         p.position = CGPoint(x: 0, y: -50)
         n.addChild(p)
+        if fe.scope.isFreeSurfOnly {
+            let next = PixelLabel("TAP FOR THE NEXT WAVE", scale: 1, color: UI.foam)
+            next.position = CGPoint(x: 0, y: -66)
+            n.addChild(next)
+            let tap = TapArea(size: CGSize(width: w, height: 150)) { [weak self] in self?.skipCard() }
+            tap.name = "nextWave"
+            n.addChild(tap)
+            cardTap = tap
+        } else {
+            cardTap = nil
+        }
         n.position = CGPoint(x: size.width / 2, y: size.height * 0.60)
         n.setScale(0.9)
         n.alpha = 0
@@ -395,6 +512,7 @@ final class WaterHUD: SKNode {
             cardShowing = false
             card?.run(.sequence([.fadeOut(withDuration: 0.2), .removeFromParent()]))
             card = nil
+            cardTap = nil
             // A coach card belongs to the score card: it must not cover the next takeoff or the hand-off (QA).
             (scene as? FrontEndScene)?.dismissCoach()
             fe.nextWave()
@@ -421,15 +539,21 @@ final class SessionEndPage: Page {
         sub.position = CGPoint(x: midX, y: top - 172)
         addChild(sub)
 
-        let rows: [(String, String)] = [
+        let pays = fe.scope.showsProgression
+        var rows: [(String, String)] = [
             ("WAVES", "\(l.count)"),
             ("BEST WAVE", Format.score(l.bestWaveMilli)),
             ("BEST TWO", Format.score(l.bestTwoMilli)),
             ("LONGEST STREAK", "\(l.longestStreak)"),
-            ("XP", "+" + Format.grouped(l.xp)),
-            ("COINS", "+" + Format.grouped(l.coins)),
-        ] + (l.signatureTrick.map { [("SIGNATURE", Format.label($0))] } ?? []) + (l.levelsGained > 0 ? [("LEVELS", "+\(l.levelsGained)")] : [])
-        let panelW = min(size.width - 40, 340), rowH: CGFloat = 30
+        ]
+        if pays { rows += [("XP", "+" + Format.grouped(l.xp)), ("COINS", "+" + Format.grouped(l.coins))] }
+        else { rows.append(("WIPEOUTS", "\(l.wipeouts)")) }
+        rows += (l.signatureTrick.map { [("SIGNATURE", Format.label($0))] } ?? []) + (pays && l.levelsGained > 0 ? [("LEVELS", "+\(l.levelsGained)")] : [])
+        // Free surf (product scope): the break's personal records, with this session's new ones marked.
+        if let before = fe.bestsBefore {
+            for b in before.lines(after: l) { rows.append(((b.isNew ? "NEW " : "") + "PB " + b.label, b.value)) }
+        }
+        let panelW = min(size.width - 40, 340), rowH: CGFloat = rows.count > 8 ? 25 : 30
         let panel = UI.panelNode(CGSize(width: panelW, height: CGFloat(rows.count) * rowH + 24), fill: UI.night, border: UI.ink,
                                  highlight: SKColor(hex: 0x2E3B6B))
         let panelTop = top - 200

@@ -4,6 +4,7 @@
 // physics and scripted autopilot are not ported: in the game the rules (SurfCore FreeSim) move the board, and the
 // app's adapter writes the board's place, heading and speed into `rs` each frame (see RideAdapter).
 import Foundation
+import SurfCore
 
 public enum Stance: String { case regular, goofy }
 public enum WaveDirection: String { case right = "R", left = "L" }
@@ -53,8 +54,31 @@ public struct RiderState {
     public var maneuverW = 0.0
     /// The move the maneuver camera frames (DroneCamera.swift), from the rules' maneuver clock.
     public var drone = DroneCue()
+    /// Barrel anticipation (Jack 2026-12-12): the phase of the barrel the rider is in (SurfCore BarrelFlow), seconds in
+    /// it, and how close the barrel is to taking the rider, 0..1 (1 = approach under way). The camera starts its move
+    /// toward the barrel shot on it, before the rider is covered.
+    public var barrelFlow = BarrelFlowPhase.normal, barrelFlowT = 0.0, barrelApproach = 0.0
+    /// Seconds until the forecast lip throws (0 once it has); the approach camera closes in as it nears.
+    public var barrelThrowS = 9.0
+    /// The front of the drawn thrown lip (world X), while a barrel throws: the chase camera stays ahead of it until it
+    /// goes into the tube, so the lip never folds over the camera from behind.
+    public var coverFrontX: Double? = nil
     var reset = true
     public init() {}
+}
+
+/// What the camera did this frame, for the debug overlay and the clearance tests (world units).
+public struct CameraDebug {
+    /// Where the shot wanted the camera (before smoothing and the clearance pass) and where it is.
+    public var target = V3(0, 0, 0), actual = V3(0, 0, 0)
+    /// Clearance of the camera from the water (worst of the camera point and its near-plane samples; < 0 = inside).
+    public var clearance = 99.0
+    /// The clearance pass moved the camera this frame (the shot or the smoothed path would have touched water).
+    public var corrected = false
+    /// The camera was still inside water after the clearance pass (must never happen).
+    public var violation = false
+    /// The approach blend the camera used (0..1).
+    public var approach = 0.0
 }
 
 /// The space under the lip at the surfer, judged against the surfer's own body heights (tube.js).
@@ -96,6 +120,8 @@ public final class RideScene {
     public var barrelPhase: BarrelPhase { barrel.phase }
     /// The pose drawn last frame (rig stance space), for tests and the debug overlay.
     public internal(set) var lastPose = RigPose()
+    /// The board's frame drawn last frame (H nose, Y across, Z deck normal), for tests and the overlay.
+    public internal(set) var lastBoard = BoardBasis(H: V3(1, 0, 0), Y: V3(0, 1, 0), Z: V3(0, 0, 1))
     public var barrelRatio: Double { barrel.ratio }
     public var barrelTight: Double { barrel.wTight }
     public var barrelWeight: Double { barrel.cur.weight }
@@ -121,6 +147,8 @@ public final class RideScene {
         /// Set by a shot that changes angle outright this frame (the hybrid's A -> B at the pull-in): no smoothing lag.
         var cutNow = false
         var leadHold = 0.0
+        /// The rider's move along X this frame, and where they were (a held barrel shot travels with them).
+        var riderDX = 0.0, riderX: Double? = nil
         /// This frame's prototype camera point before the blend through the mouth door (nil outside the prototypes).
         var protoPos: V3? = nil, protoTgt: V3? = nil
         /// Board speed averaged over about a second, and the smoothed pull-back it and momentum ask for (world units / sz).
@@ -131,8 +159,13 @@ public final class RideScene {
         var droneSafe = true
         /// Shots inside the tube: how far the camera has gone in from the mouth (0 while the chamber has no room for it).
         var inW = 0.0
+        /// The barrel approach blend, smoothed (0..1).
+        var ap = 0.0
     }
     var camS = CamS()
+    public internal(set) var camDebug = CameraDebug()
+    /// Frames the clearance pass corrected and frames still inside water, since the ride began.
+    public internal(set) var camCorrected = 0, camViolations = 0
     /// The top-turn camera move (data/maneuver_camera.json); its weight comes in through rs.maneuverW.
     public var maneuverTuning = ManeuverCamTuning()
     /// Free movement: the barrel camera answers the rules' hollow sections only (not a drawn lip over a crumbling one).
@@ -148,6 +181,15 @@ public final class RideScene {
     /// The drone's offset this frame (for the capture log and tests).
     public private(set) var droneOffset = DroneOffset()
     var tintCache: [Int: RGB] = [:]
+    /// Board-to-wave mechanics (BoardMechanics.swift): the board laid on the face it rides, a continuous rail
+    /// engagement, the body leaning along the force it stands against, spray from the engaged rail. false = build 8's
+    /// board (face normal + turn-rate roll) for A/B.
+    public var boardMechanics = true
+    /// The board class's rail feel (set by the app from the equipped board's class).
+    public var boardFeel = BoardFeel.shortboard
+    /// Development overlay of slope, board axes, rail engagement, feet, centre of mass and spray origins.
+    public var mechDebug = false
+    public internal(set) var mech = BoardMechState()
 
     public init() {}
 
@@ -172,12 +214,12 @@ public final class RideScene {
     /// smoothed limbs and crouch) so the hand-off has no pose snap.
     public func continueRider() {
         let cam = camS, comp = rs.comp
-        rs = RiderState(); ts = TubeState(); barrel.reset()
+        rs = RiderState(); ts = TubeState(); barrel.reset(); mech = BoardMechState()
         camS = cam; rs.comp = comp; rs.reset = BP == nil
     }
 
     public func resetRider() {
-        rs = RiderState(); ts = TubeState(); BP = nil; barrel.reset(); camS = CamS(); droneCam.reset(); droneOffset = DroneOffset(); wparts = []; trail = []; peelMul = 1; tintCache = [:]
+        rs = RiderState(); ts = TubeState(); BP = nil; barrel.reset(); mech = BoardMechState(); camS = CamS(); droneCam.reset(); droneOffset = DroneOffset(); lastCamP = nil; camDebug = CameraDebug(); camCorrected = 0; camViolations = 0; wparts = []; trail = []; peelMul = 1; tintCache = [:]
     }
 
     // MARK: frames
@@ -196,7 +238,7 @@ public final class RideScene {
         rs.vel = (V3(1, 0, 0) * cos(rs.psi * d) + F.U * sin(rs.psi * d)) * rs.v
     }
 
-    struct BoardBasis { let H: V3, Y: V3, Z: V3 }
+    public struct BoardBasis { public let H: V3, Y: V3, Z: V3 }
 
     func boardFrame() -> BoardBasis {
         var U = rs.U, N = rs.N
@@ -221,17 +263,33 @@ public final class RideScene {
         // While pumping the board swings quickly; the body still leans into each swing, a little less than in a carve.
         let turnAcc = abs(rate) * D * rs.v * (1 - 0.45 * min(1, c.pump))
         let UPW = V3(0, 1, 0)
-        let upEff = rs.air ? UPW : norm(UPW * 9.8 + inside * min(8.5, turnAcc))
+        let mechOn = boardMechanics && mech.live && !rs.air
+        // With the mechanics on, the body stands along the force line (gravity + the slope hold + the turn's pull),
+        // which is not the board's normal: the difference is the lean into the wave.
+        let upEff = rs.air ? UPW : mechOn ? mech.axis : norm(UPW * 9.8 + inside * min(8.5, turnAcc))
         let up = toRig(B, upEff), rail = abs(rs.rail)
-        let load = min(1, turnAcc / 9)
-        let comp = clamp(rs.comp + rs.land * 0.45 + load * 0.22 * st.turnComp, 0, 1)
+        let load = mechOn ? min(1, mech.loadG * 0.9 + mech.engage * 0.25) : min(1, turnAcc / 9)
+        // A loaded rail sinks the rider into the legs (ankles and knees fold, hips drop toward the deck).
+        let railComp = mechOn ? 0.16 * mech.engage * boardFeel.load : 0
+        let comp = clamp(rs.comp + rs.land * 0.45 + load * 0.22 * st.turnComp + railComp, 0, 1)
         let Wd = st.width, fa = V3(0.23 * Wd, 0, 0.035), ba = V3(-0.27 * Wd, 0, 0.035), mid = V3((fa.x + ba.x) / 2, 0, 0.035)
         let wgt = clamp(c.w + st.hipFore * 0.5, -1, 1)
         let hipD = 0.44 - 0.27 * comp
         let dirHip = norm(up * 0.62 + V3(0, 0, 0.38))
         var P = mid + dirHip * hipD + V3(wgt * 0.075 * Wd, 0.03, 0)
+        if mechOn {
+            // Hips over the engaged rail: the centre of mass goes inside the board's edge as the rail loads, and drops.
+            let lean = toRig(B, mech.axis)
+            P = P + V3(0, lean.y * 0.06 * mech.engage, -0.03 * mech.engage)
+        }
         let bend = c.tube ? max(0, comp - 0.6) * 1.6 + max(0, comp - 0.85) * 6 : st.torso * 0.35 + max(0, comp - 0.6) * 0.7
         var sp = norm(norm(up * 0.7 + V3(0, 0, 0.3)) + V3(0.12 * bend + wgt * 0.06, 0.5 * bend + 0.05, 0))
+        if mechOn {
+            // Legs take the lean, the torso counterbalances: the chest stays nearer upright than the hips-to-feet line
+            // (and comes over the front knee as the legs fold), so the body is a chain, not one rigid stick.
+            let vert = toRig(B, V3(0, 1, 0))
+            sp = norm(mix3(sp, norm(vert + V3(0.18 * comp, 0, 0)), 0.18 + 0.22 * mech.engage))
+        }
         let tuck = clamp((0.25 + rail * 0.9 + max(0, comp - 0.4)) * st.tuck, 0, 1.2)
         var kb = mix3(V3(-0.35, 1, 0.25), V3(0.6, 0.85, -0.12), min(1, tuck))
         let kf = V3(0.35, 1, 0.25)
@@ -534,7 +592,9 @@ public final class RideScene {
         while k > 0 { let q = from + (to - from) * k; if inHollow(q, margin) { return q }; k -= 0.1 }
         // No room on the line (a shallow or closing section): stay where the camera was if that is still open air,
         // else come in close behind the surfer rather than into the lip (review 2026-12-10).
-        if camS.initialised && inHollow(camS.p, margin) { return camS.p }
+        // Outside the rules' tube (a throw the rider is outrunning, a missed barrel) the held camera travels with the rider
+        // instead of parking on the wave (films bar_outrun_right f518-525, barrel_balance_left f298-304: 5-6 wu jumps).
+        if camS.initialised && inHollow(camS.p, margin) { return rs.rulesTube ? camS.p : camS.p + V3(max(0, camS.riderDX), 0, 0) }
         return from + (to - from) * 0.35
     }
 
@@ -706,6 +766,29 @@ public final class RideScene {
             pos = V3(lerp(pos.x, mpos.x, mw), lerp(pos.y, mpos.y, mw), lerp(pos.z, mpos.z, mw))
             tgt = V3(lerp(tgt.x, mtgt.x, mw), lerp(tgt.y, mtgt.y, mw), lerp(tgt.z, mtgt.z, mw))
         }
+        // Barrel approach (Jack 2026-12-12): before the rider is covered the camera comes in close behind them, drops
+        // toward their shoulder and lines up with the barrel's axis (down the line), so the forming section stays in view
+        // and the camera is ahead of the lip that will throw from the white water behind them. Eased over ~0.6 s: no cut.
+        camS.riderDX = camS.riderX.map { P0.x - $0 } ?? 0; camS.riderX = P0.x
+        camS.ap += ((rs.wipe > 0 ? 0 : rs.barrelApproach) - camS.ap) * (1 - exp(-dt / 0.6))
+        let ap = sstep(camS.ap)
+        if ap > 0.001 {
+            camS.pocket *= 1 - ap
+            let back = lerp(3.2, 5.2, sstep(min(1, rs.barrelThrowS / 1.5)))   // close in before the lip throws, not as it does
+            let apos = V3(P0.x - back * sz, P0.y + 1.15 * sz + rs.headH * 0.5, P0.z + 0.9 * sz)
+            let atgt = V3(P0.x + 9.0 * sz, max(P0.y + rs.headH * 0.6, 0.45 * H0), P0.z - 0.25 * sz)
+            pos = V3(lerp(pos.x, apos.x, ap), lerp(pos.y, apos.y, ap), lerp(pos.z, apos.z, ap))
+            tgt = V3(lerp(tgt.x, atgt.x, ap), lerp(tgt.y, atgt.y, ap), lerp(tgt.z, atgt.z, ap))
+        }
+        // The throw zone: behind its front the camera would be inside the folding lip. Stay ahead of it; once there is
+        // no room between it and the rider, the barrel shot takes over (it lives in the open chamber).
+        var throwClose = false
+        if let cf = rs.coverFrontX, rs.wipe == 0 {
+            let minX = cf + 0.8 * sz
+            if minX < P0.x - 2.2 { if pos.x < minX { pos.x = minX } } else { throwClose = true }
+            // The lip has already thrown over where the camera is: the camera is under it now, so it is the barrel shot.
+            if rs.barrelApproach > 0.5 && cf > camS.p.x + 0.3 { throwClose = true }
+        }
         let Sc = W.section(camS.p.x), camInside = camS.want && camS.tb > 0.6 && Sc.q >= 0.08 && Sc.tz > camS.p.z - 0.3
         let fore = ts.fore
         // Free movement (Jack 2026-12-11: "barrel camera only with real hollow geometry, never during crumbling sections"):
@@ -715,11 +798,18 @@ public final class RideScene {
         // Under free movement the drawn lip already over the rider still counts (the thrown curtain hides a chase camera
         // outside it), but not a cover that is only ahead of them (that was the tube shot on the open wall).
         let drawnNow = ts.now.covered && ts.now.cls != .noRoom
-        var wantB = rs.wipe == 0 && (camInside || rs.rulesTube || (barrelCamOnRulesOnly ? drawnNow || rs.pullingIn : drawnCover))
+        // Free movement: "camera already inside the curl" only holds while the rider is still in there with it. After the exit
+        // it latched the shot on a hollow spot of the wave while the rider rode away (film barrel_balance_right f515-525:
+        // camera parked 11 wu behind, then a 4 wu jump).
+        let insideHolds = !barrelCamOnRulesOnly || rs.rulesTube || drawnNow || (rs.barrelFlow == .entry || rs.barrelFlow == .deep)
+        // On the way out (exit, collapse, missed) the throw front is behind the rider and nothing pulls the camera back in.
+        let leavingBarrel = barrelCamOnRulesOnly && (rs.barrelFlow == .exit || rs.barrelFlow == .collapse || rs.barrelFlow == .missed)
+        if leavingBarrel { throwClose = false }
+        var wantB = rs.wipe == 0 && ((camInside && insideHolds) || rs.rulesTube || throwClose || (barrelCamOnRulesOnly ? drawnNow || rs.pullingIn : drawnCover))
         if barrelCamOnRulesOnly {
             // On the way in the cover comes and goes for a moment (lip over the rider, then the barrel proper): the
             // camera stays with the barrel for 1.5 s rather than flicking out and back. After a barrel it leaves at once.
-            if rs.rulesTube || rs.wipe != 0 { camS.leadHold = 0 } else if wantB { camS.leadHold = 1.5 }
+            if rs.rulesTube || rs.wipe != 0 || leavingBarrel { camS.leadHold = 0 } else if wantB { camS.leadHold = 1.5 }
             else if camS.leadHold > 0 { camS.leadHold -= dt; wantB = true }
         }
         // Jack 2026-12-11: the view from behind, down the barrel, is the shot; no look-back swing through the wave.
@@ -727,7 +817,8 @@ public final class RideScene {
         let want: Double = wantB ? 1 : 0
         // Free movement: the rules' barrel starts with the rider already covered, so an eased swing in from the chase
         // camera crossed the back of the wave for ~1 s and lost the rider (QA lowers_right_101 f395-455). Cut straight in.
-        if barrelCamOnRulesOnly && wantB && !camS.want && camS.tb < 0.5 { camS.tb = 1; camS.tbv = 0; camS.cutNow = true }
+        // (After an approach the camera is already close behind the rider and lined up: it eases in instead.)
+        if barrelCamOnRulesOnly && wantB && !camS.want && camS.tb < 0.5 && camS.ap < 0.5 { camS.tb = 1; camS.tbv = 0; camS.cutNow = true }
         if !wantB && camS.want { camS.exitClamp = 1; camS.exitX = camS.p.x }
         camS.want = wantB; camS.exitClamp = max(0, camS.exitClamp - dt / 1.8)
         if camS.exitClamp > 0, let ex = camS.exitX {
@@ -735,7 +826,9 @@ public final class RideScene {
             camS.exitX = ex + rs.v * dt
             pos.x = lerp(pos.x, max(pos.x, camS.exitX!), k); pos.y = lerp(pos.y, max(pos.y, hX * 1.2), k)
         }
-        let w = wantB ? 9.0 : 4.5
+        // After an approach the camera is already close: settle in, no lunge; but if the lip is already over it, go now.
+        let lipOverCam = (rs.coverFrontX ?? -1e9) > camS.p.x - 0.5 * sz
+        let w = wantB ? (camS.ap > 0.5 && !lipOverCam ? 4.0 : 9.0) : 4.5
         camS.tbv += (-2 * w * camS.tbv - w * w * (camS.tb - want)) * dt; camS.tb = clamp(camS.tb + camS.tbv * dt, 0, 1)
         let b = sstep(camS.tb)
         rs.tube = b
@@ -758,7 +851,7 @@ public final class RideScene {
                 // B and D look back from ahead of the surfer: a blend from the mouth shot crosses the curtain (QA ride 10),
                 // so once their point is open air they take it outright.
                 if m.inside && (shot == .ahead || shot == .hybrid) { camS.inW = 1 }
-                if m.inside && barrelCamOnRulesOnly && camS.inW < 0.5 { camS.inW = 1; camS.cutNow = true }   // cut in, never a sweep through the curtain
+                if m.inside && barrelCamOnRulesOnly && camS.inW < 0.5 && camS.ap < 0.5 { camS.inW = 1; camS.cutNow = true }   // cut in, never a sweep through the curtain
                 let mo = mouthCam(P0), k = camS.inW
                 m = (V3(lerp(mo.pos.x, m.pos.x, k), lerp(mo.pos.y, m.pos.y, k), lerp(mo.pos.z, m.pos.z, k)),
                      V3(lerp(mo.tgt.x, m.tgt.x, k), lerp(mo.tgt.y, m.tgt.y, k), lerp(mo.tgt.z, m.tgt.z, k)),
@@ -839,6 +932,53 @@ public final class RideScene {
             let top = waterTop(camS.p.x, camS.p.z) + 0.35 * sz
             if camS.p.y < top { camS.p.y = top; camLifted += 1 }
         }
+        // Clearance (barrel anticipation, hard requirement): the camera, its near-plane samples and the path it moved
+        // along this frame must all be in air: never in the face, the lip, the trough, the back of the wave or the white
+        // water wall. Same geometry the renderer draws and the rules' barrel shapes (World.section).
+        camDebug.target = pos; camDebug.approach = ap; camDebug.corrected = false
+        do {
+            let head = V3(P0.x, P0.y + rs.headH * 0.6, P0.z), prev = lastCamP ?? camS.p
+            let margin = 0.18 * sz
+            var bad = camClearance(camS.p, aim: camS.t) < margin
+            if !bad { for i in 1..<4 where camClearance(mix3(prev, camS.p, Double(i) / 4), aim: camS.t) < 0 { bad = true; break } }
+            if bad {
+                camDebug.corrected = true; camCorrected += 1
+                // 1) slide toward the rider along the line from their chest (always air) to the first clear point;
+                // 2) failing that, rise straight up out of the water; 3) failing that, close behind the head.
+                // Every way out, each at its first clear point; the one nearest last frame's camera wins, so a correction
+                // never swings the camera a long way in one frame (film bar_highline_right f400-402: up 1.8, then down 2.7).
+                // 0) under a thrown lip: into the open chamber at the same X (the lip passes over the camera);
+                // 1) toward the rider along the line from their chest (always air); 2) straight up out of the water;
+                // 3) only part of the way from last frame's camera toward the wanted one.
+                var cands: [V3] = []
+                if let c = tubeCentre(camS.p.x) {
+                    let ctr = V3(camS.p.x, c.y, c.x)
+                    var k = 0.0
+                    while k <= 1.0 { let q = camS.p + (ctr - camS.p) * k; if camClearance(q, aim: camS.t) >= margin { cands.append(q); break }; k += 0.1 }
+                }
+                var k = 1.0
+                while k > 0.25 { let q = head + (camS.p - head) * k; if camClearance(q, aim: camS.t) >= margin { cands.append(q); break }; k -= 0.05 }
+                do {
+                    var q = camS.p
+                    for _ in 0..<40 { q.y += 0.15 * sz; if camClearance(q, aim: camS.t) >= margin { cands.append(q); break } }
+                }
+                if lastCamP != nil {
+                    var k = 0.9
+                    while k > 0.05 {
+                        let q = prev + (camS.p - prev) * k
+                        if camClearance(q, aim: camS.t) >= margin && camClearance(mix3(prev, q, 0.5), aim: camS.t) >= 0 { cands.append(q); break }
+                        k -= 0.1
+                    }
+                }
+                let fixed = cands.min { len($0 - prev) < len($1 - prev) }
+                camS.p = fixed ?? head + norm(camS.p - head) * 1.2
+            }
+            let c = camClearance(camS.p, aim: camS.t)
+            camDebug.clearance = c; camDebug.actual = camS.p
+            camDebug.violation = c < 0
+            if c < 0 { camViolations += 1 }
+            lastCamP = camS.p
+        }
         let sh = (rs.impact * rs.impact + camS.punchShake * punchK) * 0.22 * sz * (1 - b) + rs.tubeDanger * rs.tubeDanger * 0.12 * b, R = sin(W.tms * 0.09), R2 = cos(W.tms * 0.13)
         lookAt(camS.p, V3(camS.t.x, camS.t.y + sh * R, camS.t.z + sh * R2))
         W.cam.F = camS.F * World.pixelScale; W.cam.cy = Double(World.H) * cy; W.cam.cx = Double(World.W) / 2
@@ -854,6 +994,39 @@ public final class RideScene {
             if s.x < mx || s.x > Double(World.W) - mx || s.y < my || s.y > Double(World.H) - my { return false }
         }
         return true
+    }
+
+    var lastCamP: V3? = nil
+
+    /// How far the camera at `p` is from water (world units, < 0 inside): in the open hollow, the distance to the chamber's
+    /// walls in the cross-section; elsewhere the height over the water's top (face, lip, back, flats, white water). Also
+    /// samples the near plane (a little ahead along the aim and to each side) so the lens never cuts into a surface.
+    public func camClearance(_ p: V3, aim: V3) -> Double {
+        let f = norm(aim - p), side = norm(cross(f, V3(0, 1, 0))), up = cross(side, f)
+        var worst = 99.0
+        let ahead = f * 0.35, sd = side * 0.3, u = up * 0.25
+        let samples: [V3] = [V3(0, 0, 0), ahead, ahead + sd, ahead - sd, ahead + u, ahead - u]
+        for o in samples {
+            worst = min(worst, pointClearance(p + o))
+            if worst < -1 { break }
+        }
+        return worst
+    }
+
+    func pointClearance(_ q: V3) -> Double {
+        if let poly = hollowPoly(q.x), inPoly(poly, q.z, q.y) {
+            var d = 99.0
+            var j = poly.count - 1
+            for i in 0..<poly.count {
+                defer { j = i }
+                if i == 0 { continue }                                     // the open mouth under the tip is air, not water
+                let a = poly[i], b = poly[j], ab = V2(b.x - a.x, b.y - a.y), L2 = ab.x * ab.x + ab.y * ab.y
+                let t = L2 > 0 ? clamp(((q.z - a.x) * ab.x + (q.y - a.y) * ab.y) / L2, 0, 1) : 0
+                d = min(d, hypot(q.z - (a.x + ab.x * t), q.y - (a.y + ab.y * t)))
+            }
+            return d
+        }
+        return q.y - waterTop(q.x, q.z)
     }
 
     func lookAt(_ pos: V3, _ tgt: V3) {
@@ -1145,24 +1318,29 @@ public final class RideScene {
         updateTube(dt: dt)
         if dt > 0 { settleCompression(c, dt: dt) }
         pumpSpray = c.pump * pow(max(0, cos(2 * Double.pi * (c.pumpPhase - 0.42))), 6)
-        var B = boardFrame(), pose = buildPose(B, c, dt > 0 ? dt : 0.016)
+        mech.live = false
+        if boardMechanics && !rs.air && rs.wipe == 0 { updateMechanics(c, dt: dt) }
+        var B = mech.live ? mechBoardFrame() : boardFrame(), pose = buildPose(B, c, dt > 0 ? dt : 0.016)
         wipeOff = V3(0, 0, 0)
         if rs.wipe > 0 { wipeout(&B, &pose) }
         lastPose = pose
         camera(dt > 0 ? dt : 0.016)
         if dt > 0 {
-            if rs.wipe == 0 { emitSpray(dt) }
+            if rs.wipe == 0 { if mech.live { emitRailSpray(B, c, dt) } else { emitSpray(dt) } }
             emitLip(dt); stepParts(dt)
             if rs.spit > 0 { emitSpit(); rs.spit = 0 }
         }
         if draw { render(B, pose) }
+        lastBoard = B
     }
 
     func render(_ B: BoardBasis, _ pose: RigPose) {
         let W = world
         W.drawSky(); W.drawWave(); drawContact(); drawWake()
+        if mech.live { drawRailWash(B) }
         if rs.wipe == 0 || rs.wipe < RideScene.wipeGone { drawRider(B, pose) }
         drawParts()
+        if mechDebug && mech.live { drawMechDebug(B, pose) }
         // light: the tube is in the lip's shadow; coming out, the light comes back with a brief lift
         let dk = rs.tube * 0.2 * clamp(ts.now.depth / 1.2, 0.3, 1), lift = rs.exitFlash * 0.16
         if dk > 0.01 || lift > 0.01 {

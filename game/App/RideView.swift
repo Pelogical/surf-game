@@ -1,6 +1,7 @@
 import SpriteKit
 import SurfCore
 import SurfRide
+import SurfMeta
 
 /// The approved look (pixel look v5: wave, rider rig built from the board's motion, barrel camera) drawn from the
 /// rules each frame. SurfRide paints a 130 x 282 art-pixel buffer on the CPU; this shows it on the screen's pixel
@@ -20,6 +21,31 @@ final class RideView: SKNode {
     /// The assisted top turn's slowdown (game seconds per real second); 1 when none (GameScene folds it into the
     /// session's time scale).
     var maneuverTimeScale: Double { adapter.maneuver.timeScale }
+    /// The equipped board's class (data/board_classes.json id): sets how the board carries its rail (BoardFeel).
+    var boardClass = "shortboard"
+
+    /// Barrel anticipation (Jack 2026-12-12, free movement): the phase tracker, stepped once per rules tick from the
+    /// session's observer, and the subtle time dilation it drives (folded into the session's time scale like the
+    /// maneuver slowdown; the rules still run the same ticks on the same inputs).
+    static let flowTuning: BarrelFlowTuning = Bundle.main.url(forResource: "barrel_flow", withExtension: "json")
+        .flatMap { try? Data(contentsOf: $0) }.flatMap { try? BarrelFlowTuning.load($0) } ?? BarrelFlowTuning()
+    private(set) var barrelFlow: BarrelFlow? = nil
+    private var flowSim: ObjectIdentifier? = nil
+    private var dilation = BarrelDilation()
+    var barrelTimeScale: Double { barrelFlow == nil ? 1 : dilation.scale }
+
+    /// One rules tick has run (GameScene's advance observer). Starts a new tracker (and the wave's forming shape) for a
+    /// new ride.
+    func observeTick(_ sim: FreeSim, _ events: [FreeEvent]) {
+        guard PlaytestSwitches.freeMovement else { barrelFlow = nil; flowSim = nil; ride.world.formingAt = nil; return }
+        if flowSim != ObjectIdentifier(sim) || barrelFlow == nil {
+            flowSim = ObjectIdentifier(sim)
+            barrelFlow = BarrelFlow(tuning: Self.flowTuning)
+            ride.world.formingAt = RideAdapter.formingAt(sim.barrelZones)
+            dilation = BarrelDilation()
+        }
+        barrelFlow?.step(sim, events)
+    }
 
     override init() {
         super.init()
@@ -210,6 +236,33 @@ final class RideView: SKNode {
         ride.look = RigLook.wearing(looks, hair: hair, hairCol: hairColour, skin: skin)
     }
 
+    /// The board's look on the wave: its graphic and its colour scheme's accents (data/collection.json design; the six
+    /// schemes of art/boards/index.json mapped to the rig's colour ramps). Solid boards stay plain. Nil: the default.
+    func board(_ d: BoardDesign?) {
+        guard let d = d else { return }
+        var l = ride.look
+        let (accent, second) = Self.schemeRamps[((d.scheme % Self.schemeRamps.count) + Self.schemeRamps.count) % Self.schemeRamps.count]
+        l.gfx = Self.rigGraphic[d.graphic] ?? "stripe"
+        l.gfxCol = accent
+        l.gfx2Col = second
+        ride.look = l
+    }
+
+    /// Menu board graphic -> the rig's three deck graphics ("none" draws a plain deck).
+    static let rigGraphic: [String: String] = [
+        "solid": "none", "stripes": "stripe", "rails": "stripe", "panel": "stripe", "nose_dip": "dip", "tail_dip": "dip",
+        "slash": "slash", "split": "slash", "checker": "dip", "sunburst": "slash",
+    ]
+    /// Schemes classic, clear, coral, ink, mint, sunset: (graphic colour, second colour) as rig ramp keys.
+    static let schemeRamps: [(String, String)] = [("sky", "navy"), ("sky", "white"), ("coral", "sand"), ("navy", "gold"),
+                                                  ("teal", "olive"), ("orange", "magenta")]
+
+    /// The equipped riding style (SurfRide Styles; owner 2026-12-08: body expression only).
+    func ridingStyle(_ id: String) {
+        let s = RidingStyle.named(id)
+        if ride.style != s { ride.style = s }
+    }
+
     private func show() {
         if let gpu = GPURideHost.active { gpu.draw(ride); sprite.isHidden = true; return }
         sprite.isHidden = false
@@ -246,6 +299,9 @@ final class RideView: SKNode {
         lastTick = st.tick
         adapter.maneuver.enabled = PlaytestSwitches.maneuverCam
         ride.pocketFraming = PlaytestSwitches.pocketFraming
+        ride.boardMechanics = PlaytestSwitches.boardMechanics
+        ride.mechDebug = PlaytestSwitches.mechOverlay
+        ride.boardFeel = BoardFeel.named(boardClass)
         RideScene.barrelShot = PlaytestSwitches.mouthBarrelCam ? .hybrid : .inside
         shape(for: session.content.wave)
         ride.stance = goofy ? .goofy : .regular
@@ -253,7 +309,9 @@ final class RideView: SKNode {
         let fell = session.finished && ["fall_lip", "fall_tube", "foam", "closeout"].contains(sim.outcome)
         fallT = fell ? fallT + dt : 0
         adapter.apply(st, waveHeightMm: session.content.wave.heightMm, inBarrel: st.inTube != 0, barrelAhead: sim.hollowAhead() != nil,
-                      fell: fell, fallT: fallT, barrelSpanMm: barrelSpan(sim), tube: sim.tubeView, to: ride, dt: dt)
+                      fell: fell, fallT: fallT, barrelSpanMm: barrelSpan(sim), tube: sim.tubeView,
+                      flow: PlaytestSwitches.freeMovement ? barrelFlow : nil, to: ride, dt: dt)
+        _ = dilation.step(fell || session.finished ? .normal : barrelFlow?.phase ?? .normal, realDt: dt, tuning: Self.flowTuning.dilation)
         ride.rs.pullingIn = sim.barrelPullingIn
         if ride.ts.lipContact && fell && fallT == dt { ride.wipeoutBurst() }
         // The experimental Metal view (Graphics Lab) draws the same frame itself; the CPU then only updates the scene.

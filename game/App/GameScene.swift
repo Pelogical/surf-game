@@ -446,7 +446,7 @@ final class GameScene: SKScene {
             let streakSet = catchLineup != nil && streakSetNext
             if var l = catchLineup { l.rideEnded(wiped: lastRideWiped, setNext: streakSetNext); catchLineup = l }
             else { waveDirector = nil; catchLineup = CatchLineup(cfg: cfg, place: place, seed: Int(Date().timeIntervalSince1970) & 0xFFFFFF,
-                                             stoke: progress.map { $0.profile.surferStats($0.rules).speed } ?? 0, auto: autoPaddle) }
+                                             stoke: progress.map { $0.surferStats.speed } ?? 0, auto: autoPaddle) }
             catchTouches = [:]; catchHeld = false; catchStrokes = 0; catchSinceStroke = nil
             dressRider()
             if cutsceneOn, RideView.cutsceneData != nil, var l = catchLineup {
@@ -550,6 +550,7 @@ final class GameScene: SKScene {
         feel?.reset()
         cover = 0; tubeDepth = 0
         if let t = feel?.tuning { rideView.ride.maxParticles = t.spray.maxParticles; rideView.ride.weakTurnLoad = t.spray.weakTurnLoad }
+        rideView.boardClass = progress?.profile.rideClass ?? "shortboard"
         wipeout = nil
         spray = Spray(tuning: content.presentation.spray)
         wipeLabel.text = ""
@@ -590,7 +591,9 @@ final class GameScene: SKScene {
         let ruling = flow.screen == .riding && takeoffHold == 0
         if ruling && controlPending { controlPending = false; onRideEvent?(.controlGiven) }
         // Slow motion runs fewer rules ticks per real second; each tick still reads the thumb once.
-        session.timeScale = RideView.enabled ? min(slow.scale, rideView.maneuverTimeScale) : slow.scale
+        // Free movement: the barrel's subtle dilation by phase (data/barrel_flow.json) replaces the 0.4x pull-in slow motion.
+        let barrelSlow = RideView.enabled && PlaytestSwitches.freeMovement ? rideView.barrelTimeScale : slow.scale
+        session.timeScale = RideView.enabled ? min(barrelSlow, rideView.maneuverTimeScale) : slow.scale
         let events = !ruling ? [] : session.advance(dt, input: {
             if let taped = capture.nextInput() { return taped }
             #if DEBUG
@@ -602,6 +605,7 @@ final class GameScene: SKScene {
             return sample
         }, observe: { sample, stepped in
             judge?.observe(session.sim.st, stepped)
+            if RideView.enabled { rideView.observeTick(session.sim, stepped) }
             capture.observe(sample)
             founder.observe(sample, stepped, sim: session.sim)
             #if DEBUG
@@ -950,6 +954,8 @@ final class GameScene: SKScene {
             // Only while the barrel could still be reached: not once the rider is far ahead of it.
             if Double(st.s - st.foam) / Double(UNIT) > Double(sections(sim) + content.surf.free.tube.pullInMm) / 1000 + 6 { k = 0 }
         }
+        // Free movement (Jack 2026-12-12): no UI prompt; the wave's own shape is the cue.
+        if PlaytestSwitches.freeMovement && RideView.enabled { k = 0 }
         tell.draw(intensity: k, time: time)
         let ticks = content.presentation.barrelHaptics.tellTicks.count
         if k == 0 { tellTicks = 0 }
@@ -1001,6 +1007,11 @@ final class GameScene: SKScene {
     private func dressRider() {
         let o = progress?.profile.economy?.outfit
         rideView.wear(slots: o?.slots ?? [:], hair: o?.hair, hairColour: o?.hairColour, skin: o?.skin)
+        // The equipped board's graphic and colours, and the equipped riding style (body expression only, never physics).
+        if let p = progress {
+            rideView.board(p.profile.equippedBoard(p.profile.rideClass)?.board)
+            rideView.ridingStyle(p.storeRules.map { p.profile.activeStyle($0) } ?? "fundamentals")
+        }
     }
 
     /// The judge's moves as they land: the name, and what it added to the wave score.

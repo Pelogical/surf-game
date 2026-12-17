@@ -33,7 +33,9 @@ final class RideSceneTests: XCTestCase {
         XCTAssertGreaterThan(sc.riderScale, 8)
         XCTAssertTrue(sc.riderPx.x > 0 && sc.riderPx.x < Double(World.W) && sc.riderPx.y > 0 && sc.riderPx.y < Double(World.H),
                       "rider is on screen at \(sc.riderPx)")
-        XCTAssertGreaterThan(sc.rs.headH, 2.0)
+        // Head height above the deck (along the deck normal). With the board mechanics on the body stands along the force
+        // line and leans into the wave past the board on a steep face, so the head sits a little lower over the deck.
+        XCTAssertGreaterThan(sc.rs.headH, sc.boardMechanics ? 1.75 : 2.0)
     }
 
     func testDeterministic() {
