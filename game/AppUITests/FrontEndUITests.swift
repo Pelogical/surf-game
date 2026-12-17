@@ -90,7 +90,7 @@ final class FrontEndUITests: XCTestCase {
     /// One screenshot of every front-end screen, opened directly.
     func testEveryScreen() {
         for name in ["menu", "character", "quiver", "style", "skills", "shop", "preview", "career", "settings", "profile", "breaks", "compare"] {
-            let (app, fe, _) = launch(["-frontEndScreen", name])
+            let (app, fe, _) = launch(["-frontEndScreen", name, "-fullGame", "YES"])
             let there = NSPredicate { _, _ in self.state(fe)["screen"] != "title" }
             wait(for: [expectation(for: there, evaluatedWith: nil)], timeout: 15)
             Thread.sleep(forTimeInterval: 1.0)

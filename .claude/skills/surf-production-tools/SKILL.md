@@ -30,7 +30,7 @@ matters with a one-line command before relying on it, and update the table (see 
 
 | Need | Reachable from a cloud thread? | How |
 | --- | --- | --- |
-| Swift compile/tests | Not locally (no toolchain) | `swift-core.yml` / `surf-meta.yml` dispatch (Linux, ~2 min) |
+| Swift compile/tests | Yes, after installing the toolchain | `swift-6.0.3` Ubuntu 24.04 tarball from download.swift.org (reachable 2026-12-14; it was blocked on 2026-12-09). Needs `libncurses6`. `swift test --package-path game/SurfCore`. CI `swift-core.yml` remains the shared gate. |
 | iOS simulator build, UI tests, screenshots, video | Yes, through CI | `ios-native.yml`, `ios-capture.yml` (macOS runner, ~20 min); read `qa/screens/*` branches |
 | Metal shader build and GPU timings | Through CI only (Mac VM numbers) | `gpu-bench.yml` -> `qa/gpu/<branch>`; never phone numbers |
 | Xcode Instruments, GPU frame capture, Metal HUD on a phone | No | Jack's Mac + iPhone (Remote Control or his own run); ask with one precise request |
@@ -66,3 +66,4 @@ matters with a one-line command before relying on it, and update the table (see 
   swift:6.0 swift test --package-path game/SurfCore` (add `-e RIDE_SNAPSHOTS=/w/out` for PNGs). Same image as CI.
 - 2026-12-10: Blender headless also works as the PyPI wheel `bpy` (5.3.x) with Cycles CPU; Workbench/EEVEE fail (no
   EGL). Used by tools/studio-interop/export_clip.py against the studio repo (CG_BLENDER_DIR).
+- 2026-12-14: download.swift.org returned the Swift 6.0.3 Ubuntu 24.04 toolchain (HTTP 200). `swift` needs `libncurses.so.6` (`apt install libncurses6`). `gameplay/free-movement` and `integration/rc` at `afe238d` have the same tree, so a commit on top of the unsquashed branch cherry-picks onto rc.

@@ -273,9 +273,9 @@ move("air_lookback", "air", "Look Back", "legendary",
 standard("barrel_fs", "Frontside Crouch", 2.0, loop=True)
 move("barrel_fs_drag", "barrel_fs", "Wall Drag", "uncommon",
      "Trailing hand buried in the face to stall deep, body folded toward the wall.", 2.0, [
-         {"u": 0.0, "comp": 0.08, "hipShift": [-0.02, 0.05], "spine": [0.1, 0.5, 0.86], "hb": [-0.25, 0.38, 0.1],
+         {"u": 0.0, "comp": 0.12, "hipShift": [-0.03, 0.07], "spine": [0.1, 0.55, 0.83], "hb": [-0.25, 0.38, 0.1],
           "hbFrame": "deck"},
-         {"u": 0.5, "comp": 0.12, "hipShift": [-0.03, 0.06], "spine": [0.08, 0.55, 0.83], "hb": [-0.3, 0.4, 0.08],
+         {"u": 0.5, "comp": 0.16, "hipShift": [-0.04, 0.08], "spine": [0.08, 0.6, 0.8], "hb": [-0.3, 0.4, 0.08],
           "hbFrame": "deck"},
      ], count("barrels", 3, "Get barreled 3 times"), loop=True, mirror=False)
 move("barrel_fs_soul", "barrel_fs", "Tall and Calm", "rare",

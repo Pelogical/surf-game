@@ -34,6 +34,23 @@ public struct RideAdapter {
     /// The thrown lip ends this quickly past the rules' tube end (world units), so the mouth keeps the full curl's
     /// outline (a ring) instead of a stack of ever smaller lips that read as a flat-topped window.
     static let mouthRampWU = 0.9
+    /// Barrel anticipation: how long ahead of the break a barrel section starts to show (s); data/barrel_flow.json.
+    public var formingLeadS = 4.0
+    /// The wave record's barrel sections laid out along X (World.formingAt): 1 over each section and the stretch its lip
+    /// covers past it, easing in over a lead-in before it (the face steepens before the hollow) and out after.
+    public static func formingAt(_ zones: [FreeSim.BarrelZone]) -> ((Double) -> Double)? {
+        if zones.isEmpty { return nil }
+        let z = zones.map { (x0: Double($0.startMm) / 609.6, x1: Double($0.endMm + $0.barrelMm) / 609.6) }
+        return { X in
+            var best = 0.0
+            for r in z {
+                let lead = min(12, max(4, 0.35 * (r.x1 - r.x0)))
+                let v = X < r.x0 ? sstep(1 - (r.x0 - X) / lead) : X > r.x1 ? sstep(1 - (X - r.x1) / 3) : 1
+                best = max(best, v)
+            }
+            return best
+        }
+    }
     public mutating func reset() { lastPhi = nil; omegaS = 0; body = BodyCommand(); pumpPh = 0; pumpW = 0; maneuver.reset(); pitchReset = true; wasInBarrel = false; btT = -1; btOut = 0; tubeT = 0; cruiseT = 0 }
     /// The next apply drops the thrown lip at once (a new ride must not inherit the last ride's barrel).
     var pitchReset = false
@@ -49,12 +66,13 @@ public struct RideAdapter {
     ///   - barrelSpanMm: where the rules throw a barrel, as (start, end) mm ahead of the white water, or nil. The lip
     ///     is hollow there (World.hollowAt), so the room under it is the wave's, never a scaled rider.
     public mutating func apply(_ st: FreeState, waveHeightMm: Int, inBarrel: Bool, barrelAhead: Bool, fell: Bool, fallT: Double,
-                               barrelSpanMm: (Int, Int)? = nil, tube: FreeSim.TubeView? = nil, to sc: RideScene, dt: Double) {
+                               barrelSpanMm: (Int, Int)? = nil, tube: FreeSim.TubeView? = nil, flow: BarrelFlow? = nil, to sc: RideScene, dt: Double) {
         let W = sc.world
         if waveHeightMm != waveMm { waveMm = waveHeightMm; W.setSize(Double(waveHeightMm) / 304.8) }
         let wu = Double(UNIT) * RideAdapter.M_PER_WU
         let X = Double(st.s) / wu, foamX = Double(st.foam) / wu
         W.Xb = foamX + W.LP
+        W.formingLeadWU = Double(max(1000, st.peelMmps)) / 609.6 * formingLeadS
         var pitchAhead = false
         if let (a, b) = barrelSpanMm {
             let x0 = foamX + Double(a) / 609.6, x1 = foamX + Double(b) / 609.6, ramp = 2.5
@@ -63,7 +81,8 @@ public struct RideAdapter {
             W.hollowAt = { X in sstep(min((X - x0) / ramp + 1, (x1 - X) / RideAdapter.mouthRampWU + 1)) }   // eased: no crease where the barrel starts
             let mw = min(RideAdapter.mouthOpenM / RideAdapter.M_PER_WU, 0.4 * max(0, x1 - x0))
             W.mouthAt = { X in mw > 0 ? sstep(1 - (x1 - X) / mw) : 0 }   // the curtain lifts and opens toward the exit
-        } else { W.hollowAt = nil; W.mouthAt = nil }
+            sc.rs.coverFrontX = x1 + RideAdapter.mouthRampWU
+        } else { W.hollowAt = nil; W.mouthAt = nil; sc.rs.coverFrontX = nil }
         // The lip throws over the rules' tube while the surfer is in it or about to be (fast in, slower out as the barrel
         // closes behind). The build 5 barrel shot (.inside, the A/B switch) keeps the old lip.
         let pitch = RideScene.barrelShot != .inside && (inBarrel || pitchAhead)
@@ -102,6 +121,16 @@ public struct RideAdapter {
         let low = rs.s > 0.62, turning = abs(omegaS) > 60
         rs.lowTurn = low && turning
         rs.barrelIntent = barrelAhead || inBarrel
+        // Barrel anticipation: the phase, and how close the barrel is to taking the rider (the camera's approach blend).
+        if let f = flow {
+            if f.phase != rs.barrelFlow { rs.barrelFlow = f.phase; rs.barrelFlowT = 0 } else { rs.barrelFlowT += dt }
+            switch f.phase {
+            case .approach, .entry, .deep: rs.barrelApproach = 1
+            case .forming: rs.barrelApproach = f.throwEtaTicks.map { sstep(1 - Double($0) / 60 / 3.0) } ?? 1
+            default: rs.barrelApproach = 0
+            }
+            rs.barrelThrowS = f.throwEtaTicks.map { Double($0) / 60 } ?? (f.coverPeakMm > 0 || f.phase != .forming ? 0 : 9)
+        } else { rs.barrelFlow = .normal; rs.barrelApproach = 0 }
         rs.rulesTube = inBarrel
         // The rules' read of the tube for the barrel camera (FreeSim.tubeView): how deep, how near the mouth, whether the
         // lip is closing on the rider and how close the roof's grace is to running out. Eased so the shot never jumps.
@@ -133,6 +162,16 @@ public struct RideAdapter {
         else if inBarrel || sc.ts.covered {
             c.tube = true; c.lookExit = true
             c.comp = sc.ts.now.cls == .open ? (sc.style.tube == .tall ? 0.35 : 0.55) : sc.ts.now.compNeed
+        } else if sc.boardMechanics {
+            // In g, with a dead band: at free movement's speeds (8-11 m/s) the old |omega| x v / 900 read every small
+            // correction as a full-load turn and kept the rider in a deep crouch while trimming. Real trim is tall and
+            // relaxed; the legs fold as the turn's pull grows past about 0.3 g, and a hard bottom turn still sinks deep.
+            let g = abs(omegaS) * Double.pi / 180 * rs.v / RideScene.G_WU
+            let k = sstep(min(1, max(0, (g - 0.3) / 1.1)))
+            c.comp = 0.3 + 0.36 * k + (low ? 0.04 : 0)
+            c.w = low && omegaS > 0 ? 0 : omegaS < -30 ? 0.3 : 0.1
+            c.look = max(-30, min(45, omegaS * 0.25))
+            c.snapArms = !low && omegaS < -200
         } else {
             c.comp = 0.32 + 0.5 * load + (low ? 0.08 : 0)
             c.w = low && omegaS > 0 ? 0 : omegaS < -30 ? 0.35 : 0.1

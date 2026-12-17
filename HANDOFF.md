@@ -1,6 +1,6 @@
 # SURF.EXE: pulling the release candidate on your Mac
 
-Living document, kept up to date by the integration workstream (WS06). Last updated: 2026-12-08.
+Living document, kept up to date by the integration workstream (WS06). Runbook updated 2026-12-08; production state 2026-12-14 is in `PRODUCTION_STATUS.md` and `docs/production/HANDOFF.md`. The table in section 2 is the 2026-12-08 snapshot (Newport-only). Current rc is free movement at Lower Trestles (`afe238d`). The beta candidate adds the four-door free-surf menu on `cursor/trestles-beta-2ec8`.
 
 ## 1. Get it running (about 10 minutes)
 
