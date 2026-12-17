@@ -328,8 +328,8 @@
    },
    "lean": {
     "open": {
-     "comp": 0.9,
-     "hipDrop": -0.035,
+     "comp": 0.86,
+     "hipDrop": -0.03,
      "hipShift": [
       0.0,
       -0.08
@@ -422,8 +422,8 @@
    },
    "hold": {
     "open": {
-     "comp": 0.9,
-     "hipDrop": -0.035,
+     "comp": 0.86,
+     "hipDrop": -0.03,
      "hipShift": [
       0.0,
       -0.08
