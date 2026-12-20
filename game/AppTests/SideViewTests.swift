@@ -81,12 +81,12 @@ final class SideViewTests: XCTestCase {
         let url = Bundle.main.url(forResource: "presentation", withExtension: "json")!
         let dir = WaveArtTests.repo.appendingPathComponent("art/wave/review/side")
         var lines: [String] = []
-        for (i, v) in [(10.0, 3.0, 0.35, 1.0), (16.0, 3.0, 0.35, 1.0), (16.0, 5.0, 0.35, 1.0), (22.0, 4.0, 0.35, 1.0),
-                       (22.0, 6.0, 0.40, 1.0), (30.0, 6.0, 0.40, 1.0), (16.0, 4.0, 0.40, 1.4), (22.0, 5.0, 0.40, 1.4)].enumerated() {
+        for (i, v) in [(12.0, 1.2, 0.55, 2.0), (12.0, 2.0, 0.55, 2.0), (18.0, 1.2, 0.55, 2.0), (18.0, 2.0, 0.55, 2.0),
+                       (12.0, 1.2, 0.55, 2.8), (12.0, 2.0, 0.55, 2.8), (18.0, 1.6, 0.55, 2.8), (18.0, 2.4, 0.6, 2.8)].enumerated() {
             var json = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
             var sv = json["sideView"] as! [String: Any]
             var cam = sv["camera"] as! [String: Any]
-            cam["baseX"] = v.0; cam["baseYM"] = v.1; cam["horizon"] = v.2
+            cam["baseX"] = v.0; cam["baseYM"] = v.1; cam["horizon"] = v.2; cam["followY"] = 0.3
             sv["faceScale"] = v.3; sv["camera"] = cam; json["sideView"] = sv
             let p = try JSONDecoder().decode(Presentation.self, from: JSONSerialization.data(withJSONObject: json))
             let (f, r) = try Self.render(Self.scenes[0], content: content, presentation: p)
