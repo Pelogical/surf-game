@@ -604,7 +604,7 @@ extension WaterHUD {
         n.addChild(score)
         let best = PixelLabel(r.newBest ? "NEW BEST!" : "BEST " + ArcadeHUD.grouped(r.best), scale: r.newBest ? 3 : 2,
                               color: r.newBest ? UI.coral : UI.foam, shadow: UI.ink)
-        best.position = CGPoint(x: left, y: top - 122)
+        best.position = CGPoint(x: left, y: top - 132)
         n.addChild(best)
         if r.newBest { best.run(.repeatForever(.sequence([.fadeAlpha(to: 0.45, duration: 0.35), .fadeAlpha(to: 1, duration: 0.35)]))) }
         // The run's stars, one per goal, and the total.
@@ -616,10 +616,10 @@ extension WaterHUD {
             stars.addChild(st)
             if g.done { st.setScale(0.2); st.run(.sequence([.wait(forDuration: 0.25 + 0.2 * Double(i)), .scale(to: 1, duration: 0.15)])) }
         }
-        stars.position = CGPoint(x: left, y: top - 168)
+        stars.position = CGPoint(x: left, y: top - 176)
         n.addChild(stars)
         let total = PixelLabel("+\(r.starsEarned) ★   \(r.totalStars) ★ IN ALL", scale: 2, color: UI.foam)
-        total.position = CGPoint(x: left, y: top - 204)
+        total.position = CGPoint(x: left, y: top - 210)
         n.addChild(total)
         // Right: the goals and what the stars open.
         let gh = PixelLabel("GOALS", scale: 2, color: UI.foam)

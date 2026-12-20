@@ -57,6 +57,10 @@ final class ArcadeHUD: SKNode {
     private let popLayer = SKNode()
     private let banner = SKNode()
     private let flash = SKSpriteNode(color: .white, size: .zero)
+    /// Dark backings so the numbers read over white water and pale sky (simulator review 2026-12-20).
+    private let scoreBack = SKSpriteNode(color: SKColor(hex: 0x0E1530, alpha: 0.55), size: .zero)
+    private let clockBack = SKSpriteNode(color: SKColor(hex: 0x0E1530, alpha: 0.55), size: .zero)
+    private let goalsBack = SKSpriteNode(color: SKColor(hex: 0x0E1530, alpha: 0.45), size: .zero)
     private var goalLines: [String] = []
     private var shownMultiplier = 0
     private var lastScore = 0
@@ -74,7 +78,9 @@ final class ArcadeHUD: SKNode {
         flash.alpha = 0
         flash.zPosition = -1
         addChild(flash)
-        for n in [scoreLabel, clockLabel, badge, goalsNode, popLayer, banner] as [SKNode] { addChild(n) }
+        scoreBack.anchorPoint = CGPoint(x: 0, y: 0.5)
+        goalsBack.anchorPoint = CGPoint(x: 0, y: 1)
+        for n in [scoreBack, clockBack, goalsBack, scoreLabel, clockLabel, badge, goalsNode, popLayer, banner] as [SKNode] { addChild(n) }
         badge.addChild(meterBack)
         badge.addChild(meterFill)
         meterBack.anchorPoint = CGPoint(x: 0, y: 0.5)
@@ -162,6 +168,14 @@ final class ArcadeHUD: SKNode {
                 goalsNode.addChild(l)
             }
         }
+        scoreBack.position = CGPoint(x: scoreLabel.position.x - 10, y: scoreLabel.position.y)
+        scoreBack.size = CGSize(width: scoreLabel.size.width + 22, height: scoreLabel.size.height + 14)
+        clockBack.position = clockLabel.position
+        clockBack.size = CGSize(width: clockLabel.size.width * beat + 22, height: clockLabel.size.height * beat + 14)
+        let widest = goalsNode.children.compactMap { ($0 as? PixelLabel)?.size.width }.max() ?? 0
+        goalsBack.isHidden = widest == 0
+        goalsBack.position = CGPoint(x: goalsNode.position.x - 8, y: goalsNode.position.y + 10)
+        goalsBack.size = CGSize(width: widest + 16, height: CGFloat(goalsNode.children.count) * 16 + 4)
         popStackAge += dt
         if popStackAge > 0.5 { popStack = 0 }
     }
@@ -178,7 +192,8 @@ final class ArcadeHUD: SKNode {
     func pop(_ text: String, at: CGPoint, color: SKColor, scale: CGFloat) {
         let l = PixelLabel(text, scale: scale, color: color, shadow: UI.ink)
         // Pops that land close together stack upward instead of overprinting.
-        let y = min(size.height - safe.top - 90, at.y + 26 + CGFloat(popStack) * 18)
+        // Under the goals list, never over it.
+        let y = min(size.height - safe.top - 140, at.y + 26 + CGFloat(popStack) * 18)
         popStack += 1; popStackAge = 0
         l.position = CGPoint(x: max(safe.left + 80, min(size.width - safe.right - 80, at.x)), y: y)
         l.setScale(0.6)
