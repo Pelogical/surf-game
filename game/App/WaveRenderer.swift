@@ -258,13 +258,23 @@ final class WaveRenderer: SKNode {
 
         // The world is drawn at the sprite's scale at `refDepthM` in front of the camera, on every phone size: a
         // taller screen sees more water, not a bigger world.
-        focal = riderPointsPerMetre * cam.refDepthM / scale
         let surferAt = wavePoint(view.s, view.h)
         let follow = camPlaced ? min(1, dt * 5) : 1
         camPlaced = true
-        camX += (surferAt.x * cam.followX + faceWidth * cam.baseX - camX) * follow
-        camY += (surferAt.y * cam.followY + cam.baseYM + 3 * big - camY) * follow
-        camS = view.s - (cam.distM + 6 * big)
+        if side {
+            // Side view: baseX metres out on the flats from the rider, turned `yaw` from straight down the line and
+            // set back up the line so the rider sits on the centre column; the rider's depth is drawn at sprite scale.
+            let back = cam.baseX + 4 * big
+            focal = riderPointsPerMetre * back / sinYaw / scale
+            camX += (surferAt.x * cam.followX + back - camX) * follow
+            camY += (surferAt.y * cam.followY + cam.baseYM + 2 * big - camY) * follow
+            camS = view.s - back * cosYaw / sinYaw
+        } else {
+            focal = riderPointsPerMetre * cam.refDepthM / scale
+            camX += (surferAt.x * cam.followX + faceWidth * cam.baseX - camX) * follow
+            camY += (surferAt.y * cam.followY + cam.baseYM + 3 * big - camY) * follow
+            camS = view.s - (cam.distM + 6 * big)
+        }
         setProjector()
         guard paints else {
             drawSurfer(st, view, look)

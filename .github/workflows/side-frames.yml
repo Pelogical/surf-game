@@ -43,13 +43,13 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test-without-building -project game/SurfExe.xcodeproj -scheme SURF.EXE -destination "id=$UDID" \
-            -derivedDataPath "$DD" -only-testing:SurfExeTests/SideViewTests -only-testing:SurfExeTests/WaveArtTests \
-            -only-testing:SurfExeTests/CameraTests 2>&1 | tee out/test.log | tail -60
+            -derivedDataPath "$DD" -only-testing:SurfExeTests/SideViewTests \
+            2>&1 | tee out/test.log | tail -60
       - name: Publish
         if: always()
         run: |
           mkdir -p out/frames
-          cp art/wave/review/side/*.png out/frames/ 2>/dev/null || true
+          cp art/wave/review/side/* out/frames/ 2>/dev/null || true
           grep -E "error:|failed|passed|Executed" out/build.log out/test.log 2>/dev/null | tail -80 > out/summary.txt || true
           cd out
           git init -q -b main && git config user.name diag && git config user.email diag@users.noreply.github.com

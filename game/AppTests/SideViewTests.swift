@@ -13,13 +13,13 @@ final class SideViewTests: XCTestCase {
         return try RiderSprites(directory: Bundle.main.resourceURL!.appendingPathComponent("side"), variant: look.variant, ramps: look.ramps)
     }
 
-    static func render(_ sc: WaveArtTests.Scene, content base: GameContent) throws -> (WaveArtTests.Frame, WaveRenderer) {
+    static func render(_ sc: WaveArtTests.Scene, content base: GameContent, presentation: Presentation? = nil) throws -> (WaveArtTests.Frame, WaveRenderer) {
         var content = base
         if let w = sc.wave {
             content = base.riding(wave: try SurfContent.loadWave(WaveArtTests.repo.appendingPathComponent("data/waves/\(w).json")))
         }
         let session = try GameSession(content: content)
-        let r = WaveRenderer(presentation: content.presentation, side: true)
+        let r = WaveRenderer(presentation: presentation ?? content.presentation, side: true)
         r.resize(size)
         let sp = try sprites(content)
         r.setRider(sp, bodyHeightM: content.presentation.rider.bodyHeightM)
@@ -72,6 +72,28 @@ final class SideViewTests: XCTestCase {
             let f = r.riderFrame
             XCTAssertTrue(CGRect(origin: .zero, size: Self.size).intersects(f), "\(sc.name): rider at \(f)")
         }
+    }
+
+    /// Framing study: the trim scene under a grid of side-camera numbers (writes side/grid-*.png).
+    func testWriteSideCameraGrid() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["WRITE_REVIEW"] == "1", "set WRITE_REVIEW=1 to write them")
+        let content = try GameContent(bundle: .main)
+        let url = Bundle.main.url(forResource: "presentation", withExtension: "json")!
+        let dir = WaveArtTests.repo.appendingPathComponent("art/wave/review/side")
+        var lines: [String] = []
+        for (i, v) in [(10.0, 3.0, 0.35, 1.0), (16.0, 3.0, 0.35, 1.0), (16.0, 5.0, 0.35, 1.0), (22.0, 4.0, 0.35, 1.0),
+                       (22.0, 6.0, 0.40, 1.0), (30.0, 6.0, 0.40, 1.0), (16.0, 4.0, 0.40, 1.4), (22.0, 5.0, 0.40, 1.4)].enumerated() {
+            var json = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+            var sv = json["sideView"] as! [String: Any]
+            var cam = sv["camera"] as! [String: Any]
+            cam["baseX"] = v.0; cam["baseYM"] = v.1; cam["horizon"] = v.2
+            sv["faceScale"] = v.3; sv["camera"] = cam; json["sideView"] = sv
+            let p = try JSONDecoder().decode(Presentation.self, from: JSONSerialization.data(withJSONObject: json))
+            let (f, r) = try Self.render(Self.scenes[0], content: content, presentation: p)
+            try WaveArtTests.writePNG(f, dir.appendingPathComponent("grid-\(i).png"))
+            lines.append("grid-\(i): baseX \(v.0) baseYM \(v.1) horizon \(v.2) faceScale \(v.3) riderUnit \(r.riderUnit) rider \(r.riderFrame)")
+        }
+        try lines.joined(separator: "\n").write(to: dir.appendingPathComponent("grid.txt"), atomically: true, encoding: .utf8)
     }
 
     func testWriteSideFrames() throws {
