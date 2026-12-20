@@ -1,0 +1,90 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project game/SurfExe.xcodeproj -scheme SURF.EXE -destination id=5C93EBEC-7E39-449D-9332-247DC56EA30E -derivedDataPath /Users/runner/work/surf-game/surf-game/build/DerivedData "-only-testing:SurfExeTests/ArcadeAppTests" "-only-testing:SurfExeTests/SideViewTests"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  SurfMeta: /Users/runner/work/surf-game/surf-game/game/SurfMeta
+  SurfFrontEnd: /Users/runner/work/surf-game/surf-game/game/SurfFrontEnd
+  SurfCore: /Users/runner/work/surf-game/surf-game/game/SurfCore
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:5C93EBEC-7E39-449D-9332-247DC56EA30E, OS:26.2, name:iPhone 16e }
+{ platform:iOS Simulator, arch:x86_64, id:5C93EBEC-7E39-449D-9332-247DC56EA30E, OS:26.2, name:iPhone 16e }
+objc[14560]: Class _TtC8SurfCore7FreeSim is implemented in both /Users/runner/work/surf-game/surf-game/build/DerivedData/Build/Products/Debug-iphonesimulator/PackageFrameworks/SurfCore_-28EB4FECB8299DCF_PackageProduct.framework/SurfCore_-28EB4FECB8299DCF_PackageProduct (0x1033e95b8) and /Users/runner/Library/Developer/CoreSimulator/Devices/5C93EBEC-7E39-449D-9332-247DC56EA30E/data/Containers/Bundle/Application/3BB41718-28F2-4A6D-8BC7-9B42CB6A704A/SURF.EXE.app/SURF.EXE.debug.dylib (0x103ea2a98). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+objc[14560]: Class _TtC8SurfCore16PlaytestRecorder is implemented in both /Users/runner/work/surf-game/surf-game/build/DerivedData/Build/Products/Debug-iphonesimulator/PackageFrameworks/SurfCore_-28EB4FECB8299DCF_PackageProduct.framework/SurfCore_-28EB4FECB8299DCF_PackageProduct (0x1033e9a10) and /Users/runner/Library/Developer/CoreSimulator/Devices/5C93EBEC-7E39-449D-9332-247DC56EA30E/data/Containers/Bundle/Application/3BB41718-28F2-4A6D-8BC7-9B42CB6A704A/SURF.EXE.app/SURF.EXE.debug.dylib (0x103ea2ef0). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+objc[14560]: Class _TtC8SurfCore9RideJudge is implemented in both /Users/runner/work/surf-game/surf-game/build/DerivedData/Build/Products/Debug-iphonesimulator/PackageFrameworks/SurfCore_-28EB4FECB8299DCF_PackageProduct.framework/SurfCore_-28EB4FECB8299DCF_PackageProduct (0x1033e9bf0) and /Users/runner/Library/Developer/CoreSimulator/Devices/5C93EBEC-7E39-449D-9332-247DC56EA30E/data/Containers/Bundle/Application/3BB41718-28F2-4A6D-8BC7-9B42CB6A704A/SURF.EXE.app/SURF.EXE.debug.dylib (0x103ea30d0). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+2026-12-20 22:52:44.902005+0000 SURF.EXE[14560:45370] [UIFocus] SKView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-20 22:52:44.944939+0000 SURF.EXE[14560:45370] [UIFocus] SurfExe.FrontEndView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-20 22:52:47.476053+0000 SURF.EXE[14560:46085] [AudioConverter]     AudioConverterOOP.cpp:1084  Failed to prepare AudioConverterService: -302
+2026-12-20 22:52:47.546454+0000 SURF.EXE[14560:45370] [plugin] AddInstanceForFactory: No factory registered for id <CFUUID 0x60000022daa0> F8BB1C28-BAE8-11D6-9C31-00039315CD46
+2026-12-20 22:52:47.869432+0000 SURF.EXE[14560:45370] [AQ]        LoudnessManager.mm:1755  ReadPListFile: unable to open stream for LoudnessManager plist
+2026-12-20 22:52:47.869907+0000 SURF.EXE[14560:45370] [AQ]        LoudnessManager.mm:1261  GetHardwarePlatformKey: cannot get acoustic ID
+2026-12-20 22:52:47.870185+0000 SURF.EXE[14560:45370] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 22:52:47.870373+0000 SURF.EXE[14560:45370] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 22:52:47.876530+0000 SURF.EXE[14560:45370] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 22:52:47.877874+0000 SURF.EXE[14560:45370] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 22:52:47.885056+0000 SURF.EXE[14560:45370] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 22:52:47.885301+0000 SURF.EXE[14560:45370] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 22:52:47.885734+0000 SURF.EXE[14560:45370] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 22:52:47.885880+0000 SURF.EXE[14560:45370] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 22:52:47.875985+0000 SURF.EXE[14560:46582] [AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-20 22:52:47.933782+0000 SURF.EXE[14560:45370] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 22:52:47.934156+0000 SURF.EXE[14560:45370] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 22:52:48.251430+0000 SURF.EXE[14560:45370] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-20 22:52:48.251742+0000 SURF.EXE[14560:45370] Errors found! Invalidating cache...
+2026-12-20 22:52:51.745962+0000 SURF.EXE[14560:45370] SKView: no drawables available for rendering. Skipping this frame.
+2026-12-20 22:52:51.820279+0000 SURF.EXE[14560:47152] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 22:52:51.820426+0000 SURF.EXE[14560:47152] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 22:52:51.823286+0000 SURF.EXE[14560:47152] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 22:52:51.823376+0000 SURF.EXE[14560:47152] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 22:52:51.834816+0000 SURF.EXE[14560:47152] [] (Fig) signalled err=-12900 at <>:1233
+2026-12-20 22:52:51.836383+0000 SURF.EXE[14560:47152] [] <<<< VRP >>>> signalled err=-12852 at <>:2326
+Test Suite 'Selected tests' started at 2026-12-20 22:52:55.915.
+Test Suite 'SurfExeTests.xctest' started at 2026-12-20 22:52:55.915.
+Test Suite 'ArcadeAppTests' started at 2026-12-20 22:52:55.915.
+Test Case '-[SurfExeTests.ArcadeAppTests testAScriptedRideDrivesTheHUDNumbers]' started.
+Test Case '-[SurfExeTests.ArcadeAppTests testAScriptedRideDrivesTheHUDNumbers]' passed (0.006 seconds).
+Test Case '-[SurfExeTests.ArcadeAppTests testTheBundledConfigIsTheStandardAndArcadeSecondsShortensIt]' started.
+Test Case '-[SurfExeTests.ArcadeAppTests testTheBundledConfigIsTheStandardAndArcadeSecondsShortensIt]' passed (0.008 seconds).
+Test Case '-[SurfExeTests.ArcadeAppTests testTheHUDDrawsARunWithoutChangingIt]' started.
+Test Case '-[SurfExeTests.ArcadeAppTests testTheHUDDrawsARunWithoutChangingIt]' passed (0.003 seconds).
+Test Case '-[SurfExeTests.ArcadeAppTests testTheProfileKeepsBestStarsGoalsAndBoards]' started.
+Test Case '-[SurfExeTests.ArcadeAppTests testTheProfileKeepsBestStarsGoalsAndBoards]' passed (0.004 seconds).
+Test Case '-[SurfExeTests.ArcadeAppTests testThePunchSettlesToNothing]' started.
+Test Case '-[SurfExeTests.ArcadeAppTests testThePunchSettlesToNothing]' passed (0.001 seconds).
+Test Case '-[SurfExeTests.ArcadeAppTests testTheSameRideGivesTheSameRun]' started.
+Test Case '-[SurfExeTests.ArcadeAppTests testTheSameRideGivesTheSameRun]' passed (0.001 seconds).
+Test Suite 'ArcadeAppTests' passed at 2026-12-20 22:52:55.968.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.024 (0.053) seconds
+Test Suite 'SideViewTests' started at 2026-12-20 22:52:55.968.
+Test Case '-[SurfExeTests.SideViewTests testSideSpritesLoad]' started.
+Test Case '-[SurfExeTests.SideViewTests testSideSpritesLoad]' passed (0.345 seconds).
+Test Case '-[SurfExeTests.SideViewTests testTheBarrelIsDrawnInTheSideViewAndDrawingLeavesTheRulesAlone]' started.
+Test Case '-[SurfExeTests.SideViewTests testTheBarrelIsDrawnInTheSideViewAndDrawingLeavesTheRulesAlone]' passed (1.771 seconds).
+Test Case '-[SurfExeTests.SideViewTests testTheRiderIsOnScreenInTheSideView]' started.
+Test Case '-[SurfExeTests.SideViewTests testTheRiderIsOnScreenInTheSideView]' passed (1.522 seconds).
+Test Case '-[SurfExeTests.SideViewTests testTheSideViewIsTheDefaultAndViewBehindRestoresTheBehindView]' started.
+Test Case '-[SurfExeTests.SideViewTests testTheSideViewIsTheDefaultAndViewBehindRestoresTheBehindView]' passed (0.010 seconds).
+Test Case '-[SurfExeTests.SideViewTests testWriteSideCameraGrid]' started.
+Test Case '-[SurfExeTests.SideViewTests testWriteSideCameraGrid]' passed (4.642 seconds).
+Test Case '-[SurfExeTests.SideViewTests testWriteSideFrames]' started.
+Test Case '-[SurfExeTests.SideViewTests testWriteSideFrames]' passed (4.761 seconds).
+Test Suite 'SideViewTests' passed at 2026-12-20 22:53:09.021.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 13.050 (13.053) seconds
+Test Suite 'SurfExeTests.xctest' passed at 2026-12-20 22:53:09.021.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 13.074 (13.106) seconds
+Test Suite 'Selected tests' passed at 2026-12-20 22:53:09.022.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 13.074 (13.107) seconds
+2026-12-20 22:53:09.076655+0000 SURF.EXE[14560:45370] SKView: no drawables available for rendering. Skipping this frame.
+2026-12-20 22:53:10.786 xcodebuild[13199:41759] [MT] IDETestOperationsObserverDebug: 56.147 elapsed -- Testing started completed.
+2026-12-20 22:53:10.786 xcodebuild[13199:41759] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-20 22:53:10.786 xcodebuild[13199:41759] [MT] IDETestOperationsObserverDebug: 56.147 sec, +56.147 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/surf-game/surf-game/build/DerivedData/Logs/Test/Test-SURF.EXE-2026.12.20_22-52-08-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
