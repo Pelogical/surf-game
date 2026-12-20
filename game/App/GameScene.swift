@@ -1376,8 +1376,11 @@ extension GameScene {
             case .points(let pts, let m, let trick, _):
                 let name = trick == ArcadeConfig.barrelTrick ? "BARREL" : trick.uppercased()
                 let big = pts >= 150
-                arcadeHUD.pop("\(name) +\(ArcadeHUD.grouped(pts))" + (m > 1 ? " x\(m)" : ""), at: at,
-                              color: m >= 3 ? UI.gold : m == 2 ? UI.mint : UI.foam, scale: big ? 3 : 2.5)
+                var text = name + " +" + ArcadeHUD.grouped(pts)
+                if m > 1 { text += " x\(m)" }
+                var color = UI.foam
+                if m == 2 { color = UI.mint } else if m >= 3 { color = UI.gold }
+                arcadeHUD.pop(text, at: at, color: color, scale: big ? 3 : 2.5)
                 arcadePunch.hit(points: pts, big: big)
                 // The combo sound climbs with the multiplier.
                 cueSink?.play(.sfx("score_pop", gain: 0.55, rate: 1 + 0.12 * Double(m - 1)))
