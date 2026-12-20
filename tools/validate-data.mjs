@@ -125,6 +125,9 @@ export function validateAll() {
   catch (e) { err('product_scope.json', e.message); }
   try { for (const e of validateMonetization(readJson('data/monetization.json'))) err('monetization.json', e); }
   catch (e) { err('monetization.json', 'cannot parse: ' + e.message); }
+  // arcade.json (owner 2026-12-20, arcade direction): the run's timer, combo, goals and board unlocks (SurfFrontEnd Arcade.swift).
+  try { for (const e of validateArcade(readJson('data/arcade.json'), readJson('data/board_classes.json'), readJson('data/free.json'))) err('arcade.json', e); }
+  catch (e) { err('arcade.json', 'cannot parse: ' + e.message); }
   try {
     const C = readJson('data/campaign.json'), P = readJson('data/progression.json'), K = readJson('data/contests.json');
     if (!(C.perfectScoreMilli > 0)) err('campaign.json', 'perfectScoreMilli must be positive');
@@ -565,6 +568,57 @@ export function validateStyleUnlocks(R) {
     if (s.id !== R.defaultStyle && !(u.coins > 0)) out.push(`style ${s.id}: only the default style is free`);
   }
   if (R.performanceIdentical !== true) out.push('riding styles must never change performance');
+  return out;
+}
+
+// data/arcade.json: integers only; the multiplier steps rise; every goal kind is known and the pool can fill a run with
+// distinct kinds from the start; family goals name a family that exists; unlocks name real board classes in rising order.
+export function validateArcade(A, BC, F) {
+  const out = [];
+  const int = (k, min) => { if (!Number.isInteger(A[k]) || A[k] < min) out.push(`${k} must be an integer >= ${min}`); };
+  const walk = (v, p) => {
+    if (typeof v === 'number' && !Number.isInteger(v)) out.push(`${p} must be an integer`);
+    else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${p}[${i}]`));
+    else if (v && typeof v === 'object') for (const k of Object.keys(v)) walk(v[k], `${p}.${k}`);
+  };
+  walk(A, '$');
+  int('version', 1); int('runSeconds', 10); int('comboTimeoutMs', 500); int('wipeoutCostMs', 0); int('milliPerPoint', 1);
+  int('minMovePoints', 0); int('barrelBasePoints', 0); int('barrelPointsPerSecond', 0); int('barrelComboMoves', 1); int('goalsPerRun', 1);
+  if (A.wipeoutCostMs >= A.runSeconds * 1000) out.push('wipeoutCostMs must be less than the run');
+  if (typeof A.repeatsBuildCombo !== 'boolean') out.push('repeatsBuildCombo must be boolean');
+  const steps = A.multiplierAt || [];
+  if (!Array.isArray(steps) || !steps.length) out.push('multiplierAt must be a non-empty array');
+  else steps.forEach((n, i) => { if (!(n >= 1) || (i && n <= steps[i - 1])) out.push('multiplierAt must rise from 1 or more'); });
+  const rep = A.repeatPermille || [];
+  if (!rep.length || rep[0] !== 1000) out.push('repeatPermille[0] must be 1000 (the first landing pays in full)');
+  rep.forEach((n, i) => { if (!(n >= 0 && n <= 1000) || (i && n > rep[i - 1])) out.push('repeatPermille must fall from 1000 and stay in 0..1000'); });
+  const rulesNames = new Set([...(F.air?.names || []), ...Object.values(F.tricks || {}).flatMap(t => [...(t.names || []), ...(t.extend?.names || [])]), 'floater']);
+  const families = new Set([...Object.values(A.trickFamilies || {}), 'barrel']);
+  for (const n of Object.keys(A.trickFamilies || {})) if (!rulesNames.has(n)) out.push(`trickFamilies: ${n} is not a trick name in free.json`);
+  const kinds = ['score', 'multiplier', 'variety', 'family', 'barrel', 'clean'];
+  const ids = new Set();
+  for (const g of A.goals || []) {
+    if (typeof g.id !== 'string' || !g.id) { out.push('every goal needs an id'); continue; }
+    if (ids.has(g.id)) out.push(`goal ${g.id}: duplicate id`); ids.add(g.id);
+    if (!kinds.includes(g.kind)) out.push(`goal ${g.id}: unknown kind ${g.kind}`);
+    if (!(Number.isInteger(g.target) && g.target >= 1)) out.push(`goal ${g.id}: target must be a positive integer`);
+    if (typeof g.text !== 'string' || !g.text) out.push(`goal ${g.id}: text missing`);
+    if (g.kind === 'family' && !families.has(g.family)) out.push(`goal ${g.id}: unknown family ${g.family}`);
+    if (g.kind !== 'family' && g.family !== undefined) out.push(`goal ${g.id}: only family goals name a family`);
+    if (g.kind === 'multiplier' && g.target > steps.length + 1) out.push(`goal ${g.id}: x${g.target} is above the cap x${steps.length + 1}`);
+    if (g.minStars !== undefined && !(Number.isInteger(g.minStars) && g.minStars >= 0)) out.push(`goal ${g.id}: minStars must be a non-negative integer`);
+  }
+  const firstKinds = new Set((A.goals || []).filter(g => !(g.minStars > 0)).map(g => g.kind));
+  if (firstKinds.size < A.goalsPerRun) out.push(`a new player needs goals of ${A.goalsPerRun} different kinds (has ${firstKinds.size})`);
+  const boards = new Set((BC.classes || []).map(c => c.id));
+  const un = A.unlocks || [];
+  if (!un.length || un[0].stars !== 0) out.push('the first unlock must be at 0 stars (a starter board)');
+  un.forEach((u, i) => {
+    if (!boards.has(u.board)) out.push(`unlock ${u.board} is not a board class in board_classes.json`);
+    if (i && u.stars <= un[i - 1].stars) out.push('unlock stars must rise');
+  });
+  if (new Set(un.map(u => u.board)).size !== un.length) out.push('each board unlocks once');
+  if (/trestles/i.test(JSON.stringify(A))) out.push('owner 2026-12-20: the arcade data names no surf spot');
   return out;
 }
 
