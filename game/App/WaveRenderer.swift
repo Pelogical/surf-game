@@ -281,7 +281,7 @@ final class WaveRenderer: SKNode {
             let back = cam.baseX + 4 * big
             focal = riderPointsPerMetre * back / sinYaw / scale
             camX += (surferAt.x * cam.followX + back - camX) * follow
-            camY += (surferAt.y * cam.followY + cam.baseYM + 2 * big - camY) * follow
+            camY += (surferAt.y * cam.followY + cam.baseYM - camY) * follow
             camS = view.s - back * cosYaw / sinYaw
         } else {
             focal = riderPointsPerMetre * cam.refDepthM / scale
