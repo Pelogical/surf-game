@@ -1,0 +1,167 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project game/SurfExe.xcodeproj -scheme SURF.EXE -destination id=5C93EBEC-7E39-449D-9332-247DC56EA30E -derivedDataPath /Users/runner/work/surf-game/surf-game/build/DerivedData "-only-testing:SurfExeUITests/ArcadeUITests"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  SurfMeta: /Users/runner/work/surf-game/surf-game/game/SurfMeta
+  SurfCore: /Users/runner/work/surf-game/surf-game/game/SurfCore
+  SurfFrontEnd: /Users/runner/work/surf-game/surf-game/game/SurfFrontEnd
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:5C93EBEC-7E39-449D-9332-247DC56EA30E, OS:26.2, name:iPhone 16e }
+{ platform:iOS Simulator, arch:x86_64, id:5C93EBEC-7E39-449D-9332-247DC56EA30E, OS:26.2, name:iPhone 16e }
+2026-12-20 23:07:19.384604+0000 SurfExeUITests-Runner[16627:50019] [Default] Running tests...
+2026-12-20 23:07:21.912819+0000 SurfExeUITests-Runner[16627:50441] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-20 23:07:24.798635+0000 SurfExeUITests-Runner[16627:50437] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-20 23:07:27.972.
+Test Suite 'SurfExeUITests.xctest' started at 2026-12-20 23:07:27.974.
+Test Suite 'ArcadeUITests' started at 2026-12-20 23:07:27.974.
+Test Case '-[SurfExeUITests.ArcadeUITests testARunEndsOnTheResultsCardAndAgainStartsTheNext]' started.
+    t =     0.00s Start Test at 2026-12-20 23:07:27.977
+    t =     0.99s Set Up
+    t =     0.99s     Setting device orientation to Portrait
+    t =     1.02s         Device orientation changed to Portrait
+    t =     1.09s         Wait for com.apple.springboard to idle
+    t =     1.23s Open com.pelogical.surfexe
+    t =     1.23s     Launch com.pelogical.surfexe
+    t =    11.65s         Setting up automation session
+    t =    13.23s         Wait for com.pelogical.surfexe to idle
+    t =    18.32s Waiting 20.0s for "frontEnd" Other to exist
+    t =    19.35s     Checking `Expect predicate `existsNoRetry == 1` for object "frontEnd" Other`
+    t =    19.36s         Checking existence of `"frontEnd" Other`
+    t =    20.52s Find the "frontEnd" Other
+    t =    20.59s Find the "frontEnd" Other
+    t =    21.46s Added attachment named 'arcade-00-title'
+    t =    21.46s Tap Target Application 'com.pelogical.surfexe'[0.50, 0.50]
+    t =    21.46s     Wait for com.pelogical.surfexe to idle
+    t =    21.47s     Find the Target Application 'com.pelogical.surfexe'
+    t =    21.50s     Check for interrupting elements affecting "SURF.EXE" Application
+    t =    21.53s     Synthesize event
+    t =    21.54s         Find the Target Application 'com.pelogical.surfexe'
+    t =    21.56s         Find the Target Application 'com.pelogical.surfexe'
+    t =    21.61s         Find the Target Application 'com.pelogical.surfexe'
+    t =    22.04s     Wait for com.pelogical.surfexe to idle
+    t =    22.58s Interface orientation changed to Landscape Right
+    t =    23.36s Find the "frontEnd" Other
+    t =    23.46s Find the "game" Other
+    t =    23.61s Find the "game" Other
+    t =    23.83s Find the "game" Other
+    t =    23.84s Setting device orientation to Landscape Left
+    t =    23.85s     Device orientation changed to Landscape Left
+    t =    23.86s     Wait for com.pelogical.surfexe to idle
+    t =    23.95s Find the "game" Other
+    t =    24.08s Find the "game" Other
+    t =    24.22s Find the "frontEnd" Other
+    t =    24.38s Find the "game" Other
+    t =    24.64s Find the "frontEnd" Other
+    t =    24.71s Find the "game" Other
+    t =    25.01s Find the "frontEnd" Other
+    t =    25.14s Find the "game" Other
+    t =    25.32s Find the "frontEnd" Other
+    t =    25.44s Find the "game" Other
+    t =    25.76s Find the "frontEnd" Other
+    t =    25.92s Find the "game" Other
+    t =    26.20s Find the "frontEnd" Other
+    t =    26.29s Find the "game" Other
+    t =    26.57s Find the "frontEnd" Other
+    t =    26.65s Find the "game" Other
+    t =    26.91s Find the "frontEnd" Other
+    t =    27.13s Find the "game" Other
+    t =    27.43s Find the "frontEnd" Other
+    t =    27.59s Find the "game" Other
+    t =    27.80s Added attachment named 'arcade-01-mid-run'
+    t =    28.00s Find the "frontEnd" Other
+    t =    28.10s Find the "game" Other
+    t =    28.36s Find the "frontEnd" Other
+    t =    28.48s Find the "game" Other
+    t =    28.77s Find the "frontEnd" Other
+    t =    28.91s Find the "game" Other
+    t =    29.18s Find the "frontEnd" Other
+    t =    29.33s Find the "game" Other
+    t =    29.62s Find the "frontEnd" Other
+    t =    29.75s Find the "game" Other
+    t =    30.06s Find the "frontEnd" Other
+    t =    30.30s Find the "game" Other
+    t =    30.68s Find the "frontEnd" Other
+    t =    30.79s Find the "game" Other
+    t =    31.06s Find the "frontEnd" Other
+    t =    31.16s Find the "game" Other
+    t =    31.46s Find the "frontEnd" Other
+    t =    31.70s Find the "game" Other
+    t =    31.95s Find the "frontEnd" Other
+    t =    32.28s Find the "game" Other
+    t =    32.60s Find the "frontEnd" Other
+    t =    32.68s Find the "game" Other
+    t =    34.63s Find the "frontEnd" Other
+    t =    34.82s Find the "game" Other
+    t =    35.15s Find the "frontEnd" Other
+    t =    35.33s Find the "game" Other
+    t =    35.67s Find the "frontEnd" Other
+    t =    35.86s Find the "game" Other
+    t =    36.24s Find the "frontEnd" Other
+    t =    36.36s Find the "game" Other
+    t =    36.74s Find the "frontEnd" Other
+    t =    36.83s Find the "game" Other
+    t =    37.28s Find the "frontEnd" Other
+    t =    37.47s Find the "game" Other
+    t =    37.78s Find the "frontEnd" Other
+    t =    37.87s Find the "game" Other
+    t =    38.18s Find the "frontEnd" Other
+    t =    38.30s Find the "game" Other
+    t =    38.71s Find the "frontEnd" Other
+    t =    38.81s Find the "game" Other
+    t =    39.05s Find the "frontEnd" Other
+    t =    39.25s Find the "game" Other
+    t =    39.60s Find the "frontEnd" Other
+    t =    39.89s Find the "game" Other
+    t =    40.19s Find the "frontEnd" Other
+    t =    40.34s Find the "frontEnd" Other
+    t =    40.46s Find the "game" Other
+    t =    40.61s Find the "game" Other
+    t =    40.76s Find the "game" Other
+    t =    40.89s Find the "game" Other
+    t =    41.08s Find the "frontEnd" Other
+    t =    42.56s Added attachment named 'arcade-03-results'
+    t =    42.59s Find the "frontEnd" Other
+    t =    42.77s Find the "frontEnd" Other
+    t =    43.05s Find the "frontEnd" Other
+    t =    43.23s Tap Target Application 'com.pelogical.surfexe'[0.00, 0.00] -> (462.0, 304.0)
+    t =    43.23s     Wait for com.pelogical.surfexe to idle
+    t =    43.28s     Find the Target Application 'com.pelogical.surfexe'
+    t =    43.45s     Check for interrupting elements affecting "SURF.EXE" Application
+    t =    43.55s     Synthesize event
+    t =    43.59s         Find the Target Application 'com.pelogical.surfexe'
+    t =    43.74s         Find the Target Application 'com.pelogical.surfexe'
+    t =    43.91s         Find the Target Application 'com.pelogical.surfexe'
+    t =    44.30s     Wait for com.pelogical.surfexe to idle
+    t =    45.43s Find the "frontEnd" Other
+    t =    45.50s Find the "game" Other
+    t =    45.62s Find the "game" Other
+    t =    45.75s Find the "game" Other
+    t =    45.90s Find the "game" Other
+    t =    46.04s Find the "game" Other
+    t =    47.71s Added attachment named 'arcade-04-again'
+    t =    47.71s Tear Down
+    t =    47.71s     Setting device orientation to Portrait
+    t =    47.72s         Device orientation changed to Portrait
+    t =    47.74s         Wait for com.pelogical.surfexe to idle
+Test Case '-[SurfExeUITests.ArcadeUITests testARunEndsOnTheResultsCardAndAgainStartsTheNext]' passed (48.290 seconds).
+Test Suite 'ArcadeUITests' passed at 2026-12-20 23:08:16.267.
+	 Executed 1 test, with 0 failures (0 unexpected) in 48.290 (48.293) seconds
+Test Suite 'SurfExeUITests.xctest' passed at 2026-12-20 23:08:16.268.
+	 Executed 1 test, with 0 failures (0 unexpected) in 48.290 (48.294) seconds
+Test Suite 'Selected tests' passed at 2026-12-20 23:08:16.269.
+	 Executed 1 test, with 0 failures (0 unexpected) in 48.290 (48.297) seconds
+2026-12-20 23:08:17.815 xcodebuild[15810:47769] [MT] IDETestOperationsObserverDebug: 67.887 elapsed -- Testing started completed.
+2026-12-20 23:08:17.815 xcodebuild[15810:47769] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-20 23:08:17.815 xcodebuild[15810:47769] [MT] IDETestOperationsObserverDebug: 67.887 sec, +67.887 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/surf-game/surf-game/build/DerivedData/Logs/Test/Test-SURF.EXE-2026.12.20_23-07-04-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
