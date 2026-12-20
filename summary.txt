@@ -1,0 +1,14 @@
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/test.log:2026-12-20 19:52:19.686642+0000 SURF.EXE[12464:39172] fopen failed for data file: errno = 2 (No such file or directory)
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testSideSpritesLoad]' passed (0.507 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testTheRiderIsOnScreenInTheSideView]' passed (1.426 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testWriteSideCameraGrid]' passed (4.289 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testWriteSideFrames]' passed (3.382 seconds).
+out/test.log:Test Suite 'SideViewTests' passed at 2026-12-20 19:52:45.204.
+out/test.log:	 Executed 4 tests, with 0 failures (0 unexpected) in 9.603 (9.606) seconds
+out/test.log:Test Suite 'SurfExeTests.xctest' passed at 2026-12-20 19:52:45.205.
+out/test.log:	 Executed 4 tests, with 0 failures (0 unexpected) in 9.603 (9.606) seconds
+out/test.log:Test Suite 'Selected tests' passed at 2026-12-20 19:52:45.205.
+out/test.log:	 Executed 4 tests, with 0 failures (0 unexpected) in 9.603 (9.607) seconds
