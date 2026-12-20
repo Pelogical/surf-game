@@ -192,8 +192,8 @@ final class ArcadeHUD: SKNode {
     func pop(_ text: String, at: CGPoint, color: SKColor, scale: CGFloat) {
         let l = PixelLabel(text, scale: scale, color: color, shadow: UI.ink)
         // Pops that land close together stack upward instead of overprinting.
-        // Under the goals list, never over it.
-        let y = min(size.height - safe.top - 140, at.y + 26 + CGFloat(popStack) * 18)
+        // Under the goals list, never over it (a pop rises about 44 points as it fades).
+        let y = min(size.height - safe.top - 175, at.y + 26 + CGFloat(popStack) * 18)
         popStack += 1; popStackAge = 0
         l.position = CGPoint(x: max(safe.left + 80, min(size.width - safe.right - 80, at.x)), y: y)
         l.setScale(0.6)
