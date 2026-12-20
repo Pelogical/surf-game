@@ -1,0 +1,31 @@
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/test.log:2026-12-20 19:31:08.099935+0000 SURF.EXE[15905:47465] fopen failed for data file: errno = 2 (No such file or directory)
+out/test.log:Test Case '-[SurfExeTests.CameraTests testBiggerWavesDrawAtTheirOwnHeight]' passed (3.311 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testDrawCost]' passed (60.513 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testFoamWarningRows]' passed (0.083 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testNewportIsDrawnHeadHigh]' passed (1.062 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testRendererIsAtRestOnAPlainFrame]' passed (1.240 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testTheRiderIsPixelForPixelOnEveryRecordedFrame]' passed (57.724 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testTheWorldAtTheRiderIsDrawnAtTheSpritesScale]' passed (2.433 seconds).
+out/test.log:Test Suite 'CameraTests' passed at 2026-12-20 19:33:50.366.
+out/test.log:	 Executed 7 tests, with 0 failures (0 unexpected) in 126.367 (126.374) seconds
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testSideSpritesLoad]' passed (0.378 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testTheRiderIsOnScreenInTheSideView]' passed (1.211 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testWriteSideFrames]' passed (3.350 seconds).
+out/test.log:Test Suite 'SideViewTests' passed at 2026-12-20 19:33:55.310.
+out/test.log:	 Executed 3 tests, with 0 failures (0 unexpected) in 4.939 (4.941) seconds
+out/test.log:Test Case '-[SurfExeTests.WaveArtTests testBackdropAndWhiteWaterMoveInWholeArtPixels]' passed (36.631 seconds).
+out/test.log:Test Case '-[SurfExeTests.WaveArtTests testBothWhiteWaterVariantsLoad]' passed (5.423 seconds).
+out/test.log:Test Case '-[SurfExeTests.WaveArtTests testEveryPixelOfARidingFrameIsOnThePalette]' passed (27.144 seconds).
+out/test.log:Test Case '-[SurfExeTests.WaveArtTests testFoamOutlineIsDarkerThanTheWater]' passed (0.005 seconds).
+out/test.log:Test Case '-[SurfExeTests.WaveArtTests testProfileDrawPasses]' passed (4.029 seconds).
+out/test.log:Test Case '-[SurfExeTests.WaveArtTests testTwoRendersOfTheSameRecordedTickAreIdentical]' passed (2.836 seconds).
+out/test.log:Test Case '-[SurfExeTests.WaveArtTests testWriteReviewFrames]' passed (22.638 seconds).
+out/test.log:Test Suite 'WaveArtTests' passed at 2026-12-20 19:35:34.022.
+out/test.log:	 Executed 7 tests, with 0 failures (0 unexpected) in 98.706 (98.712) seconds
+out/test.log:Test Suite 'SurfExeTests.xctest' passed at 2026-12-20 19:35:34.026.
+out/test.log:	 Executed 17 tests, with 0 failures (0 unexpected) in 230.011 (230.034) seconds
+out/test.log:Test Suite 'Selected tests' passed at 2026-12-20 19:35:34.026.
+out/test.log:	 Executed 17 tests, with 0 failures (0 unexpected) in 230.011 (230.037) seconds
