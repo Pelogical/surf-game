@@ -1,0 +1,40 @@
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/test.log:2026-12-20 22:44:20.737061+0000 SURF.EXE[17879:53311] fopen failed for data file: errno = 2 (No such file or directory)
+out/test.log:Test Case '-[SurfExeTests.CameraTests testBiggerWavesDrawAtTheirOwnHeight]' passed (3.301 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testDrawCost]' passed (64.988 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testFoamWarningRows]' passed (0.122 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testNewportIsDrawnHeadHigh]' passed (1.404 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testRendererIsAtRestOnAPlainFrame]' passed (1.955 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testTheRiderIsPixelForPixelOnEveryRecordedFrame]' passed (58.158 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testTheWorldAtTheRiderIsDrawnAtTheSpritesScale]' passed (2.596 seconds).
+out/test.log:Test Suite 'CameraTests' passed at 2026-12-20 22:46:38.252.
+out/test.log:	 Executed 7 tests, with 0 failures (0 unexpected) in 132.525 (132.531) seconds
+out/test.log:Test Case '-[SurfExeTests.ReleaseReadinessTests testBundlesThePrivacyManifest]' passed (0.004 seconds).
+out/test.log:Test Case '-[SurfExeTests.ReleaseReadinessTests testDeclaresNoNonExemptEncryption]' passed (0.002 seconds).
+out/test.log:Test Case '-[SurfExeTests.ReleaseReadinessTests testHasTheAppIcon]' passed (0.001 seconds).
+out/test.log:Test Case '-[SurfExeTests.ReleaseReadinessTests testOpensPortraitRidesLandscapeAndIsNamedForTheStore]' passed (0.001 seconds).
+out/test.log:Test Suite 'ReleaseReadinessTests' passed at 2026-12-20 22:46:38.287.
+out/test.log:	 Executed 4 tests, with 0 failures (0 unexpected) in 0.008 (0.029) seconds
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testSideSpritesLoad]' passed (0.393 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testTheBarrelIsDrawnInTheSideViewAndDrawingLeavesTheRulesAlone]' passed (1.715 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testTheRiderIsOnScreenInTheSideView]' passed (1.445 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testTheSideViewIsTheDefaultAndViewBehindRestoresTheBehindView]' passed (0.017 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testWriteSideCameraGrid]' passed (4.421 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testWriteSideFrames]' passed (4.723 seconds).
+out/test.log:Test Suite 'SideViewTests' passed at 2026-12-20 22:46:51.006.
+out/test.log:	 Executed 6 tests, with 0 failures (0 unexpected) in 12.714 (12.719) seconds
+out/test.log:Test Suite 'SurfExeTests.xctest' passed at 2026-12-20 22:46:51.007.
+out/test.log:	 Executed 17 tests, with 0 failures (0 unexpected) in 145.248 (145.286) seconds
+out/test.log:Test Suite 'Selected tests' passed at 2026-12-20 22:46:51.008.
+out/test.log:	 Executed 17 tests, with 0 failures (0 unexpected) in 145.248 (145.290) seconds
+out/uitest.log:Test Case '-[SurfExeUITests.SideViewUITests testPlayNowRidesLandscapeAndTheMenusComeBackPortrait]' passed (60.356 seconds).
+out/uitest.log:Test Case '-[SurfExeUITests.SideViewUITests testTheBarrelIsDrawnSideOnInTheRide]' passed (46.889 seconds).
+out/uitest.log:Test Case '-[SurfExeUITests.SideViewUITests testTheRideIsSideOnInLandscapeInAllFourCases]' passed (83.615 seconds).
+out/uitest.log:Test Suite 'SideViewUITests' passed at 2026-12-20 22:51:03.377.
+out/uitest.log:	 Executed 3 tests, with 0 failures (0 unexpected) in 190.860 (190.865) seconds
+out/uitest.log:Test Suite 'SurfExeUITests.xctest' passed at 2026-12-20 22:51:03.379.
+out/uitest.log:	 Executed 3 tests, with 0 failures (0 unexpected) in 190.860 (190.868) seconds
+out/uitest.log:Test Suite 'Selected tests' passed at 2026-12-20 22:51:03.379.
+out/uitest.log:	 Executed 3 tests, with 0 failures (0 unexpected) in 190.860 (190.874) seconds
