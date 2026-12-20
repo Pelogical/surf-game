@@ -53,6 +53,8 @@ enum RideEvent: Equatable {
     case pumpOn
     case airLanded
     case barrel
+    /// A hollow section is close enough to ride (once a ride): the first-time slow-down tip.
+    case barrelAhead
 }
 
 /// One finished wave, as the ride reports it.

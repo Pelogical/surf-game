@@ -185,6 +185,9 @@ public enum Hint: String, CaseIterable {
     case career = "hint.career"          // first Career objective
     case packStack = "hint.packStack"    // first earned pack
     case welcome = "hint.welcome"        // first time on the main menu (after the first session)
+    case barrelAhead = "hint.barrelAhead" // first hollow section coming (launch review 2026-12-20): slow down for it
+    case barrel = "hint.barrel"          // first time covered: the pull and how to hold against it (game-2.3.0)
+    case stance = "hint.stance"          // the title asked the new player regular or goofy
 
     public var text: String {
         switch self {
@@ -197,6 +200,9 @@ public enum Hint: String, CaseIterable {
         case .career: return "FINISH TOP 2 IN THE CONTEST TO CLEAR A STOP"
         case .packStack: return "PACKS WAIT ON THE BEACH UNTIL YOU OPEN THEM"
         case .welcome: return "CAREER CLEARS STOPS AND WINS GEAR. FREE SURF IS ONE TAP, ANY TIME"
+        case .barrelAhead: return "A BARREL IS COMING. PULL YOUR THUMB DOWN TO SLOW AND LET THE LIP COVER YOU"
+        case .barrel: return "THE WATER PULLS YOU UP THE WALL. STEER DOWN THE FACE TO STAY IN, BUT NOT TOO LOW"
+        case .stance: return "PICK REGULAR OR GOOFY ON THE TITLE"
         }
     }
 }

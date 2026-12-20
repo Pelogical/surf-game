@@ -26,6 +26,7 @@ final class GameScene: SKScene {
     private var barrelHaptics: BarrelHaptics?
     private var barrelsThisSession = 0
     private var tellTicks = 0
+    private var barrelAheadSent = false
     private let potLabel = HUDLabel(), potStrike = SKShapeNode()
     /// The judged barrel has popped (name and number): the banking counter hides so the number isn't on screen 3 times.
     private var tubePopped = false
@@ -540,6 +541,7 @@ final class GameScene: SKScene {
         barrelView.reset()
         barrelHaptics?.stopTexture()
         tellTicks = 0
+        barrelAheadSent = false
         takeoffTotal = Double(content.lineup.popMs) / 1000
         takeoffHold = fromLineup ? takeoffTotal : 0
         cutscene = nil
@@ -976,6 +978,8 @@ final class GameScene: SKScene {
             // Only while the barrel could still be reached: not once the rider is far ahead of it.
             if Double(st.s - st.foam) / Double(UNIT) > Double(sections(sim) + content.surf.free.tube.pullInMm) / 1000 + 6 { k = 0 }
         }
+        // A first-time tip the first time a barrel is close (the front end shows it once ever, hints on).
+        if k > 0.3 && !barrelAheadSent { barrelAheadSent = true; onRideEvent?(.barrelAhead) }
         // Free movement (Jack 2026-12-12): no UI prompt; the wave's own shape is the cue.
         if PlaytestSwitches.freeMovement && RideView.enabled { k = 0 }
         tell.draw(intensity: k, time: time)

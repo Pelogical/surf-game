@@ -40,6 +40,8 @@ final class FrontEnd {
     var onChange: (() -> Void)?
     /// A wave finished: the scene shows the score card.
     var onWave: ((WaveReport, RideSummary) -> Void)?
+    /// A one-time tip in the water (first barrel coming, first time covered).
+    var onCoach: ((String) -> Void)?
 
     /// Seconds the score card floats before the next wave starts by itself.
     static let scoreCardSeconds = 2.0
@@ -333,7 +335,11 @@ final class FrontEnd {
         case .maneuver(let name, let tier): onboarding.handle(.maneuver(name, tier: tier))
         case .pumpOn: onboarding.handle(.pumpOn)
         case .airLanded: onboarding.handle(.airLanded)
-        case .barrel: onboarding.handle(.barrel)
+        case .barrel:
+            onboarding.handle(.barrel)
+            if let t = hint(.barrel) { onCoach?(t) }
+        case .barrelAhead:
+            if let t = hint(.barrelAhead) { onCoach?(t) }
         }
     }
 

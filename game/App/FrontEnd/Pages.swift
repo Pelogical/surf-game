@@ -32,10 +32,31 @@ final class TitlePage: Page {
         addChild(logo)
         self.logo = logo
 
-        let p = PixelLabel("TAP ANYWHERE", scale: 2.5, shadow: UI.ink)
-        p.position = CGPoint(x: midX, y: bottom + max(70, size.height * 0.12))
-        addChild(p)
-        prompt = p
+        // A brand-new player picks a stance first (launch review 2026-12-20: goofy players had to find it in Settings).
+        // The background still starts the wave (regular), so nobody is stuck on a question.
+        if fe.onboarding.firstTime && !fe.prefs.hasSeen(.stance) {
+            let q = PixelLabel("WHICH FOOT IS FORWARD?", scale: 2, shadow: UI.ink)
+            q.position = CGPoint(x: midX, y: bottom + max(150, size.height * 0.22))
+            addChild(q)
+            prompt = q
+            let bw = min(150, (size.width - 48) / 2)
+            for (i, st) in [Settings.Stance.regular, .goofy].enumerated() {
+                let b = PixelButton(st == .regular ? "REGULAR" : "GOOFY", sub: st == .regular ? "LEFT FOOT FORWARD" : "RIGHT FOOT FORWARD",
+                                    size: CGSize(width: bw, height: 60), style: .dark, scale: 2) {
+                    fe.settings.stance = st
+                    var p = fe.prefs; _ = p.firstTime(.stance); fe.prefs = p
+                    fe.titleTapped()
+                }
+                b.position = CGPoint(x: midX + (i == 0 ? -1 : 1) * (bw / 2 + 8), y: bottom + max(80, size.height * 0.12))
+                b.name = st == .regular ? "stanceRegular" : "stanceGoofy"
+                addChild(b)
+            }
+        } else {
+            let p = PixelLabel("TAP ANYWHERE", scale: 2.5, shadow: UI.ink)
+            p.position = CGPoint(x: midX, y: bottom + max(70, size.height * 0.12))
+            addChild(p)
+            prompt = p
+        }
 
         let studio = PixelLabel("A CREATED GOOD GAME", scale: 1.5, color: UI.ink)
         studio.position = CGPoint(x: midX, y: bottom + 22)
