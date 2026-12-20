@@ -345,18 +345,30 @@ final class WaterHUD: SKNode {
     required init?(coder aDecoder: NSCoder) { fatalError("not used") }
 
     private var pauseX: CGFloat {
+        // Landscape (the side-on ride): clear of the notch side too.
         #if DEBUG
-        return size.width - 100       // clear of the game's DBG corner
+        return size.width - safe.right - 100       // clear of the game's DBG corner
         #else
-        return size.width - 36
+        return size.width - safe.right - 36
         #endif
     }
+
+    /// The screen is wider than tall (the side-on ride turns it to landscape).
+    private var landscape: Bool { size.width > size.height }
+    /// Where the score card and the lesson line sit: lower in landscape, where the sky band is short.
+    private var cardY: CGFloat { size.height * (landscape ? 0.52 : 0.60) }
+    private var promptY: CGFloat { safe.bottom + (landscape ? 70 : 110) }
 
     func layout(size: CGSize, safe: UIEdgeInsets) {
         self.size = size
         self.safe = safe
         pauseButton.position = CGPoint(x: pauseX, y: size.height - safe.top - 40)
-        sessionLine.position = CGPoint(x: size.width - 14, y: size.height - safe.top - 78)
+        sessionLine.position = CGPoint(x: size.width - safe.right - 14, y: size.height - safe.top - 78)
+        // The screen turned (portrait menus, landscape ride): what is up moves with it.
+        card?.position = CGPoint(x: size.width / 2, y: cardY)
+        if tutorial.parent != nil { tutorial.position = CGPoint(x: size.width / 2, y: promptY) }
+        praiseNode.position = CGPoint(x: size.width / 2, y: size.height * 0.70)
+        objective.position = CGPoint(x: size.width / 2, y: size.height * 0.62)
     }
 
     func takesTouch(at p: CGPoint) -> Bool {
@@ -408,7 +420,7 @@ final class WaterHUD: SKNode {
             if tutorial.showing != p {
                 if tutorial.parent == nil { addChild(tutorial) }
                 tutorial.show(p, width: size.width)
-                tutorial.position = CGPoint(x: size.width / 2, y: safe.bottom + 110)
+                tutorial.position = CGPoint(x: size.width / 2, y: promptY)
             }
         } else {
             tutorial.stop()
@@ -512,7 +524,7 @@ final class WaterHUD: SKNode {
         } else {
             cardTap = nil
         }
-        n.position = CGPoint(x: size.width / 2, y: size.height * 0.60)
+        n.position = CGPoint(x: size.width / 2, y: cardY)
         n.setScale(0.9)
         n.alpha = 0
         n.run(.group([.fadeIn(withDuration: 0.15), .scale(to: 1, duration: 0.15)]))

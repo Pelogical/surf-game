@@ -22,8 +22,11 @@ final class ReleaseReadinessTests: XCTestCase {
         XCTAssertEqual(plist?["NSPrivacyTracking"] as? Bool, false)
     }
 
-    func testIsPortraitOnlyAndNamedForTheStore() {
-        XCTAssertEqual(info["UISupportedInterfaceOrientations"] as? [String], ["UIInterfaceOrientationPortrait"])
+    /// Portrait first (the app opens on the portrait menus); both landscapes for the side-on ride (owner 2026-12-20,
+    /// changed openly from portrait only).
+    func testOpensPortraitRidesLandscapeAndIsNamedForTheStore() {
+        XCTAssertEqual(info["UISupportedInterfaceOrientations"] as? [String],
+                       ["UIInterfaceOrientationPortrait", "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"])
         XCTAssertEqual(info["CFBundleDisplayName"] as? String, "SURF.EXE")
         XCTAssertEqual(Bundle.main.bundleIdentifier, "com.pelogical.surfexe")
     }

@@ -4,6 +4,8 @@
 # The app must already be installed on UDID. Each tape: launch with -captureTape NAME, record the screen, wait for the
 # app's Documents/captures/NAME.marks.json (wall-clock start/end of the ride), stop, then cut with ffmpeg.
 # CAPTURE_LIFE=both films each tape twice, on the reference rules (NAME) and with wave life on (NAME-life): same inputs.
+# The portrait behind view is filmed (CAPTURE_VIEW=behind, the default here; the game's own default is the side-on
+# landscape ride since 2026-12-20, which the 9:16 cut below does not fit).
 # Simulator footage: no haptics, and frame pacing is the Mac's, not a phone's. The ride itself is exact (fixed step).
 set -euo pipefail
 UDID=$1; OUT=$2; shift 2
@@ -31,7 +33,7 @@ for run in "${RUNS[@]}"; do
   rec=$!
   sleep 1.5
   t0=$(now)
-  xcrun simctl launch "$UDID" "$BUNDLE" -skipIntro YES -freshProfile YES -captureTape "$t" -captureWaveLife "$life" >/dev/null
+  xcrun simctl launch "$UDID" "$BUNDLE" -view "${CAPTURE_VIEW:-behind}" -skipIntro YES -freshProfile YES -captureTape "$t" -captureWaveLife "$life" >/dev/null
   # Wait for the ride to end (at most 4 minutes: a 2,300-tick ride at a slow 20 fps is 2 minutes).
   for _ in $(seq 1 480); do [ -f "$marks" ] && break; sleep 0.5; done
   sleep 0.5
@@ -70,14 +72,14 @@ if [ -n "${SCREENS:-}" ]; then
       rec=$!
       sleep 1.5
       if [ "$p" = relaunch ]; then
-        xcrun simctl launch "$UDID" "$BUNDLE" -qaProfile "journey-$p" -qaReset YES -persona newPlayer -personaRides 2 >/dev/null || true
+        xcrun simctl launch "$UDID" "$BUNDLE" -view "${CAPTURE_VIEW:-behind}" -qaProfile "journey-$p" -qaReset YES -persona newPlayer -personaRides 2 >/dev/null || true
         for _ in $(seq 1 240); do [ -f "$done_file" ] && break; sleep 0.5; done
         rm -f "$done_file"
         xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
         sleep 1
-        xcrun simctl launch "$UDID" "$BUNDLE" -qaProfile "journey-$p" -persona newPlayer -personaRides "$rides" >/dev/null || true
+        xcrun simctl launch "$UDID" "$BUNDLE" -view "${CAPTURE_VIEW:-behind}" -qaProfile "journey-$p" -persona newPlayer -personaRides "$rides" >/dev/null || true
       else
-        xcrun simctl launch "$UDID" "$BUNDLE" -qaProfile "journey-$p" -qaReset YES -persona "$p" -personaRides "$rides" >/dev/null || true
+        xcrun simctl launch "$UDID" "$BUNDLE" -view "${CAPTURE_VIEW:-behind}" -qaProfile "journey-$p" -qaReset YES -persona "$p" -personaRides "$rides" >/dev/null || true
       fi
       n=0
       for i in $(seq 1 720); do                   # at most 6 minutes
@@ -93,7 +95,7 @@ if [ -n "${SCREENS:-}" ]; then
     fi
     # The first screen seeds the save with 30 waves; the rest reuse it, so every screen shows the same player (D030).
     seed=(); if [ "$s" = "${SCREENS%% *}" ]; then seed=(-qaReset YES -qaRides 30); fi
-    xcrun simctl launch "$UDID" "$BUNDLE" -skipIntro YES -returningPlayer YES -qaProfile preview ${seed[@]+"${seed[@]}"} \
+    xcrun simctl launch "$UDID" "$BUNDLE" -view "${CAPTURE_VIEW:-behind}" -skipIntro YES -returningPlayer YES -qaProfile preview ${seed[@]+"${seed[@]}"} \
       -frontEndScreen "$s" >/dev/null || true
     if [ "$s" = "freeSurf" ]; then
       xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/full/lineup-freesurf.mp4" >/dev/null 2>&1 &

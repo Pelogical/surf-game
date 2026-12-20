@@ -18,7 +18,7 @@ final class CaptureUITests: XCTestCase {
 
     func testATapePlaysItsRideWithNoTouches() {
         let app = XCUIApplication()
-        app.launchArguments = ["-skipIntro", "YES", "-freshProfile", "YES", "-captureTape", "smooth-air"]
+        app.launchArguments = ["-view", "behind", "-skipIntro", "YES", "-freshProfile", "YES", "-captureTape", "smooth-air"]
         app.launch()
         let game = app.otherElements["game"]
         XCTAssertTrue(game.waitForExistence(timeout: 20))

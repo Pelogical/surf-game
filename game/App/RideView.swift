@@ -47,6 +47,15 @@ final class RideView: SKNode {
         barrelFlow?.step(sim, events)
     }
 
+    /// The side view (GameScene.sideView) draws the ride itself, so `draw` is not called: the barrel's time dilation
+    /// steps here instead, once a frame, exactly as in `draw`. Presentation only: it sets how many rules ticks run per
+    /// real second, never what a tick does.
+    func stepBarrelTime(session: GameSession, dt: Double) {
+        let sim = session.sim
+        let fell = session.finished && ["fall_lip", "fall_tube", "foam", "closeout"].contains(sim.outcome)
+        _ = dilation.step(fell || session.finished ? .normal : barrelFlow?.phase ?? .normal, realDt: dt, tuning: Self.flowTuning.dilation)
+    }
+
     override init() {
         super.init()
         sprite.anchorPoint = CGPoint(x: 0.5, y: 0.5)

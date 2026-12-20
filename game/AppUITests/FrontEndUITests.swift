@@ -29,7 +29,7 @@ final class FrontEndUITests: XCTestCase {
     /// `takeoff: false` starts every wave on its face (-skipTakeoff), for tests that never touch the screen.
     private func launch(_ extra: [String] = [], takeoff: Bool = false) -> (XCUIApplication, XCUIElement, XCUIElement) {
         let app = XCUIApplication()
-        app.launchArguments = ["-skipIntro", "YES", "-freshProfile", "YES"] + (takeoff ? [] : ["-skipTakeoff", "YES"]) + extra
+        app.launchArguments = ["-view", "behind", "-skipIntro", "YES", "-freshProfile", "YES"] + (takeoff ? [] : ["-skipTakeoff", "YES"]) + extra
         app.launch()
         let fe = app.otherElements["frontEnd"]
         XCTAssertTrue(fe.waitForExistence(timeout: 20))

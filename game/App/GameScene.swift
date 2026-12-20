@@ -16,6 +16,21 @@ final class GameScene: SKScene {
     private var lastFrameInterval = 0.0
     #endif
     private let renderer: WaveRenderer
+    /// The side-on landscape ride (owner 2026-12-20: "side on view, but a slight down the line angle", Ski Safari /
+    /// Jetpack Joyride feel) is the default: WaveRenderer's side camera draws the ride, there is no lineup or takeoff
+    /// cutscene (the ride starts on the wave), and the barrel is drawn in the same view. The launch argument
+    /// `-view behind` (UserDefaults "view") brings back the behind-the-rider view and its portrait ride.
+    let sideView: Bool
+    static func wantsSideView(_ p: Presentation, defaults: UserDefaults = .standard) -> Bool {
+        defaults.string(forKey: "view") != "behind" && p.sideView != nil
+    }
+    /// Asks the view controller for a landscape (true) or portrait (false) screen. The side view rides in landscape.
+    var onLandscape: ((Bool) -> Void)?
+    /// Seconds a side-view ride has waited for the screen to turn to landscape (the rules wait, at most `landscapeWaitMax`).
+    private var landscapeWait = 0.0
+    private static let landscapeWaitMax = 1.5
+    /// The approved behind view (RideView) draws the ride: on unless the side view or `-oldRidingView` is up.
+    private var rideViewDraws: Bool { RideView.enabled && !sideView }
     /// The approved look (SurfRide), drawn from the rules; replaces `renderer` and `barrelView` while RideView.enabled.
     private let rideView = RideView()
     /// Sprint A: the barrel view, the tell drawn over the riding view, and the moment's clock.
@@ -174,7 +189,8 @@ final class GameScene: SKScene {
 
     init(content: GameContent, size: CGSize) {
         self.content = content
-        renderer = WaveRenderer(presentation: content.presentation)
+        sideView = Self.wantsSideView(content.presentation)
+        renderer = WaveRenderer(presentation: content.presentation, side: sideView)
         barrelView = BarrelRenderer(presentation: content.presentation)
         tell = BarrelTell(presentation: content.presentation)
         moment = BarrelMoment(look: content.presentation.barrel)
@@ -265,7 +281,9 @@ final class GameScene: SKScene {
         do {
             guard let dir = Bundle.main.resourceURL else { return }
             let sprites = try RiderSprites(directory: dir, variant: look.variant, ramps: look.ramps)
-            renderer.setRider(sprites, bodyHeightM: look.bodyHeightM)
+            // The side camera draws the side-on sheets (art/sprites/side, same columns); the rest keep the behind sheets.
+            let riding = try sideView ? RiderSprites(directory: dir.appendingPathComponent("side"), variant: look.variant, ramps: look.ramps) : sprites
+            renderer.setRider(riding, bodyHeightM: look.bodyHeightM)
             barrelView.setRider(sprites)
             lineupView.setRider(sprites)
             lineupPose = LineupPose(moves: sprites.manifest.moves, timingMs: look.timingMs)
@@ -278,9 +296,13 @@ final class GameScene: SKScene {
     /// Touches in view points; on a right the whole scene is mirrored, so the thumb is too.
     private func ridePoint(_ p: CGPoint) -> CGPoint { settings.mirrored ? CGPoint(x: size.width - p.x, y: p.y) : p }
 
+    /// The screen is wider than tall (the side view's landscape ride).
+    private var landscape: Bool { size.width > size.height }
+
     private var meterRect: CGRect {
-        let width = size.width * 0.6
-        return CGRect(x: size.width - width - 20, y: safeArea.bottom + 24, width: width, height: 12)
+        // Landscape: a shorter bar in the bottom-right corner, clear of the notch side and the home indicator.
+        let width = landscape ? min(size.width * 0.32, 300) : size.width * 0.6
+        return CGRect(x: size.width - safeArea.right - width - 20, y: safeArea.bottom + (landscape ? 14 : 24), width: width, height: 12)
     }
 
     private var turnRect: CGRect { CGRect(x: size.width / 2 - 110, y: safeArea.bottom + 40, width: 220, height: 52) }
@@ -295,14 +317,15 @@ final class GameScene: SKScene {
         lineupHint.position = CGPoint(x: size.width / 2, y: size.height - safeArea.top - 90)
         #if DEBUG
         debug.layout(size: size, safeTop: safeArea.top)
-        debugButton.position = CGPoint(x: size.width - 36, y: size.height - safeArea.top - 40)
+        debugButton.position = CGPoint(x: size.width - safeArea.right - 36, y: size.height - safeArea.top - 40)
         #endif
-        scoreLabel.position = CGPoint(x: 20, y: size.height - safeArea.top - 44)
+        scoreLabel.position = CGPoint(x: safeArea.left + 20, y: size.height - safeArea.top - 44)
         speedLabel.position = CGPoint(x: meterRect.minX, y: meterRect.maxY + 12)
         popLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.68)
         errorLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.5)
         wipeLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.76)
-        potLabel.position = CGPoint(x: size.width / 2, y: size.height - safeArea.top - 110)
+        // Landscape: the barrel's number sits top centre, level with the score (the sky band is short).
+        potLabel.position = CGPoint(x: size.width / 2, y: size.height - safeArea.top - (landscape ? 52 : 110))
         menus.layout(size: size)
     }
 
@@ -311,7 +334,7 @@ final class GameScene: SKScene {
     func touchDown(_ id: ObjectIdentifier, at p: CGPoint) {
         #if DEBUG
         // The DBG corner (view points, y down) toggles the overlay and never steers.
-        if p.x > size.width - 72 && p.y < safeArea.top + 56 { debug.toggle(); return }
+        if p.x > size.width - safeArea.right - 72 && p.y < safeArea.top + 56 { debug.toggle(); return }
         #endif
         if flow.screen == .lineup, var l = catchLineup {
             // Every touch is a tap (commit, then strokes); one held down is the pop-up hold.
@@ -442,7 +465,7 @@ final class GameScene: SKScene {
 
     /// Sitting out the back, waves on their way in.
     private func openLineup() {
-        if RideView.enabled, let cfg = catchConfig, let place = lineupPlace {
+        if RideView.enabled || sideView, let cfg = catchConfig, let place = lineupPlace {
             // One lineup for the whole session: coming back from a ride, the next wave shows a moment later.
             let streakSet = catchLineup != nil && streakSetNext
             if var l = catchLineup { l.rideEnded(wiped: lastRideWiped, setNext: streakSetNext); catchLineup = l }
@@ -450,21 +473,23 @@ final class GameScene: SKScene {
                                              stoke: progress.map { $0.surferStats.speed } ?? 0, auto: autoPaddle) }
             catchTouches = [:]; catchHeld = false; catchStrokes = 0; catchSinceStroke = nil
             dressRider()
-            if cutsceneOn, RideView.cutsceneData != nil, var l = catchLineup {
-                // No lineup to play: the next wave is caught in the cutscene, on its own record.
+            if sideView || (cutsceneOn && RideView.cutsceneData != nil), var l = catchLineup {
+                // No lineup to play: the next wave is caught in the cutscene, on its own record. The side view has no
+                // cutscene either (arcade): the same wave starts with the rider already on its face.
+                let play = !sideView
                 lateDrop = 0
                 flow.caught()
                 // A new player's first waves are curated (first five minutes); otherwise the stream deals the next one.
                 if let id = curatedWaveId, let wave = curatedWaveSource?(id) {
                     curatedWaveId = nil
                     cutsceneWave = nil
-                    startRide(content: content.riding(wave: wave), fromLineup: true, cutscene: true)
+                    startRide(content: content.riding(wave: wave), fromLineup: play, cutscene: play)
                     return
                 }
                 let w = l.takeNext()
                 catchLineup = l
                 cutsceneWave = w.wave
-                startRide(content: content.riding(wave: designedRide(l, w, streakSet: streakSet)), fromLineup: true, cutscene: true)
+                startRide(content: content.riding(wave: designedRide(l, w, streakSet: streakSet)), fromLineup: play, cutscene: play)
             }
             return
         }
@@ -537,6 +562,9 @@ final class GameScene: SKScene {
                                   return o
                               })
         moment.reset()
+        // The side view rides in landscape (the menus stay portrait); the behind view stays portrait.
+        if sideView { onLandscape?(true) }
+        landscapeWait = 0
         slow = SlowMotion(tuning: content.presentation.slowMotion)
         barrelView.reset()
         barrelHaptics?.stopTexture()
@@ -612,12 +640,16 @@ final class GameScene: SKScene {
         // The rules only run while a ride is on screen; behind the menus the wave stands still. Coming in from the
         // lineup they also wait while the camera moves into the riding view.
         takeoffHold = max(0, takeoffHold - (flow.screen == .riding ? dt : takeoffHold))
-        let ruling = flow.screen == .riding && takeoffHold == 0
+        // The side view's ride waits (a moment at most) for the screen to finish turning to landscape.
+        let turning = sideView && flow.screen == .riding && !landscape && landscapeWait < Self.landscapeWaitMax
+        if turning { landscapeWait += dt }
+        let ruling = flow.screen == .riding && takeoffHold == 0 && !turning
         if ruling && controlPending { controlPending = false; onRideEvent?(.controlGiven) }
         // Slow motion runs fewer rules ticks per real second; each tick still reads the thumb once.
         // Free movement: the barrel's subtle dilation by phase (data/barrel_flow.json) replaces the 0.4x pull-in slow motion.
         let barrelSlow = RideView.enabled && PlaytestSwitches.freeMovement ? rideView.barrelTimeScale : slow.scale
-        session.timeScale = RideView.enabled ? min(barrelSlow, rideView.maneuverTimeScale) : slow.scale
+        // The maneuver camera's slowdown belongs to the approved behind view; the side view keeps only the barrel's.
+        session.timeScale = RideView.enabled ? min(barrelSlow, rideViewDraws ? rideView.maneuverTimeScale : 1) : slow.scale
         let events = !ruling ? [] : session.advance(dt, input: {
             if let taped = capture.nextInput() { return taped }
             #if DEBUG
@@ -698,7 +730,7 @@ final class GameScene: SKScene {
         if frontEndDriven { menus.isHidden = true }
         var look = WaveRenderer.RiderDraw(side: settings.side)
         if var a = animator {
-            a.barrelView = moment.view > 0.5
+            a.barrelView = !sideView && moment.view > 0.5     // the side sheets have no barrel-camera drawings
             let f = flow.screen == .riding
                 ? a.update(RideSnapshot(session.sim), events: events, dt: dt, wipeProgress: wipeout?.progress)
                 : RiderFrame(move: "trim", index: 0, column: "trim", kind: "key", freeRide: true)
@@ -708,17 +740,20 @@ final class GameScene: SKScene {
         }
         // The renderers switch over on the pull-in and back on the exit: the riding view is not drawn while the
         // barrel view covers the screen, and the two cross-fade while the camera swings.
-        let barrelUp = flow.screen == .riding && moment.showing
+        // The side view never switches: it draws the barrel itself (WaveRenderer, side camera).
+        let barrelUp = !sideView && flow.screen == .riding && moment.showing
         renderer.isHidden = barrelUp && moment.view >= 0.999
-        if !renderer.isHidden && !RideView.enabled { renderer.draw(session: session, dt: dt, time: currentTime, spray: spray, wipeout: wipeout, rider: look) }
+        if !renderer.isHidden && !rideViewDraws { renderer.draw(session: session, dt: dt, time: currentTime, spray: spray, wipeout: wipeout, rider: look) }
         barrelView.isHidden = !barrelUp
         if barrelUp && !RideView.enabled { drawBarrel(session, column: look.column, dt: dt, time: currentTime) }
         #if DEBUG
         // The barrel screenshot test reads the depth whichever view draws the barrel (RideView never calls drawBarrel).
         lastDepth = barrelUp ? barrelDepth(session) : 0
         #endif
-        rideView.isHidden = !RideView.enabled
-        if RideView.enabled {
+        rideView.isHidden = !rideViewDraws
+        // The side view draws the ride itself; the barrel's time dilation (free movement) still steps once a frame.
+        if sideView && RideView.enabled && flow.screen == .riding { rideView.stepBarrelTime(session: session, dt: dt) }
+        if rideViewDraws {
             renderer.isHidden = true; barrelView.isHidden = true
             if flow.screen == .riding, cutscene != nil, takeoffHold > 0 {
                 rideView.drawCutscene(at: takeoffTotal - takeoffHold, goofy: settings.stance == .goofy, right: settings.mirrored, dt: dt, size: size)
@@ -749,7 +784,7 @@ final class GameScene: SKScene {
         #endif
 
         #if DEBUG
-        view?.accessibilityValue = GameViewController.testState("screen=\(screenName);cut=\(cutscene == nil ? "none" : takeoffHold > 0 ? "playing" : "done");lineup=\(lineupName);catch=\(catchLast);power=\(String(format: "%.2f", lineup?.power ?? 0));needed=\(lineup?.needed ?? 0);lclock=\(String(format: "%.1f", lineup?.clock ?? 0));move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","));barrel=\(moment.phase);view=\(String(format: "%.2f", moment.view));slow=\(String(format: "%.2f", slow.scale));inTube=\(st.inTube);tell=\(tell.isHidden ? 0 : 1);frozen=\(frozen ? 1 : 0);\(capture.state)")
+        view?.accessibilityValue = GameViewController.testState("screen=\(screenName);viewMode=\(sideView ? "side" : "behind");size=\(Int(size.width))x\(Int(size.height));cut=\(cutscene == nil ? "none" : takeoffHold > 0 ? "playing" : "done");lineup=\(lineupName);catch=\(catchLast);power=\(String(format: "%.2f", lineup?.power ?? 0));needed=\(lineup?.needed ?? 0);lclock=\(String(format: "%.1f", lineup?.clock ?? 0));move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","));barrel=\(moment.phase);view=\(String(format: "%.2f", moment.view));slow=\(String(format: "%.2f", slow.scale));inTube=\(st.inTube);tell=\(tell.isHidden ? 0 : 1);frozen=\(frozen ? 1 : 0);\(capture.state)")
         #endif
     }
 
@@ -912,7 +947,8 @@ final class GameScene: SKScene {
         popAge += dt
         popLabel.alpha = CGFloat(max(0, 1 - popAge / popFade))
         // Pops sit high in the sky band, clear of the surfer; under the barrel's lip they go up beside the pot instead.
-        popLabel.position = CGPoint(x: size.width / 2, y: cover > 0.3 ? size.height - safeArea.top - 160 : size.height * 0.74)
+        // Landscape: the pot is top centre, so pops keep their place under the lip too.
+        popLabel.position = CGPoint(x: size.width / 2, y: landscape ? size.height * 0.76 : cover > 0.3 ? size.height - safeArea.top - 160 : size.height * 0.74)
 
         let riding = flow.screen == .riding && takeoffHold == 0
         wipeLabel.isHidden = !riding
@@ -1078,7 +1114,7 @@ final class GameScene: SKScene {
         feel = f
         for snd in r.sounds { cueSink?.play(.sfx(snd.id, gain: snd.gain, rate: snd.rate)) }
         if let h = r.haptic { cueSink?.play(.haptic(h.id, intensity: h.intensity)) }
-        if RideView.enabled {
+        if rideViewDraws {
             if let c = r.camera { rideView.ride.punch(zoom: c.zoom, shake: c.shake, seconds: c.seconds) }
             if let sp = r.spray {
                 let kind: RideScene.Burst = sp.kind == .fan ? .fan : sp.kind == .lip ? .lip : .landing
@@ -1110,7 +1146,7 @@ final class GameScene: SKScene {
         if let cue = Feedback.cue(for: e, air: airLanded, tuning: content.presentation) {
             if cueSink == nil { haptics?.play(cue) }
             // The older riding view's zoom; the approved view gets its punch from the feel beat above.
-            if feel == nil || !RideView.enabled { kick.hit(zoom: cue.zoom, duration: Double(content.presentation.camera.durationMs) / 1000) }
+            if feel == nil || !rideViewDraws { kick.hit(zoom: cue.zoom, duration: Double(content.presentation.camera.durationMs) / 1000) }
         }
         let text: String?
         switch e.type {
@@ -1226,6 +1262,7 @@ extension GameScene: GameHost {
         catchLineup = nil       // the next session paddles out to a fresh lineup
         cutscenesThisSession = 0
         view?.isPaused = true
+        onLandscape?(false)       // back to the portrait menus
     }
 
     private func reportRide(_ r: RideResult) {

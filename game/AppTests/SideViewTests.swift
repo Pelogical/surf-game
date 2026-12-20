@@ -13,13 +13,14 @@ final class SideViewTests: XCTestCase {
         return try RiderSprites(directory: Bundle.main.resourceURL!.appendingPathComponent("side"), variant: look.variant, ramps: look.ramps)
     }
 
-    static func render(_ sc: WaveArtTests.Scene, content base: GameContent, presentation: Presentation? = nil) throws -> (WaveArtTests.Frame, WaveRenderer) {
+    static func render(_ sc: WaveArtTests.Scene, content base: GameContent, presentation: Presentation? = nil, covered: Bool? = nil) throws -> (WaveArtTests.Frame, WaveRenderer) {
         var content = base
         if let w = sc.wave {
             content = base.riding(wave: try SurfContent.loadWave(WaveArtTests.repo.appendingPathComponent("data/waves/\(w).json")))
         }
         let session = try GameSession(content: content)
         let r = WaveRenderer(presentation: presentation ?? content.presentation, side: true)
+        r.coveredForReview = covered
         r.resize(size)
         let sp = try sprites(content)
         r.setRider(sp, bodyHeightM: content.presentation.rider.bodyHeightM)
@@ -57,6 +58,57 @@ final class SideViewTests: XCTestCase {
         WaveArtTests.Scene(name: "side-05-tube-lab", wave: "tube_lab", ahead: 5, h: 0.45, look: .init(side: "BS", column: "tube")),
         WaveArtTests.Scene(name: "side-06-frontside", ahead: 9, h: 0.5, look: .init(side: "FS", column: "trim")),
     ]
+
+    /// Covered: the lip thrown over the rider in the side view itself (no switch to the behind-view tube).
+    static let barrelScenes = [
+        WaveArtTests.Scene(name: "side-07-barrel-covered", wave: "tube_lab", ahead: 2.5, h: 0.4, look: .init(side: "BS", column: "tube")),
+        WaveArtTests.Scene(name: "side-08-barrel-covered-fs", wave: "tube_lab", ahead: 2.5, h: 0.45, look: .init(side: "FS", column: "tube")),
+    ]
+
+    /// The side view is the ride's default; `-view behind` (UserDefaults "view") brings back the behind view.
+    func testTheSideViewIsTheDefaultAndViewBehindRestoresTheBehindView() throws {
+        let content = try GameContent(bundle: .main)
+        let suite = "SideViewTests.view"
+        let d = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { d.removePersistentDomain(forName: suite) }
+        d.removeObject(forKey: "view")
+        XCTAssertTrue(GameScene.wantsSideView(content.presentation, defaults: d))
+        d.set("behind", forKey: "view")
+        XCTAssertFalse(GameScene.wantsSideView(content.presentation, defaults: d))
+        d.set("side", forKey: "view")
+        XCTAssertTrue(GameScene.wantsSideView(content.presentation, defaults: d))
+    }
+
+    /// The side view draws the barrel moment itself: covered, the lip is thrown over the rider (pixels change around
+    /// the rider) and the drawing never touches the rules' state.
+    func testTheBarrelIsDrawnInTheSideViewAndDrawingLeavesTheRulesAlone() throws {
+        let content = try GameContent(bundle: .main)
+        let sc = Self.barrelScenes[0]
+        let (opened, ro) = try Self.render(sc, content: content, covered: false)
+        let (shut, rc) = try Self.render(sc, content: content, covered: true)
+        XCTAssertEqual(ro.barrelK, 0)
+        XCTAssertEqual(rc.barrelK, 1)
+        let f = rc.riderFrame
+        // Canvas pixels (2 points each, y down) in a box round the rider.
+        let x0 = max(0, Int(f.minX / 2) - 20), x1 = min(opened.w - 1, Int(f.maxX / 2) + 20)
+        let y0 = max(0, Int((Self.size.height - f.maxY) / 2) - 20), y1 = min(opened.h - 1, Int((Self.size.height - f.minY) / 2) + 20)
+        var changed = 0, total = 0
+        for y in y0...y1 { for x in x0...x1 { total += 1; if opened.px[y * opened.w + x] != shut.px[y * shut.w + x] { changed += 1 } } }
+        XCTAssertGreaterThan(Double(changed) / Double(max(1, total)), 0.15, "the lip covers the rider's part of the screen")
+
+        // Drawing a covered frame leaves the session exactly as it was (rendering never mutates the simulation).
+        let c2 = content.riding(wave: try SurfContent.loadWave(WaveArtTests.repo.appendingPathComponent("data/waves/tube_lab.json")))
+        let session = try GameSession(content: c2)
+        _ = session.advance(0.5, input: { FreeInput() })
+        let before = "\(session.sim.st)", tick = session.sim.st.tick
+        let r = WaveRenderer(presentation: content.presentation, side: true)
+        r.coveredForReview = true
+        r.resize(Self.size)
+        r.setRider(try Self.sprites(content), bodyHeightM: content.presentation.rider.bodyHeightM)
+        for _ in 0..<10 { r.draw(session: session, dt: 1 / 60.0, time: 0) }
+        XCTAssertEqual("\(session.sim.st)", before)
+        XCTAssertEqual(session.sim.st.tick, tick)
+    }
 
     func testSideSpritesLoad() throws {
         let content = try GameContent(bundle: .main)
@@ -102,6 +154,10 @@ final class SideViewTests: XCTestCase {
         let dir = WaveArtTests.repo.appendingPathComponent("art/wave/review/side")
         for sc in Self.scenes {
             let (f, _) = try Self.render(sc, content: content)
+            try WaveArtTests.writePNG(f, dir.appendingPathComponent("\(sc.name).png"))
+        }
+        for sc in Self.barrelScenes {
+            let (f, _) = try Self.render(sc, content: content, covered: true)
             try WaveArtTests.writePNG(f, dir.appendingPathComponent("\(sc.name).png"))
         }
     }

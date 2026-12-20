@@ -82,6 +82,12 @@ final class WaveRenderer: SKNode {
     var paints = true
     /// The white-water variant drawn (`WhiteWaterStyles.selected` unless a test sets it).
     var whiteWater: String?
+    /// Side view: tests set this to draw the covered barrel without riding into one (nil: the rules' own `inTube`).
+    var coveredForReview: Bool?
+    /// Side view: how far the lip has thrown over the rider, 0 open ... 1 covered, eased. Presentation only.
+    private(set) var barrelK = 0.0
+    /// Side view: the barrel's stretch along the line this frame (the foam ball to just past the rider).
+    private var barrelS0 = 0.0, barrelS1 = 0.0
 
     init(presentation: Presentation, art: WaveArt = .bundled, side: Bool = false) {
         let sv = side ? presentation.sideView : nil
@@ -117,7 +123,7 @@ final class WaveRenderer: SKNode {
 
     required init?(coder aDecoder: NSCoder) { fatalError("not used") }
 
-    func reset() { camX = 0; camY = 3; camPlaced = false; wake = [] }
+    func reset() { camX = 0; camY = 3; camPlaced = false; wake = []; barrelK = 0 }
 
     /// The rider's sheet. Cells are cut and coloured once and kept.
     func setRider(_ s: RiderSprites, bodyHeightM: Double) {
@@ -255,6 +261,14 @@ final class WaveRenderer: SKNode {
         cosYaw = cos(cam.yaw); sinYaw = sin(cam.yaw)
         let big = min(1, max(0, Double(sim.wave.heightMm - 1400) / 3200))
         artTick = st.tick + Int(((wipeout?.elapsed ?? 0) * 60).rounded(.down))
+        if side {
+            // The barrel moment is drawn in this view (no switch to the behind-view tube): the lip throws over the
+            // rider while the rules say covered, and opens back out after.
+            let covered = coveredForReview ?? (st.inTube != 0 && st.mode != .done)
+            barrelK += ((covered ? 1 : 0) - barrelK) * (coveredForReview != nil ? 1 : min(1, dt * 7))
+            if barrelK < 0.001 { barrelK = 0 }
+            barrelS0 = view.foam; barrelS1 = max(view.s, view.foam + 1.5) + 1.1
+        }
 
         // The world is drawn at the sprite's scale at `refDepthM` in front of the camera, on every phone size: a
         // taller screen sees more water, not a bigger world.
@@ -291,7 +305,7 @@ final class WaveRenderer: SKNode {
         timed(0) { drawBackdrop() }
         if backdropOnly { back.commit(); return }
         timed(1) { drawSurface() }
-        timed(3) { drawRibs(view); drawGlints(); drawWake(st, view, dt) }
+        timed(3) { if side { drawStreaks(); drawSideHollow() } else { drawRibs(view) }; drawGlints(); drawWake(st, view, dt) }
         timed(4) { drawLip(view) }
         // Navy round all the foam, then spray off its edges, reseeded every few ticks.
         timed(5) { back.outlineFoam(outline, minY: Int(horizonRow) - 30, tops: &edgeTops, all: &edgeAll) }
@@ -300,7 +314,7 @@ final class WaveRenderer: SKNode {
         timed(7) {
             front.clear()
             drawSurfer(st, view, look)
-            drawFoamWarning(gapM: view.s - view.foam)
+            if side { drawSideCurtain(view) } else { drawFoamWarning(gapM: view.s - view.foam) }
             drawSpray(spray)
             drawWipeout(wipeout, view, time)
         }
@@ -326,7 +340,10 @@ final class WaveRenderer: SKNode {
         backdropPlacement = (skyX, seaX, top)
         for y in 0..<back.h {
             let r = y - top
-            if r < 0 { back.blitRow(y, from: bd.px, srcW: bd.w, srcRow: 0, x0: skyX) }
+            // Side view: the landscape frame sees above the picture's top; repeating its top row there drew a stripe up
+            // from the sun, so those rows take the top-left sky colour instead.
+            if r < 0 && side { back.rows(y, y + 1, bd.px[0]) }
+            else if r < 0 { back.blitRow(y, from: bd.px, srcW: bd.w, srcRow: 0, x0: skyX) }
             else if r < b.splitRow { back.blitRow(y, from: bd.px, srcW: bd.w, srcRow: r, x0: skyX) }
             else { back.blitRow(y, from: bd.px, srcW: bd.w, srcRow: min(bd.h - 1, r), x0: seaX) }
         }
@@ -389,6 +406,9 @@ final class WaveRenderer: SKNode {
     /// without the reference counting and access checks that class properties and arrays cost per pixel.
     private struct Shade {
         var foam = 0.0, fw = 1.0, lowH = 0.0, wwTop = 0.0, edgeM = 0.0, lump = 0.0, crumble = 0.0, flow = 0.0, unitK = 0.0
+        /// Side view: metres the white water's leading edge leans back toward its top, so it reads as a rolling pile of
+        /// foam from the side rather than a wall (0 in the behind view).
+        var roundM = 0.0
         var footTop = 0.0, footBottom = 0.0, footSpan = 1.0, shTop = 0.0, shDepth = 0.0, minThrow = 0.0, featherM = 1.0
         var camX = 0.0, camS = 0.0, sinYaw = 0.0, cosYaw = 1.0
         var shadow: UInt32 = 0, flats: UInt32 = 0, footCount = 1, wwCount = 1, w = 1
@@ -418,7 +438,8 @@ final class WaveRenderer: SKNode {
         func pixel(_ x: Int, _ y: Int, _ i: Int, _ s: Double, _ h: Double) {
             if s < foam && h > lowH && h < wwTop, let style {
                 let a = Int((h * fw * 7.5 + crumble * 3).rounded(.down)) & 1023
-                let e = foam - edgeM * (0.25 + 0.75 * edge[a])
+                let up = max(0, h - 0.35)
+                let e = foam - edgeM * (0.25 + 0.75 * edge[a]) - roundM * up * up
                 let b = Int((s * 6.6 - crumble * 1.5).rounded(.down)) & 1023
                 if s < e && h < 1.0 + lump * (edge[b] * 1.6 - 0.55) {
                     let unit = unitK / max(0.7, -((0.5 - h) * fw - camX) * sinYaw + (s - camS) * cosYaw)
@@ -500,7 +521,7 @@ final class WaveRenderer: SKNode {
         var c = Shade(tops: t.tops, bands: t.bands, foot: t.foot, ww: t.ww, edge: t.edge, px: back.pixels, fm: back.foamMask,
                       fs: back.foamScale, behind: behind, style: style)
         c.foam = foamS; c.fw = faceWidth; c.lowH = ww.lowH; c.wwTop = style == nil ? -Double.infinity : 2.0
-        c.edgeM = ww.edgeM; c.lump = ww.topLumpH; c.crumble = Double(artTick) / 60 * 0.6
+        c.edgeM = ww.edgeM; c.lump = ww.topLumpH * (side ? 1.6 : 1); c.roundM = side ? 4.5 : 0; c.crumble = Double(artTick) / 60 * 0.6
         c.flow = ww.flowMps * Double(artTick) / 60; c.unitK = focal * scale / Double(Self.pixelPoints)
         c.footTop = f.footTopH; c.footBottom = f.footBottomH; c.footSpan = f.footTopH - f.footBottomH
         c.shTop = f.shadowTopH; c.shDepth = f.shadowDepthH * (side ? 0.35 : 1); c.minThrow = art.lip.minThrow; c.featherM = art.lip.featherM
@@ -580,18 +601,24 @@ final class WaveRenderer: SKNode {
     /// it turns to foam, one connected mass whose edge is lobes of uneven size with small teeth and the odd claw, the
     /// last part of each lobe hooking down and back under. Drawn far to near in strips about a pixel apart.
     private func drawLip(_ view: Pose) {
-        let L = art.lip
-        let H0 = drawnFace, RX = L.reachX * H0, RU = L.rise * H0, DROP = L.drop * H0
+        let L = art.lip, side = self.side
+        let H0 = drawnFace, RX = L.reachX * H0, RU = L.rise * H0, DROP = L.drop * H0 * (side ? 0.45 : 1)
+        let hookK = side ? 0.15 : 1.0
         func psiMax(_ s: Double) -> Double {
             let base = Double.pi * (0.26 + 0.40 * throwAt(s))
             let n = ArtNoise.fbm(s * 1.9 + 100)
+            // Side view: a smooth roll with no claws or teeth (from the side, the lobes hung down like icicles).
+            if side { return base * (0.80 + 0.30 * n) }
             let claw = max(0, ArtNoise.value(s * 4.3 + 50) - 0.62) * 1.6
             let small = abs(ArtNoise.value(s * 8.7 + 7) - 0.5) * 0.5
             return base * (0.58 + 0.60 * n + claw + small)
         }
         struct Strip { let s: Double, t: Double, pm: Double, crestX: Double, crestY: Double, unit: Double, at: P }
         var strips: [Strip] = []
-        var s = max(foamS - 0.3, camS + 0.8)
+        // Side view: the camera stands out on the flats, so the lip is seen well up the line behind it too; where the
+        // lip is thrown over the rider (the barrel), drawSideCurtain draws it instead.
+        var s = side ? max(foamS - 0.3, camS - 30) : max(foamS - 0.3, camS + 0.8)
+        if side && barrelK > 0.5 { s = max(s, barrelS1 - 0.2) }
         let end = view.s + L.aheadM
         // Strips about `L.stripPx` apart on screen: the crest's own movement on screen per metre, measured from the
         // last strip, with the throw's reach (which moves further) allowed for.
@@ -611,8 +638,8 @@ final class WaveRenderer: SKNode {
             var x = st.crestX + RX * st.t * (1 - cos(psi))
             var y = st.crestY + (psi < .pi / 2 ? RU * sin(psi) : RU - (RU + DROP * st.t) * (1 - sin(psi)))
             let e = max(0, psi - (1 - L.hookPart) * st.pm)
-            x -= L.hookX * RX * st.t * e * e
-            y -= L.hookY * H0 * st.t * e
+            x -= L.hookX * RX * st.t * e * e * hookK
+            y -= L.hookY * H0 * st.t * e * hookK
             let q = pix(st.s, x, y)
             return (q.x, q.y)
         }
@@ -652,6 +679,113 @@ final class WaveRenderer: SKNode {
                     back.quad(pa, pb, qb, qa, lipFoam[tone], foamKind: 1, scale: scale, keep: keep)
                 }
             }
+        }
+    }
+
+    // MARK: - Side view (owner 2026-12-20)
+
+    /// Side view: the face's texture as short streaks along the line, one tone lighter than the band they lie on.
+    /// Fixed to the water, so they stream past as the rider moves. (The behind view's ribs run up the face; seen from
+    /// the side they stood in vertical dashes that read as rain.)
+    private func drawStreaks() {
+        let f = art.face, spacing = 0.7
+        let k0 = Int(((camS - 30) / spacing).rounded(.up)), k1 = Int(((camS + 60) / spacing).rounded(.down))
+        guard k0 <= k1 else { return }
+        for k in k0...k1 {
+            let s = Double(k) * spacing
+            if s < foamS + 0.4 { continue }
+            for j in 0..<3 where ArtNoise.hash(k, j + 11) > 0.45 {
+                let h = 0.1 + 0.78 * ArtNoise.hash(k, j + 21)
+                let len = 0.5 + 1.6 * ArtNoise.hash(k, j + 31)
+                if s + len < foamS + 0.4 { continue }
+                let w0 = wavePoint(s, h), w1 = wavePoint(s + len, h)
+                let p0 = pix(s, w0.x, w0.y), p1 = pix(s + len, w1.x, w1.y)
+                var b = 7
+                while b > 0 && h > f.bandTops[b - 1] { b -= 1 }
+                let inShadow = h > f.shadowTopH - f.shadowDepthH * 0.35 * throwAt(s)
+                // Toward the flats they thin out in an ordered dither, as the ribs did.
+                let fade = h < 0.3 ? max(4, Int(16 * h / 0.3)) : 16
+                ribLine((p0.x, p0.y), (p1.x, p1.y), inShadow ? bands[0] : ribTones[b], keep: fade)
+            }
+        }
+    }
+
+    /// Side view, covered: the face behind the rider goes dark under the thrown lip (the hollow), darkest deep in
+    /// toward the foam ball and lighter toward the mouth.
+    private func drawSideHollow() {
+        guard barrelK > 0.02 else { return }
+        let s0 = barrelS0, s1 = barrelS1, len = max(0.5, s1 - s0)
+        let keep = max(1, min(16, Int((16 * barrelK).rounded())))
+        var s = s0
+        while s < s1 {
+            let n = min(s1, s + 0.25)
+            let deep = (s1 - s) / len              // 1 at the foam ball ... 0 at the mouth
+            let col = deep > 0.5 ? shadow : bands[0]
+            let ca = crest(s), cb = crest(n)
+            let a0 = wavePoint(s, 0.06, crestM: ca), a1 = wavePoint(s, 1, crestM: ca)
+            let b0 = wavePoint(n, 0.06, crestM: cb), b1 = wavePoint(n, 1, crestM: cb)
+            let pa0 = pix(s, a0.x, a0.y), pa1 = pix(s, a1.x, a1.y), pb0 = pix(n, b0.x, b0.y), pb1 = pix(n, b1.x, b1.y)
+            back.quad((pa0.x, pa0.y), (pa1.x, pa1.y), (pb1.x, pb1.y), (pb0.x, pb0.y), col, foamKind: 0,
+                      keep: deep < 0.2 ? max(1, keep / 2) : keep)
+            s = n
+        }
+    }
+
+    /// Side view, covered: the lip thrown over the rider and down onto the flats in front, as a curtain along the
+    /// barrel. Blue sheet at the top, a see-through veil (ordered dither) where it crosses the rider so the rider stays
+    /// readable, foam where it lands, and the mouth's edge drawn as a white curl just past the rider. Presentation only.
+    private func drawSideCurtain(_ view: Pose) {
+        guard barrelK > 0.02 else { return }
+        let s0 = barrelS0 - 0.2, s1 = barrelS1, k = barrelK
+        let np = 14
+        let landX = (0.5 + 0.22) * faceWidth            // where the lip lands: out on the flats in front of the face
+        func arc(_ s: Double) -> [P] {
+            let c = wavePoint(s, 1, crestM: crest(s))
+            var out: [P] = []
+            out.reserveCapacity(np + 1)
+            for i in 0...np {
+                let psi = Double.pi * k * Double(i) / Double(np)
+                let x = c.x + (landX - c.x) * (1 - cos(psi)) / 2 + 0.10 * faceWidth * sin(psi)
+                let y = c.y * (1 + cos(psi)) / 2 + 0.22 * c.y * sin(psi)
+                let p = pix(s, x, y)
+                out.append((p.x, p.y))
+            }
+            return out
+        }
+        var s = s0
+        var prev = arc(s)
+        while s < s1 {
+            let n = min(s1, s + 0.2)
+            let next = arc(n)
+            // Deep in (behind the rider on screen) the veil is thicker; over the rider it is thin.
+            let near = abs((s + n) / 2 - view.s) < 1.1
+            for i in 0..<np {
+                let f = (Double(i) + 0.5) / Double(np)
+                let a = prev[i], b = next[i], c = next[i + 1], d = prev[i + 1]
+                if f < 0.22 {
+                    front.quad(a, b, c, d, f < 0.08 ? sheet[0] : f < 0.15 ? sheet[1] : sheet[2])
+                } else if f < 0.8 {
+                    front.quad(a, b, c, d, f < 0.5 ? sheet[1] : sheet[0], keep: near ? 4 : 9)
+                } else {
+                    let v = ArtNoise.fbm(n * 2.6, f * 6 + Double(artTick) / 40)
+                    front.quad(a, b, c, d, lipFoam[v < 0.45 ? 0 : v < 0.6 ? 1 : 2], keep: f < 0.88 ? 10 : 16)
+                }
+            }
+            prev = next; s = n
+        }
+        // The mouth: the lip's leading edge as a white curl, bulging ahead of the rider like a hook seen from the side.
+        let edge = arc(s1)
+        guard let top = edge.first, let bottom = edge.last else { return }
+        let bulge = abs(bottom.y - top.y) * 0.22
+        var last: P?
+        for (i, p) in edge.enumerated() {
+            let t = Double(i) / Double(np)
+            let q: P = (p.x + bulge * sin(Double.pi * t), p.y)
+            if let l = last {
+                front.line(l, q, lipFoam[0], thick: 3)
+                front.line((l.x + 3, l.y), (q.x + 3, q.y), lipFoam[1])
+            }
+            last = q
         }
     }
 
