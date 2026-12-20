@@ -1,0 +1,8 @@
+grid-0: baseX 10.0 baseYM 3.0 horizon 0.35 faceScale 1.0 riderUnit 47.05882352941177 rider (210.0, 88.0, 184.0, 168.0)
+grid-1: baseX 16.0 baseYM 3.0 horizon 0.35 faceScale 1.0 riderUnit 47.05882352941177 rider (210.0, 88.0, 184.0, 168.0)
+grid-2: baseX 16.0 baseYM 5.0 horizon 0.35 faceScale 1.0 riderUnit 47.05882352941177 rider (210.0, -6.0, 184.0, 168.0)
+grid-3: baseX 22.0 baseYM 4.0 horizon 0.35 faceScale 1.0 riderUnit 47.05882352941177 rider (210.0, 42.0, 184.0, 168.0)
+grid-4: baseX 22.0 baseYM 6.0 horizon 0.4 faceScale 1.0 riderUnit 47.05882352941177 rider (210.0, -76.0, 184.0, 168.0)
+grid-5: baseX 30.0 baseYM 6.0 horizon 0.4 faceScale 1.0 riderUnit 47.058823529411775 rider (210.0, -76.0, 184.0, 168.0)
+grid-6: baseX 16.0 baseYM 4.0 horizon 0.4 faceScale 1.4 riderUnit 47.05882352941177 rider (210.0, 22.0, 184.0, 168.0)
+grid-7: baseX 22.0 baseYM 5.0 horizon 0.4 faceScale 1.4 riderUnit 47.05882352941177 rider (210.0, -24.0, 184.0, 168.0)

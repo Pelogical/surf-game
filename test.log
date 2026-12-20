@@ -1,0 +1,71 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project game/SurfExe.xcodeproj -scheme SURF.EXE -destination id=5C93EBEC-7E39-449D-9332-247DC56EA30E -derivedDataPath /Users/runner/work/surf-game/surf-game/build/DerivedData "-only-testing:SurfExeTests/SideViewTests"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  SurfCore: /Users/runner/work/surf-game/surf-game/game/SurfCore
+  SurfFrontEnd: /Users/runner/work/surf-game/surf-game/game/SurfFrontEnd
+  SurfMeta: /Users/runner/work/surf-game/surf-game/game/SurfMeta
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:5C93EBEC-7E39-449D-9332-247DC56EA30E, OS:26.2, name:iPhone 16e }
+{ platform:iOS Simulator, arch:x86_64, id:5C93EBEC-7E39-449D-9332-247DC56EA30E, OS:26.2, name:iPhone 16e }
+objc[12011]: Class _TtC8SurfCore7FreeSim is implemented in both /Users/runner/work/surf-game/surf-game/build/DerivedData/Build/Products/Debug-iphonesimulator/PackageFrameworks/SurfCore_-28EB4FECB8299DCF_PackageProduct.framework/SurfCore_-28EB4FECB8299DCF_PackageProduct (0x1055955b8) and /Users/runner/Library/Developer/CoreSimulator/Devices/5C93EBEC-7E39-449D-9332-247DC56EA30E/data/Containers/Bundle/Application/69ED477F-FE88-4A0F-8F51-5E945DD34048/SURF.EXE.app/SURF.EXE.debug.dylib (0x105fe2018). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+objc[12011]: Class _TtC8SurfCore16PlaytestRecorder is implemented in both /Users/runner/work/surf-game/surf-game/build/DerivedData/Build/Products/Debug-iphonesimulator/PackageFrameworks/SurfCore_-28EB4FECB8299DCF_PackageProduct.framework/SurfCore_-28EB4FECB8299DCF_PackageProduct (0x105595a10) and /Users/runner/Library/Developer/CoreSimulator/Devices/5C93EBEC-7E39-449D-9332-247DC56EA30E/data/Containers/Bundle/Application/69ED477F-FE88-4A0F-8F51-5E945DD34048/SURF.EXE.app/SURF.EXE.debug.dylib (0x105fe2470). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+objc[12011]: Class _TtC8SurfCore9RideJudge is implemented in both /Users/runner/work/surf-game/surf-game/build/DerivedData/Build/Products/Debug-iphonesimulator/PackageFrameworks/SurfCore_-28EB4FECB8299DCF_PackageProduct.framework/SurfCore_-28EB4FECB8299DCF_PackageProduct (0x105595bf0) and /Users/runner/Library/Developer/CoreSimulator/Devices/5C93EBEC-7E39-449D-9332-247DC56EA30E/data/Containers/Bundle/Application/69ED477F-FE88-4A0F-8F51-5E945DD34048/SURF.EXE.app/SURF.EXE.debug.dylib (0x105fe2650). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+2026-12-20 19:44:19.892420+0000 SURF.EXE[12011:37608] [UIFocus] SKView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-20 19:44:19.922063+0000 SURF.EXE[12011:37608] [UIFocus] SurfExe.FrontEndView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-20 19:44:21.812430+0000 SURF.EXE[12011:37608] [plugin] AddInstanceForFactory: No factory registered for id <CFUUID 0x60000022d6c0> F8BB1C28-BAE8-11D6-9C31-00039315CD46
+2026-12-20 19:44:21.943577+0000 SURF.EXE[12011:38363] [AudioConverter]     AudioConverterOOP.cpp:1084  Failed to prepare AudioConverterService: -302
+2026-12-20 19:44:22.144403+0000 SURF.EXE[12011:37608] [AQ]        LoudnessManager.mm:1755  ReadPListFile: unable to open stream for LoudnessManager plist
+2026-12-20 19:44:22.144624+0000 SURF.EXE[12011:37608] [AQ]        LoudnessManager.mm:1261  GetHardwarePlatformKey: cannot get acoustic ID
+2026-12-20 19:44:22.144722+0000 SURF.EXE[12011:37608] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 19:44:22.144799+0000 SURF.EXE[12011:37608] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 19:44:22.152161+0000 SURF.EXE[12011:37608] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 19:44:22.152644+0000 SURF.EXE[12011:37608] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 19:44:22.161186+0000 SURF.EXE[12011:37608] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 19:44:22.161923+0000 SURF.EXE[12011:37608] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 19:44:22.167247+0000 SURF.EXE[12011:37608] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 19:44:22.167561+0000 SURF.EXE[12011:37608] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 19:44:22.186530+0000 SURF.EXE[12011:37608] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 19:44:22.187151+0000 SURF.EXE[12011:37608] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 19:44:22.439849+0000 SURF.EXE[12011:37608] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-20 19:44:22.440083+0000 SURF.EXE[12011:37608] Errors found! Invalidating cache...
+2026-12-20 19:44:29.917795+0000 SURF.EXE[12011:38368] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-20 19:44:30.290233+0000 SURF.EXE[12011:37608] SKView: no drawables available for rendering. Skipping this frame.
+2026-12-20 19:44:30.840557+0000 SURF.EXE[12011:39437] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 19:44:30.842083+0000 SURF.EXE[12011:39437] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 19:44:30.850313+0000 SURF.EXE[12011:39437] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 19:44:30.850483+0000 SURF.EXE[12011:39437] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-20 19:44:30.868362+0000 SURF.EXE[12011:39437] [] (Fig) signalled err=-12900 at <>:1233
+2026-12-20 19:44:30.872116+0000 SURF.EXE[12011:39437] [] <<<< VRP >>>> signalled err=-12852 at <>:2326
+Test Suite 'Selected tests' started at 2026-12-20 19:44:34.207.
+Test Suite 'SurfExeTests.xctest' started at 2026-12-20 19:44:34.209.
+Test Suite 'SideViewTests' started at 2026-12-20 19:44:34.210.
+Test Case '-[SurfExeTests.SideViewTests testSideSpritesLoad]' started.
+Test Case '-[SurfExeTests.SideViewTests testSideSpritesLoad]' passed (0.483 seconds).
+Test Case '-[SurfExeTests.SideViewTests testTheRiderIsOnScreenInTheSideView]' started.
+Test Case '-[SurfExeTests.SideViewTests testTheRiderIsOnScreenInTheSideView]' passed (1.468 seconds).
+Test Case '-[SurfExeTests.SideViewTests testWriteSideCameraGrid]' started.
+Test Case '-[SurfExeTests.SideViewTests testWriteSideCameraGrid]' passed (4.242 seconds).
+Test Case '-[SurfExeTests.SideViewTests testWriteSideFrames]' started.
+Test Case '-[SurfExeTests.SideViewTests testWriteSideFrames]' passed (3.358 seconds).
+Test Suite 'SideViewTests' passed at 2026-12-20 19:44:43.763.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 9.550 (9.553) seconds
+Test Suite 'SurfExeTests.xctest' passed at 2026-12-20 19:44:43.764.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 9.550 (9.554) seconds
+Test Suite 'Selected tests' passed at 2026-12-20 19:44:43.764.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 9.550 (9.557) seconds
+2026-12-20 19:44:43.795483+0000 SURF.EXE[12011:37608] SKView: no drawables available for rendering. Skipping this frame.
+2026-12-20 19:44:44.869 xcodebuild[10625:33740] [MT] IDETestOperationsObserverDebug: 57.105 elapsed -- Testing started completed.
+2026-12-20 19:44:44.869 xcodebuild[10625:33740] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-20 19:44:44.869 xcodebuild[10625:33740] [MT] IDETestOperationsObserverDebug: 57.105 sec, +57.105 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/surf-game/surf-game/build/DerivedData/Logs/Test/Test-SURF.EXE-2026.12.20_19-43-41-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
