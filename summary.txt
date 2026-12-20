@@ -1,0 +1,4 @@
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/build.log:/Users/runner/work/surf-game/surf-game/game/AppUITests/SideViewUITests.swift:123:31: error: cannot call value of non-function type 'String'
+out/build.log:            XCTAssertNotEqual(state(game)["inTube"], "0", "the rider is in the barrel")
+out/build.log:The following build commands failed:
