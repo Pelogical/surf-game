@@ -52,7 +52,8 @@ final class TitlePage: Page {
                 addChild(b)
             }
         } else {
-            let p = PixelLabel("TAP ANYWHERE", scale: 2.5, shadow: UI.ink)
+            // Arcade runs: one tap and the run starts (owner 2026-12-20).
+            let p = PixelLabel(fe.arcadeOn ? "TAP TO SURF" : "TAP ANYWHERE", scale: 2.5, shadow: UI.ink)
             p.position = CGPoint(x: midX, y: bottom + max(70, size.height * 0.12))
             addChild(p)
             prompt = p
@@ -330,6 +331,8 @@ final class WaterHUD: SKNode {
     private var card: SKNode?
     private var cardLeft = 0.0
     private(set) var cardShowing = false
+    /// The arcade run's results card, while it is up.
+    private var resultCard: SKNode?
 
     init(_ fe: FrontEnd) {
         self.fe = fe
@@ -373,6 +376,8 @@ final class WaterHUD: SKNode {
 
     func takesTouch(at p: CGPoint) -> Bool {
         guard !isHidden else { return false }
+        // The arcade results card takes every touch: the ride under it is holding still.
+        if resultCard != nil { return true }
         if pauseButton.hitTest(convert(p, to: pauseButton)) { return true }
         // Free surf: a tap on the score card goes straight to the next wave.
         if cardShowing, let t = cardTap, t.hitTest(convert(p, to: t)) { return true }
@@ -389,6 +394,10 @@ final class WaterHUD: SKNode {
 
     func refresh() {
         let l = fe.ledger
+        // The arcade run: its own HUD is drawn by the ride; the wave totals and the streak line stay out of it.
+        if fe.arcadeResult == nil, resultCard != nil { resultCard?.removeFromParent(); resultCard = nil }
+        pauseButton.isHidden = resultCard != nil
+        sessionLine.isHidden = fe.inArcadeRun
         if let h = fe.port.heat {
             // Contest HUD: clock, place, waves left and what one wave needs.
             let clock = String(format: "%d:%02d", h.secondsLeft / 60, h.secondsLeft % 60)
@@ -550,6 +559,105 @@ final class WaterHUD: SKNode {
             (scene as? FrontEndScene)?.dismissCoach()
             fe.nextWave()
         }
+    }
+}
+
+// MARK: - The arcade run's cards (owner 2026-12-20: classic indie arcade surfing)
+
+extension WaterHUD {
+    /// Between two waves of a run: one word, then the next wave (the run's clock is stopped meanwhile).
+    func showArcadeGap(_ r: WaveReport) {
+        card?.removeFromParent()
+        let n = SKNode()
+        let wiped = r.outcome.isWipeout
+        let l = PixelLabel(wiped ? "WIPEOUT" : "NEXT WAVE", scale: 4, color: wiped ? UI.coral : UI.mint, shadow: UI.ink)
+        n.addChild(l)
+        n.position = CGPoint(x: size.width / 2, y: size.height * 0.55)
+        n.alpha = 0
+        n.run(.fadeIn(withDuration: 0.1))
+        addChild(n)
+        card = n
+        cardTap = nil
+        cardLeft = FrontEnd.arcadeGapSeconds
+        cardShowing = true
+        refresh()
+    }
+
+    /// The run is over: score, best, stars, goals, a board opened, and one big AGAIN.
+    func showArcadeResult(_ r: ArcadeResult) {
+        resultCard?.removeFromParent()
+        card?.removeFromParent(); card = nil; cardShowing = false; cardTap = nil
+        let fe = self.fe
+        let n = SKNode()
+        let w = min(size.width - safe.left - safe.right - 40, 600), h = min(size.height - safe.top - safe.bottom - 24, 330)
+        let back = UI.panelNode(CGSize(width: w, height: h), fill: UI.night, border: UI.ink, highlight: SKColor(hex: 0x2E3B6B))
+        back.alpha = 0.96
+        n.addChild(back)
+        let left = -w / 4, right = w / 4, top = h / 2
+        // Left: the score and the best.
+        let head = PixelLabel("SCORE", scale: 2, color: UI.foam)
+        head.position = CGPoint(x: left, y: top - 30)
+        n.addChild(head)
+        let score = PixelLabel(ArcadeHUD.grouped(r.score), scale: 7, color: UI.gold, shadow: UI.ink)
+        score.fitOneLine(w / 2 - 30, minScale: 3)
+        score.position = CGPoint(x: left, y: top - 78)
+        n.addChild(score)
+        let best = PixelLabel(r.newBest ? "NEW BEST!" : "BEST " + ArcadeHUD.grouped(r.best), scale: r.newBest ? 3 : 2,
+                              color: r.newBest ? UI.coral : UI.foam, shadow: UI.ink)
+        best.position = CGPoint(x: left, y: top - 122)
+        n.addChild(best)
+        if r.newBest { best.run(.repeatForever(.sequence([.fadeAlpha(to: 0.45, duration: 0.35), .fadeAlpha(to: 1, duration: 0.35)]))) }
+        // The run's stars, one per goal, and the total.
+        let stars = SKNode()
+        for (i, g) in r.goals.enumerated() {
+            let st = PixelLabel("★", scale: 5, color: g.done ? UI.gold : SKColor(white: 1, alpha: 0.25), shadow: g.done ? UI.ink : nil)
+            st.position = CGPoint(x: CGFloat(i - (r.goals.count - 1) / 2) * 40 - (r.goals.count % 2 == 0 ? 20 : 0), y: 0)
+            stars.addChild(st)
+            if g.done { st.setScale(0.2); st.run(.sequence([.wait(forDuration: 0.25 + 0.2 * Double(i)), .scale(to: 1, duration: 0.15)])) }
+        }
+        stars.position = CGPoint(x: left, y: top - 168)
+        n.addChild(stars)
+        let total = PixelLabel("+\(r.starsEarned) ★   \(r.totalStars) ★ IN ALL", scale: 2, color: UI.foam)
+        total.position = CGPoint(x: left, y: top - 204)
+        n.addChild(total)
+        // Right: the goals and what the stars open.
+        let gh = PixelLabel("GOALS", scale: 2, color: UI.foam)
+        gh.position = CGPoint(x: right, y: top - 30)
+        n.addChild(gh)
+        for (i, g) in r.goals.enumerated() {
+            let l = PixelLabel((g.done ? "✓ " : "· ") + g.goal.text, scale: 1.5, color: g.done ? UI.mint : UI.grey, align: .left)
+            l.maxWidth = w / 2 - 36
+            l.position = CGPoint(x: 18, y: top - 62 - CGFloat(i) * 34)
+            n.addChild(l)
+        }
+        let boardLine: String, boardColor: SKColor
+        if let b = r.newBoards.last {
+            boardLine = "NEW BOARD UNLOCKED: " + Format.label(b).uppercased(); boardColor = UI.gold
+        } else if let u = r.nextUnlock {
+            boardLine = "NEXT BOARD: " + Format.label(u.board).uppercased() + " AT \(u.stars) ★"; boardColor = UI.foam
+        } else { boardLine = "EVERY BOARD UNLOCKED"; boardColor = UI.mint }
+        let bl = PixelLabel(boardLine, scale: r.newBoards.isEmpty ? 1.5 : 2, color: boardColor, shadow: UI.ink)
+        bl.maxWidth = w / 2 - 30
+        bl.position = CGPoint(x: right, y: top - 186)
+        n.addChild(bl)
+        if !r.newBoards.isEmpty { bl.run(.repeatForever(.sequence([.scale(to: 1.06, duration: 0.3), .scale(to: 1, duration: 0.3)]))) }
+        // One big AGAIN, a small MENU.
+        let again = PixelButton("AGAIN ▶", size: CGSize(width: 220, height: 58), style: .primary, scale: 3) { fe.arcadeAgain() }
+        again.name = "arcadeAgain"
+        again.position = CGPoint(x: 40, y: -h / 2 + 46)
+        n.addChild(again)
+        let menu = PixelButton("MENU", size: CGSize(width: 96, height: 44), style: .ghost) { fe.arcadeMenu() }
+        menu.name = "arcadeMenu"
+        menu.position = CGPoint(x: -w / 2 + 70, y: -h / 2 + 46)
+        n.addChild(menu)
+        n.position = CGPoint(x: (size.width + safe.left - safe.right) / 2, y: size.height / 2 + (safe.bottom - safe.top) / 2)
+        n.setScale(0.85)
+        n.alpha = 0
+        n.run(.sequence([.wait(forDuration: 0.6), .group([.fadeIn(withDuration: 0.15), .scale(to: 1, duration: 0.15)])]))
+        addChild(n)
+        resultCard = n
+        if r.newBest { MenuAudio.shared.play(.trophy) } else if !r.newBoards.isEmpty { MenuAudio.shared.play(.unlock) } else { MenuAudio.shared.play(.medal) }
+        refresh()
     }
 }
 

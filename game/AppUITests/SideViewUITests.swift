@@ -127,11 +127,12 @@ final class SideViewUITests: XCTestCase {
     }
 
     /// Play Now with the front end: portrait menu, landscape ride with the in-water HUD, the score card in landscape,
-    /// and back to portrait when the session ends.
+    /// and back to portrait when the session ends. Pins `-arcade NO` (2026-12-20): Free Surf now plays arcade runs,
+    /// which have no score card between waves (ArcadeUITests covers them); this keeps the plain loop covered.
     func testPlayNowRidesLandscapeAndTheMenusComeBackPortrait() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-skipIntro", "YES", "-freshProfile", "YES", "-returningPlayer", "YES", "-frontEndScreen", "menu",
-                               "-wave", "left", "-stance", "regular"]
+                               "-wave", "left", "-stance", "regular", "-arcade", "NO"]
         app.launch()
         let fe = app.otherElements["frontEnd"], game = app.otherElements["game"]
         XCTAssertTrue(fe.waitForExistence(timeout: 20))

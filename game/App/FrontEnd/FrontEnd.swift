@@ -45,12 +45,36 @@ final class FrontEnd {
 
     /// Seconds the score card floats before the next wave starts by itself.
     static let scoreCardSeconds = 2.0
+    /// Seconds between waves in an arcade run (the run's clock does not run here).
+    static let arcadeGapSeconds = 0.7
+
+    // MARK: the arcade run (owner 2026-12-20: "a classic indie arcade surfing app experience")
+
+    /// Free Surf plays 60-second arcade runs (the side-on ride; `-arcade NO` keeps the plain loop). Set by the view
+    /// controller.
+    var arcadeOn = false
+    let arcadeConfig = ArcadeConfig.bundled()
+    /// Best, stars, goals done and boards opened, saved beside the prefs.
+    private(set) var arcadeProfile: ArcadeProfile
+    /// The finished run's card, while it is up (the ride holds still underneath).
+    private(set) var arcadeResult: ArcadeResult?
+    private var arcadeRunId = 0
+    private var arcadeSeed: UInt64 = 0
+    /// The results card is up / the gap between two waves of a run (WaterHUD draws them).
+    var onArcadeResult: ((ArcadeResult) -> Void)?
+    var onArcadeGap: ((WaveReport) -> Void)?
+    /// In an arcade run now.
+    var inArcadeRun: Bool {
+        guard arcadeOn, case .surfing(.freeSurf) = nav.screen else { return false }
+        return true
+    }
 
     init(port: GameDataPort, store: KeyValueStore, settings: Settings) {
         self.port = port
         self.store = store
         self.settings = settings
         prefs = FrontEndPrefs.load(store)
+        arcadeProfile = ArcadeProfile.load(store)
         let cfg = OnboardingConfig.load(Bundle.main.url(forResource: "onboarding", withExtension: "json").flatMap { try? Data(contentsOf: $0) })
         onboarding = Onboarding.load(store, config: cfg, existingRides: port.player.rides)
         onboarding.handle(.launched)
@@ -100,6 +124,7 @@ final class FrontEnd {
     func surf(_ mode: PlayChoice) {
         ledger = SessionLedger()
         lastHeat = nil
+        newArcadeRun()
         switch mode {
         case .freeSurf:
             port.beginSession(breakId: prefs.breakId, practice: prefs.takeoff == .practice)
@@ -154,9 +179,11 @@ final class FrontEnd {
     /// A brand-new player: the title goes straight to the first wave (brief 3.2), the menu comes after.
     var isFirstTime: Bool { onboarding.firstTime }
 
-    /// Title: tap anywhere.
+    /// Title: tap anywhere. With arcade runs, TAP TO SURF goes straight into a run; the menu is behind the pause
+    /// button and the results card.
     func titleTapped() {
         onboarding.handle(.titleTapped)
+        if arcadeOn { surf(.freeSurf); return }
         // Until the beach has been opened, the title carries on with the first session (a relaunch mid-tips too).
         if isFirstTime || (onboarding.active && !onboarding.isRevealed(.menu)) { surf(.freeSurf) } else { go(.menu) }
     }
@@ -220,6 +247,7 @@ final class FrontEnd {
             c.takeoffSkippable = onboarding.takeoffSkippable
             c.momentumBar = onboarding.showsMomentumBar
             c.scoreHUD = !onboarding.active || onboarding.isRevealed(.waveScore)
+            if arcadeOn { c.arcade = arcadeProfile.setup(runId: arcadeRunId, seed: arcadeSeed) }
         }
         return c
     }
@@ -254,6 +282,12 @@ final class FrontEnd {
         let extra = port.waveRewards
         if !extra.isEmpty { onboarding.handle(.reward) }
         for line in extra { feed.post(.card, line) }
+        // An arcade run goes straight on to the next wave (a short gap, no score card); once its time is up the
+        // results card is showing and nothing follows.
+        if inArcadeRun {
+            if arcadeResult == nil { onArcadeGap?(report) }
+            return
+        }
         onWave?(report, s)
     }
 
@@ -267,9 +301,44 @@ final class FrontEnd {
 
     /// The score card has floated long enough: the next wave, unless the player paused or left.
     func nextWave() {
-        guard case .surfing(let mode) = nav.screen, nav.sheet == nil else { return }
+        guard case .surfing(let mode) = nav.screen, nav.sheet == nil, arcadeResult == nil else { return }
         if let h = port.heat, h.over || h.wavesLeft == 0 { return endSession() }
         startWave(mode)
+    }
+
+    /// A fresh run id and seed: the next wave starts a new run.
+    private func newArcadeRun() {
+        arcadeResult = nil
+        arcadeRunId += 1
+        arcadeSeed = UInt64(truncatingIfNeeded: Int(now().timeIntervalSince1970 * 1000)) &+ UInt64(arcadeRunId)
+    }
+
+    /// The ride says the run's time is up: save it and show the results card.
+    func arcadeOver(_ run: ArcadeRun) {
+        guard inArcadeRun, arcadeResult == nil else { return }
+        let r = arcadeProfile.record(run)
+        arcadeProfile.save(store)
+        arcadeResult = r
+        onArcadeResult?(r)
+        onChange?()
+    }
+
+    /// AGAIN on the results card: the next run, one tap, still in landscape.
+    func arcadeAgain() {
+        guard case .surfing(let mode) = nav.screen, arcadeResult != nil else { return }
+        newArcadeRun()
+        ledger = SessionLedger()
+        onChange?()
+        startWave(mode)
+    }
+
+    /// MENU on the results card: out of the water, to the beach menu.
+    func arcadeMenu() {
+        guard arcadeResult != nil else { return }
+        arcadeResult = nil
+        endSession()
+        if case .sessionEnd = nav.screen { nav.open(.menu) }
+        onChange?()
     }
 
     private func startWave(_ mode: PlayChoice) {
@@ -433,7 +502,8 @@ final class FrontEnd {
         case .compareClasses?: sheet = "compareClasses"
         }
         let p = port.player
-        return "screen=\(name(nav.screen));sheet=\(sheet);waves=\(ledger.count);coins=\(p.coins);level=\(p.level);tokens=\(p.tokens);xp=\(p.xp);streak=\(port.streakLabel ?? "none");packs=\(port.packStack.count);scope=\(scope.id);" + onboarding.debugString
+        let arcade = arcadeOn ? "arcade=on;arcadeResult=\(arcadeResult == nil ? 0 : 1);arcadeBest=\(arcadeProfile.best);arcadeStars=\(arcadeProfile.totalStars);" : "arcade=off;"
+        return "screen=\(name(nav.screen));sheet=\(sheet);" + arcade + "waves=\(ledger.count);coins=\(p.coins);level=\(p.level);tokens=\(p.tokens);xp=\(p.xp);streak=\(port.streakLabel ?? "none");packs=\(port.packStack.count);scope=\(scope.id);" + onboarding.debugString
     }
 
     /// UI tests and QA (`-returningPlayer YES`): a player who has had the first session.

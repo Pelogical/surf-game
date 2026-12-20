@@ -92,6 +92,9 @@ targets:
       # The first five minutes: lessons, reveal order, curated first waves (new-player lead, SurfFrontEnd Onboarding).
       - path: ../data/onboarding.json
         buildPhase: resources
+      # The arcade run: 60 s, combo multiplier, goals, stars, board unlocks (owner 2026-12-20; SurfFrontEnd ArcadeConfig).
+      - path: ../data/arcade.json
+        buildPhase: resources
       - path: ../data/waves/generated/newport-s1001.json
         buildPhase: resources
       - path: ../data/waves/generated/newport-s1002.json

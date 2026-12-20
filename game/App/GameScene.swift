@@ -3,6 +3,7 @@ import UIKit
 import SurfCore
 import SurfMeta
 import SurfRide
+import SurfFrontEnd
 
 /// The title screen, the ride with its speed meter and score, and the results. GameFlow says which is up.
 final class GameScene: SKScene {
@@ -156,6 +157,25 @@ final class GameScene: SKScene {
     private var spray: Spray
     private let wipeLabel = HUDLabel()
 
+    // The arcade run (owner 2026-12-20: classic indie arcade surfing; game/App/Arcade). Fed once per rules tick from
+    // the ride's own events, so its score and clock replay with the ride; drawn by ArcadeHUD. Nil outside a run.
+    private var arcade: ArcadeRide?
+    private let arcadeHUD = ArcadeHUD()
+    /// Screen shake and the zoom pulse on the ride's drawing (presentation only).
+    private var arcadePunch = ArcadePunch()
+    private lazy var arcadeConfig = ArcadeConfig.bundled()
+    /// What the run reported this frame, for the pop-ups and sounds.
+    private var arcadeEvents: [ArcadeEvent] = []
+    private var arcadeTickSecond = -1
+    private var arcadeWipesShown = 0
+    private var arcadeOverSent = false
+    /// The run's time is up (GameHost): the front end shows the results card. The rules stop until the next run.
+    var onArcadeOver: ((ArcadeRun) -> Void)?
+    #if DEBUG
+    /// UI tests: `-arcadeBot YES` steers and flicks with ordinary inputs (ArcadeBot) so a run lands moves.
+    private lazy var arcadeBotOn = UserDefaults.standard.bool(forKey: "arcadeBot")
+    #endif
+
     #if DEBUG
     // Test hooks for the barrel screenshots (BarrelScreenshotUITests): a bot that submits ordinary steer inputs in
     // place of the thumb, and a state to freeze the frame on. Debug builds only.
@@ -268,6 +288,9 @@ final class GameScene: SKScene {
         potStrike.strokeColor = .clear
         potStrike.zPosition = 11
         addChild(potStrike)
+        arcadeHUD.zPosition = 15
+        arcadeHUD.isHidden = true
+        addChild(arcadeHUD)
         view.isAccessibilityElement = true
         view.accessibilityIdentifier = "game"
         layout()
@@ -331,6 +354,7 @@ final class GameScene: SKScene {
         // Landscape: the barrel's number sits top centre, level with the score (the sky band is short).
         potLabel.position = CGPoint(x: size.width / 2, y: size.height - safeArea.top - (landscape ? 52 : 110))
         menus.layout(size: size)
+        arcadeHUD.layout(size: size, safe: safeArea)
     }
 
     // MARK: - Touches (view points, y down)
@@ -647,7 +671,8 @@ final class GameScene: SKScene {
         // The side view's ride waits (a moment at most) for the screen to finish turning to landscape.
         let turning = sideView && flow.screen == .riding && !landscape && landscapeWait < Self.landscapeWaitMax
         if turning { landscapeWait += dt }
-        let ruling = flow.screen == .riding && takeoffHold == 0 && !turning
+        // An arcade run whose time is up holds the ride where it stands until the next run (or the menu).
+        let ruling = flow.screen == .riding && takeoffHold == 0 && !turning && !(arcade?.over ?? false)
         if ruling && controlPending { controlPending = false; onRideEvent?(.controlGiven) }
         // Slow motion runs fewer rules ticks per real second; each tick still reads the thumb once.
         // Free movement: the barrel's subtle dilation by phase (data/barrel_flow.json) replaces the 0.4x pull-in slow motion.
@@ -658,6 +683,7 @@ final class GameScene: SKScene {
             if let taped = capture.nextInput() { return taped }
             #if DEBUG
             if let bot = barrelBot { return bot(session.sim) }
+            if arcade != nil && arcadeBotOn { return ArcadeBot.input(tick: session.sim.st.tick) }
             #endif
             let sample = input.sample()
             seenSteerMin = min(seenSteerMin, sample.steer ?? 0)
@@ -668,6 +694,7 @@ final class GameScene: SKScene {
             if RideView.enabled { rideView.observeTick(session.sim, stepped) }
             capture.observe(sample)
             founder.observe(sample, stepped, sim: session.sim)
+            if let got = arcade?.tick(stepped) { arcadeEvents += got }
             #if DEBUG
             lastSample = sample
             debug.record(sample, input, session.sim, stepped)
@@ -675,6 +702,7 @@ final class GameScene: SKScene {
         })
         for e in events { show(e) }
         showJudged()
+        presentArcade(dt)
         let ridingNow = flow.screen == .riding && !session.finished
         cover += ((session.sim.st.inTube != 0 && ridingNow ? 1 : 0) - cover) * min(1, dt * (session.sim.st.inTube != 0 ? 7 : 3))
         let depthNow = session.sim.st.inTube != 0 && ridingNow ? Double(session.sim.tubeView.depthQ10) / 1024 : 0
@@ -774,9 +802,11 @@ final class GameScene: SKScene {
         lineupView.position = CGPoint(x: settings.mirrored ? size.width : 0, y: 0)
         lineupView.alpha = flow.screen == .lineup ? 1 : CGFloat(1 - settle)
         lineupView.isHidden = RideView.enabled || !(flow.screen == .lineup || (flow.screen == .riding && takeoffHold > 0))
-        renderer.xScale = zoom * mirror
-        renderer.yScale = zoom
-        renderer.position = CGPoint(x: size.width / 2 * (1 - zoom * mirror), y: size.height / 2 * (1 - zoom))
+        // The arcade punch (shake, zoom pulse) adds to the kick; at rest it is exactly nothing.
+        let punched = zoom * CGFloat(1 + arcadePunch.zoom), shake = arcadePunch.offset
+        renderer.xScale = punched * mirror
+        renderer.yScale = punched
+        renderer.position = CGPoint(x: size.width / 2 * (1 - punched * mirror) + shake.x, y: size.height / 2 * (1 - punched) + shake.y)
         // The barrel view and the tell are mirrored with the scene, never zoomed: their pixels stay on the grid.
         for n in [barrelView, tell] as [SKNode] { n.xScale = mirror; n.position = CGPoint(x: settings.mirrored ? size.width : 0, y: 0) }
         barrelView.alpha = CGFloat(min(1, moment.view * 1.4))
@@ -788,7 +818,7 @@ final class GameScene: SKScene {
         #endif
 
         #if DEBUG
-        view?.accessibilityValue = GameViewController.testState("screen=\(screenName);viewMode=\(sideView ? "side" : "behind");size=\(Int(size.width))x\(Int(size.height));cut=\(cutscene == nil ? "none" : takeoffHold > 0 ? "playing" : "done");lineup=\(lineupName);catch=\(catchLast);power=\(String(format: "%.2f", lineup?.power ?? 0));needed=\(lineup?.needed ?? 0);lclock=\(String(format: "%.1f", lineup?.clock ?? 0));move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","));barrel=\(moment.phase);view=\(String(format: "%.2f", moment.view));slow=\(String(format: "%.2f", slow.scale));inTube=\(st.inTube);tell=\(tell.isHidden ? 0 : 1);frozen=\(frozen ? 1 : 0);\(capture.state)")
+        view?.accessibilityValue = GameViewController.testState("screen=\(screenName);viewMode=\(sideView ? "side" : "behind");size=\(Int(size.width))x\(Int(size.height));cut=\(cutscene == nil ? "none" : takeoffHold > 0 ? "playing" : "done");lineup=\(lineupName);catch=\(catchLast);power=\(String(format: "%.2f", lineup?.power ?? 0));needed=\(lineup?.needed ?? 0);lclock=\(String(format: "%.1f", lineup?.clock ?? 0));move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","));barrel=\(moment.phase);view=\(String(format: "%.2f", moment.view));slow=\(String(format: "%.2f", slow.scale));inTube=\(st.inTube);tell=\(tell.isHidden ? 0 : 1);frozen=\(frozen ? 1 : 0);\(arcadeState);\(capture.state)")
         #endif
     }
 
@@ -960,6 +990,15 @@ final class GameScene: SKScene {
         if !hudReveal.score { scoreLabel.isHidden = true }
         if !hudReveal.pops { popLabel.isHidden = true }
         if !hudReveal.momentumBar { for n in [speedLabel, meterBack, meterFill, meterTiers, meterCarry] as [SKNode] { n.isHidden = true } }
+        // An arcade run has its own HUD: its score, clock, multiplier and goals replace the wave score, the speed bar,
+        // the barrel's number and the judge's pops (the rules and the judge still run underneath, unchanged).
+        if let a = arcade {
+            for n in [scoreLabel, speedLabel, popLabel, meterBack, meterFill, meterTiers, meterCarry, potLabel, potStrike] as [SKNode] { n.isHidden = true }
+            arcadeHUD.isHidden = flow.screen != .riding
+            arcadeHUD.update(a.hud, dt: dt)
+        } else {
+            arcadeHUD.isHidden = true
+        }
     }
 
     #if DEBUG
@@ -1232,6 +1271,7 @@ extension GameScene: GameHost {
         s.practice = !lineupMode
         settings = s
         settings.save()
+        startArcade(config.arcade)
         progress?.setRideClass(config.boardClass)
         view?.isPaused = false
         lastTime = nil
@@ -1265,6 +1305,8 @@ extension GameScene: GameHost {
         lineup = nil
         catchLineup = nil       // the next session paddles out to a fresh lineup
         cutscenesThisSession = 0
+        arcade = nil
+        arcadeHUD.isHidden = true
         view?.isPaused = true
         onLandscape?(false)       // back to the portrait menus
     }
@@ -1296,4 +1338,95 @@ extension GameScene: GameHost {
         }
         onRideFinished?(summary, payout)
     }
+}
+
+// MARK: - The arcade run (owner 2026-12-20; game/App/Arcade)
+
+extension GameScene {
+    /// A session config with an arcade setup starts a run, or carries the running one on to the next wave (same run id).
+    fileprivate func startArcade(_ setup: ArcadeSetup?) {
+        guard let setup = setup else { arcade = nil; return }
+        if arcade?.setup.runId == setup.runId { return }
+        arcade = ArcadeRide(setup: setup, config: arcadeConfig, hz: session?.sim.hz ?? 60)
+        arcadeEvents = []
+        arcadeTickSecond = -1
+        arcadeWipesShown = 0
+        arcadeOverSent = false
+        arcadePunch = ArcadePunch()
+        arcadeHUD.reset()
+    }
+
+    /// Where the rider is drawn, in scene points (pop-ups rise from just above the head).
+    private var riderPoint: CGPoint {
+        let f = renderer.riderFrame
+        guard !renderer.isHidden, !renderer.riderSprite.isHidden, f.width > 0 else { return CGPoint(x: size.width / 2, y: size.height * 0.45) }
+        return renderer.convert(CGPoint(x: f.midX, y: f.maxY), to: self)
+    }
+
+    /// The run's events this frame as the arcade feel: pop-ups, the flash, shake and zoom, and sounds. Presentation
+    /// only; the run itself was fed in the rules ticks.
+    fileprivate func presentArcade(_ dt: Double) {
+        arcadePunch.advance(dt)
+        guard let a = arcade else { arcadeEvents = []; return }
+        let events = arcadeEvents
+        arcadeEvents = []
+        let at = riderPoint
+        for e in events {
+            switch e {
+            case .points(let pts, let m, let trick, _):
+                let name = trick == ArcadeConfig.barrelTrick ? "BARREL" : trick.uppercased()
+                let big = pts >= 150
+                arcadeHUD.pop("\(name) +\(ArcadeHUD.grouped(pts))" + (m > 1 ? " x\(m)" : ""), at: at,
+                              color: m >= 3 ? UI.gold : m == 2 ? UI.mint : UI.foam, scale: big ? 3 : 2.5)
+                arcadePunch.hit(points: pts, big: big)
+                // The combo sound climbs with the multiplier.
+                cueSink?.play(.sfx("score_pop", gain: 0.55, rate: 1 + 0.12 * Double(m - 1)))
+            case .multiplierUp(let m):
+                arcadeHUD.shout("x\(m)!", color: UI.gold, scale: 8, hold: 0.35)
+                arcadeHUD.flashWhite()
+                arcadeHUD.kickBadge()
+                arcadePunch.pulse(0.08)
+                cueSink?.play(.sfx("streak_up", gain: 0.8, rate: 1 + 0.08 * Double(m - 2)))
+                cueSink?.play(.haptic("streak_up"))
+            case .comboDropped(let why, let moves):
+                // Only a combo that had a multiplier is news; a wipeout already says so on screen.
+                guard a.run.config.multiplier(forComboMoves: moves) > 1 else { break }
+                arcadeHUD.shout("COMBO LOST", color: UI.coral, scale: 4, hold: 0.4)
+                cueSink?.play(.sfx("streak_break", gain: 0.7))
+                if why == .wipeout { cueSink?.play(.haptic("streak_break")) }
+            case .goalDone(let id):
+                let text = a.run.goals.first { $0.id == id }?.text ?? ""
+                arcadeHUD.shout("GOAL!", sub: "★ " + text, color: UI.mint, scale: 6, hold: 0.9)
+                cueSink?.play(.sfx("medal", gain: 0.9))
+                cueSink?.play(.haptic("medal"))
+            case .runOver:
+                arcadeHUD.shout("TIME!", color: UI.gold, scale: 8, hold: 0.8)
+                cueSink?.play(.sfx("kick_out", gain: 1))
+            }
+        }
+        // A wipeout's cost shows by the rider.
+        if a.run.wipeouts > arcadeWipesShown, a.run.config.wipeoutCostMs > 0 {
+            arcadeHUD.pop("-\(a.run.config.wipeoutCostMs / 1000) SEC", at: at, color: UI.coral, scale: 3)
+        }
+        arcadeWipesShown = a.run.wipeouts
+        // The last seconds tick.
+        let left = a.hud.timeLeftMs
+        let second = (left + 999) / 1000
+        if !a.over, second <= 5, second >= 1, second != arcadeTickSecond { cueSink?.play(.sfx("xp_tick", gain: 0.7, rate: 1 + 0.05 * Double(5 - second))) }
+        arcadeTickSecond = second
+        if a.over && !arcadeOverSent {
+            arcadeOverSent = true
+            input.releaseAll()
+            onArcadeOver?(a.run)
+        }
+    }
+
+    #if DEBUG
+    /// The run for the UI tests' state string.
+    fileprivate var arcadeState: String {
+        guard let a = arcade else { return "arcade=off" }
+        let h = a.hud
+        return "arcade=on;arun=\(a.setup.runId);ascore=\(h.score);amult=\(h.multiplier);aleft=\(h.timeLeftMs);amoves=\(a.run.movesLanded);agoals=\(a.run.completedGoals.count);aover=\(h.over ? 1 : 0)"
+    }
+    #endif
 }

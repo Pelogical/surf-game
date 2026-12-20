@@ -115,6 +115,9 @@ final class GameViewController: UIViewController {
         scene.cueSink = MenuAudio.shared
         scene.onRideFinished = { [weak fe] summary, payout in fe?.rideFinished(summary, payout: payout) }
         scene.onRideEvent = { [weak fe] e in fe?.rideEvent(e) }
+        // Arcade runs (owner 2026-12-20): Free Surf is 60-second runs on the side-on ride; `-arcade NO` keeps the plain loop.
+        fe.arcadeOn = ArcadeConfig.wanted(sideView: scene.sideView)
+        scene.onArcadeOver = { [weak fe] run in fe?.arcadeOver(run) }
         let menus = FrontEndScene(fe: fe, size: skView.bounds.size)
         frontEndView.frame = skView.bounds
         frontEndView.autoresizingMask = [.flexibleWidth, .flexibleHeight]

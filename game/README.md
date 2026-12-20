@@ -172,6 +172,27 @@ Owner decisions: `briefs/owner-direction-2026-12-05-barrel.md`. All numbers are 
       xcodebuild -project game/SurfExe.xcodeproj -scheme SURF.EXE -destination 'platform=iOS Simulator,name=iPhone 16e' \
         -only-testing:SurfExeUITests/BarrelScreenshotUITests TEST_RUNNER_WRITE_SCREENSHOTS=1 test
 
+## Arcade runs (owner 2026-12-20)
+
+"A classic indie arcade surfing app experience" (Ski Safari / Jetpack Joyride feel), on the side-on landscape ride.
+TAP TO SURF on the title starts a run. A run is 60 s of riding, counted in rules ticks, so paused time and the gaps
+between waves do not count. Each landed move pops arcade points: the rules' points / 10, times a combo multiplier
+from x1 to x5. The combo drops after 3.5 s without a move, or on a wipeout, which also costs 3 s. Each run carries
+three goals that pay a star each, and stars unlock boards. When the time is up, a results card shows the score, the
+best, the stars, the goals and any board opened, with AGAIN (one tap starts the next run) and MENU.
+
+- Rules: `SurfFrontEnd/Sources/SurfFrontEnd/Arcade.swift` (`ArcadeRun`), numbers in `data/arcade.json` (provisional).
+- App: `App/Arcade/ArcadeSession.swift` (`ArcadeRide` feeds the run from SurfCore's `trick_scored`, `tube_exited`
+  and `wave_finished` events once per rules tick; `ArcadeProfile` saves best, stars, goals done and boards in the
+  front end's store), `App/Arcade/ArcadeHUD.swift` (score, clock, multiplier badge and combo meter, goals, pop-ups,
+  flash; `ArcadePunch` shake and zoom pulse on the ride's drawing). `GameScene` feeds and draws it, and the results
+  card is `WaterHUD.showArcadeResult` (`FrontEnd/Pages.swift`). The arcade score is a layer on top: the rules' score,
+  the judge, the controls and the camera are unchanged, and the punch only moves the drawing.
+- Launch arguments: `-arcade NO` keeps the plain free-surf loop with its score card. `-view behind` has no runs. In
+  Debug builds only, `-arcadeSeconds N` shortens a run and `-arcadeBot YES` rides with ordinary thumb inputs (UI tests).
+- Tests: `AppTests/ArcadeAppTests.swift`, `AppUITests/ArcadeUITests.swift` (stills to `art/arcade/review` with
+  `TEST_RUNNER_WRITE_SCREENSHOTS=1`).
+
 ## Studio intro
 
 At launch `App/StudioIntro.swift` plays `art/intro/created-good-ident.mp4` (5.3 s, portrait, with sound) over the title
