@@ -1,0 +1,42 @@
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/test.log:2026-12-20 21:12:22.247678+0000 SURF.EXE[14312:44640] fopen failed for data file: errno = 2 (No such file or directory)
+out/test.log:Test Case '-[SurfExeTests.CameraTests testBiggerWavesDrawAtTheirOwnHeight]' passed (2.615 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testDrawCost]' passed (45.676 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testFoamWarningRows]' passed (0.071 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testNewportIsDrawnHeadHigh]' passed (1.323 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testRendererIsAtRestOnAPlainFrame]' passed (1.450 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testTheRiderIsPixelForPixelOnEveryRecordedFrame]' passed (44.426 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testTheWorldAtTheRiderIsDrawnAtTheSpritesScale]' passed (2.691 seconds).
+out/test.log:Test Suite 'CameraTests' passed at 2026-12-20 21:14:03.644.
+out/test.log:	 Executed 7 tests, with 0 failures (0 unexpected) in 98.251 (98.259) seconds
+out/test.log:Test Case '-[SurfExeTests.ReleaseReadinessTests testBundlesThePrivacyManifest]' passed (0.006 seconds).
+out/test.log:Test Case '-[SurfExeTests.ReleaseReadinessTests testDeclaresNoNonExemptEncryption]' passed (0.003 seconds).
+out/test.log:Test Case '-[SurfExeTests.ReleaseReadinessTests testHasTheAppIcon]' passed (0.001 seconds).
+out/test.log:Test Case '-[SurfExeTests.ReleaseReadinessTests testOpensPortraitRidesLandscapeAndIsNamedForTheStore]' passed (0.002 seconds).
+out/test.log:Test Suite 'ReleaseReadinessTests' passed at 2026-12-20 21:14:03.659.
+out/test.log:	 Executed 4 tests, with 0 failures (0 unexpected) in 0.011 (0.013) seconds
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testSideSpritesLoad]' passed (0.420 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testTheBarrelIsDrawnInTheSideViewAndDrawingLeavesTheRulesAlone]' passed (1.862 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testTheRiderIsOnScreenInTheSideView]' passed (1.544 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testTheSideViewIsTheDefaultAndViewBehindRestoresTheBehindView]' passed (0.019 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testWriteSideCameraGrid]' passed (4.627 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testWriteSideFrames]' passed (4.354 seconds).
+out/test.log:Test Suite 'SideViewTests' passed at 2026-12-20 21:14:16.490.
+out/test.log:	 Executed 6 tests, with 0 failures (0 unexpected) in 12.827 (12.831) seconds
+out/test.log:Test Suite 'SurfExeTests.xctest' passed at 2026-12-20 21:14:16.491.
+out/test.log:	 Executed 17 tests, with 0 failures (0 unexpected) in 111.089 (111.105) seconds
+out/test.log:Test Suite 'Selected tests' passed at 2026-12-20 21:14:16.491.
+out/test.log:	 Executed 17 tests, with 0 failures (0 unexpected) in 111.089 (111.108) seconds
+out/uitest.log:/Users/runner/work/surf-game/surf-game/game/AppUITests/SideViewUITests.swift:45: error: -[SurfExeUITests.SideViewUITests testPlayNowRidesLandscapeAndTheMenusComeBackPortrait] : Asynchronous wait failed: Exceeded timeout of 10 seconds, with unfulfilled expectations: "portrait again".
+out/uitest.log:Test Case '-[SurfExeUITests.SideViewUITests testPlayNowRidesLandscapeAndTheMenusComeBackPortrait]' failed (71.167 seconds).
+out/uitest.log:/Users/runner/work/surf-game/surf-game/game/AppUITests/SideViewUITests.swift:45: error: -[SurfExeUITests.SideViewUITests testTheBarrelIsDrawnSideOnInTheRide] : Asynchronous wait failed: Exceeded timeout of 90 seconds, with unfulfilled expectations: "covered (deep)".
+out/uitest.log:Test Case '-[SurfExeUITests.SideViewUITests testTheBarrelIsDrawnSideOnInTheRide]' failed (125.886 seconds).
+out/uitest.log:Test Case '-[SurfExeUITests.SideViewUITests testTheRideIsSideOnInLandscapeInAllFourCases]' passed (68.681 seconds).
+out/uitest.log:Test Suite 'SideViewUITests' failed at 2026-12-20 21:19:22.492.
+out/uitest.log:	 Executed 3 tests, with 2 failures (0 unexpected) in 265.734 (265.737) seconds
+out/uitest.log:Test Suite 'SurfExeUITests.xctest' failed at 2026-12-20 21:19:22.493.
+out/uitest.log:	 Executed 3 tests, with 2 failures (0 unexpected) in 265.734 (265.738) seconds
+out/uitest.log:Test Suite 'Selected tests' failed at 2026-12-20 21:19:22.494.
+out/uitest.log:	 Executed 3 tests, with 2 failures (0 unexpected) in 265.734 (265.740) seconds
