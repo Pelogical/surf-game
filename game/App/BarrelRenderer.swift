@@ -18,6 +18,7 @@ struct BarrelFrame {
     var swing = 1.0                  // 0 the riding camera ... 1 behind the surfer
     var exit = 0.0                   // 0 covered ... 1 burst out of the mouth
     var lane = false                 // the dotted sweet-spot lane
+    var updraft = 0.0                // how fast the water is running up the wall now (HQ10 per second, read from the rules)
     var side = "BS"
     var column = "tubecam_hold"
     var time = 0.0
@@ -45,6 +46,8 @@ final class BarrelRenderer: SKNode {
     private var spray: [(x: Double, y: Double, vx: Double, vy: Double, age: Double)] = []
     private var sprayDebt = 0.0
     private var seed: UInt32 = 0x9E3779B9
+    /// How far the streaks of water rushing up the wall have climbed (degrees round the tube). Presentation only.
+    private var rushPhase = 0.0
     /// Where the rider's pivot was drawn last frame (canvas pixels), for tests.
     private(set) var riderAt: (x: Int, y: Int) = (0, 0)
     /// Off: everything is placed but nothing is painted (tests).
@@ -63,7 +66,7 @@ final class BarrelRenderer: SKNode {
 
     func resize(_ size: CGSize) { canvas.resize(size, pixel: 2) }
 
-    func reset() { spray = []; sprayDebt = 0 }
+    func reset() { spray = []; sprayDebt = 0; rushPhase = 0 }
 
     var canvasSize: (w: Int, h: Int) { (canvas.w, canvas.h) }
     /// A canvas pixel as last drawn (tests).
@@ -110,6 +113,9 @@ final class BarrelRenderer: SKNode {
         let g = geometry(f)
         riderAt = (Int(g.riderX.rounded(.down)), Int(g.riderY.rounded(.down)))
         advanceSpray(f, g)
+        if let speed = look.view.rushDegPerS, let ref = look.view.rushRefHQ10PerS, ref > 0 {
+            rushPhase += f.dt * speed * max(0, f.updraft) / ref
+        }
         guard paints else { return }
         drawTube(f, g)
         drawSpray()
@@ -140,6 +146,7 @@ final class BarrelRenderer: SKNode {
         let zMouth = max(1.05, g.ring / max(1, g.exitR))
         let footLo = -v.footDeg, toDeg = 180 / Double.pi
         let glintT = Int(f.time * 6)
+        let rushDeg = v.rushDegPerS != nil ? max(4, v.rushStreakDeg ?? 26) : 0, rushAt = rushPhase
         for y in 0..<H {
             let dy = Double(y) + 0.5 - g.axisY
             for x in 0..<W {
@@ -179,6 +186,8 @@ final class BarrelRenderer: SKNode {
                             col = rib ? c.ribDark : pick(c.ceiling, 0.25 + 0.75 * light, x, y)
                         } else if rib && k > 0.15 {
                             col = k > 0.45 ? c.rib : c.ribDark
+                        } else if rushDeg > 0 && k > 0.08 && k < 0.9, Self.rushStreak(u: u, th: th, at: rushAt, every: rushDeg) {
+                            col = k > 0.35 ? c.rib : c.ribDark      // water rushing up the wall toward the lip
                         } else {
                             col = pick(c.wall, 0.12 + 0.5 * k + 0.4 * light, x, y)
                         }
@@ -187,6 +196,17 @@ final class BarrelRenderer: SKNode {
                 canvas.set(x, y, col)
             }
         }
+    }
+
+    /// A streak of water climbing the wall: thin columns down the barrel (every other one, picked by a hash), each
+    /// broken into dashes that move toward the lip as `at` grows.
+    @inline(__always) static func rushStreak(u: Double, th: Double, at: Double, every: Double) -> Bool {
+        let w = u * 3, lane = Int(w.rounded(.down))
+        guard w - w.rounded(.down) < 0.4 else { return false }
+        let h = UInt32(truncatingIfNeeded: lane &* 73_856_093) ^ 0x5BD1_E995
+        guard (h >> 3) & 1 == 0 else { return false }
+        let q = (th - at) / every + Double(h % 7) / 7
+        return q - q.rounded(.down) < 0.22
     }
 
     private func rand() -> Double {

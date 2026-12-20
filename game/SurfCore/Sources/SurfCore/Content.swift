@@ -167,6 +167,13 @@ public struct FreeData: Codable {
         /// Entry window (game-2.2.0): the pull-in starts only within entryReachMm of the mouth and entryLineHQ10 of the
         /// barrel's line. Nil = anywhere within pullInMm (game-2.1).
         public var entryReachMm: Int? = nil, entryLineHQ10: Int? = nil
+        /// Surges (game-2.3.0, Jack 2026-12-16): "the pull is always going to be towards the top of the wave, but at
+        /// varying levels of speed, which should be randomly generated as your character is in the barrel. you will need
+        /// to balance trying to move down the wave against the pull and not going too far either direction that you fall".
+        /// With surgeMinQ10 set, the gust is replaced by a random strength (surgeMinQ10 ... surgeMaxQ10 of the updraft) drawn
+        /// every surgeKnotMs and blended between, seeded by where and when the rider went in, so a replay rides the same
+        /// surges; and a line held below the band falls after lowGraceMs. Nil = game-2.2 (steady gust, a low line runs out).
+        public var surgeMinQ10: Int? = nil, surgeMaxQ10: Int? = nil, surgeKnotMs: Int? = nil, lowGraceMs: Int? = nil
     }
     /// Braking (thumb pulled down): the pocket drive's lead shrinks and a stall drag lets the pocket catch up.
     public struct Stall: Codable { public let minLeadMm, softMm, dragMmps2, pushCutQ10, riseRate, fallRate: Int }
