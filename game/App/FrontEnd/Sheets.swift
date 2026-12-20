@@ -257,7 +257,7 @@ final class SheetNode: Page {
             b.name = "owned"
             addChild(b)
         } else if case .realMoney(let label) = item.price {
-            let b = PixelButton(label, sub: "NOT AVAILABLE IN THE BETA", size: CGSize(width: w, height: 60), style: .dark, scale: 3)
+            let b = PixelButton(label, sub: "NOT AVAILABLE", size: CGSize(width: w, height: 60), style: .dark, scale: 3)
             b.isEnabled = false
             b.position = CGPoint(x: midX, y: bottomY)
             b.name = "realMoney"
@@ -420,7 +420,7 @@ final class SheetNode: Page {
         f.dateFormat = "d MMM yyyy"
         let lines = ["\(b.rarity.label) \(Format.label(b.cls))",
                      "\(Format.label(b.nose)) NOSE · \(Format.label(b.tail)) TAIL · \(Format.label(b.graphic))",
-                     "FROM \(Format.label(b.source)) · \(f.string(from: b.acquiredAt).uppercased())",
+                     b.source == "beta" ? "IN YOUR QUIVER" : "FROM \(Format.label(b.source)) · \(f.string(from: b.acquiredAt).uppercased())",
                      "ONLY THE CLASS CHANGES HOW A BOARD RIDES"]
         for (i, l) in lines.enumerated() {
             let t = PixelLabel(l, scale: i == 0 ? 2 : 1.5, color: i == 0 ? UI.rarity(b.rarity) : (i == 3 ? UI.grey : UI.foam))

@@ -489,7 +489,10 @@ final class GameScene: SKScene {
         let band = sessionWaves?.band
         // Lower Trestles (Jack 2026-12-11): with free movement every ride is a composed Trestles wave, 8-12 ft; a right or a
         // left by the wave setting. Off = build 7's Newport waves.
-        if PlaytestSwitches.freeMovement, let D = RideView.waveDesign, let t = D.trestles(seed: w.rideSeed, right: settings.mirrored) { return t }
+        if PlaytestSwitches.freeMovement, let D = RideView.waveDesign {
+            if !Self.argPinned("-wave") { settings.wave = Self.trestlesSide(seed: w.rideSeed) }
+            if let t = D.trestles(seed: w.rideSeed, right: settings.mirrored) { return t }
+        }
         guard waveDesignOn, let D = RideView.waveDesign else { return l.rideWave(w, heightBand: band) }
         if waveDirector == nil {
             let c = sessionWaves?.condition
@@ -497,6 +500,25 @@ final class GameScene: SKScene {
         }
         let plan = waveDirector!.plan(isSet: w.wave.set, streakSet: streakSet)
         return l.rideWave(w, design: D, plan: plan, heightBand: band)
+    }
+
+    /// Lower Trestles is a peak (launch review 2026-12-20): every free-movement wave is a right or a left, rights 6 in 10
+    /// (the longer wall). Picked from the wave's own seed, so a replay of that wave keeps its side. The choice is not
+    /// saved: it only mirrors the scene and the thumb for this wave, the same as the old wave setting did.
+    static func trestlesSide(seed: Int) -> Settings.Direction {
+        hashInt(hashInt(hashInit(), seed), 0x7E57) % 10 < 6 ? .right : .left
+    }
+    /// A launch argument (UI tests, capture, filming) fixes this setting: keep it instead of choosing per wave.
+    static func argPinned(_ flag: String) -> Bool { ProcessInfo.processInfo.arguments.contains(flag) }
+    /// Practice starts already riding: a Lower Trestles wave too (it used to ride the old Newport file).
+    private var practiceSeed = Int(Date().timeIntervalSince1970) & 0xFFFFF
+    private func practiceContent() -> GameContent {
+        if PlaytestSwitches.freeMovement, !Self.argPinned("-spot"), let D = RideView.waveDesign {
+            practiceSeed &+= 7919
+            if !Self.argPinned("-wave") { settings.wave = Self.trestlesSide(seed: practiceSeed) }
+            if let t = D.trestles(seed: practiceSeed, right: settings.mirrored) { return content.riding(wave: t) }
+        }
+        return content.riding(practice: settings.spot.file)
     }
 
     /// Free Surf's streak reward: every Nth wave of a streak is a set wave (data/wave_catching.json streakSetEvery).
@@ -507,7 +529,7 @@ final class GameScene: SKScene {
 
     private func startRide(content next: GameContent? = nil, fromLineup: Bool = false, cutscene playCutscene: Bool = false) {
         // Practice rides the chosen spot; the lineup brings its own wave.
-        try? session?.restart(content: next ?? (settings.practice ? content.riding(practice: settings.spot.file) : content),
+        try? session?.restart(content: next ?? (settings.practice ? practiceContent() : content),
                               options: progress.map { p -> FreeOptions in
                                   var o = p.rideOptions
                                   if let a = rideAssistQ10 { o.assistQ10 = a }
@@ -725,7 +747,7 @@ final class GameScene: SKScene {
         #endif
 
         #if DEBUG
-        view?.accessibilityValue = "screen=\(screenName);cut=\(cutscene == nil ? "none" : takeoffHold > 0 ? "playing" : "done");lineup=\(lineupName);catch=\(catchLast);power=\(String(format: "%.2f", lineup?.power ?? 0));needed=\(lineup?.needed ?? 0);lclock=\(String(format: "%.1f", lineup?.clock ?? 0));move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","));barrel=\(moment.phase);view=\(String(format: "%.2f", moment.view));slow=\(String(format: "%.2f", slow.scale));inTube=\(st.inTube);tell=\(tell.isHidden ? 0 : 1);frozen=\(frozen ? 1 : 0);\(capture.state)"
+        view?.accessibilityValue = GameViewController.testState("screen=\(screenName);cut=\(cutscene == nil ? "none" : takeoffHold > 0 ? "playing" : "done");lineup=\(lineupName);catch=\(catchLast);power=\(String(format: "%.2f", lineup?.power ?? 0));needed=\(lineup?.needed ?? 0);lclock=\(String(format: "%.1f", lineup?.clock ?? 0));move=\(riderFrame?.move ?? "");column=\(riderFrame?.column ?? "");side=\(settings.side);tick=\(st.tick);outcome=\(session.sim.outcome);steerMin=\(seenSteerMin);steerMax=\(seenSteerMax);angMin=\(seenAngMin);angMax=\(seenAngMax);landed=\(landed.map(\.name).joined(separator: ","));barrel=\(moment.phase);view=\(String(format: "%.2f", moment.view));slow=\(String(format: "%.2f", slow.scale));inTube=\(st.inTube);tell=\(tell.isHidden ? 0 : 1);frozen=\(frozen ? 1 : 0);\(capture.state)")
         #endif
     }
 

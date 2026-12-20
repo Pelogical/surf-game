@@ -13,7 +13,7 @@ final class GPURideHost {
     static var active: GPURideHost?
 
     static var wanted: Bool {
-        get { UserDefaults.standard.bool(forKey: "gpuRidingView") }
+        get { GameViewController.internalBuild && UserDefaults.standard.bool(forKey: "gpuRidingView") }
         set { UserDefaults.standard.set(newValue, forKey: "gpuRidingView") }
     }
     static var resolution: Int {

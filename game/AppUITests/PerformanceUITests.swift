@@ -4,7 +4,7 @@
 import XCTest
 
 final class PerformanceUITests: XCTestCase {
-    private let args = ["-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES", "-classicMenus", "YES"]
+    private let args = ["-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES", "-classicMenus", "YES", "-wave", "left", "-spot", "newport"]
 
     private func screen(_ game: XCUIElement) -> String {
         ((game.value as? String) ?? "").split(separator: ";").first { $0.hasPrefix("screen=") }.map { String($0.dropFirst(7)) } ?? ""

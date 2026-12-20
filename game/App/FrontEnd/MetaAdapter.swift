@@ -336,7 +336,7 @@ final class MetaAdapter: GameDataPort {
     func buy(_ id: String, now: Date) -> PurchaseResult {
         guard let item = shopItems(now: now).first(where: { $0.id == id }) else { return .unavailable("NO LONGER IN THE SHOP") }
         if item.owned { return .alreadyOwned }
-        guard case .coins(let price) = item.price else { return .unavailable("NOT AVAILABLE IN THE BETA") }
+        guard case .coins(let price) = item.price else { return .unavailable("NOT AVAILABLE") }
         guard profile.coins >= price else { return .notEnoughCoins(short: price - profile.coins) }
         if id.hasPrefix("offer:"), let rules = progress.storeRules, let cat = catalog {
             let key = String(id.dropFirst("offer:".count))

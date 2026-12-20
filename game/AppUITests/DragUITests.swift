@@ -20,7 +20,9 @@ final class DragUITests: XCTestCase {
     /// Launches to the title and taps once to start the wave. `extra` adds launch arguments (stance, wave, switches).
     private func startRiding(_ extra: [String] = []) -> (XCUIApplication, XCUIElement) {
         let app = XCUIApplication()
-        app.launchArguments = ["-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES"] + extra     // practice skips the lineup
+        // A fixed left on the old practice file unless the test picks (free surf chooses each wave's side since 2026-12-20).
+        let pin = (extra.contains("-wave") ? [] : ["-wave", "left"]) + (extra.contains("-spot") ? [] : ["-spot", "newport"])
+        app.launchArguments = ["-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES"] + pin + extra     // practice skips the lineup
         app.launch()
         let game = app.otherElements["game"]
         XCTAssertTrue(game.waitForExistence(timeout: 20))
@@ -51,7 +53,7 @@ final class DragUITests: XCTestCase {
 
     func testTitleRideResultsAndBackToTheTitle() {
         let app = XCUIApplication()
-        app.launchArguments = ["-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES"]     // practice skips the lineup
+        app.launchArguments = ["-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES", "-wave", "left", "-spot", "newport"]     // practice skips the lineup
         app.launch()
         let game = app.otherElements["game"]
         XCTAssertTrue(game.waitForExistence(timeout: 20))

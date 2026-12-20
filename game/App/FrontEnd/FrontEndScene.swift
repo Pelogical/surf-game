@@ -175,7 +175,7 @@ final class FrontEndScene: SKScene {
                 if fe.prefs.reduceMotion { o.removeFromParent() } else { o.run(.sequence([.fadeOut(withDuration: 0.12), .removeFromParent()])) }
             }
         }
-        view?.accessibilityValue = fe.stateString + hitList()
+        view?.accessibilityValue = GameViewController.testState(fe.stateString + hitList())
         // Settings and the music for where the player is.
         MenuAudio.shared.apply(sounds: fe.prefs.sounds, music: fe.prefs.music, haptics: fe.prefs.haptics)
         let track: MenuAudio.Track
@@ -305,7 +305,7 @@ final class FrontEndScene: SKScene {
         stateRefresh += dt
         if stateRefresh > 0.25 {
             stateRefresh = 0
-            let v = fe.stateString + hitList()
+            let v = GameViewController.testState(fe.stateString + hitList())
             if view?.accessibilityValue != v { view?.accessibilityValue = v }
         }
     }

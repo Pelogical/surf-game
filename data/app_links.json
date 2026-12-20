@@ -1,0 +1,5 @@
+{
+  "note": "Public pages the app opens from Settings > Help (launch review 2026-12-20). Hosted from docs/site. Must be https.",
+  "privacy": "https://surfexe.netlify.app/privacy",
+  "support": "https://surfexe.netlify.app/support"
+}

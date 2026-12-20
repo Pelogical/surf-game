@@ -31,12 +31,34 @@ final class GameViewController: UIViewController {
         skView.ignoresSiblingOrder = false
     }
 
+    /// A debug build or a TestFlight install: developer tools may open. False on the App Store.
+    static var internalBuild: Bool {
+        #if DEBUG
+        return true
+        #else
+        return FounderTools.enabled
+        #endif
+    }
+
+    /// The state string the UI tests read through accessibilityValue, or a plain label when VoiceOver is reading the
+    /// screen (VoiceOver would otherwise speak "screen=…;coins=…" to a player).
+    static func testState(_ s: String) -> String {
+        #if DEBUG
+        return s
+        #else
+        return UIAccessibility.isVoiceOverRunning ? "SURF.EXE" : s
+        #endif
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
-        // WS05 graphics evaluation (experimental): a three-finger long press opens the Graphics Lab.
-        let lab = UILongPressGestureRecognizer(target: self, action: #selector(openGraphicsLab(_:)))
-        lab.numberOfTouchesRequired = 3; lab.minimumPressDuration = 1.2; lab.cancelsTouchesInView = false
-        view.addGestureRecognizer(lab)
+        // WS05 graphics evaluation (experimental): a three-finger long press opens the Graphics Lab. Internal builds only
+        // (debug or TestFlight): an App Store player never reaches a developer menu (launch review 2026-12-20).
+        if Self.internalBuild {
+            let lab = UILongPressGestureRecognizer(target: self, action: #selector(openGraphicsLab(_:)))
+            lab.numberOfTouchesRequired = 3; lab.minimumPressDuration = 1.2; lab.cancelsTouchesInView = false
+            view.addGestureRecognizer(lab)
+        }
         // Founder feedback (internal builds only, game/App/Playtest): shake the phone, or hold two fingers on a menu.
         if FounderTools.enabled {
             let report = UILongPressGestureRecognizer(target: self, action: #selector(founderHold(_:)))
@@ -154,7 +176,11 @@ final class GameViewController: UIViewController {
         intro.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         skView.isPaused = true
         // With the new front end the game stays parked behind the title; the classic menus resume it.
-        intro.onFinish = { [weak self] in if self?.frontEnd == nil { self?.skView.isPaused = false } }
+        intro.onFinish = { [weak self] in
+            MenuAudio.shared.holdForIntro(false)
+            if self?.frontEnd == nil { self?.skView.isPaused = false }
+        }
+        MenuAudio.shared.holdForIntro(true)   // the intro's own soundtrack plays alone
         view.addSubview(intro)
         intro.play()
     }
@@ -163,7 +189,12 @@ final class GameViewController: UIViewController {
         let label = UILabel(frame: view.bounds.insetBy(dx: 24, dy: 24))
         label.numberOfLines = 0
         label.textColor = .white
+        label.textAlignment = .center
+        #if DEBUG
         label.text = "Failed to load: \(error)"
+        #else
+        label.text = "SURF.EXE couldn't load its waves. Please close the app and open it again."
+        #endif
         view.addSubview(label)
     }
 
@@ -235,7 +266,12 @@ final class GameViewController: UIViewController {
     }
 
     // Nothing may stay held when the app loses focus.
-    @objc private func willResign() { game?.releaseAllTouches(); frontEnd?.persist() }
+    // Leaving mid-ride (a call, the home swipe) comes back to the pause sheet, not to a wave that kept going.
+    @objc private func willResign() {
+        let riding = game?.isRiding ?? false
+        game?.releaseAllTouches(); frontEnd?.persist()
+        if riding { frontEnd?.pause() }
+    }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         for t in touches { thumb(.began, (ObjectIdentifier(t), t.location(in: view))) }

@@ -240,7 +240,7 @@ final class MenuModelTests: XCTestCase {
         XCTAssertEqual(page.chips, [.weekly, .daily, .packs, .styles, .coins, .passes])
         let coins = page.sections.first { $0.section == .coins }!
         XCTAssertFalse(ShopPage.canAfford(coins.items[0], coins: 1_000_000))
-        XCTAssertEqual(port.buy("coins:small", now: now), .unavailable("NOT AVAILABLE IN THE BETA"))
+        XCTAssertEqual(port.buy("coins:small", now: now), .unavailable("NOT AVAILABLE"))
         XCTAssertEqual(port.buy("beanie-camo", now: now), .bought(equipped: true))
         XCTAssertEqual(port.outfit[.head], "beanie-camo")
         XCTAssertEqual(port.buy("beanie-camo", now: now), .alreadyOwned)

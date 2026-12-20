@@ -4,6 +4,7 @@
 import AVFoundation
 import CoreHaptics
 import Foundation
+import UIKit
 
 /// Gameplay uses the same service (WS05: one shared audio and haptics service, keyed off audio.json / haptics.json).
 typealias SurfAudio = MenuAudio
@@ -71,6 +72,16 @@ final class MenuAudio {
         }
         // Menu sounds mix with other audio and respect the silent switch.
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+        // A call, Siri or another app's audio stops our players; bring the music and the beds back afterwards
+        // (launch review 2026-12-20: they used to stay silent until the next screen change).
+        let nc = NotificationCenter.default
+        nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
+            let type = (n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init)
+            if type == .ended { self?.resumeAfterInterruption() }
+        }
+        nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.resumeAfterInterruption()
+        }
         if CHHapticEngine.capabilitiesForHardware().supportsHaptics {
             engine = try? CHHapticEngine()
             engine?.isAutoShutdownEnabled = true
@@ -115,7 +126,7 @@ final class MenuAudio {
         guard soundLevel > 0, let u = fileURL(id), let p = try? AVAudioPlayer(contentsOf: u) else { return }
         p.numberOfLoops = -1
         p.volume = soundLevel * (buses[sfx[id]?.bus ?? "ambience"] ?? 0.6) * gain
-        p.play()
+        if !heldForIntro { p.play() }
         loops[id] = p
     }
 
@@ -188,10 +199,26 @@ final class MenuAudio {
               let p = try? AVAudioPlayer(contentsOf: url) else { return }
         p.numberOfLoops = -1
         p.volume = 0
-        p.play()
+        if !heldForIntro { p.play() }
         // Free Surf music sits low under the ocean (audio.json: "optional, default low").
         p.setVolume(musicLevel * (buses["music"] ?? 0.55) * (t == .session ? 0.5 : 1), fadeDuration: 0.6)
         music = p
+    }
+
+    /// Plays again whatever was playing before an interruption or a trip to the background, unless the intro holds it.
+    func resumeAfterInterruption() {
+        try? AVAudioSession.sharedInstance().setActive(true)
+        guard !heldForIntro else { return }
+        if let m = music, !m.isPlaying { m.play() }
+        for p in loops.values where !p.isPlaying { p.play() }
+    }
+
+    /// The studio intro has its own soundtrack: menu music and beds wait, silent, until it ends.
+    private(set) var heldForIntro = false
+    func holdForIntro(_ hold: Bool) {
+        heldForIntro = hold
+        if hold { music?.pause(); loops.values.forEach { $0.pause() } }
+        else { resumeAfterInterruption() }
     }
 
     /// A one-shot over the music (contest win).
