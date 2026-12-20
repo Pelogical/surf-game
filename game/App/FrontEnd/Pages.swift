@@ -611,7 +611,8 @@ extension WaterHUD {
         let stars = SKNode()
         for (i, g) in r.goals.enumerated() {
             let st = PixelLabel("★", scale: 5, color: g.done ? UI.gold : SKColor(white: 1, alpha: 0.25), shadow: g.done ? UI.ink : nil)
-            st.position = CGPoint(x: CGFloat(i - (r.goals.count - 1) / 2) * 40 - (r.goals.count % 2 == 0 ? 20 : 0), y: 0)
+            let slot = CGFloat(i) - CGFloat(r.goals.count - 1) / 2
+            st.position = CGPoint(x: slot * 40, y: 0)
             stars.addChild(st)
             if g.done { st.setScale(0.2); st.run(.sequence([.wait(forDuration: 0.25 + 0.2 * Double(i)), .scale(to: 1, duration: 0.15)])) }
         }

@@ -58,7 +58,7 @@ final class ArcadeHUD: SKNode {
     private let banner = SKNode()
     private let flash = SKSpriteNode(color: .white, size: .zero)
     private var goalLines: [String] = []
-    private var shownMultiplier = 1
+    private var shownMultiplier = 0
     private var lastScore = 0
     private var shownScore = 0.0
     private var popStack = 0
@@ -134,7 +134,11 @@ final class ArcadeHUD: SKNode {
         clockLabel.text = s.clock
         let low = s.timeLeftMs <= 10_000 && !s.over
         clockLabel.color = low ? UI.coral : UI.foam
-        let beat = low ? 1 + 0.12 * CGFloat(max(0, 1 - Double(s.timeLeftMs % 1000) / 250)) : 1
+        var beat: CGFloat = 1
+        if low {
+            let k = max(0, 1 - Double(s.timeLeftMs % 1000) / 250)
+            beat = 1 + 0.12 * CGFloat(k)
+        }
         clockLabel.setScale(beat)
         setBadge(s.multiplier)
         meterBack.size = CGSize(width: Self.meterW, height: 8)
@@ -142,7 +146,12 @@ final class ArcadeHUD: SKNode {
         meterFill.color = s.comboMeter < 0.3 ? UI.coral : UI.gold
         meterBack.isHidden = s.comboMoves == 0
         meterFill.isHidden = meterBack.isHidden
-        let lines = s.goals.map { g in (g.done ? "✓ " : "· ") + g.goal.text + (g.done || g.goal.target <= 1 ? "" : progress(g)) }
+        var lines: [String] = []
+        for g in s.goals {
+            let mark = g.done ? "✓ " : "· "
+            let count = g.done ? "" : progress(g)
+            lines.append(mark + g.goal.text + count)
+        }
         if lines != goalLines {
             goalLines = lines
             goalsNode.removeAllChildren()
