@@ -4,7 +4,8 @@
 # Usage: game/ci/pick-simulator.sh  -> UDID on stdout, device name on stderr.
 set -euo pipefail
 json=$(xcrun simctl list devices available -j)
-for want in "iPhone 16e" "iPhone 17" "iPhone 17 Pro" "iPhone 16" "iPhone 16 Pro"; do
+# SIM_DEVICE (e.g. "iPhone 16 Pro Max", the 6.9" App Store screenshot size) is tried first, and created if missing.
+for want in ${SIM_DEVICE:+"$SIM_DEVICE"} "iPhone 16e" "iPhone 17" "iPhone 17 Pro" "iPhone 16" "iPhone 16 Pro"; do
   udid=$(echo "$json" | /usr/bin/python3 -c '
 import json, sys
 want = sys.argv[1]
@@ -16,6 +17,16 @@ for rt in ios:
             print(dev["udid"]); sys.exit(0)
 ' "$want" || true)
   if [ -n "$udid" ]; then echo "simulator: $want ($udid)" >&2; echo "$udid"; exit 0; fi
+  if [ -n "${SIM_DEVICE:-}" ] && [ "$want" = "$SIM_DEVICE" ]; then
+    rt=$(xcrun simctl list runtimes -j | /usr/bin/python3 -c '
+import json, sys
+r = [x for x in json.load(sys.stdin)["runtimes"] if x["platform"] == "iOS" and x["isAvailable"]]
+print(sorted(r, key=lambda x: x["version"])[-1]["identifier"])')
+    if udid=$(xcrun simctl create "$SIM_DEVICE" "com.apple.CoreSimulator.SimDeviceType.$(echo "$SIM_DEVICE" | tr ' ' '-')" "$rt" 2>/dev/null); then
+      echo "simulator: created $SIM_DEVICE ($udid) on $rt" >&2; echo "$udid"; exit 0
+    fi
+    echo "::warning::could not find or create $SIM_DEVICE; falling back" >&2
+  fi
 done
 # Nothing matched: create an iPhone 16e on the newest iOS runtime.
 rt=$(xcrun simctl list runtimes -j | /usr/bin/python3 -c '

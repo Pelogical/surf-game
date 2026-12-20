@@ -21,6 +21,10 @@ on:
         description: Length of the freeSurf film in seconds (longer shows consecutive waves)
         type: string
         default: '20'
+      device:
+        description: 'Simulator, e.g. "iPhone 16 Pro Max" for 6.9-inch App Store screenshots (empty = iPhone 16e)'
+        type: string
+        default: ''
       publish_screens:
         description: Also push stills and 540p clips to qa/screens/SOURCE (readable with git, no artifact download)
         type: boolean
@@ -58,6 +62,8 @@ jobs:
       - name: Generate the Xcode project
         run: xcodegen generate --spec game/project.yml
       - name: Boot a simulator
+        env:
+          SIM_DEVICE: ${{ inputs.device }}
         run: |
           udid=$(game/ci/pick-simulator.sh)
           echo "UDID=$udid" >> "$GITHUB_ENV"
