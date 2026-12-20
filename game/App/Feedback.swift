@@ -49,6 +49,14 @@ struct Presentation: Decodable {
     let spray: Spray
     let rider: Rider
     let ridingCamera: RidingCamera
+    /// The side-on camera (owner 2026-12-20: side view with a slight down-the-line angle). Its own frame (landscape),
+    /// its own camera numbers, and how much taller the face is drawn than in the behind-the-rider view. Optional so
+    /// older presentation files still load.
+    struct SideView: Decodable {
+        let frameW, frameH, faceScale: Double
+        let camera: RidingCamera
+    }
+    let sideView: SideView?
     let foamWarning: FoamWarning
     struct Finish: Decodable { let durationMs: Int }
     let finish: Finish

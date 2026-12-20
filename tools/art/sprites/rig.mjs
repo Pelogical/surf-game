@@ -13,8 +13,11 @@ const LAYER={skin:'body (skin)',hair:'hair',shorts:'boardshorts',suit:'wetsuit',
 function color(code,look){const[p,t]=code.split(':');if(p==='ink')return INK;if(p==='fx')return+t?'#BFF3E0':'#F4FFF9';if(p==='shadow')return'#123A58';
  const k={skin:look.skin,hair:look.hairCol,shorts:look.shortsCol,suit:look.suitCol,panel:look.panelCol,gfx:look.gfxCol,gfx2:look.gfx2Col}[p]||p;return RAMP[k][+t]}
 const V={a:(p,q)=>p.map((v,i)=>v+q[i]),s:(p,q)=>p.map((v,i)=>v-q[i]),m:(p,k)=>p.map(v=>v*k),d:(p,q)=>p.reduce((t,v,i)=>t+v*q[i],0),l:p=>Math.hypot(...p),n:p=>{const L=Math.hypot(...p)||1;return p.map(v=>v/L)},mix:(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t)};
-const AZ=.25,EL=.56,CE=Math.cos(EL),SE=Math.sin(EL);
-const view=w=>{const xr=w[0]*Math.cos(AZ)+w[1]*Math.sin(AZ),dp=-w[0]*Math.sin(AZ)+w[1]*Math.cos(AZ);return[xr,-(w[2]*CE+dp*SE),dp*CE-w[2]*SE]};
+// SPRITE_VIEW=side renders the same poses for the side-on camera (owner 2026-12-20: side view, slight down-the-line angle).
+const SIDE=typeof process!=="undefined"&&process.env.SPRITE_VIEW==="side",AZ=SIDE?1.35:.25,EL=SIDE?.3:.56,CE=Math.cos(EL),SE=Math.sin(EL);
+// Side view: the face rises toward the wave (-X), so the stance's ground is tilted by FT before the camera sees it.
+const FT=SIDE?.5:0,CF=Math.cos(FT),SF=Math.sin(FT),tilt=w=>FT?[w[0]*CF+w[2]*SF,w[1],w[2]*CF-w[0]*SF]:w;
+const view=w0=>{const w=tilt(w0),xr=w[0]*Math.cos(AZ)+w[1]*Math.sin(AZ),dp=-w[0]*Math.sin(AZ)+w[1]*Math.cos(AZ);return[xr,-(w[2]*CE+dp*SE),dp*CE-w[2]*SE]};
 // Poses: stance space, units of body height. X toward nose, Y toward toes, Z up. Board: th = heading toward the wave, pi = nose up, ro = bank toward the wave (deg).
 const POSES={
 trimFS:{th:8,pi:0,ro:-6,P:[-.02,.05,.39],hy:-10,sp:[.06,.12,1],sw:-25,st:0,hf:[.36,.2,.5],hb:[-.3,.22,.42],lk:[1,.35,.05],fx:'trail'},

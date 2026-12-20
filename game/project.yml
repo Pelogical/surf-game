@@ -129,6 +129,10 @@ targets:
       - path: ../art/sprites/overlays
         type: folder
         buildPhase: resources
+      # The side-on camera's rider sheets (owner 2026-12-20), rendered by the sprite tool with SPRITE_VIEW=side.
+      - path: ../art/sprites/side
+        type: folder
+        buildPhase: resources
       - path: ../art/sprites/ride_cosmetics.json
         buildPhase: resources
       # The riding view's painted backdrop (style test 01, approved 2026-12-05).

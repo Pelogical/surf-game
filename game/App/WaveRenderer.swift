@@ -26,8 +26,12 @@ final class WaveRenderer: SKNode {
     private struct Projected { let point: CGPoint; let unit: CGFloat }
     typealias P = PixelCanvas.P
 
-    // The camera is worked out in a 216 x 384 frame, then scaled to fill the screen.
-    private let frameW = 216.0, frameH = 384.0
+    // The camera is worked out in a 216 x 384 frame (side view: its own landscape frame), then scaled to fill the screen.
+    private let frameW: Double, frameH: Double
+    /// Side view (owner 2026-12-20): the camera out on the flats looking back at the face, slightly down the line.
+    let side: Bool
+    /// The drawn face's height relative to the behind view (side view only; 1 otherwise).
+    private let faceScale: Double
     /// Screen points per art pixel, as in the sprite viewer (390 x 844 points drawn at 195 x 422).
     static let pixelPoints: CGFloat = 2
 
@@ -79,8 +83,12 @@ final class WaveRenderer: SKNode {
     /// The white-water variant drawn (`WhiteWaterStyles.selected` unless a test sets it).
     var whiteWater: String?
 
-    init(presentation: Presentation, art: WaveArt = .bundled) {
-        cam = presentation.ridingCamera
+    init(presentation: Presentation, art: WaveArt = .bundled, side: Bool = false) {
+        let sv = side ? presentation.sideView : nil
+        self.side = sv != nil
+        cam = sv?.camera ?? presentation.ridingCamera
+        frameW = sv?.frameW ?? 216; frameH = sv?.frameH ?? 384
+        faceScale = sv?.faceScale ?? 1
         foamWarning = presentation.foamWarning
         self.art = art
         let c = { (hex: [String]) in hex.map(WaveArt.color) }
@@ -242,7 +250,7 @@ final class WaveRenderer: SKNode {
         content = session.content
         let faceLen = Double(sim.faceLen) / Double(UNIT)
         faceWidth = faceLen * 0.85
-        drawnFace = Double(sim.wave.heightMm) / 1000 * art.face.perWaveHeight
+        drawnFace = Double(sim.wave.heightMm) / 1000 * art.face.perWaveHeight * faceScale
         foamS = view.foam
         cosYaw = cos(cam.yaw); sinYaw = sin(cam.yaw)
         let big = min(1, max(0, Double(sim.wave.heightMm - 1400) / 3200))
@@ -329,12 +337,22 @@ final class WaveRenderer: SKNode {
         let shade = makeShade()
         let shadeSpan: PixelCanvas.SpanShader = { shade.span($0, $1, $2, $3, $4, $5, $6) }
         var slices: [Double] = []
-        var dz = 0.75
-        while dz < 160 { slices.append(camS + dz); dz *= 1.1 }
+        var flats = Self.flatsH
+        if side {
+            // Side view: the slices run across the screen, evenly from well up the line behind the rider to far down
+            // it, and the flats stop short of the camera standing out on them.
+            var s = camS - 30
+            while s < camS + 60 { slices.append(s); s += 0.5 }
+            let nearest = 0.5 - (camX - 2) / faceWidth
+            flats = [nearest] + Self.flatsH.filter { $0 > nearest }
+        } else {
+            var dz = 0.75
+            while dz < 160 { slices.append(camS + dz); dz *= 1.1 }
+        }
         var prev: [P] = [], prevS = 0.0, prevH: [Double] = []
         for s in slices.reversed() {
             let c = crest(s)
-            let hs = Self.flatsH + Self.faceH + (s < foamS ? Self.brokenH : [])
+            let hs = flats + Self.faceH + (s < foamS ? Self.brokenH : [])
             let row = hs.map { h -> P in let w = wavePoint(s, h, crestM: c); let p = pix(s, w.x, w.y); return (p.x, p.y) }
             if !prev.isEmpty {
                 for j in 0..<(min(row.count, prev.count) - 1) {
