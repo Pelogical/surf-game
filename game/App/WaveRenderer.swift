@@ -767,7 +767,7 @@ final class WaveRenderer: SKNode {
                 if f < 0.2 {
                     front.quad(a, b, c, d, f < 0.07 ? sheet[0] : f < 0.14 ? sheet[1] : sheet[2])
                 } else if f < 0.84 {
-                    front.quad(a, b, c, d, f < 0.5 ? sheet[2] : sheet[1], keep: 13)
+                    front.quad(a, b, c, d, f < 0.5 ? sheet[2] : sheet[1])
                 } else {
                     let v = ArtNoise.fbm(n * 2.6, f * 6 + Double(artTick) / 40)
                     front.quad(a, b, c, d, lipFoam[v < 0.45 ? 0 : v < 0.6 ? 1 : 2])

@@ -170,7 +170,8 @@ final class SideViewUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: end.x, dy: end.y)).tap()
         waitFor("session end") { self.state(fe)["screen"] == "sessionEnd" }
         XCUIDevice.shared.orientation = .portrait
-        waitFor("portrait again", timeout: 10) { !self.isLandscape(game) }
+        // The game is parked (paused) behind the menus, so the front end's own size says how the screen stands.
+        waitFor("portrait again", timeout: 10) { !self.isLandscape(fe) }
         Thread.sleep(forTimeInterval: 0.8)
         try shoot("freesurf-session-end-portrait")
     }

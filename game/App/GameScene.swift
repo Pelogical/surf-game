@@ -752,7 +752,7 @@ final class GameScene: SKScene {
         if barrelUp && !RideView.enabled { drawBarrel(session, column: look.column, dt: dt, time: currentTime) }
         #if DEBUG
         // The barrel screenshot test reads the depth whichever view draws the barrel (RideView never calls drawBarrel).
-        lastDepth = barrelUp ? barrelDepth(session) : 0
+        lastDepth = flow.screen == .riding && moment.showing ? barrelDepth(session) : 0     // the side view draws it too
         #endif
         rideView.isHidden = !rideViewDraws
         // The side view draws the ride itself; the barrel's time dilation (free movement) still steps once a frame.

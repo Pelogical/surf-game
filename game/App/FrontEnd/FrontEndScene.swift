@@ -328,7 +328,8 @@ final class FrontEndScene: SKScene {
             n.children.forEach(visit)
         }
         for layer in [sheetLayer, hudLayer, pageLayer] where !layer.isHidden { visit(layer) }
-        return ";hits=" + out.joined(separator: "|")
+        // The screen's size too (the side-on ride turns it to landscape; the menus are portrait).
+        return ";size=\(Int(size.width))x\(Int(size.height));hits=" + out.joined(separator: "|")
         #else
         return ""
         #endif
