@@ -101,6 +101,31 @@ final class SideViewUITests: XCTestCase {
         }
     }
 
+    /// The barrel in the ride itself: the debug barrel bot (ordinary steer inputs) rides the barrel lab, and the frame
+    /// freezes once covered. The side view draws the lip over the rider in the same view (no switch to the
+    /// behind-view tube).
+    func testTheBarrelIsDrawnSideOnInTheRide() throws {
+        for (file, state, stance) in [("barrel-shallow-backside", "shallow", "regular"), ("barrel-deep-frontside", "deep", "goofy")] {
+            XCUIDevice.shared.orientation = .portrait
+            let app = XCUIApplication()
+            app.launchArguments = ["-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES", "-spot", "tube_lab",
+                                   "-stance", stance, "-wave", "left", "-barrelBot", "hold", "-barrelShot", state]
+            app.launch()
+            let game = app.otherElements["game"]
+            XCTAssertTrue(game.waitForExistence(timeout: 20))
+            waitFor("title") { self.state(game)["screen"] == "title" }
+            Thread.sleep(forTimeInterval: 0.6)
+            game.tap()
+            waitFor("riding in landscape", timeout: 10) { self.state(game)["screen"] == "riding" && self.isLandscape(game) }
+            XCUIDevice.shared.orientation = .landscapeLeft
+            waitFor("covered (\(state))", timeout: 90) { self.state(game)["frozen"] == "1" }
+            Thread.sleep(forTimeInterval: 0.4)
+            XCTAssertNotEqual(state(game)["inTube"], "0", "the rider is in the barrel")
+            try shoot(file)
+            app.terminate()
+        }
+    }
+
     /// Play Now with the front end: portrait menu, landscape ride with the in-water HUD, the score card in landscape,
     /// and back to portrait when the session ends.
     func testPlayNowRidesLandscapeAndTheMenusComeBackPortrait() throws {
@@ -120,7 +145,7 @@ final class SideViewUITests: XCTestCase {
         }
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertEqual(state(game)["cut"], "none")
-        XCTAssertEqual(state(game)["lineup"], "", "no lineup in the side view: the rider is on the wave")
+        XCTAssertEqual(state(game)["lineup"] ?? "", "", "no lineup in the side view: the rider is on the wave")
         Thread.sleep(forTimeInterval: 1.0)
         try shoot("freesurf-riding-hud")
         drag(app, from: CGVector(dx: 0.6, dy: 0.65), by: CGVector(dx: -80, dy: 0), hold: 0.8)

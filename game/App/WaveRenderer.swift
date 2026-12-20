@@ -521,7 +521,7 @@ final class WaveRenderer: SKNode {
         var c = Shade(tops: t.tops, bands: t.bands, foot: t.foot, ww: t.ww, edge: t.edge, px: back.pixels, fm: back.foamMask,
                       fs: back.foamScale, behind: behind, style: style)
         c.foam = foamS; c.fw = faceWidth; c.lowH = ww.lowH; c.wwTop = style == nil ? -Double.infinity : 2.0
-        c.edgeM = ww.edgeM; c.lump = ww.topLumpH * (side ? 1.6 : 1); c.roundM = side ? 4.5 : 0; c.crumble = Double(artTick) / 60 * 0.6
+        c.edgeM = ww.edgeM; c.lump = ww.topLumpH * (side ? 2.0 : 1); c.roundM = side ? 3.0 : 0; c.crumble = Double(artTick) / 60 * 0.6
         c.flow = ww.flowMps * Double(artTick) / 60; c.unitK = focal * scale / Double(Self.pixelPoints)
         c.footTop = f.footTopH; c.footBottom = f.footBottomH; c.footSpan = f.footTopH - f.footBottomH
         c.shTop = f.shadowTopH; c.shDepth = f.shadowDepthH * (side ? 0.35 : 1); c.minThrow = art.lip.minThrow; c.featherM = art.lip.featherM
@@ -731,61 +731,63 @@ final class WaveRenderer: SKNode {
         }
     }
 
-    /// Side view, covered: the lip thrown over the rider and down onto the flats in front, as a curtain along the
-    /// barrel. Blue sheet at the top, a see-through veil (ordered dither) where it crosses the rider so the rider stays
-    /// readable, foam where it lands, and the mouth's edge drawn as a white curl just past the rider. Presentation only.
+    /// Side view, covered: the lip thrown over the rider, drawn as a curtain hanging in front of the face along the
+    /// barrel. Deep in (toward the foam ball) it reaches the water; toward the mouth it hangs shorter; over the rider it
+    /// stops above the head, a window into the dark hollow so the rider stays readable. A blue lip rolls along the top,
+    /// foam fringes the curtain's edge, and the mouth is a white hook curling ahead of the rider. Presentation only.
     private func drawSideCurtain(_ view: Pose) {
         guard barrelK > 0.02 else { return }
-        let s0 = barrelS0 - 0.2, s1 = barrelS1, k = barrelK
-        let np = 14
-        let landX = (0.5 + 0.22) * faceWidth            // where the lip lands: out on the flats in front of the face
-        func arc(_ s: Double) -> [P] {
-            let c = wavePoint(s, 1, crestM: crest(s))
+        let s0 = barrelS0 - 0.2, s1 = barrelS1, k = barrelK, len = max(0.5, s1 - s0)
+        let board = front.at(onWave(view.s, view.h, lift: view.z * 1.4).point)
+        let headY = board.y - Double(sprites?.pixelsPerBodyHeight ?? 40) * 1.1 - 4
+        let np = 12
+        func column(_ s: Double) -> [P] {
+            let deep = min(1, max(0, (s1 - s) / len))           // 1 deep in ... 0 at the mouth
+            let bottomH = 1 - k * (0.3 + 0.95 * deep)
+            let c = crest(s)
+            let window = min(1, max(0, 1 - (abs(s - view.s) - 0.7) / 0.6))
             var out: [P] = []
             out.reserveCapacity(np + 1)
             for i in 0...np {
-                let psi = Double.pi * k * Double(i) / Double(np)
-                let x = c.x + (landX - c.x) * (1 - cos(psi)) / 2 + 0.10 * faceWidth * sin(psi)
-                let y = c.y * (1 + cos(psi)) / 2 + 0.22 * c.y * sin(psi)
-                let p = pix(s, x, y)
-                out.append((p.x, p.y))
+                let h = 1.05 - (1.05 - bottomH) * Double(i) / Double(np)
+                let w = wavePoint(s, h, crestM: c)
+                let p = pix(s, w.x, w.y)
+                out.append((p.x, p.y - window * max(0, p.y - headY)))
             }
             return out
         }
         var s = s0
-        var prev = arc(s)
+        var prev = column(s)
         while s < s1 {
             let n = min(s1, s + 0.2)
-            let next = arc(n)
-            // Deep in (behind the rider on screen) the veil is thicker; over the rider it is thin.
-            let near = abs((s + n) / 2 - view.s) < 1.1
+            let next = column(n)
             for i in 0..<np {
                 let f = (Double(i) + 0.5) / Double(np)
                 let a = prev[i], b = next[i], c = next[i + 1], d = prev[i + 1]
-                if f < 0.22 {
-                    front.quad(a, b, c, d, f < 0.08 ? sheet[0] : f < 0.15 ? sheet[1] : sheet[2])
-                } else if f < 0.8 {
-                    front.quad(a, b, c, d, f < 0.5 ? sheet[1] : sheet[0], keep: near ? 4 : 9)
+                if f < 0.2 {
+                    front.quad(a, b, c, d, f < 0.07 ? sheet[0] : f < 0.14 ? sheet[1] : sheet[2])
+                } else if f < 0.84 {
+                    front.quad(a, b, c, d, f < 0.5 ? sheet[2] : sheet[1], keep: 13)
                 } else {
                     let v = ArtNoise.fbm(n * 2.6, f * 6 + Double(artTick) / 40)
-                    front.quad(a, b, c, d, lipFoam[v < 0.45 ? 0 : v < 0.6 ? 1 : 2], keep: f < 0.88 ? 10 : 16)
+                    front.quad(a, b, c, d, lipFoam[v < 0.45 ? 0 : v < 0.6 ? 1 : 2])
                 }
             }
             prev = next; s = n
         }
-        // The mouth: the lip's leading edge as a white curl, bulging ahead of the rider like a hook seen from the side.
-        let edge = arc(s1)
+        // The mouth: a white hook from the lip down to the curtain's edge, bulging ahead of the rider.
+        let edge = column(s1)
         guard let top = edge.first, let bottom = edge.last else { return }
-        let bulge = abs(bottom.y - top.y) * 0.22
-        var last: P?
-        for (i, p) in edge.enumerated() {
-            let t = Double(i) / Double(np)
-            let q: P = (p.x + bulge * sin(Double.pi * t), p.y)
-            if let l = last {
-                front.line(l, q, lipFoam[0], thick: 3)
-                front.line((l.x + 3, l.y), (q.x + 3, q.y), lipFoam[1])
-            }
-            last = q
+        let tall = abs(bottom.y - top.y), m = 10
+        var outer: [P] = [], inner: [P] = []
+        for i in 0...m {
+            let t = Double(i) / Double(m), y = top.y + (bottom.y - top.y) * t, x = top.x + (bottom.x - top.x) * t
+            outer.append((x + tall * 0.30 * sin(Double.pi * t), y))
+            inner.append((x + tall * 0.18 * sin(Double.pi * t), y))
+        }
+        for i in 0..<m {
+            front.quad(inner[i], outer[i], outer[i + 1], inner[i + 1], i == 0 || i == m - 1 ? lipFoam[1] : lipFoam[0])
+            front.line(inner[i], inner[i + 1], sheet[0], thick: 2)
         }
     }
 

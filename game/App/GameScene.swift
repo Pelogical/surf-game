@@ -300,9 +300,13 @@ final class GameScene: SKScene {
     private var landscape: Bool { size.width > size.height }
 
     private var meterRect: CGRect {
-        // Landscape: a shorter bar in the bottom-right corner, clear of the notch side and the home indicator.
-        let width = landscape ? min(size.width * 0.32, 300) : size.width * 0.6
-        return CGRect(x: size.width - safeArea.right - width - 20, y: safeArea.bottom + (landscape ? 14 : 24), width: width, height: 12)
+        // Landscape: a short bar top left under the score, clear of the notch; the rider rides the bottom of the screen
+        // on either side (rights are mirrored), so the bottom corners are theirs.
+        if landscape {
+            return CGRect(x: safeArea.left + 20, y: size.height - safeArea.top - 100, width: min(size.width * 0.24, 200), height: 12)
+        }
+        let width = size.width * 0.6
+        return CGRect(x: size.width - width - 20, y: safeArea.bottom + 24, width: width, height: 12)
     }
 
     private var turnRect: CGRect { CGRect(x: size.width / 2 - 110, y: safeArea.bottom + 40, width: 220, height: 52) }
@@ -948,7 +952,7 @@ final class GameScene: SKScene {
         popLabel.alpha = CGFloat(max(0, 1 - popAge / popFade))
         // Pops sit high in the sky band, clear of the surfer; under the barrel's lip they go up beside the pot instead.
         // Landscape: the pot is top centre, so pops keep their place under the lip too.
-        popLabel.position = CGPoint(x: size.width / 2, y: landscape ? size.height * 0.76 : cover > 0.3 ? size.height - safeArea.top - 160 : size.height * 0.74)
+        popLabel.position = CGPoint(x: size.width / 2, y: landscape ? size.height * 0.70 : cover > 0.3 ? size.height - safeArea.top - 160 : size.height * 0.74)
 
         let riding = flow.screen == .riding && takeoffHold == 0
         wipeLabel.isHidden = !riding
