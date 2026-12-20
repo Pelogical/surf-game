@@ -25,6 +25,15 @@ on:
         description: 'Simulator, e.g. "iPhone 16 Pro Max" for 6.9-inch App Store screenshots (empty = iPhone 16e)'
         type: string
         default: ''
+      configuration:
+        description: 'Debug (test hooks, DBG corner) or Release (what players see; App Store screenshots)'
+        type: choice
+        options: ['Debug', 'Release']
+        default: 'Debug'
+      store_frames:
+        description: 'Full-resolution stills for the App Store, "tape:seconds" pairs (e.g. "airs-fs:5 turns-bs:7"); empty = none'
+        type: string
+        default: ''
       publish_screens:
         description: Also push stills and 540p clips to qa/screens/SOURCE (readable with git, no artifact download)
         type: boolean
@@ -72,7 +81,7 @@ jobs:
       - name: Build and install the app
         run: |
           set -o pipefail
-          xcodebuild build -project game/SurfExe.xcodeproj -scheme SURF.EXE -configuration Debug \
+          xcodebuild build -project game/SurfExe.xcodeproj -scheme SURF.EXE -configuration "${{ inputs.configuration || 'Debug' }}" \
             -destination "id=$UDID" -derivedDataPath "$DD" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
             2>&1 | xcbeautify --renderer github-actions
           app=$(find "$DD/Build/Products" -maxdepth 2 -name '*.app' -path '*iphonesimulator*' | head -1)
@@ -95,6 +104,19 @@ jobs:
             case "$n" in journey-*) continue ;; esac     # journeys keep their own 10 s stills (capture.sh)
             ffmpeg -loglevel error -y -i "$f" -vf "fps=1/2,scale=360:-2:flags=neighbor" "$OUT/stills/$n-%02d.png"
           done
+      - name: App Store stills (full resolution)
+        if: always() && inputs.store_frames != ''
+        env:
+          FRAMES: ${{ inputs.store_frames }}
+        run: |
+          mkdir -p "$OUT/stills/store"
+          for pair in $FRAMES; do
+            tape=${pair%%:*}; t=${pair##*:}
+            f="$OUT/full/$tape.mp4"
+            [ -f "$f" ] || { echo "::warning::no clip for $tape"; continue; }
+            ffmpeg -loglevel error -y -ss "$t" -i "$f" -frames:v 1 "$OUT/stills/store/$tape-${t}s.png" || true
+          done
+          ls -la "$OUT/stills/store"
       - name: Review set (stills + 540p clips)
         if: always()
         run: |
