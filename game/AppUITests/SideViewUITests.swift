@@ -105,11 +105,11 @@ final class SideViewUITests: XCTestCase {
     /// freezes once covered. The side view draws the lip over the rider in the same view (no switch to the
     /// behind-view tube).
     func testTheBarrelIsDrawnSideOnInTheRide() throws {
-        for (file, state, stance) in [("barrel-shallow-backside", "shallow", "regular"), ("barrel-deep-frontside", "deep", "goofy")] {
+        for (file, shotState, stance) in [("barrel-shallow-backside", "shallow", "regular"), ("barrel-deep-frontside", "deep", "goofy")] {
             XCUIDevice.shared.orientation = .portrait
             let app = XCUIApplication()
             app.launchArguments = ["-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES", "-spot", "tube_lab",
-                                   "-stance", stance, "-wave", "left", "-barrelBot", "hold", "-barrelShot", state]
+                                   "-stance", stance, "-wave", "left", "-barrelBot", "hold", "-barrelShot", shotState]
             app.launch()
             let game = app.otherElements["game"]
             XCTAssertTrue(game.waitForExistence(timeout: 20))
@@ -118,7 +118,7 @@ final class SideViewUITests: XCTestCase {
             game.tap()
             waitFor("riding in landscape", timeout: 10) { self.state(game)["screen"] == "riding" && self.isLandscape(game) }
             XCUIDevice.shared.orientation = .landscapeLeft
-            waitFor("covered (\(state))", timeout: 90) { self.state(game)["frozen"] == "1" }
+            waitFor("covered (\(shotState))", timeout: 90) { self.state(game)["frozen"] == "1" }
             Thread.sleep(forTimeInterval: 0.4)
             XCTAssertNotEqual(state(game)["inTube"], "0", "the rider is in the barrel")
             try shoot(file)
