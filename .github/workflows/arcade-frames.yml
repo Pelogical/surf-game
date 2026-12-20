@@ -1,0 +1,66 @@
+name: arcade-frames
+# SCRATCH (claude/arcade-frames-scratch only): builds the app, runs the arcade unit and UI tests with screenshots on, and
+# pushes the landscape stills and logs to claude/diag-out-<run id>. Never merged.
+on:
+  push:
+    branches: [claude/arcade-frames-scratch]
+concurrency:
+  group: arcade-frames
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  frames:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      DD: ${{ github.workspace }}/build/DerivedData
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -n "$x" ] || x=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$x"
+      - name: Project and simulator
+        run: |
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate --spec game/project.yml
+          udid=$(game/ci/pick-simulator.sh)
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+      - name: Build
+        run: |
+          set -o pipefail
+          mkdir -p out
+          xcodebuild build-for-testing -project game/SurfExe.xcodeproj -scheme SURF.EXE -destination "id=$UDID" \
+            -derivedDataPath "$DD" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee out/build.log | tail -40
+      - name: Side view tests
+        continue-on-error: true
+        env:
+          TEST_RUNNER_WRITE_REVIEW: '1'
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project game/SurfExe.xcodeproj -scheme SURF.EXE -destination "id=$UDID" \
+            -derivedDataPath "$DD" -only-testing:SurfExeTests/ArcadeAppTests -only-testing:SurfExeTests/SideViewTests \
+            2>&1 | tee out/test.log | tail -60
+      - name: Side view UI tests (landscape stills)
+        continue-on-error: true
+        env:
+          TEST_RUNNER_WRITE_SCREENSHOTS: '1'
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project game/SurfExe.xcodeproj -scheme SURF.EXE -destination "id=$UDID" \
+            -derivedDataPath "$DD" -only-testing:SurfExeUITests/ArcadeUITests \
+            2>&1 | tee out/uitest.log | tail -80
+      - name: Publish
+        if: always()
+        run: |
+          mkdir -p out/frames
+          cp art/arcade/review/* out/frames/ 2>/dev/null || true
+          grep -E "error:|failed|passed|Executed|XCTAssert" out/build.log out/test.log out/uitest.log 2>/dev/null | tail -120 > out/summary.txt || true
+          cd out
+          git init -q -b main && git config user.name diag && git config user.email diag@users.noreply.github.com
+          git add -A && git commit -qm "arcade frames ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/claude/diag-out-${{ github.run_id }}
