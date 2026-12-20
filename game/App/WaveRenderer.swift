@@ -503,7 +503,7 @@ final class WaveRenderer: SKNode {
         c.edgeM = ww.edgeM; c.lump = ww.topLumpH; c.crumble = Double(artTick) / 60 * 0.6
         c.flow = ww.flowMps * Double(artTick) / 60; c.unitK = focal * scale / Double(Self.pixelPoints)
         c.footTop = f.footTopH; c.footBottom = f.footBottomH; c.footSpan = f.footTopH - f.footBottomH
-        c.shTop = f.shadowTopH; c.shDepth = f.shadowDepthH; c.minThrow = art.lip.minThrow; c.featherM = art.lip.featherM
+        c.shTop = f.shadowTopH; c.shDepth = f.shadowDepthH * (side ? 0.35 : 1); c.minThrow = art.lip.minThrow; c.featherM = art.lip.featherM
         c.camX = camX; c.camS = camS; c.sinYaw = sinYaw; c.cosYaw = cosYaw
         c.shadow = shadow; c.flats = foot[foot.count - 1]; c.footCount = foot.count; c.wwCount = wwTones.count; c.w = back.w
         return c

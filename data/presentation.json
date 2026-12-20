@@ -63,9 +63,9 @@
     "baseYM": 2.55
   },
   "sideView": {
-    "note": "Owner 2026-12-20: side-on view with a slight down-the-line angle (Ski Safari / Jetpack Joyride feel). Provisional numbers, not tried on a device. Landscape frame. The camera sits baseX metres out on the flats from the rider (followX of its moves across the face), turned yaw radians from straight down the line and set back up the line so the rider is on the centreX column; the rider's depth is drawn at the 40 px side sprites' own scale (art/sprites/side). distM and refDepthM are not used in the side view. faceScale draws the face this much taller than the behind view.",
-    "frameW": 384, "frameH": 216, "faceScale": 1.6,
-    "camera": { "distM": 3.3, "refDepthM": 12.4, "yaw": 1.3, "centreX": 0.36, "horizon": 0.36, "followX": 1.0, "baseX": 16.0, "followY": 0.5, "baseYM": 4.0 }
+    "note": "Owner 2026-12-20: side-on view with a slight down-the-line angle (Ski Safari / Jetpack Joyride feel). Provisional numbers, not tried on a device. Landscape frame. The camera sits baseX metres out on the flats from the rider (followX of its moves across the face), turned yaw radians from straight down the line and set back up the line so the rider is on the centreX column; the rider's depth is drawn at the 40 px side sprites' own scale (art/sprites/side). distM and refDepthM are not used in the side view. faceScale draws the face this much taller than the behind view. Framing picked 2026-12-20 from a grid of eight (camera 18 m out at about eye level, horizon a little below the middle).",
+    "frameW": 384, "frameH": 216, "faceScale": 2.0,
+    "camera": { "distM": 3.3, "refDepthM": 12.4, "yaw": 1.3, "centreX": 0.36, "horizon": 0.55, "followX": 1.0, "baseX": 18.0, "followY": 0.3, "baseYM": 2.0 }
   },
   "foamWarning": {
     "note": "Provisional, not yet seen by the owner. At the pulled-in camera the white water behind the rider is off screen; foam flecks creep up from the bottom edge as it closes in. Rows are art pixels.",
