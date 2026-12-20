@@ -1,0 +1,304 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project game/SurfExe.xcodeproj -scheme SURF.EXE -destination id=5C93EBEC-7E39-449D-9332-247DC56EA30E -derivedDataPath /Users/runner/work/surf-game/surf-game/build/DerivedData "-only-testing:SurfExeUITests/SideViewUITests"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  SurfMeta: /Users/runner/work/surf-game/surf-game/game/SurfMeta
+  SurfCore: /Users/runner/work/surf-game/surf-game/game/SurfCore
+  SurfFrontEnd: /Users/runner/work/surf-game/surf-game/game/SurfFrontEnd
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:5C93EBEC-7E39-449D-9332-247DC56EA30E, OS:26.2, name:iPhone 16e }
+{ platform:iOS Simulator, arch:x86_64, id:5C93EBEC-7E39-449D-9332-247DC56EA30E, OS:26.2, name:iPhone 16e }
+2026-12-20 20:51:26.344205+0000 SurfExeUITests-Runner[28381:78265] [Default] Running tests...
+2026-12-20 20:51:26.467030+0000 SurfExeUITests-Runner[28381:79173] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-20 20:51:26.510631+0000 SurfExeUITests-Runner[28381:79173] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-20 20:51:36.673.
+Test Suite 'SurfExeUITests.xctest' started at 2026-12-20 20:51:36.675.
+Test Suite 'SideViewUITests' started at 2026-12-20 20:51:36.675.
+Test Case '-[SurfExeUITests.SideViewUITests testPlayNowRidesLandscapeAndTheMenusComeBackPortrait]' started.
+    t =     0.00s Start Test at 2026-12-20 20:51:36.677
+    t =     0.84s Set Up
+    t =     0.84s     Setting device orientation to Portrait
+    t =     0.86s         Device orientation changed to Portrait
+    t =     0.92s         Wait for com.apple.springboard to idle
+    t =     1.08s Open com.pelogical.surfexe
+    t =     1.08s     Launch com.pelogical.surfexe
+    t =    11.09s         Setting up automation session
+    t =    13.49s         Wait for com.pelogical.surfexe to idle
+    t =    18.53s Waiting 20.0s for "frontEnd" Other to exist
+    t =    19.59s     Checking `Expect predicate `existsNoRetry == 1` for object "frontEnd" Other`
+    t =    19.59s         Checking existence of `"frontEnd" Other`
+    t =    20.80s Find the "frontEnd" Other
+    t =    21.50s Find the "game" Other
+    t =    21.59s Find the "frontEnd" Other
+    t =    21.65s Tap Target Application 'com.pelogical.surfexe'[0.00, 0.00] -> (195.0, 748.0)
+    t =    21.65s     Wait for com.pelogical.surfexe to idle
+    t =    21.65s     Find the Target Application 'com.pelogical.surfexe'
+    t =    21.72s     Check for interrupting elements affecting "SURF.EXE" Application
+    t =    21.83s     Synthesize event
+    t =    21.84s         Find the Target Application 'com.pelogical.surfexe'
+    t =    21.87s         Find the Target Application 'com.pelogical.surfexe'
+    t =    21.95s         Find the Target Application 'com.pelogical.surfexe'
+    t =    22.41s     Wait for com.pelogical.surfexe to idle
+    t =    23.07s Interface orientation changed to Landscape Right
+    t =    23.85s Find the "frontEnd" Other
+    t =    23.98s Find the "game" Other
+    t =    24.06s Find the "game" Other
+    t =    24.14s Setting device orientation to Landscape Left
+    t =    24.15s     Device orientation changed to Landscape Left
+    t =    24.15s     Wait for com.pelogical.surfexe to idle
+    t =    24.26s Find the "game" Other
+    t =    24.41s Find the "game" Other
+/Users/runner/work/surf-game/surf-game/game/AppUITests/SideViewUITests.swift:123: error: -[SurfExeUITests.SideViewUITests testPlayNowRidesLandscapeAndTheMenusComeBackPortrait] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("")") - no lineup in the side view: the rider is on the wave
+    t =    25.04s Tear Down
+    t =    25.04s     Setting device orientation to Portrait
+    t =    25.05s         Device orientation changed to Portrait
+    t =    25.06s         Wait for com.pelogical.surfexe to idle
+Test Case '-[SurfExeUITests.SideViewUITests testPlayNowRidesLandscapeAndTheMenusComeBackPortrait]' failed (25.630 seconds).
+Test Case '-[SurfExeUITests.SideViewUITests testTheRideIsSideOnInLandscapeInAllFourCases]' started.
+    t =     0.00s Start Test at 2026-12-20 20:52:02.307
+    t =     0.09s Set Up
+    t =     0.09s     Setting device orientation to Portrait
+    t =     0.10s         Wait for com.pelogical.surfexe to idle
+    t =     0.14s Setting device orientation to Portrait
+    t =     0.15s     Wait for com.pelogical.surfexe to idle
+    t =     0.17s Open com.pelogical.surfexe
+    t =     0.17s     Launch com.pelogical.surfexe
+    t =     0.17s         Terminate com.pelogical.surfexe:29323
+    t =     0.30s             Interface orientation changed to Portrait
+    t =     2.08s         Setting up automation session
+    t =     3.73s         Wait for com.pelogical.surfexe to idle
+    t =     7.71s Waiting 20.0s for "game" Other to exist
+    t =     8.79s     Checking `Expect predicate `existsNoRetry == 1` for object "game" Other`
+    t =     8.79s         Checking existence of `"game" Other`
+    t =     9.87s Find the "game" Other
+    t =     9.93s Find the "game" Other
+    t =     9.99s Find the "game" Other
+    t =    10.65s Tap "game" Other
+    t =    10.65s     Wait for com.pelogical.surfexe to idle
+    t =    10.66s     Find the "game" Other
+    t =    10.75s     Check for interrupting elements affecting "game" Other
+    t =    10.83s     Synthesize event
+    t =    11.21s     Wait for com.pelogical.surfexe to idle
+    t =    11.36s Interface orientation changed to Landscape Right
+    t =    12.24s Find the "game" Other
+    t =    12.27s Find the "game" Other
+    t =    12.33s Setting device orientation to Landscape Left
+    t =    12.34s     Device orientation changed to Landscape Left
+    t =    12.35s     Wait for com.pelogical.surfexe to idle
+    t =    12.51s Find the "game" Other
+    t =    13.62s Find the "game" Other
+    t =    14.69s Added attachment named 'regular-on-left-trim'
+    t =    14.69s Press Target Application 'com.pelogical.surfexe'[0.60, 0.60] for 0.1 seconds, then drag to Target Application 'com.pelogical.surfexe'[0.60, 0.60] -> (-90.0, 0.0) with velocity of 250.00 pixels per second, and then hold for 0.4 seconds 
+    t =    14.69s     Wait for com.pelogical.surfexe to idle
+    t =    14.71s     Find the Target Application 'com.pelogical.surfexe'
+    t =    14.75s     Check for interrupting elements affecting "SURF.EXE" Application
+    t =    14.79s     Synthesize event
+    t =    14.83s         Find the Target Application 'com.pelogical.surfexe'
+    t =    14.87s         Find the Target Application 'com.pelogical.surfexe'
+    t =    14.98s         Find the Target Application 'com.pelogical.surfexe'
+    t =    15.03s         Find the Target Application 'com.pelogical.surfexe'
+    t =    15.15s         Find the Target Application 'com.pelogical.surfexe'
+    t =    16.28s     Wait for com.pelogical.surfexe to idle
+    t =    16.43s Added attachment named 'regular-on-left-steer-up'
+    t =    16.44s Press Target Application 'com.pelogical.surfexe'[0.40, 0.60] for 0.1 seconds, then drag to Target Application 'com.pelogical.surfexe'[0.40, 0.60] -> (90.0, 0.0) with velocity of 250.00 pixels per second, and then hold for 0.3 seconds 
+    t =    16.44s     Wait for com.pelogical.surfexe to idle
+    t =    16.46s     Find the Target Application 'com.pelogical.surfexe'
+    t =    16.50s     Check for interrupting elements affecting "SURF.EXE" Application
+    t =    16.56s     Synthesize event
+    t =    16.59s         Find the Target Application 'com.pelogical.surfexe'
+    t =    16.62s         Find the Target Application 'com.pelogical.surfexe'
+    t =    16.63s         Find the Target Application 'com.pelogical.surfexe'
+    t =    16.68s         Find the Target Application 'com.pelogical.surfexe'
+    t =    16.78s         Find the Target Application 'com.pelogical.surfexe'
+    t =    17.82s     Wait for com.pelogical.surfexe to idle
+    t =    17.90s Find the "game" Other
+    t =    17.94s Terminate com.pelogical.surfexe:30217
+    t =    18.09s     Interface orientation changed to Portrait
+    t =    18.99s Setting device orientation to Portrait
+    t =    18.99s     Device orientation changed to Portrait
+    t =    19.00s     Wait for com.apple.springboard to idle
+    t =    19.01s Open com.pelogical.surfexe
+    t =    19.01s     Launch com.pelogical.surfexe
+    t =    19.53s         Setting up automation session
+    t =    21.32s         Wait for com.pelogical.surfexe to idle
+    t =    24.81s Waiting 20.0s for "game" Other to exist
+    t =    25.82s     Checking `Expect predicate `existsNoRetry == 1` for object "game" Other`
+    t =    25.82s         Checking existence of `"game" Other`
+    t =    26.90s Find the "game" Other
+    t =    26.96s Find the "game" Other
+    t =    27.02s Find the "game" Other
+    t =    27.72s Tap "game" Other
+    t =    27.72s     Wait for com.pelogical.surfexe to idle
+    t =    27.74s     Find the "game" Other
+    t =    27.75s     Check for interrupting elements affecting "game" Other
+    t =    27.78s     Synthesize event
+    t =    28.13s         Interface orientation changed to Landscape Right
+    t =    28.13s     Wait for com.pelogical.surfexe to idle
+    t =    29.29s Find the "game" Other
+    t =    29.31s Find the "game" Other
+    t =    29.32s Setting device orientation to Landscape Left
+    t =    29.33s     Device orientation changed to Landscape Left
+    t =    29.33s     Wait for com.pelogical.surfexe to idle
+    t =    29.42s Find the "game" Other
+    t =    30.50s Find the "game" Other
+    t =    31.46s Added attachment named 'goofy-on-left-trim'
+    t =    31.46s Press Target Application 'com.pelogical.surfexe'[0.60, 0.60] for 0.1 seconds, then drag to Target Application 'com.pelogical.surfexe'[0.60, 0.60] -> (-90.0, 0.0) with velocity of 250.00 pixels per second, and then hold for 0.4 seconds 
+    t =    31.46s     Wait for com.pelogical.surfexe to idle
+    t =    31.49s     Find the Target Application 'com.pelogical.surfexe'
+    t =    31.61s     Check for interrupting elements affecting "SURF.EXE" Application
+    t =    31.65s     Synthesize event
+    t =    31.69s         Find the Target Application 'com.pelogical.surfexe'
+    t =    31.75s         Find the Target Application 'com.pelogical.surfexe'
+    t =    31.83s         Find the Target Application 'com.pelogical.surfexe'
+    t =    31.83s         Find the Target Application 'com.pelogical.surfexe'
+    t =    31.97s         Find the Target Application 'com.pelogical.surfexe'
+    t =    33.16s     Wait for com.pelogical.surfexe to idle
+    t =    33.32s Added attachment named 'goofy-on-left-steer-up'
+    t =    33.32s Press Target Application 'com.pelogical.surfexe'[0.40, 0.60] for 0.1 seconds, then drag to Target Application 'com.pelogical.surfexe'[0.40, 0.60] -> (90.0, 0.0) with velocity of 250.00 pixels per second, and then hold for 0.3 seconds 
+    t =    33.32s     Wait for com.pelogical.surfexe to idle
+    t =    33.34s     Find the Target Application 'com.pelogical.surfexe'
+    t =    33.44s     Check for interrupting elements affecting "SURF.EXE" Application
+    t =    33.56s     Synthesize event
+    t =    33.60s         Find the Target Application 'com.pelogical.surfexe'
+    t =    33.66s         Find the Target Application 'com.pelogical.surfexe'
+    t =    33.75s         Find the Target Application 'com.pelogical.surfexe'
+    t =    33.86s         Find the Target Application 'com.pelogical.surfexe'
+    t =    33.92s         Find the Target Application 'com.pelogical.surfexe'
+    t =    34.94s     Wait for com.pelogical.surfexe to idle
+    t =    34.95s Find the "game" Other
+    t =    35.02s Terminate com.pelogical.surfexe:30888
+    t =    35.17s     Interface orientation changed to Portrait
+    t =    36.06s Setting device orientation to Portrait
+    t =    36.06s     Device orientation changed to Portrait
+    t =    36.07s     Wait for com.apple.springboard to idle
+    t =    36.07s Open com.pelogical.surfexe
+    t =    36.07s     Launch com.pelogical.surfexe
+    t =    36.59s         Setting up automation session
+    t =    38.41s         Wait for com.pelogical.surfexe to idle
+    t =    42.25s Waiting 20.0s for "game" Other to exist
+    t =    43.27s     Checking `Expect predicate `existsNoRetry == 1` for object "game" Other`
+    t =    43.27s         Checking existence of `"game" Other`
+    t =    44.39s Find the "game" Other
+    t =    44.46s Find the "game" Other
+    t =    44.53s Find the "game" Other
+    t =    45.20s Tap "game" Other
+    t =    45.20s     Wait for com.pelogical.surfexe to idle
+    t =    45.23s     Find the "game" Other
+    t =    45.28s     Check for interrupting elements affecting "game" Other
+    t =    45.33s     Synthesize event
+    t =    45.68s     Wait for com.pelogical.surfexe to idle
+    t =    45.85s Interface orientation changed to Landscape Right
+    t =    46.79s Find the "game" Other
+    t =    46.83s Find the "game" Other
+    t =    46.88s Setting device orientation to Landscape Left
+    t =    46.89s     Device orientation changed to Landscape Left
+    t =    46.90s     Wait for com.pelogical.surfexe to idle
+    t =    47.03s Find the "game" Other
+    t =    48.28s Find the "game" Other
+    t =    49.39s Added attachment named 'regular-on-right-trim'
+    t =    49.40s Press Target Application 'com.pelogical.surfexe'[0.60, 0.60] for 0.1 seconds, then drag to Target Application 'com.pelogical.surfexe'[0.60, 0.60] -> (-90.0, 0.0) with velocity of 250.00 pixels per second, and then hold for 0.4 seconds 
+    t =    49.40s     Wait for com.pelogical.surfexe to idle
+    t =    49.43s     Find the Target Application 'com.pelogical.surfexe'
+    t =    49.48s     Check for interrupting elements affecting "SURF.EXE" Application
+    t =    49.66s     Synthesize event
+    t =    49.67s         Find the Target Application 'com.pelogical.surfexe'
+    t =    49.77s         Find the Target Application 'com.pelogical.surfexe'
+    t =    49.81s         Find the Target Application 'com.pelogical.surfexe'
+    t =    49.82s         Find the Target Application 'com.pelogical.surfexe'
+    t =    49.93s         Find the Target Application 'com.pelogical.surfexe'
+    t =    51.07s     Wait for com.pelogical.surfexe to idle
+    t =    51.20s Added attachment named 'regular-on-right-steer-up'
+    t =    51.20s Press Target Application 'com.pelogical.surfexe'[0.40, 0.60] for 0.1 seconds, then drag to Target Application 'com.pelogical.surfexe'[0.40, 0.60] -> (90.0, 0.0) with velocity of 250.00 pixels per second, and then hold for 0.3 seconds 
+    t =    51.20s     Wait for com.pelogical.surfexe to idle
+    t =    51.24s     Find the Target Application 'com.pelogical.surfexe'
+    t =    51.28s     Check for interrupting elements affecting "SURF.EXE" Application
+    t =    51.29s     Synthesize event
+    t =    51.33s         Find the Target Application 'com.pelogical.surfexe'
+    t =    51.33s         Find the Target Application 'com.pelogical.surfexe'
+    t =    51.40s         Find the Target Application 'com.pelogical.surfexe'
+    t =    51.44s         Find the Target Application 'com.pelogical.surfexe'
+    t =    51.45s         Find the Target Application 'com.pelogical.surfexe'
+    t =    52.43s     Wait for com.pelogical.surfexe to idle
+    t =    52.49s Find the "game" Other
+    t =    52.54s Terminate com.pelogical.surfexe:31625
+    t =    52.69s     Interface orientation changed to Portrait
+    t =    53.54s Setting device orientation to Portrait
+    t =    53.54s     Device orientation changed to Portrait
+    t =    53.55s     Wait for com.apple.springboard to idle
+    t =    53.55s Open com.pelogical.surfexe
+    t =    53.55s     Launch com.pelogical.surfexe
+    t =    54.01s         Setting up automation session
+    t =    55.38s         Wait for com.pelogical.surfexe to idle
+    t =    59.12s Waiting 20.0s for "game" Other to exist
+    t =    60.19s     Checking `Expect predicate `existsNoRetry == 1` for object "game" Other`
+    t =    60.19s         Checking existence of `"game" Other`
+    t =    61.27s Find the "game" Other
+    t =    61.36s Find the "game" Other
+    t =    61.37s Find the "game" Other
+    t =    62.02s Tap "game" Other
+    t =    62.02s     Wait for com.pelogical.surfexe to idle
+    t =    62.05s     Find the "game" Other
+    t =    62.15s     Check for interrupting elements affecting "game" Other
+    t =    62.23s     Synthesize event
+    t =    62.63s     Wait for com.pelogical.surfexe to idle
+    t =    62.81s Interface orientation changed to Landscape Right
+    t =    63.67s Find the "game" Other
+    t =    63.77s Find the "game" Other
+    t =    63.81s Setting device orientation to Landscape Left
+    t =    63.82s     Device orientation changed to Landscape Left
+    t =    63.83s     Wait for com.pelogical.surfexe to idle
+    t =    63.92s Find the "game" Other
+    t =    64.97s Find the "game" Other
+    t =    65.94s Added attachment named 'goofy-on-right-trim'
+    t =    65.94s Press Target Application 'com.pelogical.surfexe'[0.60, 0.60] for 0.1 seconds, then drag to Target Application 'com.pelogical.surfexe'[0.60, 0.60] -> (-90.0, 0.0) with velocity of 250.00 pixels per second, and then hold for 0.4 seconds 
+    t =    65.94s     Wait for com.pelogical.surfexe to idle
+    t =    65.97s     Find the Target Application 'com.pelogical.surfexe'
+    t =    65.98s     Check for interrupting elements affecting "SURF.EXE" Application
+    t =    66.08s     Synthesize event
+    t =    66.09s         Find the Target Application 'com.pelogical.surfexe'
+    t =    66.14s         Find the Target Application 'com.pelogical.surfexe'
+    t =    66.18s         Find the Target Application 'com.pelogical.surfexe'
+    t =    66.23s         Find the Target Application 'com.pelogical.surfexe'
+    t =    66.33s         Find the Target Application 'com.pelogical.surfexe'
+    t =    67.47s     Wait for com.pelogical.surfexe to idle
+    t =    67.68s Added attachment named 'goofy-on-right-steer-up'
+    t =    67.68s Press Target Application 'com.pelogical.surfexe'[0.40, 0.60] for 0.1 seconds, then drag to Target Application 'com.pelogical.surfexe'[0.40, 0.60] -> (90.0, 0.0) with velocity of 250.00 pixels per second, and then hold for 0.3 seconds 
+    t =    67.68s     Wait for com.pelogical.surfexe to idle
+    t =    67.73s     Find the Target Application 'com.pelogical.surfexe'
+    t =    67.78s     Check for interrupting elements affecting "SURF.EXE" Application
+    t =    67.86s     Synthesize event
+    t =    67.86s         Find the Target Application 'com.pelogical.surfexe'
+    t =    67.94s         Find the Target Application 'com.pelogical.surfexe'
+    t =    67.96s         Find the Target Application 'com.pelogical.surfexe'
+    t =    67.99s         Find the Target Application 'com.pelogical.surfexe'
+    t =    68.05s         Find the Target Application 'com.pelogical.surfexe'
+    t =    69.05s     Wait for com.pelogical.surfexe to idle
+    t =    69.08s Find the "game" Other
+    t =    69.12s Terminate com.pelogical.surfexe:32460
+    t =    69.26s     Interface orientation changed to Portrait
+    t =    70.19s Tear Down
+    t =    70.19s     Setting device orientation to Portrait
+    t =    70.20s         Device orientation changed to Portrait
+    t =    70.20s         Wait for com.apple.springboard to idle
+Test Case '-[SurfExeUITests.SideViewUITests testTheRideIsSideOnInLandscapeInAllFourCases]' passed (70.486 seconds).
+Test Suite 'SideViewUITests' failed at 2026-12-20 20:53:12.794.
+	 Executed 2 tests, with 1 failure (0 unexpected) in 96.116 (96.119) seconds
+Test Suite 'SurfExeUITests.xctest' failed at 2026-12-20 20:53:12.796.
+	 Executed 2 tests, with 1 failure (0 unexpected) in 96.116 (96.121) seconds
+Test Suite 'Selected tests' failed at 2026-12-20 20:53:12.797.
+	 Executed 2 tests, with 1 failure (0 unexpected) in 96.116 (96.124) seconds
+2026-12-20 20:53:42.261 xcodebuild[27494:75928] [MT] IDETestOperationsObserverDebug: 167.950 elapsed -- Testing started completed.
+2026-12-20 20:53:42.261 xcodebuild[27494:75928] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-20 20:53:42.261 xcodebuild[27494:75928] [MT] IDETestOperationsObserverDebug: 167.950 sec, +167.950 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/surf-game/surf-game/build/DerivedData/Logs/Test/Test-SURF.EXE-2026.12.20_20-50-48-+0000.xcresult
+
+** TEST EXECUTE FAILED **
+
+Testing started
