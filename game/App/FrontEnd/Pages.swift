@@ -639,17 +639,19 @@ extension WaterHUD {
         } else { boardLine = "EVERY BOARD UNLOCKED"; boardColor = UI.mint }
         let bl = PixelLabel(boardLine, scale: r.newBoards.isEmpty ? 1.5 : 2, color: boardColor, shadow: UI.ink)
         bl.maxWidth = w / 2 - 30
-        bl.position = CGPoint(x: right, y: top - 186)
+        bl.position = CGPoint(x: right, y: top - 180)
         n.addChild(bl)
         if !r.newBoards.isEmpty { bl.run(.repeatForever(.sequence([.scale(to: 1.06, duration: 0.3), .scale(to: 1, duration: 0.3)]))) }
+        // The board for the next run: one tap on an open class; a locked one shows the stars it needs.
+        n.addChild(arcadeBoardRow(width: w / 2 - 12, at: CGPoint(x: right, y: -h / 2 + 103)))
         // One big AGAIN, a small MENU.
         let again = PixelButton("AGAIN ▶", size: CGSize(width: 220, height: 58), style: .primary, scale: 3) { fe.arcadeAgain() }
         again.name = "arcadeAgain"
-        again.position = CGPoint(x: 40, y: -h / 2 + 46)
+        again.position = CGPoint(x: 40, y: -h / 2 + 38)
         n.addChild(again)
         let menu = PixelButton("MENU", size: CGSize(width: 96, height: 44), style: .ghost) { fe.arcadeMenu() }
         menu.name = "arcadeMenu"
-        menu.position = CGPoint(x: -w / 2 + 70, y: -h / 2 + 46)
+        menu.position = CGPoint(x: -w / 2 + 70, y: -h / 2 + 38)
         n.addChild(menu)
         n.position = CGPoint(x: (size.width + safe.left - safe.right) / 2, y: size.height / 2 + (safe.bottom - safe.top) / 2)
         n.setScale(0.85)
@@ -659,6 +661,52 @@ extension WaterHUD {
         resultCard = n
         if r.newBest { MenuAudio.shared.play(.trophy) } else if !r.newBoards.isEmpty { MenuAudio.shared.play(.unlock) } else { MenuAudio.shared.play(.medal) }
         refresh()
+    }
+
+    /// Short names that fit five chips across half the card.
+    static let arcadeBoardShort = ["shortboard": "SHORT", "fish": "FISH", "longboard": "LONG", "midlength": "MID", "gun": "GUN"]
+
+    /// The results card's board row: a chip per class the arcade unlocks, the next run's pick in gold, locked ones dimmed
+    /// with the stars they need. Chips are `arcadeBoard.<class>` in the UI tests' hit list.
+    private func arcadeBoardRow(width: CGFloat, at center: CGPoint) -> SKNode {
+        let fe = self.fe
+        let row = SKNode()
+        row.position = center
+        let choices = fe.arcadeBoardChoices
+        guard choices.count > 1 else { return row }
+        // Gaps wider than the chips' touch slop (3 pt each side), so neighbouring hit areas never overlap.
+        let gap: CGFloat = 8, ch: CGFloat = 36
+        let cw = min(64, (width - gap * CGFloat(choices.count - 1)) / CGFloat(choices.count))
+        let span = cw * CGFloat(choices.count) + gap * CGFloat(choices.count - 1)
+        for (i, b) in choices.enumerated() {
+            let title = Self.arcadeBoardShort[b.id] ?? b.label
+            let chip = ChipButton(title, width: cw, height: ch)
+            if b.open {
+                chip.action = { [weak row] in
+                    fe.arcadePickBoard(b.id)
+                    if let row { Self.markArcadeBoard(row, pick: fe.arcadeRideClass) }
+                }
+            }
+            chip.name = "arcadeBoard." + b.id
+            chip.label.scale = 1.5
+            chip.label.fitOneLine(cw - 6, minScale: 1)
+            if !b.open {
+                chip.alpha = 0.5
+                chip.label.position = CGPoint(x: 0, y: 7)
+                let need = PixelLabel("\(b.stars) ★", scale: 1.5, color: UI.gold)
+                need.position = CGPoint(x: 0, y: -8)
+                chip.addChild(need)
+            }
+            chip.position = CGPoint(x: -span / 2 + cw / 2 + CGFloat(i) * (cw + gap), y: 0)
+            row.addChild(chip)
+        }
+        Self.markArcadeBoard(row, pick: fe.arcadeRideClass)
+        return row
+    }
+
+    /// Gold on the chip the next run rides.
+    private static func markArcadeBoard(_ row: SKNode, pick: String) {
+        for case let c as ChipButton in row.children { c.selected = c.name == "arcadeBoard." + pick }
     }
 }
 

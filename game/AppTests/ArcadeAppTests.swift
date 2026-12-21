@@ -184,4 +184,89 @@ final class ArcadeAppTests: XCTestCase {
         hud.flashWhite()
         XCTAssertEqual(ride.run, before)
     }
+
+    // MARK: board unlocks (stars open board classes for arcade runs)
+
+    func testStarsOpenBoardsInUnlockOrderAndNeverTakeThemBack() {
+        let c = ArcadeConfig.standard
+        var p = ArcadeProfile()
+        XCTAssertEqual(p.rideable(c), ["shortboard"], "a new player rides the starter only")
+        XCTAssertEqual(p.rideClass("longboard", config: c), "shortboard", "a class the stars have not opened falls back to the starter")
+        XCTAssertEqual(p.rideClass("shortboard", config: c), "shortboard")
+        p.totalStars = 3
+        XCTAssertEqual(p.rideable(c), ["shortboard", "fish"])
+        XCTAssertEqual(p.rideClass("fish", config: c), "fish")
+        XCTAssertEqual(p.rideClass("longboard", config: c), "shortboard")
+        XCTAssertEqual(p.rideClass("fish", config: c, allowed: ["shortboard"]), "shortboard", "no board of that class: the starter")
+        p.totalStars = 18
+        XCTAssertEqual(p.rideable(c), ["shortboard", "fish", "longboard", "midlength", "gun"])
+        // A board opened before stays the player's even if the stars asked for later rise past what they hold.
+        var q = ArcadeProfile()
+        q.boards = ["shortboard", "fish", "longboard"]
+        q.totalStars = 4
+        XCTAssertEqual(q.rideable(c), ["shortboard", "fish", "longboard"])
+        XCTAssertEqual(q.rideClass("longboard", config: c), "longboard")
+    }
+
+    private func frontEnd(stars: Int) -> (FrontEnd, SamplePort) {
+        let store = MemoryStore()
+        var p = ArcadeProfile()
+        p.totalStars = stars
+        p.boards = ArcadeConfig.standard.unlockedBoards(stars: stars)
+        p.save(store)
+        let port = SamplePort()
+        let fe = FrontEnd(port: port, store: store, settings: Settings())
+        return (fe, port)
+    }
+
+    func testAnArcadeRunRidesOnlyWhatTheStarsOpened() {
+        // SamplePort's meta game has every class but the midlength and the gun.
+        let (fe, port) = frontEnd(stars: 0)
+        fe.arcadeOn = true
+        port.setRideClass("longboard")
+        XCTAssertEqual(port.rideClass, "longboard")
+        XCTAssertEqual(fe.arcadeOpenClasses, ["shortboard"])
+        XCTAssertEqual(fe.arcadeRideClass, "shortboard", "a class the arcade has not opened falls back to the shortboard")
+        XCTAssertEqual(fe.config(for: .freeSurf).boardClass, "shortboard", "the run is set up on the shortboard")
+        XCTAssertEqual(port.rideClass, "longboard", "the meta game's own pick is not changed by asking")
+        fe.arcadePickBoard("longboard")
+        XCTAssertEqual(port.rideClass, "longboard")
+        XCTAssertEqual(fe.arcadeRideClass, "shortboard", "a locked chip changes nothing")
+        // The meta game keeps every board it had: the arcade only gates what it offers.
+        XCTAssertEqual(port.boardClasses.filter(\.unlocked).map(\.id), ["shortboard", "fish", "longboard"])
+        // Off the arcade, the saved pick is used as before.
+        fe.arcadeOn = false
+        XCTAssertEqual(fe.config(for: .freeSurf).boardClass, "longboard")
+    }
+
+    func testTheBoardRowOffersOpenClassesAndAPickCarriesToTheNextRun() {
+        let (fe, port) = frontEnd(stars: 18)
+        fe.arcadeOn = true
+        // Stars open all five; the meta game has no midlength or gun board, so those stay shut here.
+        XCTAssertEqual(fe.arcadeOpenClasses, ["shortboard", "fish", "longboard"])
+        let row = fe.arcadeBoardChoices
+        XCTAssertEqual(row.map(\.id), ["shortboard", "fish", "longboard", "midlength", "gun"], "unlock order")
+        XCTAssertEqual(row.map(\.stars), [0, 3, 7, 12, 18])
+        XCTAssertEqual(row.map(\.open), [true, true, true, false, false])
+        XCTAssertEqual(row.filter(\.selected).map(\.id), ["shortboard"])
+        fe.arcadePickBoard("fish")
+        XCTAssertEqual(port.rideClass, "fish")
+        XCTAssertEqual(fe.arcadeRideClass, "fish")
+        XCTAssertEqual(fe.arcadeBoardChoices.filter(\.selected).map(\.id), ["fish"])
+        XCTAssertEqual(fe.config(for: .freeSurf).boardClass, "fish", "the next run rides the pick")
+        fe.arcadePickBoard("gun")
+        XCTAssertEqual(fe.arcadeRideClass, "fish", "a class without a board is not offered")
+        XCTAssertTrue(fe.stateString.contains("arcadeRide=fish;arcadeBoards=shortboard,fish,longboard;"))
+    }
+
+    func testThreeStarsOpenTheFishForTheNextRun() {
+        let (fe, _) = frontEnd(stars: 3)
+        fe.arcadeOn = true
+        XCTAssertEqual(fe.arcadeOpenClasses, ["shortboard", "fish"])
+        XCTAssertEqual(fe.arcadeBoardChoices.map(\.open), [true, true, false, false, false])
+        fe.arcadePickBoard("longboard")
+        XCTAssertEqual(fe.arcadeRideClass, "shortboard", "the longboard needs 7 stars")
+        fe.arcadePickBoard("fish")
+        XCTAssertEqual(fe.arcadeRideClass, "fish")
+    }
 }

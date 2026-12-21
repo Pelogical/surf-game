@@ -147,6 +147,25 @@ struct ArcadeProfile: Codable, Equatable {
         ArcadeSetup(runId: runId, seed: seed, totalStars: totalStars, done: Set(done))
     }
 
+    /// The board class every player can ride in an arcade run.
+    static let starter = "shortboard"
+
+    /// Board classes this player may ride in arcade runs, in unlock order: the starter, every class the stars have
+    /// opened, and any opened before (an unlock is never taken back, even if data/arcade.json later asks for more).
+    func rideable(_ config: ArcadeConfig) -> [String] {
+        let opened = Set(boards).union(config.unlockedBoards(stars: totalStars)).union([Self.starter])
+        var order = config.unlocks.map(\.board).filter { opened.contains($0) }
+        if !order.contains(Self.starter) { order.insert(Self.starter, at: 0) }
+        for b in boards where !order.contains(b) { order.append(b) }
+        return order
+    }
+
+    /// The class a run rides: `current` when the arcade has opened it (and `allowed`, the classes the player has a
+    /// board for, holds it), otherwise the starter.
+    func rideClass(_ current: String, config: ArcadeConfig, allowed: Set<String>? = nil) -> String {
+        rideable(config).contains(current) && (allowed?.contains(current) ?? true) ? current : Self.starter
+    }
+
     /// Adds a finished run: best, stars (one per goal done this run), goals done, boards opened.
     mutating func record(_ run: ArcadeRun) -> ArcadeResult {
         let newBest = run.score > best

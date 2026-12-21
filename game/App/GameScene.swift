@@ -1437,7 +1437,7 @@ extension GameScene {
     fileprivate var arcadeState: String {
         guard let a = arcade else { return "arcade=off" }
         let h = a.hud
-        return "arcade=on;arun=\(a.setup.runId);ascore=\(h.score);amult=\(h.multiplier);aleft=\(h.timeLeftMs);amoves=\(a.run.movesLanded);agoals=\(a.run.completedGoals.count);aover=\(h.over ? 1 : 0)"
+        return "arcade=on;arun=\(a.setup.runId);ascore=\(h.score);amult=\(h.multiplier);aleft=\(h.timeLeftMs);amoves=\(a.run.movesLanded);agoals=\(a.run.completedGoals.count);aover=\(h.over ? 1 : 0);aboard=\(rideView.boardClass)"
     }
     #endif
 }
