@@ -114,7 +114,10 @@ final class GameViewController: UIViewController {
         // Ride sounds and haptics through the shared audio service (settings, buses, haptics switch).
         scene.cueSink = MenuAudio.shared
         scene.onRideFinished = { [weak fe] summary, payout in fe?.rideFinished(summary, payout: payout) }
-        scene.onRideEvent = { [weak fe] e in fe?.rideEvent(e) }
+        scene.onRideEvent = { [weak fe, weak scene] e in
+            fe?.mirroredWave = scene?.settings.mirrored ?? false   // rights mirror the thumb, so its tips say right
+            fe?.rideEvent(e)
+        }
         // Arcade runs (owner 2026-12-20): Free Surf is 60-second runs on the side-on ride; `-arcade NO` keeps the plain loop.
         fe.arcadeOn = ArcadeConfig.wanted(sideView: scene.sideView)
         fe.diagonalThumb = scene.diagonalThumb
