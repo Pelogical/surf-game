@@ -1,0 +1,56 @@
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/test.log:2026-12-21 01:51:54.636341+0000 SURF.EXE[16986:51910] fopen failed for data file: errno = 2 (No such file or directory)
+out/test.log:Test Case '-[SurfExeTests.CameraTests testBiggerWavesDrawAtTheirOwnHeight]' passed (2.938 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testDrawCost]' passed (49.817 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testFoamWarningRows]' passed (0.058 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testNewportIsDrawnHeadHigh]' passed (1.103 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testRendererIsAtRestOnAPlainFrame]' passed (1.425 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testTheRiderIsPixelForPixelOnEveryRecordedFrame]' passed (45.137 seconds).
+out/test.log:Test Case '-[SurfExeTests.CameraTests testTheWorldAtTheRiderIsDrawnAtTheSpritesScale]' passed (1.882 seconds).
+out/test.log:Test Suite 'CameraTests' passed at 2026-12-21 01:53:40.750.
+out/test.log:	 Executed 7 tests, with 0 failures (0 unexpected) in 102.360 (102.365) seconds
+out/test.log:Test Case '-[SurfExeTests.ReleaseReadinessTests testBundlesThePrivacyManifest]' passed (0.004 seconds).
+out/test.log:Test Case '-[SurfExeTests.ReleaseReadinessTests testDeclaresNoNonExemptEncryption]' passed (0.001 seconds).
+out/test.log:Test Case '-[SurfExeTests.ReleaseReadinessTests testHasTheAppIcon]' passed (0.001 seconds).
+out/test.log:Test Case '-[SurfExeTests.ReleaseReadinessTests testOpensPortraitRidesLandscapeAndIsNamedForTheStore]' passed (0.001 seconds).
+out/test.log:Test Suite 'ReleaseReadinessTests' passed at 2026-12-21 01:53:40.760.
+out/test.log:	 Executed 4 tests, with 0 failures (0 unexpected) in 0.006 (0.008) seconds
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testEveryPixelOfASideFrameIsOnThePalette]' passed (4.300 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testSideSpritesLoad]' passed (0.284 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testTheBarrelIsDrawnInTheSideViewAndDrawingLeavesTheRulesAlone]' passed (1.156 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testTheRiderIsOnScreenInTheSideView]' passed (1.051 seconds).
+out/test.log:/Users/runner/work/surf-game/surf-game/game/AppTests/SideViewTests.swift:153: error: -[SurfExeTests.SideViewTests testTheSideFramingKeepsTheRiderCrestSkyAndFlatsInView] : XCTAssertLessThan failed: ("1.0144161704948624") is not less than ("0.99") - tube_lab h 0.92: the foot of the face and the flats show at the bottom
+out/test.log:/Users/runner/work/surf-game/surf-game/game/AppTests/SideViewTests.swift:153: error: -[SurfExeTests.SideViewTests testTheSideFramingKeepsTheRiderCrestSkyAndFlatsInView] : XCTAssertLessThan failed: ("1.0122251577069372") is not less than ("0.99") - big_wave_test h 0.92: the foot of the face and the flats show at the bottom
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testTheSideFramingKeepsTheRiderCrestSkyAndFlatsInView]' failed (3.230 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testTheSideViewIsTheDefaultAndViewBehindRestoresTheBehindView]' passed (0.011 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testWriteSideCameraGrid]' passed (5.530 seconds).
+out/test.log:Test Case '-[SurfExeTests.SideViewTests testWriteSideFrames]' passed (4.937 seconds).
+out/test.log:Test Suite 'SideViewTests' failed at 2026-12-21 01:54:01.262.
+out/test.log:	 Executed 8 tests, with 2 failures (0 unexpected) in 20.499 (20.502) seconds
+out/test.log:Test Case '-[SurfExeTests.WaveArtTests testBackdropAndWhiteWaterMoveInWholeArtPixels]' passed (27.250 seconds).
+out/test.log:Test Case '-[SurfExeTests.WaveArtTests testBothWhiteWaterVariantsLoad]' passed (3.898 seconds).
+out/test.log:Test Case '-[SurfExeTests.WaveArtTests testEveryPixelOfARidingFrameIsOnThePalette]' passed (20.696 seconds).
+out/test.log:Test Case '-[SurfExeTests.WaveArtTests testFoamOutlineIsDarkerThanTheWater]' passed (0.002 seconds).
+out/test.log:Test Case '-[SurfExeTests.WaveArtTests testProfileDrawPasses]' passed (3.228 seconds).
+out/test.log:Test Case '-[SurfExeTests.WaveArtTests testTwoRendersOfTheSameRecordedTickAreIdentical]' passed (2.268 seconds).
+out/test.log:Test Case '-[SurfExeTests.WaveArtTests testWriteReviewFrames]' passed (16.162 seconds).
+out/test.log:Test Suite 'WaveArtTests' passed at 2026-12-21 01:55:14.770.
+out/test.log:	 Executed 7 tests, with 0 failures (0 unexpected) in 73.505 (73.508) seconds
+out/test.log:Test Suite 'SurfExeTests.xctest' failed at 2026-12-21 01:55:14.771.
+out/test.log:	 Executed 26 tests, with 2 failures (0 unexpected) in 196.370 (196.385) seconds
+out/test.log:Test Suite 'Selected tests' failed at 2026-12-21 01:55:14.771.
+out/test.log:	 Executed 26 tests, with 2 failures (0 unexpected) in 196.370 (196.387) seconds
+out/uitest.log:Test Case '-[SurfExeUITests.ArcadeUITests testARunEndsOnTheResultsCardAndAgainStartsTheNext]' passed (39.247 seconds).
+out/uitest.log:Test Suite 'ArcadeUITests' passed at 2026-12-21 01:57:20.372.
+out/uitest.log:	 Executed 1 test, with 0 failures (0 unexpected) in 39.247 (39.248) seconds
+out/uitest.log:Test Case '-[SurfExeUITests.SideViewUITests testPlayNowRidesLandscapeAndTheMenusComeBackPortrait]' passed (45.766 seconds).
+out/uitest.log:Test Case '-[SurfExeUITests.SideViewUITests testTheBarrelIsDrawnSideOnInTheRide]' passed (38.017 seconds).
+out/uitest.log:Test Case '-[SurfExeUITests.SideViewUITests testTheRideIsSideOnInLandscapeInAllFourCases]' passed (68.033 seconds).
+out/uitest.log:Test Suite 'SideViewUITests' passed at 2026-12-21 01:59:52.190.
+out/uitest.log:	 Executed 3 tests, with 0 failures (0 unexpected) in 151.816 (151.818) seconds
+out/uitest.log:Test Suite 'SurfExeUITests.xctest' passed at 2026-12-21 01:59:52.193.
+out/uitest.log:	 Executed 4 tests, with 0 failures (0 unexpected) in 191.063 (191.069) seconds
+out/uitest.log:Test Suite 'Selected tests' passed at 2026-12-21 01:59:52.193.
+out/uitest.log:	 Executed 4 tests, with 0 failures (0 unexpected) in 191.063 (191.071) seconds
