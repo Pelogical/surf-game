@@ -1,0 +1,851 @@
+{
+ "version": 1,
+ "note": "Performance maneuver clips for the code rig (SurfRide/ManeuverAnim.swift). Rig stance space: x nose, y toes (the side the rider faces), z up off the deck, body heights; regular and goofy share a clip (the rig's toe-side sign), frontside and backside have their own. Clip time follows the rules: -1..0 preparation (assisted setup), 0..1 swing (compress, initiate, peak, release), 1..2 regather (recover, return). Original motion, authored by hand from phase breakdowns of real performance surfing (briefs/maneuver-animation.md); no footage or traced frames.",
+ "clips": [
+  {
+   "id": "bs_vertical_snap",
+   "name": "Backside vertical snap",
+   "family": "snap",
+   "side": "BS",
+   "status": "approval",
+   "trigger": {
+    "kind": "turn",
+    "anims": [
+     "check",
+     "snap",
+     "hack",
+     "gouge",
+     "massive"
+    ],
+    "side": "BS"
+   },
+   "keys": [
+    {
+     "t": -1.0,
+     "phase": "prep",
+     "hip": [
+      0,
+      0,
+      -0.04
+     ],
+     "sw": -6,
+     "look": [
+      0.7,
+      -0.4,
+      0.5
+     ],
+     "lookW": 0.5
+    },
+    {
+     "t": 0.0,
+     "phase": "compress",
+     "hip": [
+      -0.03,
+      0,
+      -0.12
+     ],
+     "spine": [
+      0.3,
+      0.15,
+      1
+     ],
+     "spineW": 0.6,
+     "sw": -18,
+     "hy": -6,
+     "kb": [
+      0.6,
+      0.8,
+      -0.3
+     ],
+     "kbW": 0.7,
+     "hf": [
+      0.25,
+      -0.12,
+      -0.08
+     ],
+     "hfW": 0.6,
+     "hb": [
+      -0.22,
+      0.22,
+      -0.08
+     ],
+     "hbW": 0.5,
+     "look": [
+      0.5,
+      -0.35,
+      0.7
+     ],
+     "lookW": 0.7
+    },
+    {
+     "t": 0.22,
+     "phase": "initiate",
+     "hip": [
+      -0.04,
+      0.04,
+      -0.02
+     ],
+     "spine": [
+      0.1,
+      0.3,
+      1
+     ],
+     "spineW": 0.75,
+     "sw": 40,
+     "hy": 12,
+     "hf": [
+      0.05,
+      0.55,
+      0.0
+     ],
+     "hfW": 0.9,
+     "hb": [
+      -0.32,
+      -0.1,
+      0.18
+     ],
+     "hbW": 0.7,
+     "look": [
+      0.2,
+      0.95,
+      -0.3
+     ],
+     "lookW": 0.9,
+     "roll": 5.4,
+     "pitch": 2.0,
+     "yaw": 10
+    },
+    {
+     "t": 0.42,
+     "phase": "peak",
+     "hip": [
+      -0.05,
+      0.06,
+      0.05
+     ],
+     "spine": [
+      0.0,
+      0.3,
+      1
+     ],
+     "spineW": 0.8,
+     "sw": 62,
+     "hy": 30,
+     "kb": [
+      0.4,
+      0.9,
+      -0.1
+     ],
+     "kbW": 0.5,
+     "hf": [
+      0.15,
+      0.55,
+      0.12
+     ],
+     "hfW": 1.0,
+     "hb": [
+      -0.38,
+      -0.12,
+      0.3
+     ],
+     "hbW": 0.9,
+     "look": [
+      0.0,
+      0.85,
+      -0.6
+     ],
+     "lookW": 1.0,
+     "roll": 9.0,
+     "pitch": 5.0,
+     "yaw": 34,
+     "spray": "lip"
+    },
+    {
+     "t": 0.62,
+     "phase": "peak",
+     "hip": [
+      -0.05,
+      0.06,
+      0.05
+     ],
+     "spine": [
+      0.0,
+      0.3,
+      1
+     ],
+     "spineW": 0.8,
+     "sw": 55,
+     "hy": 30,
+     "hf": [
+      0.15,
+      0.55,
+      0.12
+     ],
+     "hfW": 0.95,
+     "hb": [
+      -0.38,
+      -0.12,
+      0.3
+     ],
+     "hbW": 0.85,
+     "look": [
+      0.2,
+      0.8,
+      -0.55
+     ],
+     "lookW": 1.0,
+     "roll": 7.8,
+     "pitch": 3.5,
+     "yaw": 30,
+     "spray": "fan"
+    },
+    {
+     "t": 0.85,
+     "phase": "release",
+     "hip": [
+      -0.02,
+      0.04,
+      -0.09
+     ],
+     "spine": [
+      0.2,
+      0.35,
+      1
+     ],
+     "spineW": 0.6,
+     "sw": 30,
+     "hy": 18,
+     "hf": [
+      0.25,
+      0.38,
+      -0.12
+     ],
+     "hfW": 0.7,
+     "hb": [
+      -0.3,
+      0.05,
+      0.05
+     ],
+     "hbW": 0.4,
+     "look": [
+      0.6,
+      0.5,
+      -0.4
+     ],
+     "lookW": 0.8,
+     "roll": 3.6,
+     "pitch": 1.0,
+     "yaw": 10
+    },
+    {
+     "t": 1.1,
+     "phase": "recover",
+     "hip": [
+      0,
+      0,
+      -0.13
+     ],
+     "spine": [
+      0.32,
+      0.15,
+      1
+     ],
+     "spineW": 0.55,
+     "sw": 8,
+     "hy": 6,
+     "kb": [
+      0.6,
+      0.8,
+      -0.3
+     ],
+     "kbW": 0.6,
+     "hf": [
+      0.3,
+      0.15,
+      -0.12
+     ],
+     "hfW": 0.5,
+     "hb": [
+      -0.25,
+      0.15,
+      -0.05
+     ],
+     "hbW": 0.3,
+     "look": [
+      1,
+      0.1,
+      -0.25
+     ],
+     "lookW": 0.6,
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0
+    },
+    {
+     "t": 1.5,
+     "phase": "extend",
+     "hip": [
+      0.04,
+      0,
+      0.04
+     ],
+     "spineW": 0.2,
+     "lookW": 0.3
+    },
+    {
+     "t": 2.0,
+     "phase": "return",
+     "hip": [
+      0,
+      0,
+      0
+     ],
+     "sw": 0,
+     "hy": 0
+    }
+   ]
+  },
+  {
+   "id": "fs_layback_snap",
+   "name": "Frontside layback snap",
+   "family": "snap",
+   "side": "FS",
+   "status": "approval",
+   "trigger": {
+    "kind": "turn",
+    "anims": [
+     "hack",
+     "gouge",
+     "massive"
+    ],
+    "side": "FS"
+   },
+   "keys": [
+    {
+     "t": -1.0,
+     "phase": "prep",
+     "hip": [
+      0,
+      0,
+      -0.04
+     ],
+     "sw": 6,
+     "look": [
+      0.6,
+      0.4,
+      0.6
+     ],
+     "lookW": 0.5
+    },
+    {
+     "t": 0.0,
+     "phase": "compress",
+     "hip": [
+      -0.03,
+      0.02,
+      -0.12
+     ],
+     "spine": [
+      0.3,
+      0.3,
+      1
+     ],
+     "spineW": 0.6,
+     "sw": 12,
+     "kb": [
+      0.6,
+      0.8,
+      -0.3
+     ],
+     "kbW": 0.7,
+     "look": [
+      0.55,
+      0.45,
+      0.6
+     ],
+     "lookW": 0.7
+    },
+    {
+     "t": 0.2,
+     "phase": "initiate",
+     "hip": [
+      -0.05,
+      -0.1,
+      -0.1
+     ],
+     "spine": [
+      0.0,
+      -0.4,
+      0.9
+     ],
+     "spineW": 0.75,
+     "sw": -45,
+     "hy": -18,
+     "hf": [
+      0.2,
+      -0.4,
+      0.1
+     ],
+     "hfW": 0.8,
+     "hb": [
+      -0.25,
+      -0.3,
+      -0.05
+     ],
+     "hbW": 0.6,
+     "look": [
+      0.4,
+      -0.7,
+      0.0
+     ],
+     "lookW": 0.9,
+     "roll": -6.0,
+     "pitch": 1.5,
+     "yaw": -15,
+     "spray": "fan"
+    },
+    {
+     "t": 0.42,
+     "phase": "peak",
+     "hip": [
+      -0.1,
+      -0.28,
+      -0.22
+     ],
+     "spine": [
+      -0.45,
+      -1.0,
+      0.25
+     ],
+     "spineW": 1.0,
+     "sw": -60,
+     "hy": -28,
+     "kf": [
+      0.3,
+      1,
+      0.6
+     ],
+     "kfW": 0.6,
+     "hb": [
+      -0.1,
+      -0.5,
+      -0.42
+     ],
+     "hbW": 1.0,
+     "hf": [
+      0.22,
+      0.0,
+      0.5
+     ],
+     "hfW": 1.0,
+     "look": [
+      0.1,
+      -0.5,
+      0.85
+     ],
+     "lookW": 0.8,
+     "roll": -10.5,
+     "pitch": 2.5,
+     "yaw": -45,
+     "spray": "lip"
+    },
+    {
+     "t": 0.66,
+     "phase": "peak",
+     "hip": [
+      -0.1,
+      -0.26,
+      -0.22
+     ],
+     "spine": [
+      -0.35,
+      -0.95,
+      0.35
+     ],
+     "spineW": 1.0,
+     "sw": -55,
+     "hy": -26,
+     "kf": [
+      0.3,
+      1,
+      0.6
+     ],
+     "kfW": 0.6,
+     "hb": [
+      -0.05,
+      -0.48,
+      -0.4
+     ],
+     "hbW": 1.0,
+     "hf": [
+      0.28,
+      0.05,
+      0.42
+     ],
+     "hfW": 0.95,
+     "look": [
+      0.4,
+      -0.5,
+      0.6
+     ],
+     "lookW": 0.8,
+     "roll": -9.0,
+     "pitch": 1.5,
+     "yaw": -38
+    },
+    {
+     "t": 0.88,
+     "phase": "release",
+     "hip": [
+      -0.05,
+      -0.14,
+      -0.16
+     ],
+     "spine": [
+      -0.05,
+      -0.55,
+      0.85
+     ],
+     "spineW": 0.75,
+     "sw": -35,
+     "hy": -15,
+     "hb": [
+      -0.1,
+      -0.32,
+      -0.25
+     ],
+     "hbW": 0.7,
+     "hf": [
+      0.3,
+      0.05,
+      0.15
+     ],
+     "hfW": 0.6,
+     "look": [
+      0.75,
+      -0.2,
+      0.15
+     ],
+     "lookW": 0.8,
+     "roll": -4.5,
+     "yaw": -15
+    },
+    {
+     "t": 1.2,
+     "phase": "recover",
+     "hip": [
+      0,
+      -0.02,
+      -0.13
+     ],
+     "spine": [
+      0.28,
+      0,
+      1
+     ],
+     "spineW": 0.55,
+     "sw": -8,
+     "hy": -4,
+     "hf": [
+      0.3,
+      0.1,
+      -0.05
+     ],
+     "hfW": 0.5,
+     "hb": [
+      -0.25,
+      0.1,
+      -0.05
+     ],
+     "hbW": 0.2,
+     "look": [
+      1,
+      0,
+      -0.2
+     ],
+     "lookW": 0.5,
+     "roll": 0.0,
+     "pitch": 0.0,
+     "yaw": 0
+    },
+    {
+     "t": 1.6,
+     "phase": "extend",
+     "hip": [
+      0.04,
+      0,
+      0.03
+     ],
+     "spineW": 0.15,
+     "lookW": 0.2
+    },
+    {
+     "t": 2.0,
+     "phase": "return",
+     "hip": [
+      0,
+      0,
+      0
+     ],
+     "sw": 0,
+     "hy": 0
+    }
+   ]
+  },
+  {
+   "id": "fs_power_carve",
+   "name": "Frontside power carve",
+   "family": "carve",
+   "side": "FS",
+   "status": "approval",
+   "trigger": {
+    "kind": "carve",
+    "side": "FS"
+   },
+   "keys": [
+    {
+     "t": 0.0,
+     "phase": "compress",
+     "hip": [
+      0,
+      0.02,
+      -0.09
+     ],
+     "sw": -6,
+     "kb": [
+      0.6,
+      0.8,
+      -0.3
+     ],
+     "kbW": 0.6,
+     "look": [
+      0.6,
+      0.7,
+      0.1
+     ],
+     "lookW": 0.7
+    },
+    {
+     "t": 0.22,
+     "phase": "initiate",
+     "hip": [
+      -0.02,
+      0.05,
+      -0.05
+     ],
+     "spine": [
+      0.1,
+      0.4,
+      1
+     ],
+     "spineW": 0.8,
+     "sw": 28,
+     "hy": 10,
+     "hf": [
+      0.3,
+      0.2,
+      0.3
+     ],
+     "hfW": 0.85,
+     "hb": [
+      -0.12,
+      0.35,
+      -0.28
+     ],
+     "hbW": 0.9,
+     "look": [
+      0.3,
+      0.95,
+      0.1
+     ],
+     "lookW": 0.9,
+     "roll": 8,
+     "spray": "fan"
+    },
+    {
+     "t": 0.45,
+     "phase": "peak",
+     "hip": [
+      -0.03,
+      0.07,
+      0.0
+     ],
+     "spine": [
+      0.0,
+      0.55,
+      1
+     ],
+     "spineW": 0.9,
+     "sw": 42,
+     "hy": 20,
+     "hf": [
+      0.2,
+      0.15,
+      0.42
+     ],
+     "hfW": 0.95,
+     "hb": [
+      -0.15,
+      0.4,
+      -0.34
+     ],
+     "hbW": 1.0,
+     "look": [
+      -0.1,
+      0.95,
+      0.05
+     ],
+     "lookW": 0.9,
+     "roll": 12
+    },
+    {
+     "t": 0.7,
+     "phase": "peak",
+     "hip": [
+      -0.03,
+      0.07,
+      0.0
+     ],
+     "spine": [
+      0.0,
+      0.55,
+      1
+     ],
+     "spineW": 0.9,
+     "sw": 40,
+     "hy": 20,
+     "hf": [
+      0.25,
+      0.15,
+      0.38
+     ],
+     "hfW": 0.95,
+     "hb": [
+      -0.15,
+      0.4,
+      -0.32
+     ],
+     "hbW": 1.0,
+     "look": [
+      0.0,
+      0.95,
+      0.0
+     ],
+     "lookW": 0.9,
+     "roll": 12,
+     "spray": "fan"
+    },
+    {
+     "t": 0.9,
+     "phase": "release",
+     "hip": [
+      -0.02,
+      0.04,
+      -0.06
+     ],
+     "spine": [
+      0.15,
+      0.3,
+      1
+     ],
+     "spineW": 0.65,
+     "sw": 22,
+     "hy": 12,
+     "hf": [
+      0.3,
+      0.2,
+      0.15
+     ],
+     "hfW": 0.6,
+     "hb": [
+      -0.2,
+      0.25,
+      -0.15
+     ],
+     "hbW": 0.5,
+     "look": [
+      0.5,
+      0.7,
+      0.0
+     ],
+     "lookW": 0.7,
+     "roll": 6
+    },
+    {
+     "t": 1.2,
+     "phase": "recover",
+     "hip": [
+      0,
+      0.01,
+      -0.1
+     ],
+     "spineW": 0.3,
+     "sw": 6,
+     "hy": 3,
+     "hfW": 0.3,
+     "hbW": 0.2,
+     "look": [
+      1,
+      0.1,
+      -0.1
+     ],
+     "lookW": 0.4,
+     "roll": 1
+    },
+    {
+     "t": 1.6,
+     "phase": "extend",
+     "hip": [
+      0.03,
+      0,
+      0.03
+     ],
+     "spineW": 0.1
+    },
+    {
+     "t": 2.0,
+     "phase": "return",
+     "hip": [
+      0,
+      0,
+      0
+     ],
+     "sw": 0,
+     "hy": 0,
+     "roll": 0,
+     "pitch": 0,
+     "yaw": 0
+    }
+   ]
+  }
+ ],
+ "variants": {
+  "clean": {},
+  "low": {
+   "comp": 0.12,
+   "amp": 1.05
+  },
+  "power": {
+   "amp": 1.2,
+   "board": 1.15,
+   "arms": 1.2
+  },
+  "relaxed": {
+   "amp": 0.85,
+   "arms": 0.75,
+   "board": 0.9,
+   "lag": 0.06
+  }
+ },
+ "styleVariant": {
+  "fundamentals": "clean",
+  "heat_mode": "clean",
+  "low_pro": "low",
+  "pit_rat": "low",
+  "heavy_rail": "power",
+  "fly_line": "power",
+  "groundswell": "relaxed",
+  "long_line": "relaxed",
+  "drift": "relaxed"
+ }
+}
