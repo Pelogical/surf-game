@@ -274,7 +274,8 @@ final class WaveRenderer: SKNode {
         faceWidth = faceLen * 0.85
         drawnFace = Double(sim.wave.heightMm) / 1000 * art.face.perWaveHeight * faceScale
         // Side view: big records ease toward a cap, so the crest, sky and flats stay on screen round the rider.
-        if let sv = sideView { drawnFace = sv.drawnFace(drawnFace) }
+        // The face's width shrinks with it, so its slope (and the flats' perspective below it) keeps its shape.
+        if let sv = sideView { let raw = drawnFace; drawnFace = sv.drawnFace(raw); faceWidth *= drawnFace / max(0.01, raw) }
         foamS = view.foam
         cosYaw = cos(cam.yaw); sinYaw = sin(cam.yaw)
         let big = min(1, max(0, Double(sim.wave.heightMm - 1400) / 3200))
@@ -474,7 +475,7 @@ final class WaveRenderer: SKNode {
                 // The top: lower than the crest ahead, rising a little toward the back (the crest there is lower), in
                 // lumps that tumble along on the tick.
                 // Round puffs along the top (like the scallops of a cloud) that roll back as the foam tumbles.
-                let puff = abs(sin(s * 3.4 + crumble * 2.2)).squareRoot() * 0.09
+                let puff = abs(sin(s * 2.3 + crumble * 1.6)).squareRoot() * 0.13
                 let top = 0.8 + 0.2 * min(1, d / 2.5) + puff + lump * (edge[b] * 1.6 - 0.8) * 0.5
                 if h >= top {
                     // Above the pile: the sky behind, or just behind the front, the dark inside of the curl.
@@ -737,7 +738,10 @@ final class WaveRenderer: SKNode {
                 } else {
                     let v = ArtNoise.fbm(a.s * 2.6, f * lenM * 3.4 + a.s * 0.9) + 0.22 * f - 0.10
                     let tone = L.foamCuts.firstIndex { v < $0 } ?? L.foamCuts.count
-                    back.quad(pa, pb, qb, qa, lipFoam[tone], foamKind: 1, scale: scale, keep: keep)
+                    // Side view: down the line, where the lip only feathers, its white edge is a clean line with no
+                    // spray off it (spray stays at the curl and the white water).
+                    let spraying = !side || a.t > 0.35
+                    back.quad(pa, pb, qb, qa, lipFoam[spraying ? tone : 0], foamKind: spraying ? 1 : nil, scale: scale, keep: keep)
                 }
             }
         }
