@@ -62,6 +62,11 @@ for (const b of builds?.data || []) show('build', { id: b.id, version: b.attribu
 const age = await api('GET', `/v1/appInfos/${info.id}/ageRatingDeclaration`);
 show('ageRatingDeclaration(present)', !!age?.data);
 
+if (MODE === 'categories') {
+  const c = await api('GET', '/v1/appCategories?filter[platforms]=IOS&include=subcategories&limit=200');
+  for (const x of c?.data || []) console.log('category', x.id, JSON.stringify((x.relationships?.subcategories?.data || []).map(s => s.id)));
+  process.exit(0);
+}
 if (MODE !== 'apply') process.exit(0);
 console.log('--- apply ---');
 
