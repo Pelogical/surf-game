@@ -91,26 +91,10 @@ final class SheetNode: Page {
 
     private func buildPause() {
         let fe = self.fe
-        var y = panel(min(size.height - 80, 470), title: "PAUSED")
-        let w = panelW
-        let resume = PixelButton("RESUME", size: CGSize(width: w, height: 64), style: .primary, scale: 4) { fe.resume() }
-        resume.position = CGPoint(x: midX, y: y - 32)
-        resume.name = "resume"
-        addChild(resume)
-        y -= 80
         // Board class: switch instantly, applies to the next wave. A new player meets the quiver later (first five
         // minutes); until then Pause is resume, settings, end, and a way to skip the tips.
         let ob = fe.onboarding
         let classes = ob.isRevealed(.quiver) ? fe.port.boardClasses.filter(\.unlocked) : []
-        let cw = (w - CGFloat(max(0, classes.count - 1)) * 4) / CGFloat(max(1, classes.count))
-        for (i, c) in classes.enumerated() {
-            let chip = ChipButton(c.label, width: cw, height: 30) { fe.setRideClass(c.id) }
-            chip.label.scale = 1
-            chip.selected = c.id == fe.port.rideClass
-            chip.position = CGPoint(x: midX - w / 2 + cw / 2 + CGFloat(i) * (cw + 4), y: y - 15)
-            addChild(chip)
-        }
-        if !classes.isEmpty { y -= 46 }
         var rows: [(String, String, () -> Void)] = []
         if ob.isRevealed(.menu) {
             rows.append((fe.scope.systems.extraBreaks ? "CHANGE BREAK" : "CONDITIONS", "changeBreak", { fe.present(.breakPicker) }))
@@ -121,12 +105,43 @@ final class SheetNode: Page {
         rows.append(("SETTINGS", "pauseSettings", { fe.leavePaused(to: .settings) }))
         if ob.active { rows.append(("SKIP TIPS", "skipTips", { fe.skipTips(); fe.resume() })) }
         rows.append(("END SESSION", "endSession", { fe.endSession() }))
-        for r in rows {
-            let b = PixelButton(r.0, size: CGSize(width: w, height: 48), style: r.1 == "endSession" ? .dark : .secondary, scale: 2.5, action: r.2)
-            b.position = CGPoint(x: midX, y: y - 24)
-            b.name = r.1
-            addChild(b)
-            y -= 58
+        // Landscape (the side-on ride pauses in landscape): a panel sized to what it holds, a shorter RESUME and the
+        // rows in two columns.
+        let wide = size.width > size.height
+        let wideH = CGFloat(56 + 60 + (classes.isEmpty ? 0 : 46) + (rows.count + 1) / 2 * 48 + 12)
+        var y = panel(wide ? min(size.height - 24, wideH) : min(size.height - 80, 470), title: "PAUSED")
+        let w = panelW
+        let resume = PixelButton("RESUME", size: CGSize(width: w, height: wide ? 50 : 64), style: .primary, scale: wide ? 3 : 4) { fe.resume() }
+        resume.position = CGPoint(x: midX, y: y - (wide ? 25 : 32))
+        resume.name = "resume"
+        addChild(resume)
+        y -= wide ? 60 : 80
+        let cw = (w - CGFloat(max(0, classes.count - 1)) * 4) / CGFloat(max(1, classes.count))
+        for (i, c) in classes.enumerated() {
+            let chip = ChipButton(c.label, width: cw, height: 30) { fe.setRideClass(c.id) }
+            chip.label.scale = 1
+            chip.selected = c.id == fe.port.rideClass
+            chip.position = CGPoint(x: midX - w / 2 + cw / 2 + CGFloat(i) * (cw + 4), y: y - 15)
+            addChild(chip)
+        }
+        if !classes.isEmpty { y -= 46 }
+        if wide {
+            let bw = (w - 8) / 2
+            for (i, r) in rows.enumerated() {
+                let b = PixelButton(r.0, size: CGSize(width: bw, height: 40), style: r.1 == "endSession" ? .dark : .secondary, scale: 2, action: r.2)
+                b.position = CGPoint(x: midX + (i % 2 == 0 ? -1 : 1) * (bw / 2 + 4), y: y - 20)
+                b.name = r.1
+                addChild(b)
+                if i % 2 == 1 || i == rows.count - 1 { y -= 48 }
+            }
+        } else {
+            for r in rows {
+                let b = PixelButton(r.0, size: CGSize(width: w, height: 48), style: r.1 == "endSession" ? .dark : .secondary, scale: 2.5, action: r.2)
+                b.position = CGPoint(x: midX, y: y - 24)
+                b.name = r.1
+                addChild(b)
+                y -= 58
+            }
         }
         if let h = fe.hint(.pause) { (scene as? FrontEndScene)?.coach(h) }
     }

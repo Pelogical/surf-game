@@ -15,7 +15,10 @@ final class GameViewController: UIViewController {
     private let classicMenus = UserDefaults.standard.bool(forKey: "classicMenus")
 
     override var prefersStatusBarHidden: Bool { true }
-    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
+    /// Portrait for the menus; the side-on ride (GameScene.sideView, the default) turns the screen to landscape while
+    /// in the water and back when the session ends. The plist allows all three so the app may turn; this decides.
+    private var landscape = false
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { landscape ? .landscape : .portrait }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
 
     override func loadView() {
@@ -75,6 +78,7 @@ final class GameViewController: UIViewController {
             do {
                 let scene = GameScene(content: try GameContent(bundle: .main), size: skView.bounds.size)
                 game = scene
+                scene.onLandscape = { [weak self] on in DispatchQueue.main.async { self?.setLandscape(on) } }
                 scene.founder.takePicture = { [weak scene] in scene?.ridePicture() }
                 skView.presentScene(scene)
                 // A replayed capture tape (marketing footage, visual QA) plays the bare ride with no menus over it.
@@ -89,6 +93,16 @@ final class GameViewController: UIViewController {
         frontEndScene?.safe = view.safeAreaInsets
     }
 
+    /// Turns the screen to landscape for the side-on ride, or back to portrait for the menus.
+    private func setLandscape(_ on: Bool) {
+        guard on != landscape else { return }
+        landscape = on
+        setNeedsUpdateOfSupportedInterfaceOrientations()
+        view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: on ? .landscape : .portrait)) { error in
+            NSLog("SURF.EXE orientation request (\(on ? "landscape" : "portrait")) refused: \(error.localizedDescription)")
+        }
+    }
+
     /// The v2 front end: title, the beach menu, My Surfer, Shop, World Tour, pause and the Free Surf loop.
     private func installFrontEnd(over scene: GameScene) {
         guard let progress = scene.progress else { return }
@@ -101,6 +115,9 @@ final class GameViewController: UIViewController {
         scene.cueSink = MenuAudio.shared
         scene.onRideFinished = { [weak fe] summary, payout in fe?.rideFinished(summary, payout: payout) }
         scene.onRideEvent = { [weak fe] e in fe?.rideEvent(e) }
+        // Arcade runs (owner 2026-12-20): Free Surf is 60-second runs on the side-on ride; `-arcade NO` keeps the plain loop.
+        fe.arcadeOn = ArcadeConfig.wanted(sideView: scene.sideView)
+        scene.onArcadeOver = { [weak fe] run in fe?.arcadeOver(run) }
         let menus = FrontEndScene(fe: fe, size: skView.bounds.size)
         frontEndView.frame = skView.bounds
         frontEndView.autoresizingMask = [.flexibleWidth, .flexibleHeight]

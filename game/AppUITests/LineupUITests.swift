@@ -30,7 +30,7 @@ final class LineupUITests: XCTestCase {
         let app = XCUIApplication()
         // Quarter speed: each synthesised touch arrives a second or two late (the scene never idles). The numbers in
         // data/wave_catching.json are unchanged; only the clock runs slower.
-        app.launchArguments = ["-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "NO", "-lineupTimeScale", "0.25", "-interactiveLineup", "YES"]
+        app.launchArguments = ["-view", "behind", "-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "NO", "-lineupTimeScale", "0.25", "-interactiveLineup", "YES"]
         app.launch()
         let game = app.otherElements["game"]
         XCTAssertTrue(game.waitForExistence(timeout: 20))
@@ -61,7 +61,7 @@ final class LineupUITests: XCTestCase {
     /// Committing and not paddling: the wave goes through, the game says so, and the surfer is back waiting.
     func testCommitWithoutPaddlingMissesAndWaitsForTheNextWave() {
         let app = XCUIApplication()
-        app.launchArguments = ["-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "NO", "-interactiveLineup", "YES"]
+        app.launchArguments = ["-view", "behind", "-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "NO", "-interactiveLineup", "YES"]
         app.launch()
         let game = app.otherElements["game"]
         XCTAssertTrue(game.waitForExistence(timeout: 20))

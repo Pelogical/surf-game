@@ -26,7 +26,7 @@ final class BarrelScreenshotUITests: XCTestCase {
         let only = ProcessInfo.processInfo.environment["BARREL_SHOTS"].map { Set($0.split(separator: ",").map(String.init)) }
         for (file, bot, state, stance) in shots where only?.contains(file) ?? true {
             let app = XCUIApplication()
-            app.launchArguments = ["-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES", "-spot", "tube_lab", "-stance", stance, "-wave", "left", "-barrelBot", bot, "-barrelShot", state]
+            app.launchArguments = ["-view", "behind", "-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES", "-spot", "tube_lab", "-stance", stance, "-wave", "left", "-barrelBot", bot, "-barrelShot", state]
             // The assisted barrel (game-1.4.0) has no low fall: a rider on the low line runs out of the barrel instead of
             // being hit by the lip. That fall only exists under the build 5 rules, still in the game behind the A/B switch.
             if state == "fallLow" { app.launchArguments += ["-assistedBarrel", "NO"] }

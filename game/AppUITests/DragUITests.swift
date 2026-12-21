@@ -22,7 +22,7 @@ final class DragUITests: XCTestCase {
         let app = XCUIApplication()
         // A fixed left on the old practice file unless the test picks (free surf chooses each wave's side since 2026-12-20).
         let pin = (extra.contains("-wave") ? [] : ["-wave", "left"]) + (extra.contains("-spot") ? [] : ["-spot", "newport"])
-        app.launchArguments = ["-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES"] + pin + extra     // practice skips the lineup
+        app.launchArguments = ["-view", "behind", "-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES"] + pin + extra     // practice skips the lineup
         app.launch()
         let game = app.otherElements["game"]
         XCTAssertTrue(game.waitForExistence(timeout: 20))
@@ -53,7 +53,7 @@ final class DragUITests: XCTestCase {
 
     func testTitleRideResultsAndBackToTheTitle() {
         let app = XCUIApplication()
-        app.launchArguments = ["-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES", "-wave", "left", "-spot", "newport"]     // practice skips the lineup
+        app.launchArguments = ["-view", "behind", "-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES", "-wave", "left", "-spot", "newport"]     // practice skips the lineup
         app.launch()
         let game = app.otherElements["game"]
         XCTAssertTrue(game.waitForExistence(timeout: 20))

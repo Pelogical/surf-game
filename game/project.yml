@@ -92,6 +92,9 @@ targets:
       # The first five minutes: lessons, reveal order, curated first waves (new-player lead, SurfFrontEnd Onboarding).
       - path: ../data/onboarding.json
         buildPhase: resources
+      # The arcade run: 60 s, combo multiplier, goals, stars, board unlocks (owner 2026-12-20; SurfFrontEnd ArcadeConfig).
+      - path: ../data/arcade.json
+        buildPhase: resources
       - path: ../data/waves/generated/newport-s1001.json
         buildPhase: resources
       - path: ../data/waves/generated/newport-s1002.json
@@ -127,6 +130,10 @@ targets:
       - path: ../art/sprites/rider_long_suit-full.png
         buildPhase: resources
       - path: ../art/sprites/overlays
+        type: folder
+        buildPhase: resources
+      # The side-on camera's rider sheets (owner 2026-12-20), rendered by the sprite tool with SPRITE_VIEW=side.
+      - path: ../art/sprites/side
         type: folder
         buildPhase: resources
       - path: ../art/sprites/ride_cosmetics.json
@@ -215,7 +222,9 @@ targets:
         INFOPLIST_FILE: Support/AppInfo.plist
         INFOPLIST_KEY_UIRequiresFullScreen: YES
         INFOPLIST_KEY_UIStatusBarHidden: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        # Portrait first (the app opens portrait); landscape for the side-on ride (owner 2026-12-20). GameViewController
+        # decides which is allowed at any moment.
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         # App Store / TestFlight readiness (docs/ship/testflight.md). The icon is the owner's pick, the board (tools/art/icon).
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.sports-games
