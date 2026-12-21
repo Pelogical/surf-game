@@ -66,6 +66,9 @@ final class ArcadeHUD: SKNode {
     private var lastScore = 0
     private var shownScore = 0.0
     private var popStack = 0
+    /// Where the rider is across the screen (scene x), so the big shouts land on the other side of the screen from
+    /// the move pop-ups rising off the rider (simulator review 2026-12-21: "GOAL!" printed over "SNAP +16 x2").
+    var riderX: CGFloat?
     private var popStackAge = 0.0
     static let meterW: CGFloat = 96
 
@@ -214,11 +217,14 @@ final class ArcadeHUD: SKNode {
         if !sub.isEmpty {
             let s = PixelLabel(sub, scale: 2, color: UI.foam, shadow: UI.ink)
             s.position = CGPoint(x: 0, y: -CGFloat(PixelFont.cellH) * scale / 2 - 14)
-            s.fitOneLine(size.width - 80)
+            s.fitOneLine(riderX == nil ? size.width - 80 : size.width * 0.6)
             n.addChild(s)
         }
         banner.addChild(n)
         banner.alpha = 1
+        if let rx = riderX, size.width > 0 {
+            banner.position.x = rx < size.width / 2 ? size.width * 0.68 : size.width * 0.32
+        }
         n.setScale(1.6)
         n.run(.sequence([.scale(to: 1, duration: 0.12), .wait(forDuration: hold), .fadeOut(withDuration: 0.25), .removeFromParent()]))
     }

@@ -1378,6 +1378,7 @@ extension GameScene {
         let events = arcadeEvents
         arcadeEvents = []
         let at = riderPoint
+        arcadeHUD.riderX = at.x
         for e in events {
             switch e {
             case .points(let pts, let m, let trick, _):
