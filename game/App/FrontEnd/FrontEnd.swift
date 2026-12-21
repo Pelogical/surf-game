@@ -568,6 +568,11 @@ final class FrontEnd {
         var p = prefs
         guard p.firstTime(h) else { return nil }
         prefs = p
+        if diagonalThumb, h == .barrelAhead { return Self.diagonalBarrelAhead }
         return h.text
     }
+
+    /// The side-on ride reads the thumb on the diagonal (GameScene.diagonalThumb): its brake is a pull down and left.
+    var diagonalThumb = false
+    static let diagonalBarrelAhead = "A BARREL IS COMING. PULL YOUR THUMB DOWN AND LEFT TO SLOW AND LET THE LIP COVER YOU"
 }

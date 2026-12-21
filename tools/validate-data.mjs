@@ -316,6 +316,8 @@ export function validateFree(F) {
   less(0, F.input.rangePt, 'input.rangePt must be positive');
   less(1, F.input.flickTicks, 'input.flickTicks must be at least 2');
   less(0, F.input.flickPt, 'input.flickPt must be positive');
+  if (F.input.sideSteerAxis !== undefined && F.input.sideSteerAxis !== 'diagonal') out.push('input.sideSteerAxis must be "diagonal" or absent');
+  if (F.input.sideBrakeArcMilli !== undefined && !(Number.isInteger(F.input.sideBrakeArcMilli) && F.input.sideBrakeArcMilli >= 0)) out.push('input.sideBrakeArcMilli must be a whole number, 0 or more');
   atMost(F.combo.bufferTicks, 120, 'combo.bufferTicks must be at most 120');
   return out;
 }

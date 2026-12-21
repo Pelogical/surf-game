@@ -5,6 +5,8 @@
 // the further out (a power curve). A large fast swipe commits a trick: right = turn, left = carve, up = air, whether
 // the thumb stays down or lifts at the end of it. Still pushing right after a turn drags it out. Pulling the thumb
 // down brakes. A second finger is the hand drag. Every number is in data/free.json "input".
+// The side-on ride reads the thumb on the diagonal (input.sideSteerAxis): up or left climbs, down or right drops, and
+// the brake is a pull down and to the left. Flicks are the same in both.
 import CoreGraphics
 import Foundation
 import SurfCore
@@ -13,7 +15,8 @@ struct ThumbInput {
     private var core: ThumbGesture
     var tuning: FreeData.Input { core.tuning }
 
-    init(tuning: FreeData.Input) { core = ThumbGesture(tuning: tuning) }
+    /// diagonal: the side-on ride's thumb (up or left climbs, down or right drops, the brake down and to the left).
+    init(tuning: FreeData.Input, diagonal: Bool = false) { core = ThumbGesture(tuning: tuning, diagonal: diagonal) }
 
     private static func cg(_ p: ThumbPoint) -> CGPoint { CGPoint(x: p.x, y: p.y) }
     private static func tp(_ p: CGPoint) -> ThumbPoint { ThumbPoint(Double(p.x), Double(p.y)) }
