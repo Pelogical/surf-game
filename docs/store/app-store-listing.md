@@ -1,4 +1,4 @@
-# SURF.EXE: App Store listing (draft, 2026-12-20)
+# SURF.EXE: App Store listing (draft, 2026-12-21, arcade version)
 
 Paste into App Store Connect > SURF.EXE > App Store tab. Limits are Apple's. Nothing here is submitted by itself.
 
@@ -7,9 +7,9 @@ Paste into App Store Connect > SURF.EXE > App Store tab. Limits are Apple's. Not
 | Field | Value | Limit |
 | --- | --- | --- |
 | Name | SURF.EXE | 30 |
-| Subtitle | One-thumb pixel surfing | 30 |
+| Subtitle | Arcade surfing in 60 seconds | 30 |
 | Primary category | Games > Sports | |
-| Secondary category | Games > Casual | |
+| Secondary category | Games > Arcade | |
 | Content rights | Does not contain, show or access third-party content | |
 | Age rating | 4+ (answer "None" to every content question; no web access, no user-generated content, no gambling, no contests for prizes) | |
 | Copyright | 2026 Created Good | must match the seller |
@@ -17,26 +17,26 @@ Paste into App Store Connect > SURF.EXE > App Store tab. Limits are Apple's. Not
 ## Version 1.0
 
 **Promotional text** (170, can change without a review):
-Drop in with one thumb. Pump down the line, snap off the lip and fight the water to stay in the barrel.
+60 seconds on one wave. Chain snaps, airs and barrels for up to five times the points, finish your three goals and beat your best.
 
 **Description** (4000):
 
-SURF.EXE is surfing you play with one thumb.
+SURF.EXE is arcade surfing you play with one thumb.
 
-Drop into a wave and the face is yours: slide your thumb to climb and drop, sweep it back and forth to pump for speed, flick off the lip to turn, flick up for an air.
+Every run is 60 seconds on the wave. Slide your thumb to climb and drop, pump for speed, flick off the lip to snap, flick up for an air. Every move you land raises your multiplier, all the way to five times the points. Wipe out or stall and the combo is gone.
 
-When a section stands up, slow down and let the lip pitch over you. Inside the barrel the water never stops pulling you up the wall, harder one moment and softer the next. Steer down against it, not too far, and ride it out the end.
+When the wave stands up, slow down and let the lip throw over you. Ride the barrel out and it counts double.
 
-• One thumb, no buttons: regular or goofy, lefts and rights
-• Every wave is different: walls, hollow sections and closeouts
-• Shortboard, fish or longboard, each rides its own way
-• Pick your board graphic and riding style
-• Chase your personal bests for score, longest barrel and biggest air
-• Hand-made pixel art and an original soundtrack
+• Quick 60-second runs: one tap and you're on the wave, one tap to go again
+• Combo multiplier up to x5
+• Three goals every run; stars unlock new boards
+• Lefts and rights, regular or goofy
+• Shortboard, fish, longboard and more, each rides its own way
+• Bright pixel art, side-on, with a real barrel to ride
 • No ads, no purchases, no account. Works offline.
 
 **Keywords** (100, comma separated, no spaces):
-surf,surfing,surfer,wave,waves,barrel,tube,pixel,retro,combo,board,ocean,beach,arcade,sports
+surf,surfing,surfer,wave,barrel,tube,pixel,retro,combo,arcade,board,ocean,beach,score,sports
 
 **Support URL:** https://surfexe.netlify.app/support
 **Marketing URL:** https://surfexe.netlify.app
@@ -59,16 +59,17 @@ Already answered in the build (`ITSAppUsesNonExemptEncryption = NO`): the app us
 - Sign-in required: **No**.
 - Contact: Created Good, jack@createdgoodtech.com, phone (Apple's form asks; not shown publicly).
 - Notes for the reviewer:
-  > SURF.EXE is a single-player surfing game. No account, no network access, no purchases. On first launch, pick
-  > REGULAR or GOOFY on the title (or tap anywhere), and the first wave starts with short lessons. Controls: slide one
-  > thumb to climb and drop on the wave, flick to turn, pull the thumb down to slow down. Pause is the button at the
-  > top while riding; Settings has the privacy policy and support links.
+  > SURF.EXE is a single-player arcade surfing game. No account, no network access, no purchases. On first launch,
+  > pick REGULAR or GOOFY on the title (or tap anywhere), then TAP TO SURF: the phone turns to landscape and a
+  > 60-second run starts on the wave. Controls: slide one thumb up and down to climb and drop on the wave, flick to
+  > turn, pull the thumb down to slow down. The run ends with a results card (AGAIN or MENU). Pause is the button at
+  > the top right while riding; Settings has the privacy policy and support links.
 
 ## Screenshots
 
-iPhone 6.9" (1320 × 2868 portrait) is required; Apple scales it down for smaller iPhones. 3 to 10 images. Made by
-`ios-capture` on an iPhone 16 Pro Max simulator: title, a ride on the face, a turn off the lip, inside the barrel,
-the four-door menu, My Surfer. Simulator renders of the real game, no mock-ups.
+iPhone 6.9" landscape (2868 × 1320) is required; Apple scales it down for smaller iPhones. 3 to 10 images. Made on an
+iPhone 16 Pro Max simulator from a Release build of the arcade version: a run with a multiplier, a snap off the lip,
+inside the barrel, the white water behind, the results card. Simulator renders of the real game, no mock-ups.
 
 ## Release
 
