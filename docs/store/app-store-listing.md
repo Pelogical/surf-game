@@ -1,6 +1,10 @@
-# SURF.EXE: App Store listing (draft, 2026-12-21, arcade version)
+# SURF.EXE: App Store listing (2026-12-21, arcade version)
 
-Paste into App Store Connect > SURF.EXE > App Store tab. Limits are Apple's. Nothing here is submitted by itself.
+Filled into App Store Connect on 2026-12-21 through the API (tools/release/asc-listing.mjs on the scratch branch
+claude/asc-listing-scratch): name, subtitle, privacy URL, categories, copyright, manual release, description, keywords,
+promotional text, support and marketing URLs, and the five 6.9-inch screenshots. Nothing was submitted for review.
+Still the owner's in App Store Connect: agreements, App Privacy, age rating answers, content rights, App Review
+contact, choosing the build, and Submit for Review. Limits are Apple's.
 
 ## App information
 
@@ -8,8 +12,7 @@ Paste into App Store Connect > SURF.EXE > App Store tab. Limits are Apple's. Not
 | --- | --- | --- |
 | Name | SURF.EXE | 30 |
 | Subtitle | Arcade surfing in 60 seconds | 30 |
-| Primary category | Games > Sports | |
-| Secondary category | Games > Arcade | |
+| Category | Games, with the game subcategories Sports and Casual (Apple has no Arcade subcategory) | |
 | Content rights | Does not contain, show or access third-party content | |
 | Age rating | 4+ (answer "None" to every content question; no web access, no user-generated content, no gambling, no contests for prizes) | |
 | Copyright | 2026 Created Good | must match the seller |
@@ -23,9 +26,9 @@ Paste into App Store Connect > SURF.EXE > App Store tab. Limits are Apple's. Not
 
 SURF.EXE is arcade surfing you play with one thumb.
 
-Every run is 60 seconds on the wave. Slide your thumb to climb and drop, pump for speed, flick off the lip to snap, flick up for an air. Every move you land raises your multiplier, all the way to five times the points. Wipe out or stall and the combo is gone.
+Every run is 60 seconds on the wave. Steer along the face, pump for speed, snap off the lip and flick up for an air. Every move you land raises your multiplier, all the way to five times the points. Wipe out or stall and the combo is gone.
 
-When the wave stands up, slow down and let the lip throw over you. Ride the barrel out and it counts double.
+When the wave stands up, let the lip throw over you and fight to stay in the barrel. Ride it out and it counts double.
 
 • Quick 60-second runs: one tap and you're on the wave, one tap to go again
 • Combo multiplier up to x5
@@ -61,15 +64,18 @@ Already answered in the build (`ITSAppUsesNonExemptEncryption = NO`): the app us
 - Notes for the reviewer:
   > SURF.EXE is a single-player arcade surfing game. No account, no network access, no purchases. On first launch,
   > pick REGULAR or GOOFY on the title (or tap anywhere), then TAP TO SURF: the phone turns to landscape and a
-  > 60-second run starts on the wave. Controls: slide one thumb up and down to climb and drop on the wave, flick to
-  > turn, pull the thumb down to slow down. The run ends with a results card (AGAIN or MENU). Pause is the button at
-  > the top right while riding; Settings has the privacy policy and support links.
+  > 60-second run starts on the wave. Controls, one thumb: slide it left or right to climb or drop on the wave, swipe
+  > hard sideways to turn, swipe up for an air, pull it down to slow down. The run ends with a results card (AGAIN or
+  > MENU). Pause is the button at the top right while riding; Settings has the privacy policy and support links.
 
 ## Screenshots
 
-iPhone 6.9" landscape (2868 × 1320) is required; Apple scales it down for smaller iPhones. 3 to 10 images. Made on an
-iPhone 16 Pro Max simulator from a Release build of the arcade version: a run with a multiplier, a snap off the lip,
-inside the barrel, the white water behind, the results card. Simulator renders of the real game, no mock-ups.
+iPhone 6.9" landscape (2868 × 1320), uploaded as the 6.7/6.9-inch set; Apple scales it for smaller iPhones. Five,
+in order: combo multiplier (CHAIN MOVES. STACK X5.), the barrel (FIGHT TO STAY IN THE BARREL), a goal done (3 GOALS
+EVERY RUN), x4 near the end of a run (60 SECONDS. ONE MORE GO.), the results card (EARN STARS. UNLOCK BOARDS.).
+Evidence: iPhone 16 Pro Max simulator renders of the real game, a Debug build ridden by the debug arcade bot with the
+DBG corner hidden (no other difference from Release on screen); a pixel-style caption band is added on top. Not filmed
+on a device. Files: art/store/screenshots on claude/asc-listing-scratch.
 
 ## Release
 
