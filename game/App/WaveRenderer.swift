@@ -324,7 +324,11 @@ final class WaveRenderer: SKNode {
         if backdropOnly { back.commit(); return }
         timed(1) { drawSurface() }
         timed(3) { if side { drawStreaks(); drawSideHollow() } else { drawRibs(view) }; drawGlints(); drawWake(st, view, dt) }
-        timed(4) { if side && sideArt?.crestOutline == true { drawCrestOutline() }; drawLip(view) }
+        timed(4) {
+            if side && sideArt?.crestOutline == true { drawCrestOutline() }
+            drawLip(view)
+            if side && barrelK < 0.5 { drawSideCurl() }
+        }
         // Navy round all the foam, then spray off its edges, reseeded every few ticks.
         timed(5) {
             back.outlineFoam(outline, minY: side ? 0 : Int(horizonRow) - 30, tops: &edgeTops, all: &edgeAll, under: side ? bands[1] : nil)
@@ -435,7 +439,7 @@ final class WaveRenderer: SKNode {
         var roundM = 0.0
         /// Side view (look pass 2026-12-21): the white water is a rolling pile of foam, lower than the crest, its top in
         /// round lumps and its front rounded back by `pileR` metres at the top. Off in the behind view.
-        var pile = false, pileR = 0.0
+        var pile = false, pileR = 0.0, curlInside: UInt32 = 0
         var footTop = 0.0, footBottom = 0.0, footSpan = 1.0, shTop = 0.0, shDepth = 0.0, minThrow = 0.0, featherM = 1.0
         var camX = 0.0, camS = 0.0, sinYaw = 0.0, cosYaw = 1.0
         var shadow: UInt32 = 0, flats: UInt32 = 0, footCount = 1, wwCount = 1, w = 1
@@ -469,10 +473,14 @@ final class WaveRenderer: SKNode {
                 let b = Int((s * 3.2 - crumble * 1.1).rounded(.down)) & 1023
                 // The top: lower than the crest ahead, rising a little toward the back (the crest there is lower), in
                 // lumps that tumble along on the tick.
-                let top = 0.84 + 0.2 * min(1, d / 2.5) + lump * (edge[b] * 1.6 - 0.8)
+                // Round puffs along the top (like the scallops of a cloud) that roll back as the foam tumbles.
+                let puff = abs(sin(s * 3.4 + crumble * 2.2)).squareRoot() * 0.09
+                let top = 0.8 + 0.2 * min(1, d / 2.5) + puff + lump * (edge[b] * 1.6 - 0.8) * 0.5
                 if h >= top {
-                    // Above the pile: the sky behind (or, just behind the front, the face still standing up into the curl).
-                    if d > pileR || h > 1 { fm[i] = 0; px[i] = behind[i]; return }
+                    // Above the pile: the sky behind, or just behind the front, the dark inside of the curl.
+                    fm[i] = 0
+                    px[i] = d > pileR || h > 1 ? behind[i] : curlInside
+                    return
                 } else {
                     let q = min(1, max(0, (h - 0.3) / max(0.05, top - 0.3)))
                     let e = foam - edgeM * (0.25 + 0.75 * edge[a]) - pileR * (1 - (1 - q * q).squareRoot())
@@ -572,8 +580,8 @@ final class WaveRenderer: SKNode {
         let style = WhiteWaterStyles.style(whiteWater ?? WhiteWaterStyles.selected, ww)
         var c = Shade(tops: t.tops, bands: t.bands, foot: t.foot, ww: t.ww, edge: t.edge, px: back.pixels, fm: back.foamMask,
                       fs: back.foamScale, behind: behind, style: style)
-        c.foam = foamS; c.fw = faceWidth; c.lowH = ww.lowH; c.wwTop = style == nil ? -Double.infinity : 2.0
-        c.edgeM = ww.edgeM; c.lump = ww.topLumpH * (side ? 1.4 : 1); c.roundM = 0; c.pile = side; c.pileR = 1.3; c.crumble = Double(artTick) / 60 * 0.6
+        c.foam = foamS; c.fw = faceWidth; c.lowH = side ? -0.15 : ww.lowH; c.wwTop = style == nil ? -Double.infinity : 2.0
+        c.edgeM = ww.edgeM; c.lump = ww.topLumpH * (side ? 1.4 : 1); c.roundM = 0; c.pile = side; c.pileR = 1.3; c.curlInside = hollowTones[hollowTones.count - 1]; c.crumble = Double(artTick) / 60 * 0.6
         c.flow = ww.flowMps * Double(artTick) / 60; c.unitK = focal * scale / Double(Self.pixelPoints)
         c.footTop = f.footTopH; c.footBottom = f.footBottomH; c.footSpan = f.footTopH - f.footBottomH
         c.shTop = shadowTopH; c.shDepth = f.shadowDepthH * (side ? 0.35 : 1); c.minThrow = minThrow; c.featherM = featherM
@@ -669,7 +677,7 @@ final class WaveRenderer: SKNode {
         var strips: [Strip] = []
         // Side view: the camera stands out on the flats, so the lip is seen well up the line behind it too; where the
         // lip is thrown over the rider (the barrel), drawSideCurtain draws it instead.
-        var s = side ? max(foamS - 0.3, camS - 30) : max(foamS - 0.3, camS + 0.8)
+        var s = side ? max(foamS + (barrelK < 0.5 ? 0.4 : -0.3), camS - 30) : max(foamS - 0.3, camS + 0.8)
         if side && barrelK > 0.5 { s = max(s, barrelS1 - 0.2) }
         let end = view.s + L.aheadM
         // Strips about `L.stripPx` apart on screen: the crest's own movement on screen per metre, measured from the
@@ -750,6 +758,39 @@ final class WaveRenderer: SKNode {
         }
     }
 
+    /// Side view (look pass 2026-12-21): the breaking curl, the classic side-on shape. From the crest just ahead of the
+    /// white water the lip pitches up and over toward it and lands on the foam pile: thick and blue where it leaves the
+    /// crest, thinning to a white foam tip (outlined and sprayed with the rest of the foam). The dark inside of the curl
+    /// under it is the surface shader's (`curlInside`).
+    private func drawSideCurl() {
+        let r = 1.3, n = 26
+        let p0 = (s: foamS + 0.5, h: 1.0), p1 = (s: foamS - 0.5, h: 1.28), p2 = (s: foamS - r - 0.45, h: 0.8)
+        func at(_ t: Double, _ down: Double) -> P {
+            let u = 1 - t
+            let s = u * u * p0.s + 2 * u * t * p1.s + t * t * p2.s
+            let h = u * u * p0.h + 2 * u * t * p1.h + t * t * p2.h - down
+            let w = wavePoint(s, h), q = pix(s, w.x, w.y)
+            return (q.x, q.y)
+        }
+        let thick = { (t: Double) in 0.2 * (1 - t) + 0.035 }
+        for j in 0..<n {
+            let t0 = Double(j) / Double(n), t1 = Double(j + 1) / Double(n)
+            let foamTip = t0 > 0.55
+            for k in 0..<3 {
+                let a0 = Double(k) / 3, a1 = Double(k + 1) / 3
+                let o0 = at(t0, thick(t0) * a0), o1 = at(t1, thick(t1) * a0)
+                let i0 = at(t0, thick(t0) * a1), i1 = at(t1, thick(t1) * a1)
+                if foamTip {
+                    let v = ArtNoise.fbm(t0 * 7 + Double(artTick) / 50, Double(k))
+                    back.quad(o0, o1, i1, i0, lipFoam[v < 0.45 ? 0 : v < 0.6 ? 1 : 2], foamKind: 1, scale: 60)
+                } else {
+                    back.quad(o0, o1, i1, i0, k == 0 ? sheet[0] : k == 1 ? sheet[1] : sheet[2], foamKind: 0)
+                    if k == 0 { back.line((o0.x, o0.y - 1), (o1.x, o1.y - 1), outline) }
+                }
+            }
+        }
+    }
+
     /// Side view: the face's texture as short streaks along the line, one tone lighter than the band they lie on.
     /// Fixed to the water, so they stream past as the rider moves. (The behind view's ribs run up the face; seen from
     /// the side they stood in vertical dashes that read as rain.)
@@ -807,18 +848,21 @@ final class WaveRenderer: SKNode {
         let board = front.at(onWave(view.s, view.h, lift: view.z * 1.4).point)
         let headY = board.y - Double(sprites?.pixelsPerBodyHeight ?? 40) * 1.15 - 5
         let np = 14, arch = 1.7
+        // The lip leaves the crest and falls out in front of the face (toward the camera) in a quarter ellipse that lands
+        // on the water just past the trough deep in; toward the mouth it has not fallen as far.
+        let reach = faceWidth * 1.08
         func column(_ s: Double) -> [P] {
             let deep = min(1, max(0, (s1 - s) / len))           // 1 deep in ... 0 at the mouth
-            let bottomH = 1 - k * (0.3 + 0.95 * deep)
-            let c = crest(s)
+            let fall = min(1, k * (0.3 + 0.95 * deep) / 1.25) * Double.pi / 2
+            let c = wavePoint(s, 1, crestM: crest(s))
             let u = (s - view.s) / arch
             let window = abs(u) < 1 ? pow(cos(u * .pi / 2), 0.6) : 0
             var out: [P] = []
             out.reserveCapacity(np + 1)
             for i in 0...np {
-                let h = 1.05 - (1.05 - bottomH) * Double(i) / Double(np)
-                let w = wavePoint(s, h, crestM: c)
-                let p = pix(s, w.x, w.y)
+                let psi = fall * Double(i) / Double(np)
+                let x = c.x + reach * sin(psi), y = c.y * cos(psi) + 0.08 * c.y * sin(2 * psi)
+                let p = pix(s, x, y)
                 out.append((p.x, p.y - window * max(0, p.y - headY)))
             }
             return out
@@ -829,16 +873,14 @@ final class WaveRenderer: SKNode {
         while s < s1 {
             let n = min(s1, s + 0.2)
             let next = column(n)
-            // Every few columns a lighter streak of falling water.
-            let streak = ArtNoise.hash(Int((n * 5).rounded(.down)), 77) > 0.7
             for i in 0..<np {
                 let f = (Double(i) + 0.5) / Double(np)
                 let a = prev[i], b = next[i], c = next[i + 1], d = prev[i + 1]
                 let col: UInt32
-                if f < 0.07 { col = sheet[0] }
-                else if f < 0.32 { col = sheet[2] }
-                else if f < 0.62 { col = streak ? sheet[0] : sheet[1] }
-                else if f < 0.8 { col = streak ? lipFoam[1] : sheet[0] }
+                if f < 0.08 { col = sheet[0] }
+                else if f < 0.36 { col = sheet[2] }
+                else if f < 0.64 { col = sheet[1] }
+                else if f < 0.8 { col = sheet[0] }
                 else { col = lipFoam[ArtNoise.fbm(n * 2.6, f * 6 + Double(artTick) / 40) < 0.5 ? 0 : 1] }
                 front.quad(a, b, c, d, col)
             }
@@ -858,12 +900,12 @@ final class WaveRenderer: SKNode {
         }
         // The foam ball at the back of the barrel, churning on the tick.
         let tick = Double(artTick)
-        for i in 0..<9 {
-            let ss = barrelS0 + 0.3 + (ArtNoise.hash(i, 3) - 0.5) * 1.4
-            let hh = 0.04 + 0.6 * ArtNoise.hash(i, 4)
-            let w = wavePoint(ss, hh), p = pix(ss, w.x, w.y)
-            let r = p.unit * (0.4 + 0.3 * ArtNoise.hash(i, 5) + 0.1 * sin(tick / 9 + Double(i) * 1.7)) * k
-            front.disc(p.x, p.y, r, i % 3 == 0 ? lipFoam[1] : lipFoam[0], rim: lipFoam[2])
+        for i in 0..<18 {
+            let ss = barrelS0 + 0.3 + (ArtNoise.hash(i, 3) - 0.5) * 1.6
+            let hh = 0.02 + 0.55 * ArtNoise.hash(i, 4)
+            let w = wavePoint(ss, hh), p = pix(ss, w.x + 0.6, w.y)
+            let r = p.unit * (0.18 + 0.22 * ArtNoise.hash(i, 5) + 0.06 * sin(tick / 7 + Double(i) * 1.7)) * k
+            front.disc(p.x, p.y, r, i % 4 == 0 ? lipFoam[1] : lipFoam[0], rim: i % 2 == 0 ? lipFoam[1] : nil)
         }
         // The mouth: a white hook from the lip down to the curtain's edge, bulging ahead of the rider.
         let mouth = column(s1)

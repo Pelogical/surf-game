@@ -65,10 +65,10 @@
   "sideView": {
     "note": "Owner 2026-12-20: side-on view with a slight down-the-line angle (Ski Safari / Jetpack Joyride feel). Provisional numbers, not tried on a device. Landscape frame. The camera sits baseX metres out on the flats from the rider (followX of its moves across the face), turned yaw radians from straight down the line and set back up the line so the rider is on the centreX column; the rider's depth is drawn at the 40 px side sprites' own scale (art/sprites/side). distM and refDepthM are not used in the side view. faceScale draws the face this much taller than the behind view. Framing picked 2026-12-20 from a grid of eight (camera 18 m out at about eye level, horizon a little below the middle). Owner 2026-12-20 on the first frames, 'slightly more angled down the line': yaw 1.3 -> 1.12. The camera now follows the rider up and down the face (followY 0.8) so big waves keep the rider near the middle of the screen.",
     "frameW": 384, "frameH": 216, "faceScale": 2.0,
-    "camera": { "distM": 3.3, "refDepthM": 12.4, "yaw": 1.12, "centreX": 0.34, "horizon": 0.45, "followX": 1.0, "baseX": 18.0, "followY": 0.55, "baseYM": 1.2 },
+    "camera": { "distM": 3.3, "refDepthM": 12.4, "yaw": 1.12, "centreX": 0.34, "horizon": 0.56, "followX": 1.0, "baseX": 18.0, "followY": 0.62, "baseYM": 1.0 },
     "faceCap": {
       "note": "Look pass 2026-12-21: the drawn face (record height x perWaveHeight x faceScale) is drawn as is up to fromM, and above it eases toward toM, so the biggest records never fill the screen: the crest, some sky and some flats stay in view and the 40 px rider stays readable. Drawing only.",
-      "fromM": 2.6, "toM": 4.0
+      "fromM": 2.2, "toM": 3.2
     },
     "art": {
       "note": "Look pass 2026-12-21 (owner 2026-12-20: 'classic indie arcade', less realism): the side view's own face colours, on the waveArt palette (five unused browns there were swapped for a turquoise ramp: #0B6E8F #0E95B0 #1FB8C6 #4AD3D2 #8EEDE0). Chunky bands, dark at the crest to pale at the foot, spaced so they read evenly up the face from the side; no navy shadow band under the lip (shadowTopH above the crest turns it off); turquoise flats. backdropMap lightens the far sea's darkest blues. crestOutline draws the face's top edge in the outline colour. wakeLifeS: the board's spray trail.",

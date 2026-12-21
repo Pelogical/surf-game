@@ -143,7 +143,7 @@ final class SideViewTests: XCTestCase {
                 let (_, r) = try Self.render(sc, content: content)
                 let f = r.riderFrame
                 let rider = (Double(Self.size.height) - Double(f.midY)) / Double(Self.size.height)   // 0 top ... 1 bottom
-                let crest = r.pixelPoint(s: sc.s, h: 1).y / rows, flats = r.pixelPoint(s: sc.s, h: -0.4).y / rows
+                let crest = r.pixelPoint(s: sc.s, h: 1).y / rows, flats = r.pixelPoint(s: sc.s, h: -0.15).y / rows
                 let what = "\(wave ?? "newport") h \(h)"
                 lines.append(String(format: "FRAMING %@: face %.2f m, rider %.2f, crest %.2f, flats %.2f", what, r.drawnFace, rider, crest, flats))
                 XCTAssertLessThanOrEqual(r.drawnFace, cap.toM + 1e-9, what)
@@ -180,8 +180,8 @@ final class SideViewTests: XCTestCase {
         let shots = [Self.scenes[0], Self.scenes[6], Self.scenes[7]]
         var lines: [String] = []
         // (horizon, followY, baseYM, baseX)
-        for (i, v) in [(0.45, 0.55, 1.2, 18.0), (0.50, 0.55, 1.0, 18.0), (0.45, 0.45, 1.4, 18.0), (0.42, 0.60, 1.0, 18.0),
-                       (0.45, 0.55, 1.2, 15.0), (0.48, 0.50, 1.2, 21.0)].enumerated() {
+        for (i, v) in [(0.56, 0.62, 1.0, 18.0), (0.60, 0.60, 1.0, 18.0), (0.52, 0.65, 1.0, 18.0), (0.56, 0.62, 1.0, 22.0),
+                       (0.56, 0.70, 0.8, 18.0), (0.50, 0.60, 1.2, 18.0)].enumerated() {
             var json = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
             var sv = json["sideView"] as! [String: Any]
             var cam = sv["camera"] as! [String: Any]
