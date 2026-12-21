@@ -1,0 +1,156 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project game/SurfExe.xcodeproj -scheme SURF.EXE -destination id=5C93EBEC-7E39-449D-9332-247DC56EA30E -derivedDataPath /Users/runner/work/surf-game/surf-game/build/DerivedData "-only-testing:SurfExeTests/SideViewTests" "-only-testing:SurfExeTests/CameraTests" "-only-testing:SurfExeTests/ReleaseReadinessTests" "-only-testing:SurfExeTests/WaveArtTests"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  SurfMeta: /Users/runner/work/surf-game/surf-game/game/SurfMeta
+  SurfCore: /Users/runner/work/surf-game/surf-game/game/SurfCore
+  SurfFrontEnd: /Users/runner/work/surf-game/surf-game/game/SurfFrontEnd
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:5C93EBEC-7E39-449D-9332-247DC56EA30E, OS:26.2, name:iPhone 16e }
+{ platform:iOS Simulator, arch:x86_64, id:5C93EBEC-7E39-449D-9332-247DC56EA30E, OS:26.2, name:iPhone 16e }
+objc[12683]: Class _TtC8SurfCore7FreeSim is implemented in both /Users/runner/work/surf-game/surf-game/build/DerivedData/Build/Products/Debug-iphonesimulator/PackageFrameworks/SurfCore_-28EB4FECB8299DCF_PackageProduct.framework/SurfCore_-28EB4FECB8299DCF_PackageProduct (0x103a495b8) and /Users/runner/Library/Developer/CoreSimulator/Devices/5C93EBEC-7E39-449D-9332-247DC56EA30E/data/Containers/Bundle/Application/94679CF4-F44C-48B6-9F17-FA2964EC785A/SURF.EXE.app/SURF.EXE.debug.dylib (0x10452ec60). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+objc[12683]: Class _TtC8SurfCore16PlaytestRecorder is implemented in both /Users/runner/work/surf-game/surf-game/build/DerivedData/Build/Products/Debug-iphonesimulator/PackageFrameworks/SurfCore_-28EB4FECB8299DCF_PackageProduct.framework/SurfCore_-28EB4FECB8299DCF_PackageProduct (0x103a49a10) and /Users/runner/Library/Developer/CoreSimulator/Devices/5C93EBEC-7E39-449D-9332-247DC56EA30E/data/Containers/Bundle/Application/94679CF4-F44C-48B6-9F17-FA2964EC785A/SURF.EXE.app/SURF.EXE.debug.dylib (0x10452f0b8). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+objc[12683]: Class _TtC8SurfCore9RideJudge is implemented in both /Users/runner/work/surf-game/surf-game/build/DerivedData/Build/Products/Debug-iphonesimulator/PackageFrameworks/SurfCore_-28EB4FECB8299DCF_PackageProduct.framework/SurfCore_-28EB4FECB8299DCF_PackageProduct (0x103a49bf0) and /Users/runner/Library/Developer/CoreSimulator/Devices/5C93EBEC-7E39-449D-9332-247DC56EA30E/data/Containers/Bundle/Application/94679CF4-F44C-48B6-9F17-FA2964EC785A/SURF.EXE.app/SURF.EXE.debug.dylib (0x10452f298). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+2026-12-21 00:47:13.735464+0000 SURF.EXE[12683:40137] [UIFocus] SKView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-21 00:47:13.761411+0000 SURF.EXE[12683:40137] [UIFocus] SurfExe.FrontEndView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-21 00:47:16.185105+0000 SURF.EXE[12683:40137] [plugin] AddInstanceForFactory: No factory registered for id <CFUUID 0x600000231480> F8BB1C28-BAE8-11D6-9C31-00039315CD46
+2026-12-21 00:47:16.375376+0000 SURF.EXE[12683:40710] [AudioConverter]     AudioConverterOOP.cpp:1084  Failed to prepare AudioConverterService: -302
+2026-12-21 00:47:16.589997+0000 SURF.EXE[12683:40137] [AQ]        LoudnessManager.mm:1755  ReadPListFile: unable to open stream for LoudnessManager plist
+2026-12-21 00:47:16.590388+0000 SURF.EXE[12683:40137] [AQ]        LoudnessManager.mm:1261  GetHardwarePlatformKey: cannot get acoustic ID
+2026-12-21 00:47:16.590493+0000 SURF.EXE[12683:40137] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-21 00:47:16.590570+0000 SURF.EXE[12683:40137] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-21 00:47:16.604297+0000 SURF.EXE[12683:40137] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-21 00:47:16.604450+0000 SURF.EXE[12683:40137] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-21 00:47:16.609983+0000 SURF.EXE[12683:40137] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-21 00:47:16.610318+0000 SURF.EXE[12683:40137] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-21 00:47:16.646851+0000 SURF.EXE[12683:40137] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-21 00:47:16.640933+0000 SURF.EXE[12683:41052] [AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-21 00:47:16.648318+0000 SURF.EXE[12683:40137] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-21 00:47:16.683193+0000 SURF.EXE[12683:40137] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-21 00:47:16.683840+0000 SURF.EXE[12683:40137] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-21 00:47:16.968343+0000 SURF.EXE[12683:40137] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-21 00:47:16.968552+0000 SURF.EXE[12683:40137] Errors found! Invalidating cache...
+2026-12-21 00:47:17.662750+0000 SURF.EXE[12683:40708] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-21 00:47:17.970134+0000 SURF.EXE[12683:40137] SKView: no drawables available for rendering. Skipping this frame.
+2026-12-21 00:47:18.324709+0000 SURF.EXE[12683:41180] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-21 00:47:18.324823+0000 SURF.EXE[12683:41180] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-21 00:47:18.327429+0000 SURF.EXE[12683:41180] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-21 00:47:18.327527+0000 SURF.EXE[12683:41180] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-21 00:47:18.340474+0000 SURF.EXE[12683:41180] [] (Fig) signalled err=-12900 at <>:1233
+2026-12-21 00:47:18.341891+0000 SURF.EXE[12683:41180] [] <<<< VRP >>>> signalled err=-12852 at <>:2326
+Test Suite 'Selected tests' started at 2026-12-21 00:47:21.795.
+Test Suite 'SurfExeTests.xctest' started at 2026-12-21 00:47:21.796.
+Test Suite 'CameraTests' started at 2026-12-21 00:47:21.796.
+Test Case '-[SurfExeTests.CameraTests testBiggerWavesDrawAtTheirOwnHeight]' started.
+Test Case '-[SurfExeTests.CameraTests testBiggerWavesDrawAtTheirOwnHeight]' passed (2.556 seconds).
+Test Case '-[SurfExeTests.CameraTests testDrawCost]' started.
+/Users/runner/work/surf-game/surf-game/game/AppTests/CameraTests.swift:159: Test Case '-[SurfExeTests.CameraTests testDrawCost]' measured [Clock Monotonic Time, s] average: 18.423, relative standard deviation: 8.720%, values: [20.029439, 16.816412], performanceMetricID:com.apple.dt.XCTMetric_Clock.time.monotonic, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
+Test Case '-[SurfExeTests.CameraTests testDrawCost]' passed (56.199 seconds).
+Test Case '-[SurfExeTests.CameraTests testFoamWarningRows]' started.
+Test Case '-[SurfExeTests.CameraTests testFoamWarningRows]' passed (0.073 seconds).
+Test Case '-[SurfExeTests.CameraTests testNewportIsDrawnHeadHigh]' started.
+CAMERA head-high: foot y 203.9, head top y 124.2, crest y 120.5 (art pixels; -3.8 apart)
+Test Case '-[SurfExeTests.CameraTests testNewportIsDrawnHeadHigh]' passed (1.176 seconds).
+Test Case '-[SurfExeTests.CameraTests testRendererIsAtRestOnAPlainFrame]' started.
+2026-12-21 00:48:21.950930+0000 SURF.EXE[12683:40137] [UIFocus] SKView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-21 00:48:23.506551+0000 SURF.EXE[12683:40137] [string] String(format:locale:arguments:): Provided argument types ["Swift.Int"] (with inferred specifiers ["%lld"]) do not match the format string's specifiers [Error Domain=NSCocoaErrorDomain Code=2048 "Format '%.2f' does not match expected '%lld'" UserInfo={NSDebugDescription=Format '%.2f' does not match expected '%lld'}]
+2026-12-21 00:48:23.507668+0000 SURF.EXE[12683:40137] [string] String(format:locale:arguments:): Provided argument types ["Swift.Int"] (with inferred specifiers ["%lld"]) do not match the format string's specifiers [Error Domain=NSCocoaErrorDomain Code=2048 "Format '%.1f' does not match expected '%lld'" UserInfo={NSDebugDescription=Format '%.1f' does not match expected '%lld'}]
+2026-12-21 00:48:23.538657+0000 SURF.EXE[12683:40137] [string] String(format:locale:arguments:): Provided argument types ["Swift.Int"] (with inferred specifiers ["%lld"]) do not match the format string's specifiers [Error Domain=NSCocoaErrorDomain Code=2048 "Format '%.2f' does not match expected '%lld'" UserInfo={NSDebugDescription=Format '%.2f' does not match expected '%lld'}]
+2026-12-21 00:48:23.538977+0000 SURF.EXE[12683:40137] [string] String(format:locale:arguments:): Provided argument types ["Swift.Int"] (with inferred specifiers ["%lld"]) do not match the format string's specifiers [Error Domain=NSCocoaErrorDomain Code=2048 "Format '%.1f' does not match expected '%lld'" UserInfo={NSDebugDescription=Format '%.1f' does not match expected '%lld'}]
+Test Case '-[SurfExeTests.CameraTests testRendererIsAtRestOnAPlainFrame]' passed (1.742 seconds).
+Test Case '-[SurfExeTests.CameraTests testTheRiderIsPixelForPixelOnEveryRecordedFrame]' started.
+CAMERA checked 50901 frames
+Test Case '-[SurfExeTests.CameraTests testTheRiderIsPixelForPixelOnEveryRecordedFrame]' passed (56.858 seconds).
+Test Case '-[SurfExeTests.CameraTests testTheWorldAtTheRiderIsDrawnAtTheSpritesScale]' started.
+CAMERA 390x844: unit 92.9 pt/m (sprite 89.4), rider 152 pt tall (18.0% of the screen), pivot 319,401 from the top left, foam rows 2
+CAMERA 440x956: unit 92.9 pt/m (sprite 89.4), rider 152 pt tall (15.9% of the screen), pivot 351,423 from the top left, foam rows 2
+Test Case '-[SurfExeTests.CameraTests testTheWorldAtTheRiderIsDrawnAtTheSpritesScale]' passed (2.572 seconds).
+Test Suite 'CameraTests' passed at 2026-12-21 00:49:22.976.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 121.176 (121.181) seconds
+Test Suite 'ReleaseReadinessTests' started at 2026-12-21 00:49:22.979.
+Test Case '-[SurfExeTests.ReleaseReadinessTests testBundlesThePrivacyManifest]' started.
+Test Case '-[SurfExeTests.ReleaseReadinessTests testBundlesThePrivacyManifest]' passed (0.004 seconds).
+Test Case '-[SurfExeTests.ReleaseReadinessTests testDeclaresNoNonExemptEncryption]' started.
+Test Case '-[SurfExeTests.ReleaseReadinessTests testDeclaresNoNonExemptEncryption]' passed (0.001 seconds).
+Test Case '-[SurfExeTests.ReleaseReadinessTests testHasTheAppIcon]' started.
+Test Case '-[SurfExeTests.ReleaseReadinessTests testHasTheAppIcon]' passed (0.001 seconds).
+Test Case '-[SurfExeTests.ReleaseReadinessTests testOpensPortraitRidesLandscapeAndIsNamedForTheStore]' started.
+Test Case '-[SurfExeTests.ReleaseReadinessTests testOpensPortraitRidesLandscapeAndIsNamedForTheStore]' passed (0.001 seconds).
+Test Suite 'ReleaseReadinessTests' passed at 2026-12-21 00:49:22.987.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.007 (0.008) seconds
+Test Suite 'SideViewTests' started at 2026-12-21 00:49:22.987.
+Test Case '-[SurfExeTests.SideViewTests testEveryPixelOfASideFrameIsOnThePalette]' started.
+Test Case '-[SurfExeTests.SideViewTests testEveryPixelOfASideFrameIsOnThePalette]' passed (5.145 seconds).
+Test Case '-[SurfExeTests.SideViewTests testSideSpritesLoad]' started.
+Test Case '-[SurfExeTests.SideViewTests testSideSpritesLoad]' passed (0.390 seconds).
+Test Case '-[SurfExeTests.SideViewTests testTheBarrelIsDrawnInTheSideViewAndDrawingLeavesTheRulesAlone]' started.
+Test Case '-[SurfExeTests.SideViewTests testTheBarrelIsDrawnInTheSideViewAndDrawingLeavesTheRulesAlone]' passed (1.419 seconds).
+Test Case '-[SurfExeTests.SideViewTests testTheRiderIsOnScreenInTheSideView]' started.
+Test Case '-[SurfExeTests.SideViewTests testTheRiderIsOnScreenInTheSideView]' passed (1.342 seconds).
+Test Case '-[SurfExeTests.SideViewTests testTheSideFramingKeepsTheRiderCrestSkyAndFlatsInView]' started.
+/Users/runner/work/surf-game/surf-game/game/AppTests/SideViewTests.swift:152: error: -[SurfExeTests.SideViewTests testTheSideFramingKeepsTheRiderCrestSkyAndFlatsInView] : XCTAssertGreaterThan failed: ("0.005057357963473718") is not greater than ("0.06") - tube_lab h 0.05: some sky shows above the crest
+/Users/runner/work/surf-game/surf-game/game/AppTests/SideViewTests.swift:150: error: -[SurfExeTests.SideViewTests testTheSideFramingKeepsTheRiderCrestSkyAndFlatsInView] : XCTAssertGreaterThan failed: ("0.2358974358974359") is not greater than ("0.25") - tube_lab h 0.92: the rider sits in the middle of the screen, not at the top
+/Users/runner/work/surf-game/surf-game/game/AppTests/SideViewTests.swift:153: error: -[SurfExeTests.SideViewTests testTheSideFramingKeepsTheRiderCrestSkyAndFlatsInView] : XCTAssertLessThan failed: ("1.0613711073225456") is not less than ("0.97") - tube_lab h 0.92: some flats show below the face
+/Users/runner/work/surf-game/surf-game/game/AppTests/SideViewTests.swift:152: error: -[SurfExeTests.SideViewTests testTheSideFramingKeepsTheRiderCrestSkyAndFlatsInView] : XCTAssertGreaterThan failed: ("0.0292240925809837") is not greater than ("0.06") - big_wave_test h 0.05: some sky shows above the crest
+/Users/runner/work/surf-game/surf-game/game/AppTests/SideViewTests.swift:150: error: -[SurfExeTests.SideViewTests testTheSideFramingKeepsTheRiderCrestSkyAndFlatsInView] : XCTAssertGreaterThan failed: ("0.22564102564102564") is not greater than ("0.25") - big_wave_test h 0.92: the rider sits in the middle of the screen, not at the top
+/Users/runner/work/surf-game/surf-game/game/AppTests/SideViewTests.swift:153: error: -[SurfExeTests.SideViewTests testTheSideFramingKeepsTheRiderCrestSkyAndFlatsInView] : XCTAssertLessThan failed: ("1.3433258455538803") is not less than ("0.97") - big_wave_test h 0.92: some flats show below the face
+FRAMING newport h 0.05: face 3.21 m, rider 0.49, crest 0.07, flats 0.59
+FRAMING newport h 0.5: face 3.21 m, rider 0.42, crest 0.13, flats 0.70
+FRAMING newport h 0.92: face 3.21 m, rider 0.28, crest 0.29, flats 0.94
+FRAMING tube_lab h 0.05: face 3.80 m, rider 0.49, crest 0.01, flats 0.60
+FRAMING tube_lab h 0.5: face 3.80 m, rider 0.41, crest 0.06, flats 0.74
+FRAMING tube_lab h 0.92: face 3.80 m, rider 0.24, crest 0.24, flats 1.06
+FRAMING big_wave_test h 0.05: face 4.00 m, rider 0.49, crest 0.03, flats 0.61
+FRAMING big_wave_test h 0.5: face 4.00 m, rider 0.41, crest 0.06, flats 0.82
+FRAMING big_wave_test h 0.92: face 4.00 m, rider 0.23, crest 0.22, flats 1.34
+Test Case '-[SurfExeTests.SideViewTests testTheSideFramingKeepsTheRiderCrestSkyAndFlatsInView]' failed (4.044 seconds).
+Test Case '-[SurfExeTests.SideViewTests testTheSideViewIsTheDefaultAndViewBehindRestoresTheBehindView]' started.
+Test Case '-[SurfExeTests.SideViewTests testTheSideViewIsTheDefaultAndViewBehindRestoresTheBehindView]' passed (0.009 seconds).
+Test Case '-[SurfExeTests.SideViewTests testWriteSideCameraGrid]' started.
+Test Case '-[SurfExeTests.SideViewTests testWriteSideCameraGrid]' passed (8.824 seconds).
+Test Case '-[SurfExeTests.SideViewTests testWriteSideFrames]' started.
+Test Case '-[SurfExeTests.SideViewTests testWriteSideFrames]' passed (6.452 seconds).
+Test Suite 'SideViewTests' failed at 2026-12-21 00:49:50.619.
+	 Executed 8 tests, with 6 failures (0 unexpected) in 27.626 (27.632) seconds
+Test Suite 'WaveArtTests' started at 2026-12-21 00:49:50.620.
+Test Case '-[SurfExeTests.WaveArtTests testBackdropAndWhiteWaterMoveInWholeArtPixels]' started.
+2026-12-21 00:49:57.155177+0000 SURF.EXE[12683:41052] [AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+ART white water: 207 of 218 water points keep their tone when the camera moves
+Test Case '-[SurfExeTests.WaveArtTests testBackdropAndWhiteWaterMoveInWholeArtPixels]' passed (36.260 seconds).
+Test Case '-[SurfExeTests.WaveArtTests testBothWhiteWaterVariantsLoad]' started.
+Test Case '-[SurfExeTests.WaveArtTests testBothWhiteWaterVariantsLoad]' passed (5.435 seconds).
+Test Case '-[SurfExeTests.WaveArtTests testEveryPixelOfARidingFrameIsOnThePalette]' started.
+ART palette: checked 2139540 canvas pixels
+Test Case '-[SurfExeTests.WaveArtTests testEveryPixelOfARidingFrameIsOnThePalette]' passed (24.139 seconds).
+Test Case '-[SurfExeTests.WaveArtTests testFoamOutlineIsDarkerThanTheWater]' started.
+Test Case '-[SurfExeTests.WaveArtTests testFoamOutlineIsDarkerThanTheWater]' passed (0.003 seconds).
+Test Case '-[SurfExeTests.WaveArtTests testProfileDrawPasses]' started.
+ART profile CPU ms/frame: backdrop 0.4, surface 8.8, - 0.0, ribs 3.8, lip 7.2, outline 0.3, spray 2.3, front 0.6, upload 0.6, total 24.0
+Test Case '-[SurfExeTests.WaveArtTests testProfileDrawPasses]' passed (4.419 seconds).
+Test Case '-[SurfExeTests.WaveArtTests testTwoRendersOfTheSameRecordedTickAreIdentical]' started.
+Test Case '-[SurfExeTests.WaveArtTests testTwoRendersOfTheSameRecordedTickAreIdentical]' passed (2.700 seconds).
+Test Case '-[SurfExeTests.WaveArtTests testWriteReviewFrames]' started.
+Test Case '-[SurfExeTests.WaveArtTests testWriteReviewFrames]' passed (20.797 seconds).
+Test Suite 'WaveArtTests' passed at 2026-12-21 00:51:24.377.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 93.752 (93.757) seconds
+Test Suite 'SurfExeTests.xctest' failed at 2026-12-21 00:51:24.380.
+	 Executed 26 tests, with 6 failures (0 unexpected) in 242.561 (242.584) seconds
+Test Suite 'Selected tests' failed at 2026-12-21 00:51:24.381.
+	 Executed 26 tests, with 6 failures (0 unexpected) in 242.561 (242.586) seconds
+2026-12-21 00:51:24.421704+0000 SURF.EXE[12683:40137] [General] CA Telemetry timedout after 20 seconds due to app launch has not reached all responsive milestones
+2026-12-21 00:51:24.423305+0000 SURF.EXE[12683:58762] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+2026-12-21 00:51:24.505125+0000 SURF.EXE[12683:40137] SKView: no drawables available for rendering. Skipping this frame.
+2026-12-21 00:52:22.298 xcodebuild[11326:36107] [MT] IDETestOperationsObserverDebug: 336.275 elapsed -- Testing started completed.
+2026-12-21 00:52:22.298 xcodebuild[11326:36107] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-21 00:52:22.298 xcodebuild[11326:36107] [MT] IDETestOperationsObserverDebug: 336.275 sec, +336.275 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/surf-game/surf-game/build/DerivedData/Logs/Test/Test-SURF.EXE-2026.12.21_00-46-40-+0000.xcresult
+
+** TEST EXECUTE FAILED **
+
+Testing started
