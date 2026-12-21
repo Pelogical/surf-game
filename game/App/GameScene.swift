@@ -281,6 +281,7 @@ final class GameScene: SKScene {
         debugButton.text = "DBG"
         debugButton.fontSize = 18
         debugButton.zPosition = 21
+        debugButton.isHidden = UserDefaults.standard.bool(forKey: "hideDebugCorner")   // store stills only
         addChild(debugButton)
         #endif
         haptics = Haptics(view: view)
