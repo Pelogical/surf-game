@@ -142,6 +142,13 @@ struct BackdropPicture {
 
     enum LoadError: Error { case missing(String) }
 
+    private init(w: Int, h: Int, px: [UInt32]) { self.w = w; self.h = h; self.px = px }
+
+    /// The same picture with some palette colours swapped for others (the side view's lighter far sea).
+    func mapped(_ swaps: [UInt32: UInt32]) -> BackdropPicture {
+        swaps.isEmpty ? self : BackdropPicture(w: w, h: h, px: px.map { swaps[$0] ?? $0 })
+    }
+
     /// Reads the PNG and snaps every pixel to the nearest palette colour (the picture is already on the palette; this
     /// guards against any colour management on the way in).
     init(url: URL, palette: [UInt32]) throws {

@@ -63,9 +63,26 @@
     "baseYM": 2.55
   },
   "sideView": {
-    "note": "Owner 2026-12-20: side-on view with a slight down-the-line angle (Ski Safari / Jetpack Joyride feel). Provisional numbers, not tried on a device. Landscape frame. The camera sits baseX metres out on the flats from the rider (followX of its moves across the face), turned yaw radians from straight down the line and set back up the line so the rider is on the centreX column; the rider's depth is drawn at the 40 px side sprites' own scale (art/sprites/side). distM and refDepthM are not used in the side view. faceScale draws the face this much taller than the behind view. Framing picked 2026-12-20 from a grid of eight (camera 18 m out at about eye level, horizon a little below the middle). Owner 2026-12-20 on the first frames, 'slightly more angled down the line': yaw 1.3 -> 1.12. The camera now follows the rider up and down the face (followY 0.8) so big waves keep the rider near the middle of the screen.",
+    "note": "Owner 2026-12-20: side-on view with a slight down-the-line angle (Ski Safari / Jetpack Joyride feel). Provisional numbers, not tried on a device. Landscape frame. The camera sits baseX metres out on the flats from the rider (followX of its moves across the face), turned yaw radians from straight down the line and set back up the line so the rider is on the centreX column; the rider's depth is drawn at the 40 px side sprites' own scale (art/sprites/side). distM and refDepthM are not used in the side view. faceScale draws the face this much taller than the behind view. Framing picked 2026-12-20 from a grid of eight (camera 18 m out at about eye level, horizon a little below the middle). Owner 2026-12-20 on the first frames, 'slightly more angled down the line': yaw 1.3 -> 1.12. The camera now follows the rider up and down the face (followY 0.8) so big waves keep the rider near the middle of the screen. Look pass 2026-12-21 (simulator grid and SideViewTests framing check, not a phone): with the face capped (faceCap) the camera sits higher in the frame (horizon 0.55 -> 0.56, baseYM 0.8 -> 1.0) and follows less (followY 0.8 -> 0.5, followX 1.0 -> 0.8), rider column centreX 0.36 -> 0.34: the crest, sky above it and the foot of the face stay on screen wherever the rider is, and the rider stays in the middle of the screen.",
     "frameW": 384, "frameH": 216, "faceScale": 2.0,
-    "camera": { "distM": 3.3, "refDepthM": 12.4, "yaw": 1.12, "centreX": 0.36, "horizon": 0.55, "followX": 1.0, "baseX": 18.0, "followY": 0.8, "baseYM": 0.8 }
+    "camera": { "distM": 3.3, "refDepthM": 12.4, "yaw": 1.12, "centreX": 0.34, "horizon": 0.56, "followX": 0.8, "baseX": 18.0, "followY": 0.5, "baseYM": 1.0 },
+    "faceCap": {
+      "note": "Look pass 2026-12-21: the drawn face (record height x perWaveHeight x faceScale) is drawn as is up to fromM, and above it eases toward toM, so the biggest records never fill the screen: the crest, some sky and some flats stay in view and the 40 px rider stays readable. Drawing only.",
+      "fromM": 2.2, "toM": 3.2
+    },
+    "art": {
+      "note": "Look pass 2026-12-21 (owner 2026-12-20: 'classic indie arcade', less realism): the side view's own face colours, on the waveArt palette (five unused browns there were swapped for a turquoise ramp: #0B6E8F #0E95B0 #1FB8C6 #4AD3D2 #8EEDE0). Chunky bands, dark at the crest to pale at the foot, spaced so they read evenly up the face from the side; no navy shadow band under the lip (shadowTopH above the crest turns it off); turquoise flats. backdropMap lightens the far sea's darkest blues. crestOutline draws the face's top edge in the outline colour. wakeLifeS: the board's spray trail.",
+      "bands": ["#0B6E8F", "#0E95B0", "#0E95B0", "#1FB8C6", "#1FB8C6", "#4AD3D2", "#4AD3D2", "#8EEDE0"],
+      "bandTops": [0.94, 0.86, 0.77, 0.66, 0.54, 0.40, 0.22],
+      "ribTones": ["#0E95B0", "#1FB8C6", "#1FB8C6", "#4AD3D2", "#4AD3D2", "#8EEDE0", "#8EEDE0", "#CEF3FC"],
+      "foot": ["#8EEDE0", "#4AD3D2", "#1FB8C6"],
+      "shadowTopH": 9.0,
+      "lipSheet": ["#8EEDE0", "#1FB8C6", "#0E95B0"],
+      "hollow": ["#0A1E39", "#0F2D50", "#0B6E8F"],
+      "crestOutline": true,
+      "wakeLifeS": 0.45,
+      "backdropMap": { "#2D72CB": "#2B8BDF", "#1361AD": "#3091D9", "#2571BE": "#3091D9", "#217EC0": "#3DAEE9" }
+    }
   },
   "foamWarning": {
     "note": "Provisional, not yet seen by the owner. At the pulled-in camera the white water behind the rider is off screen; foam flecks creep up from the bottom edge as it closes in. Rows are art pixels.",
@@ -140,11 +157,11 @@
     "durationMs": 900
   },
   "waveArt": {
-    "note": "The riding view's pixel art (owner 2026-12-05, briefs/owner-direction-2026-12-05-art.md). Every colour in the riding view is one of the 32 in palette (style test 01, art/style-test-01/palette.txt on its branch). Shapes and constants are from the owner-approved lip study (tools/art/wave/lipmock.py); values not in the study are Claude's provisional choices, listed in the sprint B report. Heights are fractions of the face (0 foot, 1 crest; negative is out in the flats).",
+    "note": "The riding view's pixel art (owner 2026-12-05, briefs/owner-direction-2026-12-05-art.md). Every colour in the riding view is one of the 32 in palette (style test 01, art/style-test-01/palette.txt on its branch). Shapes and constants are from the owner-approved lip study (tools/art/wave/lipmock.py); values not in the study are Claude's provisional choices, listed in the sprint B report. Look pass 2026-12-21: five palette slots that nothing drew (the browns #3D3232 #6B595E #BF7E59 #C08A6A #EB7B63) now hold a turquoise ramp for the side view (sideView.art); the behind view draws exactly what it drew before. Heights are fractions of the face (0 foot, 1 crest; negative is out in the flats).",
     "palette": [
-      "#01041D", "#0A1E39", "#0F2D50", "#3D3232", "#174A86", "#6B595E", "#1361AD", "#B44652",
-      "#2571BE", "#2D72CB", "#217EC0", "#2B8BDF", "#3091D9", "#BF7E59", "#3D95CF", "#EF6459",
-      "#C08A6A", "#EB7B63", "#4BABDA", "#7DA7C4", "#3DAEE9", "#69B8DE", "#51C8ED", "#F1B789",
+      "#01041D", "#0A1E39", "#0F2D50", "#0B6E8F", "#174A86", "#0E95B0", "#1361AD", "#B44652",
+      "#2571BE", "#2D72CB", "#217EC0", "#2B8BDF", "#3091D9", "#1FB8C6", "#3D95CF", "#EF6459",
+      "#4AD3D2", "#8EEDE0", "#4BABDA", "#7DA7C4", "#3DAEE9", "#69B8DE", "#51C8ED", "#F1B789",
       "#9FCDE8", "#8FDAF4", "#E0CDB4", "#BFE4F5", "#ACEAFA", "#CEF3FC", "#E4F6FD", "#F7FEFD"
     ],
     "outline": "#0A1E39",
