@@ -1,0 +1,34 @@
+name: asc-listing
+# SCRATCH: reads (inspect) or fills (apply) SURF.EXE's App Store page through the App Store Connect API.
+# Never submits for review. MODE comes from tools/release/asc-listing.mode on this branch.
+on:
+  push:
+    branches: [claude/asc-listing-scratch]
+concurrency:
+  group: asc-listing
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  listing:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          game/ci/asc-key.sh "$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8"
+          echo "ASC_KEY_FILE=$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
+      - name: Listing
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: node tools/release/asc-listing.mjs "$(cat tools/release/asc-listing.mode)" art/store/screenshots
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
