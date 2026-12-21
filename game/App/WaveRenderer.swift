@@ -323,7 +323,7 @@ final class WaveRenderer: SKNode {
         timed(0) { drawBackdrop() }
         if backdropOnly { back.commit(); return }
         timed(1) { drawSurface() }
-        timed(3) { if side { drawStreaks(); drawSideHollow() } else { drawRibs(view) }; drawGlints(); drawWake(st, view, dt) }
+        timed(3) { if side { drawStreaks(); drawSideHollow(view) } else { drawRibs(view) }; drawGlints(); drawWake(st, view, dt) }
         timed(4) {
             if side && sideArt?.crestOutline == true { drawCrestOutline() }
             drawLip(view)
@@ -469,7 +469,7 @@ final class WaveRenderer: SKNode {
         func pixel(_ x: Int, _ y: Int, _ i: Int, _ s: Double, _ h: Double) {
             if pile && s < foam && h > lowH, let style {
                 let d = foam - s
-                let a = Int((h * fw * 7.5 + crumble * 3).rounded(.down)) & 1023
+                let a = Int((h * fw * 2.5 + crumble * 3).rounded(.down)) & 1023
                 let b = Int((s * 3.2 - crumble * 1.1).rounded(.down)) & 1023
                 // The top: lower than the crest ahead, rising a little toward the back (the crest there is lower), in
                 // lumps that tumble along on the tick.
@@ -483,13 +483,13 @@ final class WaveRenderer: SKNode {
                     return
                 } else {
                     let q = min(1, max(0, (h - 0.3) / max(0.05, top - 0.3)))
-                    let e = foam - edgeM * (0.25 + 0.75 * edge[a]) - pileR * (1 - (1 - q * q).squareRoot())
+                    let e = foam - edgeM * (0.15 + 0.45 * edge[a]) - pileR * (1 - (1 - q * q).squareRoot())
                     if s < e {
                         let unit = unitK / max(0.7, -((0.5 - h) * fw - camX) * sinYaw + (s - camS) * cosYaw)
                         let lod = unit > 60 ? 0 : unit > 28 ? 1 : 2
                         // White along the top, pale lower down, never the navy pockets (an arcade pile, not a cliff).
-                        var t = min(style.tone(u: s, v: (1 - h) * fw - flow, lod: lod), 3)
-                        if h > top - 0.1 { t = min(t, 1) } else if h < 0.22 { t = max(t, 2) }
+                        var t = min(style.tone(u: s, v: (1 - h) * fw - flow, lod: lod), 2)
+                        if h > top - 0.14 { t = 0 } else if h > 0.3 { t = min(t, 1) } else { t = max(t, 1) }
                         px[i] = ww[min(t, wwCount - 1)]
                         fm[i] = 2
                         fs[i] = UInt8(min(255, unit))
@@ -764,7 +764,7 @@ final class WaveRenderer: SKNode {
     /// under it is the surface shader's (`curlInside`).
     private func drawSideCurl() {
         let r = 1.3, n = 26
-        let p0 = (s: foamS + 0.5, h: 1.0), p1 = (s: foamS - 0.5, h: 1.28), p2 = (s: foamS - r - 0.45, h: 0.8)
+        let p0 = (s: foamS + 0.5, h: 1.0), p1 = (s: foamS - 0.7, h: 1.17), p2 = (s: foamS - r - 0.9, h: 0.8)
         func at(_ t: Double, _ down: Double) -> P {
             let u = 1 - t
             let s = u * u * p0.s + 2 * u * t * p1.s + t * t * p2.s
@@ -819,14 +819,14 @@ final class WaveRenderer: SKNode {
 
     /// Side view, covered: the face behind the rider goes dark under the thrown lip (the hollow), darkest deep in
     /// toward the foam ball and lighter toward the mouth, in a few dithered steps.
-    private func drawSideHollow() {
+    private func drawSideHollow(_ view: Pose) {
         guard barrelK > 0.02 else { return }
-        let s0 = barrelS0, s1 = barrelS1, len = max(0.5, s1 - s0)
+        let s0 = barrelS0, s1 = min(barrelS1, view.s + 0.5), len = max(0.5, barrelS1 - s0)
         let keep = max(1, min(16, Int((16 * barrelK).rounded())))
         var s = s0
         while s < s1 {
             let n = min(s1, s + 0.2)
-            let deep = (s1 - s) / len              // 1 at the foam ball ... 0 at the mouth
+            let deep = (barrelS1 - s) / len        // 1 at the foam ball ... 0 at the mouth
             let tone = hollowTones[min(hollowTones.count - 1, max(0, Int((1 - deep) * Double(hollowTones.count))))]
             let ca = crest(s), cb = crest(n)
             let a0 = wavePoint(s, 0.04, crestM: ca), a1 = wavePoint(s, 1, crestM: ca)
@@ -859,11 +859,12 @@ final class WaveRenderer: SKNode {
             let window = abs(u) < 1 ? pow(cos(u * .pi / 2), 0.6) : 0
             var out: [P] = []
             out.reserveCapacity(np + 1)
+            // Straight on screen from the crest to where the lip has fallen to, so the sheet never folds over itself.
+            let top = pix(s, c.x, c.y), bot = pix(s, c.x + reach * sin(fall), c.y * cos(fall))
             for i in 0...np {
-                let psi = fall * Double(i) / Double(np)
-                let x = c.x + reach * sin(psi), y = c.y * cos(psi) + 0.08 * c.y * sin(2 * psi)
-                let p = pix(s, x, y)
-                out.append((p.x, p.y - window * max(0, p.y - headY)))
+                let f = Double(i) / Double(np)
+                let x = top.x + (bot.x - top.x) * f, y = top.y + (bot.y - top.y) * f
+                out.append((x, y - window * max(0, y - headY)))
             }
             return out
         }
