@@ -131,7 +131,7 @@ public final class SamplePort: GameDataPort {
         guard let item = shopItems(now: now).first(where: { $0.id == id }) else { return .unavailable("GONE") }
         if item.owned { return .alreadyOwned }
         switch item.price {
-        case .realMoney: return .unavailable("NOT AVAILABLE IN THE BETA")
+        case .realMoney: return .unavailable("NOT AVAILABLE")
         case .free: break
         case .coins(let c):
             guard player.coins >= c else { return .notEnoughCoins(short: c - player.coins) }

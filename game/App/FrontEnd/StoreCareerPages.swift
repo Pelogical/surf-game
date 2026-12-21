@@ -154,7 +154,7 @@ final class StorePage: Page {
         price.position = CGPoint(x: textX, y: big ? -50 : -cs.height / 2 + 22)
         n.addChild(price)
         if case .realMoney = item.price {
-            let na = PixelLabel("NOT IN BETA", scale: 1, color: UI.grey, align: align)
+            let na = PixelLabel("NOT AVAILABLE", scale: 1, color: UI.grey, align: align)
             na.position = CGPoint(x: textX, y: price.position.y - 14)
             n.addChild(na)
         }
@@ -406,9 +406,13 @@ final class SettingsPage: Page {
             fe.replayTips()
             (self?.scene as? FrontEndScene)?.toast("TIPS ON AGAIN", detail: "THE FIRST-WAVE LESSONS PLAY ON YOUR NEXT WAVES")
         }
-        heading(fe.scope.systems.currency ? "PURCHASES" : "BETA")
-        let note = PixelLabel(fe.scope.systems.currency ? "REMOVE ADS AND COIN PACKS ARE NOT AVAILABLE IN THE BETA. COINS ARE EARNED BY SURFING."
-                              : "EVERY BOARD, OUTFIT AND STYLE IS OPEN IN THE BETA. NOTHING IS SOLD.", scale: 1.5, color: UI.foam, align: .left)
+        // App Store: the privacy policy and a way to reach us, from inside the app (launch review 2026-12-20).
+        for (label, key, name) in [("PRIVACY POLICY", "privacy", "privacyPolicy"), ("SUPPORT AND FEEDBACK", "support", "support")] {
+            if let url = AppLinks.url(key) { row(label, "OPEN", name: name) { UIApplication.shared.open(url) } }
+        }
+        heading(fe.scope.systems.currency ? "PURCHASES" : "ABOUT")
+        let note = PixelLabel(fe.scope.systems.currency ? "COINS ARE EARNED BY SURFING. NOTHING IS SOLD."
+                              : "EVERY BOARD, OUTFIT AND STYLE IS OPEN. NOTHING IS SOLD, NO ADS, NO ACCOUNT.", scale: 1.5, color: UI.foam, align: .left)
         note.maxWidth = w
         note.position = CGPoint(x: -w / 2, y: y - 10)
         s.content.addChild(note)

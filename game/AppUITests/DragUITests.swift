@@ -17,10 +17,12 @@ final class DragUITests: XCTestCase {
         wait(for: [expectation(for: there, evaluatedWith: nil)], timeout: timeout)
     }
 
-    /// Launches to the title and taps once to start the wave.
-    private func startRiding() -> (XCUIApplication, XCUIElement) {
+    /// Launches to the title and taps once to start the wave. `extra` adds launch arguments (stance, wave, switches).
+    private func startRiding(_ extra: [String] = []) -> (XCUIApplication, XCUIElement) {
         let app = XCUIApplication()
-        app.launchArguments = ["-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES"]     // practice skips the lineup
+        // A fixed left on the old practice file unless the test picks (free surf chooses each wave's side since 2026-12-20).
+        let pin = (extra.contains("-wave") ? [] : ["-wave", "left"]) + (extra.contains("-spot") ? [] : ["-spot", "newport"])
+        app.launchArguments = ["-view", "behind", "-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES"] + pin + extra     // practice skips the lineup
         app.launch()
         let game = app.otherElements["game"]
         XCTAssertTrue(game.waitForExistence(timeout: 20))
@@ -51,7 +53,7 @@ final class DragUITests: XCTestCase {
 
     func testTitleRideResultsAndBackToTheTitle() {
         let app = XCUIApplication()
-        app.launchArguments = ["-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES"]     // practice skips the lineup
+        app.launchArguments = ["-view", "behind", "-classicMenus", "YES", "-skipIntro", "YES", "-freshProfile", "YES", "-practice", "YES", "-wave", "left", "-spot", "newport"]     // practice skips the lineup
         app.launch()
         let game = app.otherElements["game"]
         XCTAssertTrue(game.waitForExistence(timeout: 20))
@@ -110,5 +112,43 @@ final class DragUITests: XCTestCase {
         XCTAssertEqual(Int(s["steerMax"] ?? ""), 127, "dragging right gives full down steer")
         XCTAssertGreaterThan(Int(s["angMax"] ?? "0")!, 100, "the board turned up the face")
         XCTAssertLessThan(Int(s["angMin"] ?? "0")!, -100, "the board turned down")
+    }
+
+    /// D042: stance and wave direction never invert the thumb. A right is a left mirrored, picture and touches
+    /// together, so on a right "up the wave" is a drag to the screen's right; stance only changes the drawing
+    /// (frontside or backside), never which way a drag steers. Each of the four set-ups, plus the board-mechanics
+    /// switch off (release checklist A/B), drags up the wave and then down, and the rules must see full up steer, a
+    /// board turned up the face, then full down steer and a board turned down. Simulator evidence, not a phone.
+    func testSteeringNeverFlipsForStanceOrWaveDirection() {
+        let setups: [(stance: String, wave: String, extra: [String])] = [
+            ("regular", "left", []), ("goofy", "left", []), ("regular", "right", []), ("goofy", "right", []),
+            ("regular", "left", ["-boardMechanics", "NO"]),
+        ]
+        for setup in setups {
+            let name = "\(setup.stance)-on-\(setup.wave)" + (setup.extra.isEmpty ? "" : "-mechanics-off")
+            let (app, game) = startRiding(["-stance", setup.stance, "-wave", setup.wave] + setup.extra)
+            let ticking = NSPredicate { _, _ in Int(self.state(game)["tick"] ?? "0")! > 30 }
+            wait(for: [expectation(for: ticking, evaluatedWith: nil)], timeout: 15)
+            let expectedSide = (setup.stance == "goofy") == (setup.wave == "left") ? "FS" : "BS"
+            XCTAssertEqual(state(game)["side"], expectedSide, "\(name): rider drawn on the right side")
+
+            // Up the wave is toward the screen's left on a left, toward its right on a right (the scene is mirrored).
+            let up: CGFloat = setup.wave == "right" ? 120 : -120
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: up, dy: 0)),
+                        withVelocity: .slow, thenHoldForDuration: 0.7)
+            let afterUp = state(game)
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: -up, dy: 0)),
+                        withVelocity: .slow, thenHoldForDuration: 0.7)
+            attach("steer-" + name)
+            let s = state(game)
+            print("SURF steer \(name): up \(afterUp) end \(s)")
+            XCTAssertEqual(Int(afterUp["steerMin"] ?? ""), -127, "\(name): the drag up the wave steers fully up")
+            XCTAssertEqual(Int(afterUp["steerMax"] ?? ""), 0, "\(name): the drag up the wave never steers down")
+            XCTAssertGreaterThan(Int(afterUp["angMax"] ?? "0")!, 100, "\(name): the board turned up the face")
+            XCTAssertEqual(Int(s["steerMax"] ?? ""), 127, "\(name): the drag back steers fully down")
+            XCTAssertLessThan(Int(s["angMin"] ?? "0")!, -100, "\(name): the board turned down")
+            app.terminate()
+        }
     }
 }

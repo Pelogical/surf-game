@@ -8,11 +8,15 @@ import { encodeIndexed, encodeRGB } from './png.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '../../..');
-export const OUT = path.join(ROOT, 'art/sprites');
+// SPRITE_VIEW=side: the side-on camera's sheets go in their own folder with their own manifest (rig.mjs reads the same
+// variable for the view angle).
+export const SIDE_VIEW = process.env.SPRITE_VIEW === 'side';
+export const OUT = path.join(ROOT, SIDE_VIEW ? 'art/sprites/side' : 'art/sprites');
 export const VIEWER = path.join(HERE, 'viewer');
 
-export const S = 76;
-export const CELL = [175, 160];
+// The side-on camera sees more of the wave, so its rider is drawn smaller (owner 2026-12-20, Ski Safari feel).
+export const S = SIDE_VIEW ? 40 : 76;
+export const CELL = SIDE_VIEW ? [92, 84] : [175, 160];
 export const PART_ORDER = ['skin', 'hair', 'shorts', 'suit', 'panel', 'deck', 'gfx', 'gfx2', 'pad', 'bottom', 'ink'];
 export const N_INDICES = 1 + PART_ORDER.length * 3; // 34
 export const HAIRS = ['crop', 'mop', 'long'];
@@ -135,6 +139,7 @@ export function build({ log = console.log } = {}) {
     bridges: BRIDGES,
     provisional: PROVISIONAL,
     mirrorRule: 'rights are the lefts flipped horizontally; FS on a left is goofy, BS on a left is regular',
+    ...(SIDE_VIEW ? { view: 'side' } : {}),
   };
   fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 
@@ -165,6 +170,7 @@ export function build({ log = console.log } = {}) {
   fs.writeFileSync(path.join(OUT, 'review/barrel_inbetweens.png'),
     contactSheet(SIDES.map((s) => TUBECAM_IB_COLUMNS.map((c) => cell(s, c))), palette, 1));
 
+  if (SIDE_VIEW) { log(`sprites (side view): ${VARIANTS.length} sheets`); return { ms: Date.now() - t0, manifest }; }
   // Viewer data: a classic script so the page works from file:// with no network.
   const ramps = {};
   for (const k of ['skinLight', 'skinTan', 'skinDeep', 'pink', 'violet', 'teal', 'navy']) ramps[k] = G.RAMP[k];

@@ -44,7 +44,7 @@ final class FreeSurfScopeUITests: XCTestCase {
 
     private func launch(_ extra: [String] = []) -> (XCUIApplication, XCUIElement, XCUIElement) {
         let app = XCUIApplication()
-        app.launchArguments = ["-skipIntro", "YES", "-skipTakeoff", "YES", "-freshProfile", "YES", "-returningPlayer", "YES"] + extra
+        app.launchArguments = ["-view", "behind", "-skipIntro", "YES", "-skipTakeoff", "YES", "-freshProfile", "YES", "-returningPlayer", "YES"] + extra
         app.launch()
         let fe = app.otherElements["frontEnd"]
         XCTAssertTrue(fe.waitForExistence(timeout: 20))

@@ -77,7 +77,7 @@ public struct ShopPage: Equatable {
             switch s {
             case .weekly: sub = "NEW DROP IN " + Format.timeLeft(until: WeeklyClock.weekEnds(now), now: now)
             case .daily: sub = "REFRESHES IN " + Format.timeLeft(until: WeeklyClock.dayEnds(now), now: now)
-            case .coins, .passes: sub = "NOT AVAILABLE IN THE BETA"
+            case .coins, .passes: sub = "NOT AVAILABLE"
             case .packs: sub = "ODDS ON EVERY PACK"
             default: sub = ""
             }

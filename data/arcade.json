@@ -1,0 +1,198 @@
+{
+  "_comment": "The arcade run (owner direction 2026-12-20: classic indie arcade surfing, Ski Safari / Jetpack Joyride feel). Read by game/SurfFrontEnd Arcade.swift (ArcadeConfig); a missing or broken file falls back to the built-in ArcadeConfig.standard, which this file mirrors (a test checks they agree, so change both). Riding time and points only: the wave, controls and the rules' own trick points (SurfCore) are unchanged. Every number is provisional until played on a phone.",
+  "status": "provisional",
+  "notes": {
+    "runSeconds": "Riding time in one run. The app's riding clock drives it; paddling and menus should not count.",
+    "multiplierAt": "Combo length at which the multiplier becomes x2, x3, x4, x5 (one entry per step, rising). The move that reaches a threshold already plays at the new multiplier. Caps at x(entries + 1).",
+    "comboTimeoutMs": "The combo drops to x1 when no move lands for this long: keep moving to keep it.",
+    "wipeoutCostMs": "A wipeout resets the combo and also takes this much riding time off the clock, so falling costs something in a timed run. 0 = combo only.",
+    "milliPerPoint": "Arcade points = the rules' trick points (milli, SurfCore trick_scored pointsMilli) / this, before the repeat factor and the multiplier. A snap (900) pays 90 at x1.",
+    "minMovePoints": "Every landed move pays at least this before the multiplier, so even a small turn pops a number.",
+    "repeatPermille": "The same trick back to back pays less: [0] first landing, [1] first repeat, [2] and after. Stacks with the rules' own repeat cut. Resets when the combo drops.",
+    "repeatsBuildCombo": "false: a back-to-back repeat keeps the combo alive but does not raise its count, so only mixing moves climbs the multiplier.",
+    "barrelBasePoints": "A barrel ridden out pays this plus barrelPointsPerSecond per second held (pro rata), and counts as barrelComboMoves moves in the combo.",
+    "trickFamilies": "The rules' trick names (data/free.json) to the family a family goal counts. Unknown names are their own family; a barrel is family barrel.",
+    "goals": "The pool. Each run draws goalsPerRun from it with a seed, never two of the same kind. minStars holds harder goals back until the player has that many stars in total. Goals already done in earlier runs are skipped while enough kinds remain. Kinds: score, multiplier, variety (different moves in one combo), family, barrel (ms in one barrel), clean (moves in a row without a wipeout).",
+    "unlocks": "Board classes (data/board_classes.json ids) the player gets at this many stars in total. One star per goal completed."
+  },
+  "version": 1,
+  "runSeconds": 60,
+  "multiplierAt": [
+    2,
+    4,
+    7,
+    11
+  ],
+  "comboTimeoutMs": 3500,
+  "wipeoutCostMs": 3000,
+  "milliPerPoint": 10,
+  "minMovePoints": 5,
+  "repeatPermille": [
+    1000,
+    500,
+    250
+  ],
+  "repeatsBuildCombo": false,
+  "barrelBasePoints": 150,
+  "barrelPointsPerSecond": 100,
+  "barrelComboMoves": 2,
+  "trickFamilies": {
+    "check turn": "snap",
+    "snap": "snap",
+    "big hack": "snap",
+    "wrap": "wrap",
+    "full wrap": "wrap",
+    "power wrap": "wrap",
+    "cutback": "cutback",
+    "roundhouse": "cutback",
+    "power roundhouse": "cutback",
+    "carve": "carve",
+    "power carve": "carve",
+    "floater": "floater",
+    "pop": "air",
+    "air": "air",
+    "big spin": "air"
+  },
+  "goalsPerRun": 3,
+  "goals": [
+    {
+      "id": "score_800",
+      "kind": "score",
+      "target": 800,
+      "text": "SCORE 800 IN ONE RUN"
+    },
+    {
+      "id": "score_2000",
+      "kind": "score",
+      "target": 2000,
+      "text": "SCORE 2,000 IN ONE RUN",
+      "minStars": 3
+    },
+    {
+      "id": "score_4000",
+      "kind": "score",
+      "target": 4000,
+      "text": "SCORE 4,000 IN ONE RUN",
+      "minStars": 9
+    },
+    {
+      "id": "mult_2",
+      "kind": "multiplier",
+      "target": 2,
+      "text": "REACH X2"
+    },
+    {
+      "id": "mult_3",
+      "kind": "multiplier",
+      "target": 3,
+      "text": "REACH X3",
+      "minStars": 3
+    },
+    {
+      "id": "mult_5",
+      "kind": "multiplier",
+      "target": 5,
+      "text": "REACH X5",
+      "minStars": 9
+    },
+    {
+      "id": "variety_3",
+      "kind": "variety",
+      "target": 3,
+      "text": "LAND 3 DIFFERENT MOVES IN ONE COMBO"
+    },
+    {
+      "id": "variety_5",
+      "kind": "variety",
+      "target": 5,
+      "text": "LAND 5 DIFFERENT MOVES IN ONE COMBO",
+      "minStars": 6
+    },
+    {
+      "id": "snap_3",
+      "kind": "family",
+      "target": 3,
+      "family": "snap",
+      "text": "LAND 3 SNAPS"
+    },
+    {
+      "id": "cutback_2",
+      "kind": "family",
+      "target": 2,
+      "family": "cutback",
+      "text": "LAND 2 CUTBACKS"
+    },
+    {
+      "id": "floater_1",
+      "kind": "family",
+      "target": 1,
+      "family": "floater",
+      "text": "LAND A FLOATER"
+    },
+    {
+      "id": "air_1",
+      "kind": "family",
+      "target": 1,
+      "family": "air",
+      "text": "LAND AN AIR",
+      "minStars": 3
+    },
+    {
+      "id": "air_3",
+      "kind": "family",
+      "target": 3,
+      "family": "air",
+      "text": "LAND 3 AIRS",
+      "minStars": 12
+    },
+    {
+      "id": "barrel_1500",
+      "kind": "barrel",
+      "target": 1500,
+      "text": "GET BARRELED FOR 1.5 SECONDS",
+      "minStars": 3
+    },
+    {
+      "id": "barrel_3000",
+      "kind": "barrel",
+      "target": 3000,
+      "text": "GET BARRELED FOR 3 SECONDS",
+      "minStars": 12
+    },
+    {
+      "id": "clean_6",
+      "kind": "clean",
+      "target": 6,
+      "text": "LAND 6 MOVES WITHOUT A WIPEOUT"
+    },
+    {
+      "id": "clean_15",
+      "kind": "clean",
+      "target": 15,
+      "text": "LAND 15 MOVES WITHOUT A WIPEOUT",
+      "minStars": 9
+    }
+  ],
+  "unlocks": [
+    {
+      "board": "shortboard",
+      "stars": 0
+    },
+    {
+      "board": "fish",
+      "stars": 3
+    },
+    {
+      "board": "longboard",
+      "stars": 7
+    },
+    {
+      "board": "midlength",
+      "stars": 12
+    },
+    {
+      "board": "gun",
+      "stars": 18
+    }
+  ]
+}

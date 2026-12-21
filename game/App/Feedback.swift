@@ -49,6 +49,14 @@ struct Presentation: Decodable {
     let spray: Spray
     let rider: Rider
     let ridingCamera: RidingCamera
+    /// The side-on camera (owner 2026-12-20: side view with a slight down-the-line angle). Its own frame (landscape),
+    /// its own camera numbers, and how much taller the face is drawn than in the behind-the-rider view. Optional so
+    /// older presentation files still load.
+    struct SideView: Decodable {
+        let frameW, frameH, faceScale: Double
+        let camera: RidingCamera
+    }
+    let sideView: SideView?
     let foamWarning: FoamWarning
     struct Finish: Decodable { let durationMs: Int }
     let finish: Finish
@@ -65,6 +73,10 @@ struct Presentation: Decodable {
             let foldMinDeg, foldMaxDeg, footDeg, footBlendPx, edgePx, exitRadiusPx, exitMinPx: Double
             let ribsPerRing, ribSpeedMmps, foamBallMaxPx, sprayPerSecond, sprayLifeMs: Double
             let laneDots: Int
+            /// The water rushing up the wall (game-2.3.0 surges): streaks climb from the foot toward the lip at
+            /// rushDegPerS when the updraft is rushRefHQ10PerS, faster or slower with the pull; rushStreakDeg apart.
+            /// Nil: no streaks.
+            let rushDegPerS: Double?, rushStreakDeg: Double?, rushRefHQ10PerS: Double?
         }
         struct Swing: Decodable { let inMs, outMs: Int }
         struct Tell: Decodable { let leadMs, lines, standPx, whitenAtQ10: Int; let lipLine: [[Double]] }

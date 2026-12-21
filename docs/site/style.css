@@ -1,0 +1,9 @@
+:root { color-scheme: dark; }
+body { margin: 0; background: #0b1d33; color: #e9f4ff; font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 40px 22px 64px; }
+h1 { font-size: 28px; letter-spacing: .04em; margin: 0 0 4px; color: #ffd166; }
+h2 { font-size: 19px; margin: 28px 0 6px; color: #9fd8ff; }
+p, li { color: #d7e7f7; }
+a { color: #ffd166; }
+.sub { color: #8fb3d1; margin: 0 0 24px; }
+footer { margin-top: 40px; color: #6f8fab; font-size: 14px; }

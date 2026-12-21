@@ -2,6 +2,7 @@
 // Written by WS02 as a shim on 2026-12-08; WS01 owns this file from here and fills in the real behaviour behind it.
 // Names here are not changed without telling WS02.
 import Foundation
+import SurfFrontEnd
 
 /// How waves are caught in a session.
 enum SessionMode: Equatable {
@@ -41,6 +42,9 @@ struct SessionConfig: Equatable {
     var momentumBar = true
     /// Whether the in-ride score shows (GameScene.hudReveal.score); hidden until the first wave has been scored.
     var scoreHUD = true
+    /// An arcade run (game/App/Arcade, owner 2026-12-20): set, the ride feeds this run and draws its HUD; the same
+    /// run id carries the run on through the next wave, a new id starts a new run. nil: no run (the plain loop).
+    var arcade: ArcadeSetup? = nil
 }
 
 /// What happens during a ride that the front end teaches from (lessons, first-session metrics). Read-only.
@@ -53,6 +57,8 @@ enum RideEvent: Equatable {
     case pumpOn
     case airLanded
     case barrel
+    /// A hollow section is close enough to ride (once a ride): the first-time slow-down tip.
+    case barrelAhead
 }
 
 /// One finished wave, as the ride reports it.
@@ -94,4 +100,6 @@ protocol GameHost: AnyObject {
     var onRideEvent: ((RideEvent) -> Void)? { get set }
     /// True while the front end drives the flow: the old title/results overlay stays hidden and ignores taps.
     var frontEndDriven: Bool { get set }
+    /// An arcade run's time is up (additive, 2026-12-20): the ride holds still until the next run or the menu.
+    var onArcadeOver: ((ArcadeRun) -> Void)? { get set }
 }
