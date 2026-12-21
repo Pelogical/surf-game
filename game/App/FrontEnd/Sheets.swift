@@ -94,7 +94,16 @@ final class SheetNode: Page {
         // Board class: switch instantly, applies to the next wave. A new player meets the quiver later (first five
         // minutes); until then Pause is resume, settings, end, and a way to skip the tips.
         let ob = fe.onboarding
-        let classes = ob.isRevealed(.quiver) ? fe.port.boardClasses.filter(\.unlocked) : []
+        // An arcade run offers only the classes its stars have opened, from the first board earned (the stars are the
+        // reveal); the starter alone needs no row.
+        let classes: [(id: String, label: String)]
+        if fe.inArcadeRun {
+            let open = fe.arcadeBoardChoices.filter(\.open)
+            classes = open.count > 1 ? open.map { (id: $0.id, label: $0.label) } : []
+        } else {
+            classes = ob.isRevealed(.quiver) ? fe.port.boardClasses.filter(\.unlocked).map { (id: $0.id, label: $0.label) } : []
+        }
+        let riding = fe.inArcadeRun ? fe.arcadeRideClass : fe.port.rideClass
         var rows: [(String, String, () -> Void)] = []
         if ob.isRevealed(.menu) {
             rows.append((fe.scope.systems.extraBreaks ? "CHANGE BREAK" : "CONDITIONS", "changeBreak", { fe.present(.breakPicker) }))
@@ -118,9 +127,10 @@ final class SheetNode: Page {
         y -= wide ? 60 : 80
         let cw = (w - CGFloat(max(0, classes.count - 1)) * 4) / CGFloat(max(1, classes.count))
         for (i, c) in classes.enumerated() {
-            let chip = ChipButton(c.label, width: cw, height: 30) { fe.setRideClass(c.id) }
+            let chip = ChipButton(c.label, width: cw, height: 30) { fe.inArcadeRun ? fe.arcadePickBoard(c.id) : fe.setRideClass(c.id) }
             chip.label.scale = 1
-            chip.selected = c.id == fe.port.rideClass
+            chip.selected = c.id == riding
+            chip.name = "pauseBoard." + c.id
             chip.position = CGPoint(x: midX - w / 2 + cw / 2 + CGFloat(i) * (cw + 4), y: y - 15)
             addChild(chip)
         }

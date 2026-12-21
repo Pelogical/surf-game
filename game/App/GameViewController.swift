@@ -140,6 +140,9 @@ final class GameViewController: UIViewController {
         // UI tests: `-returningPlayer YES` has already had the first-wave lesson, so the title goes to the menu.
         if UserDefaults.standard.bool(forKey: "returningPlayer") { fe.markReturningPlayer() }
         #if DEBUG
+        // UI tests: `-arcadeStars N` starts the arcade with N stars and the boards they open.
+        let presetStars = UserDefaults.standard.integer(forKey: "arcadeStars")
+        if presetStars > 0 { fe.presetArcadeStars(presetStars) }
         // Fresh-profile test mode (brief 3.10): `-persona NAME` plays the first session by itself with ordinary touches.
         if let name = UserDefaults.standard.string(forKey: "persona"),
            let p = PersonaDriver(name: name, frontEnd: fe, rides: UserDefaults.standard.integer(forKey: "personaRides")) {

@@ -215,7 +215,9 @@ final class FrontEnd {
 
     /// The saved picks, as a session config.
     func config(for mode: PlayChoice) -> SessionConfig {
-        let cls = port.rideClass
+        // An arcade run rides only what the stars have opened (the starter otherwise).
+        var cls = port.rideClass
+        if arcadeOn, case .freeSurf = mode { cls = arcadeRideClass }
         let design = port.boards(ofClass: cls).first { $0.equipped }?.id
         let sessionMode: SessionMode
         let breakId: String
@@ -331,6 +333,55 @@ final class FrontEnd {
         onChange?()
         startWave(mode)
     }
+
+    // MARK: arcade boards (stars open board classes; data/arcade.json unlocks)
+
+    /// One board class on the results card's row: open (ridable now) or still locked behind `stars`.
+    struct ArcadeBoardChoice: Equatable {
+        let id: String
+        let label: String
+        let stars: Int
+        let open: Bool
+        let selected: Bool
+    }
+
+    /// The classes an arcade run may ride, in unlock order: the starter and those the stars opened, that the player
+    /// also has a board for. Only gates what the arcade offers; the meta game's own boards are untouched.
+    var arcadeOpenClasses: [String] {
+        let have = Set(port.boardClasses.filter(\.unlocked).map(\.id))
+        return arcadeProfile.rideable(arcadeConfig).filter { have.contains($0) || $0 == ArcadeProfile.starter }
+    }
+
+    /// The class the next arcade run rides: the saved ride class when the arcade has opened it, else the starter.
+    var arcadeRideClass: String {
+        arcadeProfile.rideClass(port.rideClass, config: arcadeConfig, allowed: Set(arcadeOpenClasses))
+    }
+
+    /// Every class the arcade unlocks, for the results card's row.
+    var arcadeBoardChoices: [ArcadeBoardChoice] {
+        let open = Set(arcadeOpenClasses), ride = arcadeRideClass
+        return arcadeConfig.unlocks.compactMap { u in
+            guard let c = port.boardClasses.first(where: { $0.id == u.board }) else { return nil }
+            return ArcadeBoardChoice(id: u.board, label: c.label, stars: u.stars, open: open.contains(u.board), selected: u.board == ride)
+        }
+    }
+
+    /// The results card's board row (or Pause in a run): ride `id` from the next run on, if the arcade has opened it.
+    func arcadePickBoard(_ id: String) {
+        guard arcadeOpenClasses.contains(id) else { return }
+        port.setRideClass(id)
+        onChange?()
+    }
+
+    #if DEBUG
+    /// UI tests: `-arcadeStars N` starts with N stars and the boards they open, as if earned. Never lowers a save.
+    func presetArcadeStars(_ n: Int) {
+        guard n > arcadeProfile.totalStars else { return }
+        arcadeProfile.totalStars = n
+        for b in arcadeConfig.unlockedBoards(stars: n) where !arcadeProfile.boards.contains(b) { arcadeProfile.boards.append(b) }
+        arcadeProfile.save(store)
+    }
+    #endif
 
     /// MENU on the results card: out of the water, to the beach menu.
     func arcadeMenu() {
@@ -502,7 +553,7 @@ final class FrontEnd {
         case .compareClasses?: sheet = "compareClasses"
         }
         let p = port.player
-        let arcade = arcadeOn ? "arcade=on;arcadeResult=\(arcadeResult == nil ? 0 : 1);arcadeBest=\(arcadeProfile.best);arcadeStars=\(arcadeProfile.totalStars);" : "arcade=off;"
+        let arcade = arcadeOn ? "arcade=on;arcadeResult=\(arcadeResult == nil ? 0 : 1);arcadeBest=\(arcadeProfile.best);arcadeStars=\(arcadeProfile.totalStars);arcadeRide=\(arcadeRideClass);arcadeBoards=\(arcadeOpenClasses.joined(separator: ","));" : "arcade=off;"
         return "screen=\(name(nav.screen));sheet=\(sheet);" + arcade + "waves=\(ledger.count);coins=\(p.coins);level=\(p.level);tokens=\(p.tokens);xp=\(p.xp);streak=\(port.streakLabel ?? "none");packs=\(port.packStack.count);scope=\(scope.id);" + onboarding.debugString
     }
 
