@@ -17,13 +17,13 @@ Paste into App Store Connect > SURF.EXE > App Store tab. Limits are Apple's. Not
 ## Version 1.0
 
 **Promotional text** (170, can change without a review):
-Drop into Lower Trestles with one thumb. Pump down the line, snap off the lip and fight the water to stay in the barrel.
+Drop in with one thumb. Pump down the line, snap off the lip and fight the water to stay in the barrel.
 
 **Description** (4000):
 
 SURF.EXE is surfing you play with one thumb.
 
-Paddle into a wave at Lower Trestles and the face is yours: slide your thumb to climb and drop, sweep it back and forth to pump for speed, flick off the lip to turn, flick up for an air.
+Drop into a wave and the face is yours: slide your thumb to climb and drop, sweep it back and forth to pump for speed, flick off the lip to turn, flick up for an air.
 
 When a section stands up, slow down and let the lip pitch over you. Inside the barrel the water never stops pulling you up the wall, harder one moment and softer the next. Steer down against it, not too far, and ride it out the end.
 
@@ -36,7 +36,7 @@ When a section stands up, slow down and let the lip pitch over you. Inside the b
 • No ads, no purchases, no account. Works offline.
 
 **Keywords** (100, comma separated, no spaces):
-surf,surfing,surfer,wave,waves,barrel,tube,pixel,retro,trestles,board,ocean,beach,arcade,sports
+surf,surfing,surfer,wave,waves,barrel,tube,pixel,retro,combo,board,ocean,beach,arcade,sports
 
 **Support URL:** https://surfexe.netlify.app/support
 **Marketing URL:** https://surfexe.netlify.app
