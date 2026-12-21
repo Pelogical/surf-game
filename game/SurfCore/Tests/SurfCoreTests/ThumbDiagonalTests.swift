@@ -32,18 +32,18 @@ final class ThumbDiagonalTests: XCTestCase {
     }
 
     func testUpOrLeftClimbsDownOrRightDrops() {
-        let left = held(ThumbPoint(140, 500)).steer, up = held(ThumbPoint(200, 440)).steer
-        let right = held(ThumbPoint(260, 500)).steer, down = held(ThumbPoint(200, 560)).steer
+        let left = (held(ThumbPoint(140, 500)).steer ?? 0), up = (held(ThumbPoint(200, 440)).steer ?? 0)
+        let right = (held(ThumbPoint(260, 500)).steer ?? 0), down = (held(ThumbPoint(200, 560)).steer ?? 0)
         XCTAssertLessThan(left, -40); XCTAssertLessThan(up, -40)
         XCTAssertEqual(left, up, "up steers exactly like left")
         XCTAssertGreaterThan(right, 40); XCTAssertGreaterThan(down, 40)
         XCTAssertEqual(right, down, "down steers exactly like right")
         XCTAssertEqual(left, -right, "climbing and dropping are mirror images")
         // The diagonal itself (up and left together) steers harder than either alone.
-        XCTAssertLessThan(held(ThumbPoint(140, 440)).steer, left)
-        XCTAssertGreaterThan(held(ThumbPoint(260, 560)).steer, right)
+        XCTAssertLessThan((held(ThumbPoint(140, 440)).steer ?? 0), left)
+        XCTAssertGreaterThan((held(ThumbPoint(260, 560)).steer ?? 0), right)
         // Across the diagonal (up and right) is no steering at all.
-        XCTAssertEqual(held(ThumbPoint(240, 460)).steer, 0)
+        XCTAssertEqual((held(ThumbPoint(240, 460)).steer ?? 0), 0)
     }
 
     func testTheBrakeIsAPullDownAndLeft() {
@@ -79,6 +79,6 @@ final class ThumbDiagonalTests: XCTestCase {
         var g = ThumbGesture(tuning: content.free.input)
         g.pointerDown(1, at: ThumbPoint(200, 500)); _ = g.sample()
         for i in 1...20 { g.pointerMove(1, to: ThumbPoint(200, 500 - 3 * Double(i))); _ = g.sample() }
-        XCTAssertEqual(g.sample().steer, 0, "without the diagonal, up does not steer")
+        XCTAssertEqual(g.sample().steer ?? 0, 0, "without the diagonal, up does not steer")
     }
 }
