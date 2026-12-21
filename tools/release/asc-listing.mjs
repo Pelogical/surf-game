@@ -5,8 +5,9 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const MODE = process.argv[2] || 'inspect';
-const SHOTS = process.argv[3] || '';
+const ARG = process.argv[2] || 'inspect';
+const MODE = ARG === 'apply-noshots' ? 'apply' : ARG;
+const SHOTS = ARG === 'apply-noshots' ? '' : (process.argv[3] || '');
 const BUNDLE = 'com.pelogical.surfexe';
 const API = 'https://api.appstoreconnect.apple.com';
 const L = JSON.parse(fs.readFileSync(new URL('./asc-listing.json', import.meta.url)));
@@ -73,11 +74,11 @@ console.log('--- apply ---');
 // Name, subtitle, privacy policy URL.
 const il = (infoLocs?.data || []).find(l => l.attributes.locale === locale);
 if (il) await api('PATCH', `/v1/appInfoLocalizations/${il.id}`, { data: { type: 'appInfoLocalizations', id: il.id, attributes: { name: L.name, subtitle: L.subtitle, privacyPolicyUrl: L.privacyPolicyUrl } } }) && console.log('ok app name, subtitle, privacy URL');
-// Categories: Games, with Sports and Arcade as its two game subcategories.
+// Categories: Games, with Sports and Casual (Apple has no Arcade game subcategory) as its two game subcategories.
 await api('PATCH', `/v1/appInfos/${info.id}`, { data: { type: 'appInfos', id: info.id, relationships: {
   primaryCategory: { data: { type: 'appCategories', id: 'GAMES' } },
   primarySubcategoryOne: { data: { type: 'appCategories', id: 'GAMES_SPORTS' } },
-  primarySubcategoryTwo: { data: { type: 'appCategories', id: 'GAMES_ARCADE' } } } } }) && console.log('ok categories');
+  primarySubcategoryTwo: { data: { type: 'appCategories', id: 'GAMES_CASUAL' } } } } }) && console.log('ok categories');
 if (!ver) process.exit(1);
 // Copyright and manual release.
 await api('PATCH', `/v1/appStoreVersions/${ver.id}`, { data: { type: 'appStoreVersions', id: ver.id, attributes: { copyright: L.copyright, releaseType: 'MANUAL' } } }) && console.log('ok copyright, manual release');
