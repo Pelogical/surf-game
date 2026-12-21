@@ -40,9 +40,17 @@ final class GameSession {
 
     init(content: GameContent, options: FreeOptions = FreeOptions()) throws {
         self.content = content
-        self.options = options
-        sim = try FreeSim(content: content.surf, wave: content.wave, options: options)
+        self.options = GameSession.experiments(options)
+        sim = try FreeSim(content: content.surf, wave: content.wave, options: self.options)
         previous = Pose(sim.st)
+    }
+
+    /// A/B switches for device comparison. Wave pacing is off unless launched with `-pacing YES`
+    /// (or the Graphics Lab toggle sets the "pacing" default), so the shipping ride is unchanged.
+    static func experiments(_ o: FreeOptions) -> FreeOptions {
+        var o = o
+        if UserDefaults.standard.bool(forKey: "pacing") { o.pacing = true }
+        return o
     }
 
     var finished: Bool { sim.st.mode == .done }
@@ -51,7 +59,7 @@ final class GameSession {
     /// With `options`, the surfer changed since the last ride (a token spent).
     func restart(content next: GameContent? = nil, options nextOptions: FreeOptions? = nil) throws {
         if let next = next { content = next }
-        if let o = nextOptions { options = o }
+        if let o = nextOptions { options = GameSession.experiments(o) }
         sim = try FreeSim(content: content.surf, wave: content.wave, options: options)
         previous = Pose(sim.st)
         accumulator = 0
