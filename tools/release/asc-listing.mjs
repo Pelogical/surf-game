@@ -114,7 +114,9 @@ if (vloc && SHOTS) {
 
 // Build: the newest processed build of this version, if asked for.
 if (L.attachNewestBuild) {
-  const b = (builds?.data || []).find(b => b.attributes.processingState === 'VALID' && !b.attributes.expired);
+  const want = String(L.attachBuild || '');
+  const b = (builds?.data || []).find(b => b.attributes.processingState === 'VALID' && !b.attributes.expired && (!want || b.attributes.version === want));
+  if (!b) console.log(`!! build ${want || 'newest'} is not processed yet`);
   if (b) await api('PATCH', `/v1/appStoreVersions/${ver.id}/relationships/build`, { data: { type: 'builds', id: b.id } }) !== null && console.log('ok build', b.attributes.version);
 }
 console.log('Done. Nothing was submitted for review.');

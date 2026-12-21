@@ -9,5 +9,6 @@
   "promotionalText": "60 seconds on one wave. Chain snaps, airs and barrels for up to five times the points, finish your three goals and beat your best.",
   "description": "SURF.EXE is arcade surfing you play with one thumb.\n\nEvery run is 60 seconds on the wave. Steer along the face, pump for speed, snap off the lip and flick up for an air. Every move you land raises your multiplier, all the way to five times the points. Wipe out or stall and the combo is gone.\n\nWhen the wave stands up, let the lip throw over you and fight to stay in the barrel. Ride it out and it counts double.\n\n• Quick 60-second runs: one tap and you're on the wave, one tap to go again\n• Combo multiplier up to x5\n• Three goals every run; stars unlock new boards\n• Lefts and rights, regular or goofy\n• Shortboard, fish, longboard and more, each rides its own way\n• Bright pixel art, side-on, with a real barrel to ride\n• No ads, no purchases, no account. Works offline.",
   "screenshotDisplayType": "APP_IPHONE_67",
-  "attachNewestBuild": false
+  "attachNewestBuild": true,
+  "attachBuild": "15"
 }
