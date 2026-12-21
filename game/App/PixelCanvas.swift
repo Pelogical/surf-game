@@ -243,7 +243,8 @@ final class PixelCanvas {
 
     /// A one-pixel outline in `c` round every foam pixel (4-neighbours), on rows from `minY` down. Collects the outline
     /// pixels into `all`, and into `tops` those with foam right below them (the spray climbs from these).
-    func outlineFoam(_ c: UInt32, minY: Int, tops: inout [Edge], all: inout [Edge]) {
+    /// `under`: outline pixels with foam only above them take this colour instead (the side view's soft underside).
+    func outlineFoam(_ c: UInt32, minY: Int, tops: inout [Edge], all: inout [Edge], under: UInt32? = nil) {
         tops.removeAll(keepingCapacity: true); all.removeAll(keepingCapacity: true)
         let W = w, H = h
         guard H > 2, W > 2 else { return }
@@ -267,7 +268,7 @@ final class PixelCanvas {
                 if f[i] != 0 { continue }
                 let up = f[i - W], dn = f[i + W], lf = f[i - 1], rt = f[i + 1]
                 if up | dn | lf | rt == 0 { continue }
-                p[i] = c
+                p[i] = under != nil && up != 0 && dn == 0 && lf == 0 && rt == 0 ? under! : c
                 let sc = max(max(s[i - W], s[i + W]), max(s[i - 1], s[i + 1]))
                 all.append((i, sc))
                 if dn != 0 { tops.append((i, sc)) }
@@ -280,6 +281,8 @@ final class PixelCanvas {
         var white: UInt32, second: UInt32, outline: UInt32
         var reachPerPx = 0.42, minReach = 5.0, maxReach = 18.0, climb = 1.8, maxClimb = 24.0
         var plume = 0.62, halo = 0.34, outlineKeep = 0.45, clusterEvery = 10, secondTone = 0.25
+        /// No halo droplets below an edge (the side view: from the side they hung under the foam like icicles).
+        var dripless = false
     }
 
     /// Spray off foam edges in single pixels: a plume climbing from the top edges and a thinner halo round every edge,
@@ -327,6 +330,7 @@ final class PixelCanvas {
                 // A direction from a 16-step table: cheap, and the scatter needs no more.
                 let dir = ArtNoise.directions[Int(a * 16) & 15]
                 let dx = Int((dir.0 * dist).rounded()), dy = Int((dir.1 * dist * 0.8).rounded())
+                if st.dripless && dy > 0 { continue }
                 let k2 = max(0, 1 - dist / reach)
                 drop(x + dx, y + dy, ArtNoise.hash3(x + dx, y + dy, seed &+ 3), st.halo * k2 * sqrt(k2))
             }

@@ -55,6 +55,32 @@ struct Presentation: Decodable {
     struct SideView: Decodable {
         let frameW, frameH, faceScale: Double
         let camera: RidingCamera
+        /// Look pass 2026-12-21: the drawn face is drawn as is up to `fromM` and eases toward `toM` above it, so big
+        /// records never fill the screen. Optional (nil: no cap).
+        struct FaceCap: Decodable { let fromM, toM: Double }
+        let faceCap: FaceCap?
+        /// Look pass 2026-12-21 (owner: classic indie arcade): the side view's own face, lip and hollow colours and the
+        /// far sea's lightened blues, all on the waveArt palette. Optional (nil: the behind view's colours).
+        struct Art: Decodable {
+            let bands: [String]
+            let bandTops: [Double]
+            let ribTones: [String]
+            let foot: [String]
+            let shadowTopH: Double
+            let lipSheet: [String]
+            let hollow: [String]
+            let crestOutline: Bool
+            let wakeLifeS: Double
+            let backdropMap: [String: String]
+        }
+        let art: Art?
+
+        /// The face as drawn: `raw` metres up to `fromM`, then easing toward `toM` (never above it).
+        func drawnFace(_ raw: Double) -> Double {
+            guard let c = faceCap, c.toM > c.fromM, raw > c.fromM else { return raw }
+            let span = c.toM - c.fromM
+            return c.fromM + span * (1 - exp(-(raw - c.fromM) / span))
+        }
     }
     let sideView: SideView?
     let foamWarning: FoamWarning

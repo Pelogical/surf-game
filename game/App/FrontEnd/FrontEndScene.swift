@@ -255,7 +255,10 @@ final class FrontEndScene: SKScene {
         t.position = CGPoint(x: 0, y: t.size.height / 2 - 6)
         // In the water it sits low; on land the bottom is the menu's buttons (QA: it covered CONTINUE CAREER), so
         // it goes under the top bar, over the sky.
-        n.position = CGPoint(x: size.width / 2, y: fe.nav.screen.inWater ? safe.bottom + 150 : size.height - safe.top - 130)
+        // The landscape ride (look pass 2026-12-21): 150 points up is the middle of a 390-point screen, where the rider
+        // is, so there it sits at the bottom edge, over the flats.
+        let low = size.width > size.height ? safe.bottom + 44 : safe.bottom + 150
+        n.position = CGPoint(x: size.width / 2, y: fe.nav.screen.inWater ? low : size.height - safe.top - 130)
         n.name = "coach"
         coachLayer.addChild(n)
         n.run(.sequence([.wait(forDuration: 4.5), .fadeOut(withDuration: 0.3), .removeFromParent()]))
