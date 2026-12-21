@@ -740,7 +740,7 @@ final class WaveRenderer: SKNode {
                     let tone = L.foamCuts.firstIndex { v < $0 } ?? L.foamCuts.count
                     // Side view: down the line, where the lip only feathers, its white edge is a clean line with no
                     // spray off it (spray stays at the curl and the white water).
-                    let spraying = !side || a.t > 0.35
+                    let spraying = !side || a.t > 0.75
                     back.quad(pa, pb, qb, qa, lipFoam[spraying ? tone : 0], foamKind: spraying ? 1 : nil, scale: scale, keep: keep)
                 }
             }
