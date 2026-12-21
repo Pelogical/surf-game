@@ -1,0 +1,15 @@
+{
+  "note": "Maneuver camera ('surf drone', Jack 2026-12-09). A layer on the chase camera, read by SurfRide/DroneCamera.swift; the barrel camera always wins. Shapes are the full-power offsets from the chase camera: dist (+ back, - closer) and height and shore (+ toward the beach) in the scene's size unit SZ, aimY in wave heights (+ looks up), aimAhead in SZ (- pulls the aim back onto the surfer), focal multiplier (< 1 widens). Strength = the move's feel power (data/feel.json) through 'power'; weak moves stay subtle. Timing follows the rules' move clock: load (share of the swing), execution through the whip, hold through the regather / return plus holdS, then a spring back. Presentation only. Provisional numbers for Jack's phone.",
+  "enabled": true,
+  "top":     { "dist": -3.6, "height": -2.5, "shore": 2.2, "aimY": 0.32, "aimAhead": -2.2, "focal": 0.88, "_": "Water photographer in the flats: lower, closer, toward the beach, looking slightly up at the board whipping round at the lip." },
+  "bottom":  { "dist": -2.8, "height": -2.7, "shore": 0.9, "aimY": 0.12, "aimAhead": -1.2, "focal": 0.9, "_": "Low by the trough: compression, rail and the drive back up the face." },
+  "carve":   { "dist": -2.2, "height": -1.6, "shore": 1.2, "aimY": 0.16, "aimAhead": -1.0, "focal": 0.92 },
+  "cutback": { "dist": -2.4, "height": -1.2, "shore": 2.6, "aimY": 0.2, "aimAhead": -2.0, "focal": 0.86, "_": "Wider and further shoreward so the whole arc back to the foam reads." },
+  "air":     { "dist": -0.6, "height": -2.3, "shore": 1.4, "aimY": 0.22, "aimAhead": 0.6, "focal": 0.86, "_": "Lower, looking up, but never tight: the whole rider, the rotation and the landing stay in frame (the chase camera already pulls back for airs)." },
+  "phases": { "loadShare": 0.25, "loadWeight": 0.3, "holdS": 0.35, "inRate": 6.5, "outRate": 3.2, "barrelOutRate": 9 },
+  "power": { "weak": 0.3, "weakAmp": 0.22, "full": 0.8, "byTier": [0.3, 0.5, 0.7, 0.9] },
+  "airScale": { "fullHeight": 2.2, "fullSpin": 360, "distPerHeight": 0.6 },
+  "safety": { "minHeadDist": 3.0, "waterMargin": 0.35, "maxYawDeg": 44, "minAimAhead": 1.6, "frameBox": 0.8 },
+  "freeTurnLoad": 0.75,
+  "topFromH": 0.55
+}
