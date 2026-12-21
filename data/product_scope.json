@@ -1,5 +1,5 @@
 {
-  "note": "Owner 2026-12-11 (Simplified product direction: Lower Trestles). What the player sees. Paused systems keep their code, data and saved progress; set a switch to true to bring one back. allContentFree makes every board, wearable and riding style usable in development and beta (granted with source 'beta', removable without touching anything else the player owns). playBreak is surfed by Play Now; until it has wave data in data/breaks.json the game surfs fallbackBreak under its own name. hiddenBreaks stay for regression tests and are never offered to the player. Read by game/SurfFrontEnd ProductScope and the app; a missing file means the full game.",
+  "note": "Owner 2026-12-11 (Simplified product direction: Lower Trestles). What the player sees. Paused systems keep their code, data and saved progress; set a switch to true to bring one back. allContentFree makes every board, wearable and riding style usable in development and beta (granted with source 'beta', removable without touching anything else the player owns). playBreak is surfed by Play Now; until it has wave data in data/breaks.json the game surfs fallbackBreak under its own name. hiddenBreaks stay for regression tests and are never offered to the player. Read by game/SurfFrontEnd ProductScope and the app; a missing file means the full game. Owner 2026-12-20 ('stop blasting it everywhere'): the player sees playBreakName, a generic \"The Point\", never the real spot; the id lower_trestles stays internal so saves and records carry over.",
   "id": "free_surf_beta",
   "systems": {
     "career": false,
@@ -15,7 +15,7 @@
   },
   "allContentFree": true,
   "playBreak": "lower_trestles",
-  "playBreakName": "Lower Trestles",
+  "playBreakName": "The Point",
   "fallbackBreak": "newport",
   "hiddenBreaks": ["newport"]
 }

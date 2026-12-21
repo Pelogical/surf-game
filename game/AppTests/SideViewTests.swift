@@ -57,6 +57,10 @@ final class SideViewTests: XCTestCase {
         WaveArtTests.Scene(name: "side-04-white-water-close", ahead: 3, h: 0.35),
         WaveArtTests.Scene(name: "side-05-tube-lab", wave: "tube_lab", ahead: 5, h: 0.45, look: .init(side: "BS", column: "tube")),
         WaveArtTests.Scene(name: "side-06-frontside", ahead: 9, h: 0.5, look: .init(side: "FS", column: "trim")),
+        // Look pass 2026-12-21: the biggest record (capped), low and high on the face, and the white water rolling in.
+        WaveArtTests.Scene(name: "side-09-big-wave-bottom", wave: "big_wave_test", ahead: 9, h: 0.05, look: .init(side: "BS", column: "bottom_lean")),
+        WaveArtTests.Scene(name: "side-10-big-wave-top", wave: "big_wave_test", ahead: 9, h: 0.9, look: .init(side: "BS", column: "snap_whip")),
+        WaveArtTests.Scene(name: "side-11-white-water-behind", ahead: 4.5, h: 0.45),
     ]
 
     /// Covered: the lip thrown over the rider in the side view itself (no switch to the behind-view tube).
@@ -126,24 +130,70 @@ final class SideViewTests: XCTestCase {
         }
     }
 
-    /// Framing study: the trim scene under a grid of side-camera numbers (writes side/grid-*.png).
+    /// Look pass 2026-12-21: on every wave size and wherever the rider is on the face, the drawn face is capped and the
+    /// camera keeps the rider in the middle of the screen, with the crest, sky above it and flats below it in view.
+    func testTheSideFramingKeepsTheRiderCrestSkyAndFlatsInView() throws {
+        let content = try GameContent(bundle: .main)
+        let cap = try XCTUnwrap(content.presentation.sideView?.faceCap)
+        let rows = Double(Self.size.height) / Double(WaveRenderer.pixelPoints)
+        var lines: [String] = []
+        for wave in [nil, "tube_lab", "big_wave_test"] as [String?] {
+            for h in [0.05, 0.5, 0.92] {
+                let sc = WaveArtTests.Scene(name: "", wave: wave, ahead: 9, h: h)
+                let (_, r) = try Self.render(sc, content: content)
+                let f = r.riderFrame
+                let rider = (Double(Self.size.height) - Double(f.midY)) / Double(Self.size.height)   // 0 top ... 1 bottom
+                let crest = r.pixelPoint(s: sc.s, h: 1).y / rows, flats = r.pixelPoint(s: sc.s, h: -0.4).y / rows
+                let what = "\(wave ?? "newport") h \(h)"
+                lines.append(String(format: "FRAMING %@: face %.2f m, rider %.2f, crest %.2f, flats %.2f", what, r.drawnFace, rider, crest, flats))
+                XCTAssertLessThanOrEqual(r.drawnFace, cap.toM + 1e-9, what)
+                XCTAssertGreaterThan(rider, 0.25, "\(what): the rider sits in the middle of the screen, not at the top")
+                XCTAssertLessThan(rider, 0.75, "\(what): the rider sits in the middle of the screen, not at the bottom")
+                XCTAssertGreaterThan(crest, 0.06, "\(what): some sky shows above the crest")
+                XCTAssertLessThan(flats, 0.97, "\(what): some flats show below the face")
+            }
+        }
+        print(lines.joined(separator: "\n"))
+    }
+
+    /// Every pixel the side view paints is on the waveArt palette: every review scene and both barrels.
+    func testEveryPixelOfASideFrameIsOnThePalette() throws {
+        let content = try GameContent(bundle: .main)
+        let palette = WaveArt.bundled.paletteColors
+        for (sc, covered) in Self.scenes.map({ ($0, false) }) + Self.barrelScenes.map({ ($0, true) }) {
+            let (_, r) = try Self.render(sc, content: content, covered: covered)
+            for (n, c) in [("back", r.canvases.back), ("front", r.canvases.front)] {
+                var off: [UInt32: Int] = [:]
+                for v in c.px where !(n == "front" && v >> 24 == 0) && !palette.contains(v) { off[v, default: 0] += 1 }
+                XCTAssertTrue(off.isEmpty, "\(sc.name) \(n): \(off.count) colours off the palette, e.g. \(String(format: "%08X", off.keys.first ?? 0))")
+            }
+        }
+    }
+
+    /// Framing study: three scenes (Newport trim, the biggest record low and high on the face) under a grid of side-camera
+    /// numbers (writes side/grid-<n>-<a|b|c>.png and grid.txt).
     func testWriteSideCameraGrid() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["WRITE_REVIEW"] == "1", "set WRITE_REVIEW=1 to write them")
         let content = try GameContent(bundle: .main)
         let url = Bundle.main.url(forResource: "presentation", withExtension: "json")!
         let dir = WaveArtTests.repo.appendingPathComponent("art/wave/review/side")
+        let shots = [Self.scenes[0], Self.scenes[6], Self.scenes[7]]
         var lines: [String] = []
-        for (i, v) in [(12.0, 1.2, 0.55, 2.0), (12.0, 2.0, 0.55, 2.0), (18.0, 1.2, 0.55, 2.0), (18.0, 2.0, 0.55, 2.0),
-                       (12.0, 1.2, 0.55, 2.8), (12.0, 2.0, 0.55, 2.8), (18.0, 1.6, 0.55, 2.8), (18.0, 2.4, 0.6, 2.8)].enumerated() {
+        // (horizon, followY, baseYM, baseX)
+        for (i, v) in [(0.45, 0.55, 1.2, 18.0), (0.50, 0.55, 1.0, 18.0), (0.45, 0.45, 1.4, 18.0), (0.42, 0.60, 1.0, 18.0),
+                       (0.45, 0.55, 1.2, 15.0), (0.48, 0.50, 1.2, 21.0)].enumerated() {
             var json = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
             var sv = json["sideView"] as! [String: Any]
             var cam = sv["camera"] as! [String: Any]
-            cam["baseX"] = v.0; cam["baseYM"] = v.1; cam["horizon"] = v.2; cam["followY"] = 0.3
-            sv["faceScale"] = v.3; sv["camera"] = cam; json["sideView"] = sv
+            cam["horizon"] = v.0; cam["followY"] = v.1; cam["baseYM"] = v.2; cam["baseX"] = v.3
+            sv["camera"] = cam; json["sideView"] = sv
             let p = try JSONDecoder().decode(Presentation.self, from: JSONSerialization.data(withJSONObject: json))
-            let (f, r) = try Self.render(Self.scenes[0], content: content, presentation: p)
-            try WaveArtTests.writePNG(f, dir.appendingPathComponent("grid-\(i).png"))
-            lines.append("grid-\(i): baseX \(v.0) baseYM \(v.1) horizon \(v.2) faceScale \(v.3) riderUnit \(r.riderUnit) rider \(r.riderFrame)")
+            for (j, sc) in shots.enumerated() {
+                let (f, r) = try Self.render(sc, content: content, presentation: p)
+                let tag = ["a", "b", "c"][j]
+                try WaveArtTests.writePNG(f, dir.appendingPathComponent("grid-\(i)-\(tag).png"))
+                lines.append("grid-\(i)-\(tag): horizon \(v.0) followY \(v.1) baseYM \(v.2) baseX \(v.3) face \(r.drawnFace) rider \(r.riderFrame)")
+            }
         }
         try lines.joined(separator: "\n").write(to: dir.appendingPathComponent("grid.txt"), atomically: true, encoding: .utf8)
     }

@@ -13,7 +13,7 @@
       }
     },
     {
-      "id": "lower_trestles", "name": "Lower Trestles", "status": "playable",
+      "id": "lower_trestles", "name": "The Point", "status": "playable",
       "_note": "Jack 2026-12-11: the one playable break (Newport kept for regression, hidden). An idealised, uncrowded Lowers: A-frame over the cobblestone reef at San Mateo Creek, 8-12 ft open faces. Rides are composed by data/wave_design.json openFace.trestles (rights = long performance wall, lefts = shorter, vertical off the takeoff then a roundhouse section); this generator is the fallback for rides without wave design.",
       "forgiveness": { "airFalls": true, "airCleanTolBonusDdeg": 150, "tubeClipFalls": false },
       "generator": {

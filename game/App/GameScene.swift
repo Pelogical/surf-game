@@ -556,6 +556,13 @@ final class GameScene: SKScene {
         return l.rideWave(w, design: D, plan: plan, heightBand: band)
     }
 
+    /// The break's name as the player sees it (owner 2026-12-20: no real spot name on screen): the play break by the
+    /// product scope's name, any other by its id in capitals.
+    static func shownBreakName(_ id: String, scope: ProductScope?) -> String {
+        if let s = scope, id == s.playBreak { return s.playBreakName.uppercased() }
+        return id.replacingOccurrences(of: "_", with: " ").uppercased()
+    }
+
     /// Lower Trestles is a peak (launch review 2026-12-20): every free-movement wave is a right or a left, rights 6 in 10
     /// (the longer wall). Picked from the wave's own seed, so a replay of that wave keeps its side. The choice is not
     /// saved: it only mirrors the scene and the thumb for this wave, the same as the old wave setting did.
@@ -758,7 +765,7 @@ final class GameScene: SKScene {
             if frontEndDriven { reportRide(r) }
         }
         if flow.screen == .title { paidRide = nil }
-        menus.show(flow.screen, breakName: session.content.wave.breakId.uppercased(), settings: settings, progress: progress)
+        menus.show(flow.screen, breakName: Self.shownBreakName(session.content.wave.breakId, scope: progress?.scope), settings: settings, progress: progress)
         if frontEndDriven { menus.isHidden = true }
         var look = WaveRenderer.RiderDraw(side: settings.side)
         if var a = animator {

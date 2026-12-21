@@ -32,6 +32,9 @@ final class WaveRenderer: SKNode {
     let side: Bool
     /// The drawn face's height relative to the behind view (side view only; 1 otherwise).
     private let faceScale: Double
+    /// Side view: its numbers (the face cap) and its own colours (look pass 2026-12-21); nil in the behind view.
+    private let sideView: Presentation.SideView?
+    private let sideArt: Presentation.SideView.Art?
     /// Screen points per art pixel, as in the sprite viewer (390 x 844 points drawn at 195 x 422).
     static let pixelPoints: CGFloat = 2
 
@@ -58,6 +61,10 @@ final class WaveRenderer: SKNode {
 
     // Colours, as canvas pixel values.
     private let bands: [UInt32], ribTones: [UInt32], foot: [UInt32], shadow: UInt32, outline: UInt32
+    /// The face's band heights and where the shadow under the lip starts (the side view has its own).
+    private let bandTops: [Double], shadowTopH: Double
+    /// Side view: the hollow under a thrown lip, deepest first.
+    private let hollowTones: [UInt32]
     private let sheet: [UInt32], lipFoam: [UInt32], sprayTones: [UInt32], wwTones: [UInt32], glintTones: [UInt32]
     private let warningTones: [UInt32], wakeTones: [UInt32], airShadow: UInt32, wipeoutTones: [UInt32]
     private let sprayStyle: PixelCanvas.SprayStyle
@@ -65,7 +72,9 @@ final class WaveRenderer: SKNode {
     private let edgeNoise: [Double]
 
     // Per-draw camera values.
-    private var camS = 0.0, faceWidth = 1.0, drawnFace = 1.0, foamS = 0.0
+    private var camS = 0.0, faceWidth = 1.0, foamS = 0.0
+    /// The face as drawn this frame, metres flats to crest at a section lip of refLip (side view: capped). Tests read it.
+    private(set) var drawnFace = 1.0
     private var scale = 1.0, offsetX = 0.0, offsetY = 0.0, horizon = 0.0, focal = 1.0
     private var cosYaw = 1.0, sinYaw = 0.0
     private var content: GameContent?
@@ -92,24 +101,31 @@ final class WaveRenderer: SKNode {
     init(presentation: Presentation, art: WaveArt = .bundled, side: Bool = false) {
         let sv = side ? presentation.sideView : nil
         self.side = sv != nil
+        sideView = sv
+        sideArt = sv?.art
         cam = sv?.camera ?? presentation.ridingCamera
         frameW = sv?.frameW ?? 216; frameH = sv?.frameH ?? 384
         faceScale = sv?.faceScale ?? 1
         foamWarning = presentation.foamWarning
         self.art = art
         let c = { (hex: [String]) in hex.map(WaveArt.color) }
-        bands = c(art.face.bands); ribTones = c(art.face.ribTones); foot = c(art.face.foot)
+        let sa = sv?.art
+        bands = c(sa?.bands ?? art.face.bands); ribTones = c(sa?.ribTones ?? art.face.ribTones); foot = c(sa?.foot ?? art.face.foot)
+        bandTops = sa?.bandTops ?? art.face.bandTops; shadowTopH = sa?.shadowTopH ?? art.face.shadowTopH
         shadow = WaveArt.color(art.face.shadow); outline = WaveArt.color(art.outline)
-        sheet = c(art.lip.sheet); lipFoam = c(art.lip.foam); sprayTones = c(art.spray.colors)
+        hollowTones = c(sa?.hollow ?? [art.face.shadow, art.face.shadow, art.face.bands[0]])
+        sheet = c(sa?.lipSheet ?? art.lip.sheet); lipFoam = c(art.lip.foam); sprayTones = c(art.spray.colors)
         wwTones = c(art.whiteWater.tones); glintTones = c(art.glints.colors)
         warningTones = c(art.warning); wakeTones = c(art.wake); airShadow = WaveArt.color(art.airShadow); wipeoutTones = c(art.wipeoutFoam)
         let sp = art.spray
         sprayStyle = PixelCanvas.SprayStyle(white: sprayTones[0], second: sprayTones[1], outline: outline,
                                             reachPerPx: sp.reachPerPx, minReach: sp.minReachPx, maxReach: sp.maxReachPx, climb: sp.climb,
                                             maxClimb: sp.maxClimbPx, plume: sp.plumeDensity, halo: sp.haloDensity, outlineKeep: sp.outlineKeep,
-                                            clusterEvery: sp.clusterEvery, secondTone: sp.secondTone)
+                                            clusterEvery: sp.clusterEvery, secondTone: sp.secondTone, dripless: sv != nil)
+        var swaps: [UInt32: UInt32] = [:]
+        for (a, b) in sa?.backdropMap ?? [:] { swaps[WaveArt.color(a)] = WaveArt.color(b) }
         backdrop = Bundle.main.url(forResource: art.backdrop.file, withExtension: nil)
-            .flatMap { try? BackdropPicture(url: $0, palette: art.palette.map(WaveArt.color)) }
+            .flatMap { try? BackdropPicture(url: $0, palette: art.palette.map(WaveArt.color)) }?.mapped(swaps)
         edgeNoise = (0..<1024).map { ArtNoise.fbm(Double($0) / 3, 7) }
         super.init()
         addChild(back.node)
@@ -257,6 +273,8 @@ final class WaveRenderer: SKNode {
         let faceLen = Double(sim.faceLen) / Double(UNIT)
         faceWidth = faceLen * 0.85
         drawnFace = Double(sim.wave.heightMm) / 1000 * art.face.perWaveHeight * faceScale
+        // Side view: big records ease toward a cap, so the crest, sky and flats stay on screen round the rider.
+        if let sv = sideView { drawnFace = sv.drawnFace(drawnFace) }
         foamS = view.foam
         cosYaw = cos(cam.yaw); sinYaw = sin(cam.yaw)
         let big = min(1, max(0, Double(sim.wave.heightMm - 1400) / 3200))
@@ -306,9 +324,11 @@ final class WaveRenderer: SKNode {
         if backdropOnly { back.commit(); return }
         timed(1) { drawSurface() }
         timed(3) { if side { drawStreaks(); drawSideHollow() } else { drawRibs(view) }; drawGlints(); drawWake(st, view, dt) }
-        timed(4) { drawLip(view) }
+        timed(4) { if side && sideArt?.crestOutline == true { drawCrestOutline() }; drawLip(view) }
         // Navy round all the foam, then spray off its edges, reseeded every few ticks.
-        timed(5) { back.outlineFoam(outline, minY: Int(horizonRow) - 30, tops: &edgeTops, all: &edgeAll) }
+        timed(5) {
+            back.outlineFoam(outline, minY: side ? 0 : Int(horizonRow) - 30, tops: &edgeTops, all: &edgeAll, under: side ? bands[1] : nil)
+        }
         timed(6) { back.sprayFromFoam(tops: edgeTops, all: edgeAll, sprayStyle, seed: artTick / max(1, art.spray.everyTicks)) }
 
         timed(7) {
@@ -399,8 +419,12 @@ final class WaveRenderer: SKNode {
 
     /// The lip's throw at `s`: 1 next to the white water, falling to `minThrow` `featherM` down the line.
     @inline(__always) private func throwAt(_ s: Double) -> Double {
-        max(art.lip.minThrow, min(1, 1 - (s - foamS) / art.lip.featherM))
+        max(minThrow, min(1, 1 - (s - foamS) / featherM))
     }
+    /// Side view (look pass 2026-12-21): the curl is thrown only near the white water and feathers to a thin line along
+    /// the crest down the line.
+    private var featherM: Double { side ? 7 : art.lip.featherM }
+    private var minThrow: Double { side ? 0.04 : art.lip.minThrow }
 
     /// What the surface shader needs, worked out once a frame: numbers and pointers only, so a Debug build reads them
     /// without the reference counting and access checks that class properties and arrays cost per pixel.
@@ -409,6 +433,9 @@ final class WaveRenderer: SKNode {
         /// Side view: metres the white water's leading edge leans back toward its top, so it reads as a rolling pile of
         /// foam from the side rather than a wall (0 in the behind view).
         var roundM = 0.0
+        /// Side view (look pass 2026-12-21): the white water is a rolling pile of foam, lower than the crest, its top in
+        /// round lumps and its front rounded back by `pileR` metres at the top. Off in the behind view.
+        var pile = false, pileR = 0.0
         var footTop = 0.0, footBottom = 0.0, footSpan = 1.0, shTop = 0.0, shDepth = 0.0, minThrow = 0.0, featherM = 1.0
         var camX = 0.0, camS = 0.0, sinYaw = 0.0, cosYaw = 1.0
         var shadow: UInt32 = 0, flats: UInt32 = 0, footCount = 1, wwCount = 1, w = 1
@@ -436,7 +463,32 @@ final class WaveRenderer: SKNode {
         /// top; broken water above the old crest (the sky shows); the foot's dither into the flats; or a band pixel
         /// next to the white water.
         func pixel(_ x: Int, _ y: Int, _ i: Int, _ s: Double, _ h: Double) {
-            if s < foam && h > lowH && h < wwTop, let style {
+            if pile && s < foam && h > lowH, let style {
+                let d = foam - s
+                let a = Int((h * fw * 7.5 + crumble * 3).rounded(.down)) & 1023
+                let b = Int((s * 3.2 - crumble * 1.1).rounded(.down)) & 1023
+                // The top: lower than the crest ahead, rising a little toward the back (the crest there is lower), in
+                // lumps that tumble along on the tick.
+                let top = 0.84 + 0.2 * min(1, d / 2.5) + lump * (edge[b] * 1.6 - 0.8)
+                if h >= top {
+                    // Above the pile: the sky behind (or, just behind the front, the face still standing up into the curl).
+                    if d > pileR || h > 1 { fm[i] = 0; px[i] = behind[i]; return }
+                } else {
+                    let q = min(1, max(0, (h - 0.3) / max(0.05, top - 0.3)))
+                    let e = foam - edgeM * (0.25 + 0.75 * edge[a]) - pileR * (1 - (1 - q * q).squareRoot())
+                    if s < e {
+                        let unit = unitK / max(0.7, -((0.5 - h) * fw - camX) * sinYaw + (s - camS) * cosYaw)
+                        let lod = unit > 60 ? 0 : unit > 28 ? 1 : 2
+                        // White along the top, pale lower down, never the navy pockets (an arcade pile, not a cliff).
+                        var t = min(style.tone(u: s, v: (1 - h) * fw - flow, lod: lod), 3)
+                        if h > top - 0.1 { t = min(t, 1) } else if h < 0.22 { t = max(t, 2) }
+                        px[i] = ww[min(t, wwCount - 1)]
+                        fm[i] = 2
+                        fs[i] = UInt8(min(255, unit))
+                        return
+                    }
+                }
+            } else if s < foam && h > lowH && h < wwTop, let style {
                 let a = Int((h * fw * 7.5 + crumble * 3).rounded(.down)) & 1023
                 let up = max(0, h - 0.35)
                 let e = foam - edgeM * (0.25 + 0.75 * edge[a]) - roundM * up * up
@@ -500,7 +552,7 @@ final class WaveRenderer: SKNode {
         p.initialize(from: a, count: a.count)
         return p
     }
-    private lazy var shadeTables = (tops: Self.table(art.face.bandTops), bands: Self.table(bands), foot: Self.table(foot),
+    private lazy var shadeTables = (tops: Self.table(bandTops), bands: Self.table(bands), foot: Self.table(foot),
                                     ww: Self.table(wwTones), edge: Self.table(edgeNoise))
     private var behind = UnsafeMutablePointer<UInt32>.allocate(capacity: 1), behindCount = 1
 
@@ -521,10 +573,10 @@ final class WaveRenderer: SKNode {
         var c = Shade(tops: t.tops, bands: t.bands, foot: t.foot, ww: t.ww, edge: t.edge, px: back.pixels, fm: back.foamMask,
                       fs: back.foamScale, behind: behind, style: style)
         c.foam = foamS; c.fw = faceWidth; c.lowH = ww.lowH; c.wwTop = style == nil ? -Double.infinity : 2.0
-        c.edgeM = ww.edgeM; c.lump = ww.topLumpH * (side ? 2.0 : 1); c.roundM = side ? 3.0 : 0; c.crumble = Double(artTick) / 60 * 0.6
+        c.edgeM = ww.edgeM; c.lump = ww.topLumpH * (side ? 1.4 : 1); c.roundM = 0; c.pile = side; c.pileR = 1.3; c.crumble = Double(artTick) / 60 * 0.6
         c.flow = ww.flowMps * Double(artTick) / 60; c.unitK = focal * scale / Double(Self.pixelPoints)
         c.footTop = f.footTopH; c.footBottom = f.footBottomH; c.footSpan = f.footTopH - f.footBottomH
-        c.shTop = f.shadowTopH; c.shDepth = f.shadowDepthH * (side ? 0.35 : 1); c.minThrow = art.lip.minThrow; c.featherM = art.lip.featherM
+        c.shTop = shadowTopH; c.shDepth = f.shadowDepthH * (side ? 0.35 : 1); c.minThrow = minThrow; c.featherM = featherM
         c.camX = camX; c.camS = camS; c.sinYaw = sinYaw; c.cosYaw = cosYaw
         c.shadow = shadow; c.flats = foot[foot.count - 1]; c.footCount = foot.count; c.wwCount = wwTones.count; c.w = back.w
         return c
@@ -661,7 +713,8 @@ final class WaveRenderer: SKNode {
             let ob = kept.i == i + 1 && kept.np == np ? kept.pts : outline(b, np)
             let oa = outline(a, np)
             kept = (i, np, oa)
-            let start = 0.10 + 0.16 * ArtNoise.value(a.s * 3.7 + 9)
+            // Side view: a blue curl, thick at the crest, turning white only toward its feathered tip.
+            let start = side ? 0.42 + 0.18 * ArtNoise.value(a.s * 3.7 + 9) : 0.10 + 0.16 * ArtNoise.value(a.s * 3.7 + 9)
             let scale = UInt8(min(255, a.unit))
             for k in 0..<np {
                 let f = (Double(k) + 0.5) / Double(np)
@@ -684,11 +737,24 @@ final class WaveRenderer: SKNode {
 
     // MARK: - Side view (owner 2026-12-20)
 
+    /// Side view (look pass 2026-12-21): the face's top edge as one dark line, down the line from the white water, so
+    /// the wave reads as a clean shape against the sky. The lip and its foam are drawn over it near the curl.
+    private func drawCrestOutline() {
+        var s = max(foamS, camS - 30), last: (x: Double, y: Double)?
+        let end = camS + 60
+        while s < end {
+            let c = wavePoint(s, 1, crestM: crest(s)), p = pix(s, c.x, c.y)
+            if let a = last { back.line((a.x, a.y - 1), (p.x, p.y - 1), outline) }
+            last = (p.x, p.y)
+            s += max(0.08, min(0.6, 1.5 / max(1, p.unit)))
+        }
+    }
+
     /// Side view: the face's texture as short streaks along the line, one tone lighter than the band they lie on.
     /// Fixed to the water, so they stream past as the rider moves. (The behind view's ribs run up the face; seen from
     /// the side they stood in vertical dashes that read as rain.)
     private func drawStreaks() {
-        let f = art.face, spacing = 0.7
+        let spacing = 0.7
         let k0 = Int(((camS - 30) / spacing).rounded(.up)), k1 = Int(((camS + 60) / spacing).rounded(.down))
         guard k0 <= k1 else { return }
         for k in k0...k1 {
@@ -701,8 +767,8 @@ final class WaveRenderer: SKNode {
                 let w0 = wavePoint(s, h), w1 = wavePoint(s + len, h)
                 let p0 = pix(s, w0.x, w0.y), p1 = pix(s + len, w1.x, w1.y)
                 var b = 7
-                while b > 0 && h > f.bandTops[b - 1] { b -= 1 }
-                let inShadow = h > f.shadowTopH - f.shadowDepthH * 0.35 * throwAt(s)
+                while b > 0 && h > bandTops[b - 1] { b -= 1 }
+                let inShadow = h > shadowTopH - art.face.shadowDepthH * 0.35 * throwAt(s)
                 // Toward the flats they thin out in an ordered dither, as the ribs did.
                 let fade = h < 0.3 ? max(4, Int(16 * h / 0.3)) : 16
                 ribLine((p0.x, p0.y), (p1.x, p1.y), inShadow ? bands[0] : ribTones[b], keep: fade)
@@ -711,41 +777,42 @@ final class WaveRenderer: SKNode {
     }
 
     /// Side view, covered: the face behind the rider goes dark under the thrown lip (the hollow), darkest deep in
-    /// toward the foam ball and lighter toward the mouth.
+    /// toward the foam ball and lighter toward the mouth, in a few dithered steps.
     private func drawSideHollow() {
         guard barrelK > 0.02 else { return }
         let s0 = barrelS0, s1 = barrelS1, len = max(0.5, s1 - s0)
         let keep = max(1, min(16, Int((16 * barrelK).rounded())))
         var s = s0
         while s < s1 {
-            let n = min(s1, s + 0.25)
+            let n = min(s1, s + 0.2)
             let deep = (s1 - s) / len              // 1 at the foam ball ... 0 at the mouth
-            let col = deep > 0.5 ? shadow : bands[0]
+            let tone = hollowTones[min(hollowTones.count - 1, max(0, Int((1 - deep) * Double(hollowTones.count))))]
             let ca = crest(s), cb = crest(n)
-            let a0 = wavePoint(s, 0.06, crestM: ca), a1 = wavePoint(s, 1, crestM: ca)
-            let b0 = wavePoint(n, 0.06, crestM: cb), b1 = wavePoint(n, 1, crestM: cb)
+            let a0 = wavePoint(s, 0.04, crestM: ca), a1 = wavePoint(s, 1, crestM: ca)
+            let b0 = wavePoint(n, 0.04, crestM: cb), b1 = wavePoint(n, 1, crestM: cb)
             let pa0 = pix(s, a0.x, a0.y), pa1 = pix(s, a1.x, a1.y), pb0 = pix(n, b0.x, b0.y), pb1 = pix(n, b1.x, b1.y)
-            back.quad((pa0.x, pa0.y), (pa1.x, pa1.y), (pb1.x, pb1.y), (pb0.x, pb0.y), col, foamKind: 0,
-                      keep: deep < 0.2 ? max(1, keep / 2) : keep)
+            back.quad((pa0.x, pa0.y), (pa1.x, pa1.y), (pb1.x, pb1.y), (pb0.x, pb0.y), tone, foamKind: 0, keep: keep)
             s = n
         }
     }
 
-    /// Side view, covered: the lip thrown over the rider, drawn as a curtain hanging in front of the face along the
-    /// barrel. Deep in (toward the foam ball) it reaches the water; toward the mouth it hangs shorter; over the rider it
-    /// stops above the head, a window into the dark hollow so the rider stays readable. A blue lip rolls along the top,
-    /// foam fringes the curtain's edge, and the mouth is a white hook curling ahead of the rider. Presentation only.
+    /// Side view, covered (look pass 2026-12-21): the lip pitched forward from the crest and hanging in front of the
+    /// face along the barrel, as a classic side-on tube. Thick and dark where it leaves the crest, lighter as it thins,
+    /// ending in a feathered white edge with spray falling off it. Deep in (toward the foam ball) it reaches the water;
+    /// over the rider its edge lifts in a rounded arch above the head, so the rider shows inside the dark hollow; the
+    /// foam ball churns at the back and the mouth curls white ahead of the rider. Presentation only.
     private func drawSideCurtain(_ view: Pose) {
         guard barrelK > 0.02 else { return }
         let s0 = barrelS0 - 0.2, s1 = barrelS1, k = barrelK, len = max(0.5, s1 - s0)
         let board = front.at(onWave(view.s, view.h, lift: view.z * 1.4).point)
-        let headY = board.y - Double(sprites?.pixelsPerBodyHeight ?? 40) * 1.1 - 4
-        let np = 12
+        let headY = board.y - Double(sprites?.pixelsPerBodyHeight ?? 40) * 1.15 - 5
+        let np = 14, arch = 1.7
         func column(_ s: Double) -> [P] {
             let deep = min(1, max(0, (s1 - s) / len))           // 1 deep in ... 0 at the mouth
             let bottomH = 1 - k * (0.3 + 0.95 * deep)
             let c = crest(s)
-            let window = min(1, max(0, 1 - (abs(s - view.s) - 0.7) / 0.6))
+            let u = (s - view.s) / arch
+            let window = abs(u) < 1 ? pow(cos(u * .pi / 2), 0.6) : 0
             var out: [P] = []
             out.reserveCapacity(np + 1)
             for i in 0...np {
@@ -758,36 +825,60 @@ final class WaveRenderer: SKNode {
         }
         var s = s0
         var prev = column(s)
+        var edge: [P] = [prev[np]]
         while s < s1 {
             let n = min(s1, s + 0.2)
             let next = column(n)
+            // Every few columns a lighter streak of falling water.
+            let streak = ArtNoise.hash(Int((n * 5).rounded(.down)), 77) > 0.7
             for i in 0..<np {
                 let f = (Double(i) + 0.5) / Double(np)
                 let a = prev[i], b = next[i], c = next[i + 1], d = prev[i + 1]
-                if f < 0.2 {
-                    front.quad(a, b, c, d, f < 0.07 ? sheet[0] : f < 0.14 ? sheet[1] : sheet[2])
-                } else if f < 0.84 {
-                    front.quad(a, b, c, d, f < 0.5 ? sheet[2] : sheet[1])
-                } else {
-                    let v = ArtNoise.fbm(n * 2.6, f * 6 + Double(artTick) / 40)
-                    front.quad(a, b, c, d, lipFoam[v < 0.45 ? 0 : v < 0.6 ? 1 : 2])
-                }
+                let col: UInt32
+                if f < 0.07 { col = sheet[0] }
+                else if f < 0.32 { col = sheet[2] }
+                else if f < 0.62 { col = streak ? sheet[0] : sheet[1] }
+                else if f < 0.8 { col = streak ? lipFoam[1] : sheet[0] }
+                else { col = lipFoam[ArtNoise.fbm(n * 2.6, f * 6 + Double(artTick) / 40) < 0.5 ? 0 : 1] }
+                front.quad(a, b, c, d, col)
             }
+            // The lip's top edge, dark against the sky.
+            front.line((prev[0].x, prev[0].y - 1), (next[0].x, next[0].y - 1), outline)
+            edge.append(next[np])
             prev = next; s = n
         }
+        // The feathered edge: white drops falling off the bottom of the curtain, thinning further down.
+        let seed = artTick / max(1, art.spray.everyTicks)
+        for (j, e) in edge.enumerated() {
+            for q in 0..<4 {
+                let x = Int((e.x + (ArtNoise.hash3(j, q, seed) - 0.5) * 6).rounded(.down))
+                let y = Int((e.y + 1 + ArtNoise.hash3(q, j, seed &+ 1) * 5).rounded(.down))
+                if ArtNoise.hash3(x, y, seed &+ 2) < 0.55 { front.set(x, y, q == 0 ? lipFoam[0] : sprayTones[1]) }
+            }
+        }
+        // The foam ball at the back of the barrel, churning on the tick.
+        let tick = Double(artTick)
+        for i in 0..<9 {
+            let ss = barrelS0 + 0.3 + (ArtNoise.hash(i, 3) - 0.5) * 1.4
+            let hh = 0.04 + 0.6 * ArtNoise.hash(i, 4)
+            let w = wavePoint(ss, hh), p = pix(ss, w.x, w.y)
+            let r = p.unit * (0.4 + 0.3 * ArtNoise.hash(i, 5) + 0.1 * sin(tick / 9 + Double(i) * 1.7)) * k
+            front.disc(p.x, p.y, r, i % 3 == 0 ? lipFoam[1] : lipFoam[0], rim: lipFoam[2])
+        }
         // The mouth: a white hook from the lip down to the curtain's edge, bulging ahead of the rider.
-        let edge = column(s1)
-        guard let top = edge.first, let bottom = edge.last else { return }
+        let mouth = column(s1)
+        guard let top = mouth.first, let bottom = mouth.last else { return }
         let tall = abs(bottom.y - top.y), m = 10
         var outer: [P] = [], inner: [P] = []
         for i in 0...m {
             let t = Double(i) / Double(m), y = top.y + (bottom.y - top.y) * t, x = top.x + (bottom.x - top.x) * t
             outer.append((x + tall * 0.30 * sin(Double.pi * t), y))
-            inner.append((x + tall * 0.18 * sin(Double.pi * t), y))
+            inner.append((x + tall * 0.16 * sin(Double.pi * t), y))
         }
         for i in 0..<m {
             front.quad(inner[i], outer[i], outer[i + 1], inner[i + 1], i == 0 || i == m - 1 ? lipFoam[1] : lipFoam[0])
-            front.line(inner[i], inner[i + 1], sheet[0], thick: 2)
+            front.line(inner[i], inner[i + 1], sheet[2], thick: 1)
+            front.line(outer[i], outer[i + 1], outline, thick: 1)
         }
     }
 
@@ -796,8 +887,10 @@ final class WaveRenderer: SKNode {
     /// The board leaves a two-line track on the face that fades from white to the palest blue.
     private func drawWake(_ st: FreeState, _ view: Pose, _ dt: Double) {
         for i in wake.indices { wake[i].age += dt }
-        wake.removeAll { $0.age > 1.4 }
+        let life = side ? (sideArt?.wakeLifeS ?? 0.45) : 1.4
+        wake.removeAll { $0.age > life }
         if st.mode != .done && st.mode != .air && view.z <= 0.01 && dt > 0 { wake.append((view.s, view.h, 0)) }
+        if side { drawSprayTrail(life); return }
         guard wake.count > 1 else { return }
         for i in 1..<wake.count {
             let a = wake[i - 1], b = wake[i]
@@ -807,6 +900,29 @@ final class WaveRenderer: SKNode {
                 let wa = wavePoint(a.s, a.h + spread), wb = wavePoint(b.s, b.h + spread)
                 let pa = pix(a.s, wa.x, wa.y), pb = pix(b.s, wb.x, wb.y)
                 back.line((pa.x, pa.y), (pb.x, pb.y), c, dither: b.age > 0.8)
+            }
+        }
+    }
+
+    /// Side view (look pass 2026-12-21): a short, soft spray trail behind the board instead of the two wake lines (from
+    /// the side they read as wires): puffs of single white and pale pixels that lift, spread and thin out within `life`
+    /// seconds. Each puff's scatter is hashed from where on the water it was left, so it holds still as it fades.
+    private func drawSprayTrail(_ life: Double) {
+        for b in wake {
+            let fade = min(1, b.age / life)
+            let w = wavePoint(b.s, b.h), p = pix(b.s, w.x, w.y)
+            guard p.x > -20, p.y > -20, p.x < Double(back.w) + 20, p.y < Double(back.h) + 20 else { continue }
+            let seed = Int((b.s * 97).rounded(.down))
+            let n = max(1, Int((4 * (1 - fade)).rounded()))
+            let r = 1.2 + 4.5 * fade
+            for k in 0..<n {
+                let dx = (ArtNoise.hash3(seed, k, 5) - 0.5) * 2 * r
+                let dy = -ArtNoise.hash3(k, seed, 9) * r * 0.9 - 1 - 3 * fade
+                let x = Int((p.x + dx).rounded(.down)), y = Int((p.y + dy).rounded(.down))
+                guard x >= 0, y >= 0, x < back.w, y < back.h else { continue }
+                // Thins out as it fades: past halfway only every other puff pixel stays.
+                if fade > 0.5 && ArtNoise.hash3(x, y, seed) < fade - 0.3 { continue }
+                back.set(x, y, fade < 0.3 ? wakeTones[0] : wakeTones[1])
             }
         }
     }

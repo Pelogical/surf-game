@@ -58,9 +58,10 @@ public struct ProductScope: Equatable, Codable {
     public static let fullGame = ProductScope(id: "full_game", systems: .all, allContentFree: false, playBreak: "newport",
                                               playBreakName: "Newport", fallbackBreak: "newport", hiddenBreaks: [])
 
-    /// Free surfing at Lower Trestles with everything free (the 2026-12-11 direction). Matches data/product_scope.json.
+    /// Free surfing at the one play break with everything free (the 2026-12-11 direction; shown as "The Point", owner
+    /// 2026-12-20: no real spot name on screen). Matches data/product_scope.json.
     public static let freeSurfBeta = ProductScope(id: "free_surf_beta", systems: .none, allContentFree: true,
-                                                  playBreak: "lower_trestles", playBreakName: "Lower Trestles",
+                                                  playBreak: "lower_trestles", playBreakName: "The Point",
                                                   fallbackBreak: "newport", hiddenBreaks: ["newport"])
 
     /// The free-surf product: one break, no meta screens. True when Career and the shop are both paused.
