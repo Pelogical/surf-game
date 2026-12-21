@@ -568,6 +568,16 @@ final class FrontEnd {
         var p = prefs
         guard p.firstTime(h) else { return nil }
         prefs = p
+        if diagonalThumb, h == .barrelAhead { return Self.diagonalBarrelAhead(mirrored: mirroredWave) }
         return h.text
+    }
+
+    /// The side-on ride reads the thumb on the diagonal (GameScene.diagonalThumb): its brake is a pull down and to the
+    /// left on a left, and down and to the right on a right (rights mirror the scene and the thumb).
+    var diagonalThumb = false
+    /// The wave on screen is a right (set with each ride event).
+    var mirroredWave = false
+    static func diagonalBarrelAhead(mirrored: Bool) -> String {
+        "A BARREL IS COMING. PULL YOUR THUMB DOWN AND \(mirrored ? "RIGHT" : "LEFT") TO SLOW AND LET THE LIP COVER YOU"
     }
 }

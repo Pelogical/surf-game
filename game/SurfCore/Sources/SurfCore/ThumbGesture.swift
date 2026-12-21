@@ -7,6 +7,11 @@
 // the thumb stays down or lifts at the end of it. Still pushing right after a turn drags it out. Pulling the thumb
 // down toward the bottom of the screen (back toward the pocket) brakes: stall, compress, drag a hand. A second
 // finger is the hand drag. Every number is in data/free.json "input".
+//
+// Diagonal (the side-on ride, owner 2026-12-21: "up and left, vs down and right"): steering is read along the
+// diagonal, so dragging up or left climbs and down or right drops (straight along either axis is full steering at
+// rangePt; the diagonal itself gets there sooner). The brake moves to the other diagonal: pull down and to the left.
+// Flicks are unchanged (right = turn, left = carve, up = air): they are read on the screen's own axes.
 import Foundation
 
 public struct ThumbPoint: Equatable {
@@ -16,6 +21,8 @@ public struct ThumbPoint: Equatable {
 
 public struct ThumbGesture {
     public let tuning: FreeData.Input
+    /// Steering on the diagonal (see the top of the file). Off: the behind view's left/right steering and down brake.
+    public let diagonal: Bool
 
     struct Pointer {
         var origin: ThumbPoint
@@ -46,7 +53,14 @@ public struct ThumbGesture {
     public private(set) var lifted: ThumbPoint?
     var liftedNext: ThumbPoint?
 
-    public init(tuning: FreeData.Input) { self.tuning = tuning }
+    public init(tuning: FreeData.Input, diagonal: Bool = false) { self.tuning = tuning; self.diagonal = diagonal }
+
+    /// A point's steering coordinate (screen x, or x + y on the diagonal: y is down, so up and left are both lower).
+    func s(_ p: ThumbPoint) -> Double { diagonal ? p.x + p.y : p.x }
+    /// A point's brake coordinate (screen y, or y - x on the diagonal: down and to the left is higher).
+    func b(_ p: ThumbPoint) -> Double { diagonal ? p.y - p.x : p.y }
+    /// A movement's brake share.
+    func bd(_ fx: Double, _ fy: Double) -> Double { diagonal ? fy - fx : fy }
 
     /// The thumb is whichever finger has been down longest.
     var thumbID: AnyHashable? { pointers.min(by: { $0.value.order < $1.value.order })?.key }
@@ -70,19 +84,19 @@ public struct ThumbGesture {
     mutating func fire(_ swipe: Int, _ fx: Double, _ fy: Double, on thumb: inout Pointer) {
         queue(swipe, fx, fy)
         thumb.left = 0
-        thumb.origin = ThumbPoint(swipe == 4 ? thumb.leftAt : thumb.position.x, thumb.position.y)   // new neutral: where it was recognised
+        thumb.origin = ThumbPoint(swipe == 4 ? thumb.leftAt : s(thumb.position), b(thumb.position))   // new neutral: where it was recognised
         thumb.history = [thumb.position]
-        thumb.lastX = thumb.position.x
+        thumb.lastX = s(thumb.position)
         thumb.follow = swipe == 1 ? tuning.flickCooldownTicks : 0     // what follows an up flick is not steering
         // A sideways flick resets the steering neutral, which takes the brake's arc allowance with it. The wrist arc
         // drawn during the flick (and while it finishes) is not a pull down, so the rest point moves by it; a brake
         // already held before the flick keeps its offset.
-        if swipe != 1 && tuning.brakeDeadPt != nil { thumb.restY += swipe == 4 ? thumb.position.y - thumb.leftY : fy; thumb.settle = tuning.flickCooldownTicks; thumb.settleRoom = Double(tuning.brakeDeadPt ?? 0) / 2 }
+        if swipe != 1 && tuning.brakeDeadPt != nil { thumb.restY += swipe == 4 ? b(thumb.position) - thumb.leftY : bd(fx, fy); thumb.settle = tuning.flickCooldownTicks; thumb.settleRoom = Double(tuning.brakeDeadPt ?? 0) / 2 }
     }
 
     public mutating func pointerDown(_ id: AnyHashable, at p: ThumbPoint) {
         if pointers.count >= 2 { return }
-        pointers[id] = Pointer(origin: p, position: p, home: p.x, lastX: p.x, restY: p.y, lastY: p.y, order: nextOrder)
+        pointers[id] = Pointer(origin: ThumbPoint(s(p), b(p)), position: p, home: s(p), lastX: s(p), restY: b(p), lastY: b(p), order: nextOrder)
         nextOrder += 1
     }
 
@@ -132,22 +146,22 @@ public struct ThumbGesture {
                     }
                 } else if swipe == 4 {
                     thumb.left = tuning.leftWaitTicks
-                    thumb.leftAt = thumb.position.x
-                    thumb.leftY = h0.y
+                    thumb.leftAt = s(thumb.position)
+                    thumb.leftY = b(h0)
                 } else if swipe != 0 { fire(swipe, fx, fy, on: &thumb) }
             }
-            if thumb.follow > 0 { thumb.follow -= 1; thumb.origin.x = thumb.position.x }
+            if thumb.follow > 0 { thumb.follow -= 1; thumb.origin.x = s(thumb.position) }
             else if thumb.origin.x != thumb.home {
                 // A flick leaves the neutral far from where the thumb landed. Moving back toward that point
                 // carries the neutral part of the way, so both directions have room again without lifting.
-                let moved = thumb.position.x - thumb.lastX, toHome = thumb.home - thumb.origin.x
+                let moved = s(thumb.position) - thumb.lastX, toHome = thumb.home - thumb.origin.x
                 if moved * toHome > 0 {
                     thumb.origin.x += moved * (Double(tuning.recentreMilli) / 1000)
                     if (thumb.home - thumb.origin.x) * toHome <= 0 { thumb.origin.x = thumb.home }
                 }
             }
-            thumb.lastX = thumb.position.x
-            let n = max(-1, min(1, (thumb.position.x - thumb.origin.x) / Double(tuning.rangePt)))
+            thumb.lastX = s(thumb.position)
+            let n = max(-1, min(1, (s(thumb.position) - thumb.origin.x) / Double(tuning.rangePt)))
             let curved = (n < 0 ? -1 : n > 0 ? 1 : 0) * pow(abs(n), Double(tuning.expoMilli) / 1000) * 127
             steer = Int((curved + 0.5).rounded(.down))   // matches JavaScript Math.round
             if steer >= tuning.holdSteer { hold = 1 }
@@ -160,13 +174,14 @@ public struct ThumbGesture {
                 // Only the tail of the flick's own arc is carried: at most half the dead zone, so a brake pulled
                 // straight after the flick (cutback, then stall) still reads.
                 thumb.settle -= 1
-                let carry = max(-thumb.settleRoom, min(thumb.settleRoom, thumb.position.y - thumb.lastY))
+                let carry = max(-thumb.settleRoom, min(thumb.settleRoom, b(thumb.position) - thumb.lastY))
                 thumb.restY += carry; thumb.settleRoom -= abs(carry)
             }
-            thumb.lastY = thumb.position.y
+            thumb.lastY = b(thumb.position)
             if let dead = tuning.brakeDeadPt, let range = tuning.brakeRangePt, range > 0, thumb.follow == 0 {
-                let off = thumb.position.y - thumb.restY
-                let zone = Double(dead) + abs(thumb.position.x - thumb.origin.x) * Double(tuning.brakeArcMilli ?? 0) / 1000
+                let off = b(thumb.position) - thumb.restY
+                let arc = diagonal ? (tuning.sideBrakeArcMilli ?? tuning.brakeArcMilli ?? 0) : (tuning.brakeArcMilli ?? 0)
+                let zone = Double(dead) + abs(s(thumb.position) - thumb.origin.x) * Double(arc) / 1000
                 if off > zone { brake = min(127, Int(((off - zone) / Double(range) * 127).rounded())) }
                 else if abs(off) <= Double(dead) / 2, cooldown == 0 { thumb.restY += off * Double(tuning.brakeRecentreMilli ?? 0) / 1000 }
             }

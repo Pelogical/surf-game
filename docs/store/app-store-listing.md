@@ -64,9 +64,9 @@ Already answered in the build (`ITSAppUsesNonExemptEncryption = NO`): the app us
 - Notes for the reviewer:
   > SURF.EXE is a single-player arcade surfing game. No account, no network access, no purchases. On first launch,
   > pick REGULAR or GOOFY on the title (or tap anywhere), then TAP TO SURF: the phone turns to landscape and a
-  > 60-second run starts on the wave. Controls, one thumb: slide it left or right to climb or drop on the wave, swipe
-  > hard sideways to turn, swipe up for an air, pull it down to slow down. The run ends with a results card (AGAIN or
-  > MENU). Pause is the button at the top right while riding; Settings has the privacy policy and support links.
+  > 60-second run starts on the wave. Controls, one thumb: on a left, drag it up or left to climb the wave and
+  > down or right to drop (a right is the mirror image); swipe hard sideways to turn, swipe up for an air; pull it
+  > down and away from the climb to slow down. The run ends with a results card (AGAIN or MENU). Pause is the button at the top right while riding; Settings has the privacy policy and support links.
 
 ## Screenshots
 

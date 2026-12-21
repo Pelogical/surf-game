@@ -407,7 +407,9 @@
     "recentreMilli": 500,
     "brakeNote": "Founder playtest 2026-12-10 (Jack confirmed the gesture 18:43Z): pulling the thumb down (toward the bottom of the screen, back toward the pocket) is the brake. It is measured from where the thumb rests (not from a flick's new neutral, so an up flick and the return to rest is no brake). Past the dead zone it grows linearly to full at brakeRangePt further. The dead zone is brakeDeadPt plus brakeArcMilli/1000 of the thumb's sideways travel (the arc a wrist draws while steering is not a brake), and while the thumb is inside half of brakeDeadPt the rest point follows it by brakeRecentreMilli/1000 per tick (slow drift is not a brake). Steering left/right still works while braking.",
     "brakeDeadPt": 28, "brakeArcMilli": 350, "brakeRecentreMilli": 20,
-    "brakeRangePt": 70
+    "brakeRangePt": 70,
+    "sideNote": "The side-on ride (owner 2026-12-21: 'could we do a kind of hybrid angeled control system. up and left, vs down and right'). sideSteerAxis diagonal: steering is read along the diagonal, x + y in screen points (y down), so dragging up or left climbs and down or right drops; straight along either axis reaches full steering at rangePt and the diagonal gets there sooner. The brake moves to the other diagonal (y - x: pull down and to the left), with the same dead zone and range; its dead zone widens by sideBrakeArcMilli/1000 of the steering travel, so a straight pull down or a straight drag left (steering) is no brake. Flicks are read on the screen's axes as before (right turn, left carve, up air). The behind view keeps left/right steering and the down brake.",
+    "sideSteerAxis": "diagonal", "sideBrakeArcMilli": 1000
   },
   "release": {
     "note": "Lifting the thumb holds the heading for holdTicks. Above returnAboveHQ10 the board is then steered back down to the slot.",

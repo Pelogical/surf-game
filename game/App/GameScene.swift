@@ -22,6 +22,8 @@ final class GameScene: SKScene {
     /// cutscene (the ride starts on the wave), and the barrel is drawn in the same view. The launch argument
     /// `-view behind` (UserDefaults "view") brings back the behind-the-rider view and its portrait ride.
     let sideView: Bool
+    /// The side-on ride reads the thumb on the diagonal (owner 2026-12-21: "up and left, vs down and right").
+    let diagonalThumb: Bool
     static func wantsSideView(_ p: Presentation, defaults: UserDefaults = .standard) -> Bool {
         defaults.string(forKey: "view") != "behind" && p.sideView != nil
     }
@@ -210,12 +212,13 @@ final class GameScene: SKScene {
     init(content: GameContent, size: CGSize) {
         self.content = content
         sideView = Self.wantsSideView(content.presentation)
+        diagonalThumb = sideView && content.surf.free.input.sideSteerAxis == "diagonal"
         renderer = WaveRenderer(presentation: content.presentation, side: sideView)
         barrelView = BarrelRenderer(presentation: content.presentation)
         tell = BarrelTell(presentation: content.presentation)
         moment = BarrelMoment(look: content.presentation.barrel)
         slow = SlowMotion(tuning: content.presentation.slowMotion)
-        input = ThumbInput(tuning: content.surf.free.input)
+        input = ThumbInput(tuning: content.surf.free.input, diagonal: diagonalThumb)
         spray = Spray(tuning: content.presentation.spray)
         super.init(size: size)
         scaleMode = .resizeFill
@@ -616,7 +619,7 @@ final class GameScene: SKScene {
             takeoffHold = c.total - cutsceneFrom
             cutscenesThisSession += 1
         }
-        input = ThumbInput(tuning: content.surf.free.input)
+        input = ThumbInput(tuning: content.surf.free.input, diagonal: diagonalThumb)
         controlPending = true
         renderer.reset()
         popAge = 10

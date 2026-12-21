@@ -84,6 +84,12 @@ public struct FreeData: Codable {
         /// The brake's dead zone widens by this share of the thumb's sideways travel (a steering arc is not a brake), and
         /// its rest point follows the thumb by this share per tick while inside the dead zone (slow drift is not a brake).
         public let brakeArcMilli: Int?, brakeRecentreMilli: Int?
+        /// The side-on ride's thumb (owner 2026-12-21: "up and left, vs down and right"): "diagonal" reads steering
+        /// along the diagonal, so dragging up or left climbs and down or right drops, and the brake moves to the
+        /// other diagonal (down and left). nil = steering left/right and the brake down, as in the behind view.
+        public let sideSteerAxis: String?
+        /// The diagonal brake's dead zone widens by this share of the steering travel (replaces brakeArcMilli there).
+        public let sideBrakeArcMilli: Int?
     }
     public struct Release: Codable { public let holdTicks, returnAboveHQ10: Int }
     public struct AutoAir: Codable { public let minHQ10, minPush, minMmps: Int }
