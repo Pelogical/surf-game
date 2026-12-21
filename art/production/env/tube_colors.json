@@ -1,0 +1,46 @@
+{
+ "note": "WS05 proposal (2026-12-08) for data/presentation.json barrel.colors, matched to the owner's tube reference and the muted house palette. Same keys and ramp lengths as the current block.",
+ "wall": [
+  "#102A4A",
+  "#15395E",
+  "#1B4B72",
+  "#235F84",
+  "#2D7693",
+  "#3D8D9E",
+  "#55A4A6",
+  "#76BAAE",
+  "#A0CFB8"
+ ],
+ "rib": "#76BAAE",
+ "ribDark": "#15395E",
+ "ceiling": [
+  "#162838",
+  "#1E3B40",
+  "#36694E",
+  "#4A8258"
+ ],
+ "exit": [
+  "#9DC9C7",
+  "#A4D2E2",
+  "#C0DDD5",
+  "#D8EDF0",
+  "#E2EEE6"
+ ],
+ "sky": [
+  "#A4D2E2",
+  "#BFE1EA",
+  "#D8EDF0",
+  "#EEF6F2"
+ ],
+ "flats": [
+  "#13355E",
+  "#194672",
+  "#215B86",
+  "#2C7096"
+ ],
+ "flatsGlint": "#BFE1EA",
+ "foot": "#215B86",
+ "lane": "#D8EDF0",
+ "tell": "#C0DDD5",
+ "white": "#F6F4EA"
+}
