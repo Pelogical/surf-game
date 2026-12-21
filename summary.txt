@@ -1,0 +1,11 @@
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/build.log:Ignoring --strip-bitcode because --sign was not passed
+out/uitest.log:Test Case '-[SurfExeUITests.StoreShotsUITests testStoreStillsLeftRegular]' passed (69.718 seconds).
+out/uitest.log:Test Case '-[SurfExeUITests.StoreShotsUITests testStoreStillsRightGoofy]' passed (61.112 seconds).
+out/uitest.log:Test Suite 'StoreShotsUITests' passed at 2026-12-21 04:28:00.238.
+out/uitest.log:	 Executed 2 tests, with 0 failures (0 unexpected) in 130.830 (130.836) seconds
+out/uitest.log:Test Suite 'SurfExeUITests.xctest' passed at 2026-12-21 04:28:00.239.
+out/uitest.log:	 Executed 2 tests, with 0 failures (0 unexpected) in 130.830 (130.838) seconds
+out/uitest.log:Test Suite 'Selected tests' passed at 2026-12-21 04:28:00.240.
+out/uitest.log:	 Executed 2 tests, with 0 failures (0 unexpected) in 130.830 (130.839) seconds
